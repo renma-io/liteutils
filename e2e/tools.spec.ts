@@ -19,8 +19,7 @@ const catalog: { tools: Array<Manifest> } = JSON.parse(
 test.use({ serviceWorkers: "block" })
 
 const textTools = catalog.tools.filter(
-  (tool) =>
-    (tool.inputMode === "text" || tool.inputMode === "none") && tool.slug !== "voice-recorder",
+  (tool) => tool.inputMode === "text" || tool.inputMode === "none",
 )
 
 for (const tool of textTools) {
