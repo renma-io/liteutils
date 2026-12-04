@@ -217,7 +217,9 @@ const defaultConfigFor = (drawerId, slug, index) => {
 
 const configFiles = await readdir(dataDir).catch(() => [])
 const configs = {}
-for (const file of configFiles.filter((name) => name.endsWith(".mjs")).toSorted()) {
+for (const file of configFiles
+  .filter((name) => name.endsWith(".mjs") && !name.startsWith("_"))
+  .toSorted()) {
   const module = await import(path.join(dataDir, file))
   const entries = module.default ?? module.tools ?? module.data ?? {}
   Object.assign(configs, entries)

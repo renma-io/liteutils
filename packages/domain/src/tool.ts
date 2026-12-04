@@ -115,6 +115,8 @@ export const TOOL_SAMPLE_KINDS = [
   "text",
   "csv",
   "json",
+  "encrypted",
+  "qr",
 ] as const
 
 export const ToolSampleKind = Schema.Literals(TOOL_SAMPLE_KINDS)

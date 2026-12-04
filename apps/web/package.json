@@ -31,12 +31,14 @@
     "effect": "catalog:",
     "fflate": "^0.8.3",
     "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4",
     "xstate": "catalog:"
   },
   "devDependencies": {
     "@effect/tsgo": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
+    "@types/qrcode": "^1.5.6",
     "happy-dom": "21.0.4",
     "typescript": "catalog:",
     "vite": "catalog:",

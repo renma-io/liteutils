@@ -109,3 +109,20 @@ export const staticLayer: Layer.Layer<WorkerPool> = Layer.succeed(WorkerPool, {
   terminate: () => Effect.void,
   activeCount: Effect.succeed(0),
 })
+
+/**
+ * The catalog's local implementations run in the page, not a worker. The
+ * pipeline still acquires a handle so the lifecycle is identical; dispatch is
+ * a typed failure because nothing should call it.
+ */
+export const noopLayer: Layer.Layer<WorkerPool> = Layer.succeed(WorkerPool, {
+  acquire: (engineId) =>
+    Effect.succeed({
+      engineId,
+      dispatch: () =>
+        Effect.fail(new WorkerCrashedError({ engineId, reason: "No worker is used by this engine." })),
+      terminate: Effect.void,
+    }),
+  terminate: () => Effect.void,
+  activeCount: Effect.succeed(0),
+})

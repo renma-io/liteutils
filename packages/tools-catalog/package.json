@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./loaders": "./src/loaders.ts"
+    "./loaders": "./src/loaders.ts",
+    "./artifacts": "./src/impl/artifactStore.ts",
+    "./core": "./src/impl/core.ts"
   },
   "scripts": {
     "typecheck": "effect-tsgo tsrs -p tsconfig.json --noEmit"

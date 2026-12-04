@@ -2,6 +2,7 @@ import { Effect, Stream } from "effect"
 import type { FileArtifact, ToolRunInput, ToolStreamEvent } from "@liteutils/domain"
 import { ToolExecutionError } from "@liteutils/domain"
 import type { ToolModule } from "../index.ts"
+import { rememberArtifactFile } from "./artifactStore.ts"
 
 /**
  * The tool surface is deliberately smaller than the pipeline contract. A
@@ -30,8 +31,10 @@ let artifactSequence = 0
 /** Create a downloadable artifact with a live object URL. */
 export const artifactOf = (file: File, name = file.name): FileArtifact => {
   artifactSequence += 1
+  const id = `out-${Date.now().toString(36)}-${artifactSequence}`
+  rememberArtifactFile(id, file)
   return {
-    id: `out-${Date.now().toString(36)}-${artifactSequence}`,
+    id,
     name,
     mime: file.type || "application/octet-stream",
     size: file.size,

@@ -14,9 +14,9 @@ import * as WorkerPool from "../WorkerPool.ts"
 export const BrowserLive = Layer.mergeAll(
   FileWorkspace.layer(),
   MagicSniffer.layer,
-  WorkerPool.layer({}),
+  WorkerPool.noopLayer,
   SnapshotStore.memoryLayer,
   ClipboardService.layer,
   BrowserSignals.layer,
-  WasmLoader.staticLayer,
+  WasmLoader.readyLayer,
 )

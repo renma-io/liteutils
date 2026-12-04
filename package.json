@@ -21,12 +21,15 @@
     "format:check": "prettier --check .",
     "catalog:static": "node scripts/generate-static.mjs",
     "audit:build": "node scripts/audit-build.mjs",
-    "prepare": "effect-tsgo patch"
+    "prepare": "effect-tsgo patch",
+    "e2e": "playwright test",
+    "e2e:install": "playwright install chromium"
   },
   "devDependencies": {
     "@effect/tsgo": "0.74.4",
     "@effect/vitest": "4.2.0",
     "@oxlint/plugins": "1.96.0",
+    "@playwright/test": "^1.65.2",
     "@types/node": "26.6.11",
     "@xstate/effect": "catalog:",
     "oxlint": "1.96.0",

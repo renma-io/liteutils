@@ -21,3 +21,12 @@ export const staticLayer: Layer.Layer<WasmLoader> = Layer.succeed(WasmLoader, {
     ),
   terminate: () => Effect.void,
 })
+
+/**
+ * Browser tools in this build run on the main thread, so there is no WASM
+ * payload to stream. The pipeline still gets the same success contract.
+ */
+export const readyLayer: Layer.Layer<WasmLoader> = Layer.succeed(WasmLoader, {
+  load: () => Stream.make(1),
+  terminate: () => Effect.void,
+})

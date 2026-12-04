@@ -17,6 +17,10 @@ export const createSampleFile = async (kind: ToolSampleKind): Promise<File> => {
       return sampleVideo()
     case "zip":
       return sampleZip()
+    case "encrypted":
+      return sampleEncrypted()
+    case "qr":
+      return sampleQr()
     case "csv":
       return new File(
         [
@@ -189,4 +193,38 @@ const sampleZip = async (): Promise<File> => {
     "data/people.csv": strToU8("name,role\nAda,Engineer\nGrace,Admiral\n"),
   })
   return new File([zipped], "sample.zip", { type: "application/zip" })
+}
+
+/**
+ * A File Lock sample sealed with the "paper lantern" passphrase that the
+ * decrypt-file example uses. The fixed salt and IV keep the fixture
+ * deterministic; they are not secrets. Layout matches `signal.ts`:
+ * LUTSIG1 magic, 16-byte salt, 12-byte IV, then the AES-GCM ciphertext.
+ */
+const sampleEncrypted = (): File => {
+  const encoded =
+    "TFVUU0lHMRUWFxgZGhscHR4fICEiIyQzNDU2Nzg5Ojs8PT7po8hn/WA9vcCwMSZIqQfuUJI++GjvOmFA6flhByXH5jqG2H4ITqBYhCnGlYZ/gzaIo7077isPkBO8vfxKhsb3GBfE41rGHHft2fxXmh7W3GLCuuU1VqvV"
+  const binary = atob(encoded)
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+  return new File([bytes], "launch-notes.txt.enc", { type: "application/octet-stream" })
+}
+
+/**
+ * A QR image generated from the same example payload the qr-scanner page
+ * advertises, so "Use this example" exercises the decoder rather than
+ * scanning an unrelated picture.
+ */
+const sampleQr = async (): Promise<File> => {
+  const qrcode = await import("qrcode")
+  const dataUrl = await qrcode.toDataURL("https://liteutils.site/liteutils-qr-sample", {
+    errorCorrectionLevel: "M",
+    margin: 4,
+    width: 480,
+    type: "image/png",
+  })
+  const comma = dataUrl.indexOf(",")
+  if (comma < 0) throw new Error("The sample QR image could not be encoded.")
+  const binary = atob(dataUrl.slice(comma + 1))
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+  return new File([bytes], "liteutils-qr.png", { type: "image/png" })
 }
