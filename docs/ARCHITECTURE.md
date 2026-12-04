@@ -81,39 +81,70 @@ The eager catalog is deliberately UI-free. `ToolManifest` carries:
 - `archetype` for the UI template/lifecycle family
 - `inputMode` (`files`, `text`, `files+text`, `none`) for what the workbench
   must collect
+- `fields` and `exampleInput` so one generic workbench can render every
+  calculator, generator, and text transform without bespoke components
+- `sample` so a file tool can synthesize a runnable first example locally
 - `capabilities` so a future network-opt-in tool cannot inherit the blanket
   "runs locally" badge by accident
 
 The implementation stays in a lazy `ToolModule` chunk. A single `run` contract
-still covers today's shipped set because the workbench only needs to know which
-input surface to show; a future canvas studio or repeatable invoice form adds a
-new component template without moving `File`, `Html`, or XState types into
+covers all 144 tools because the workbench only needs to know which input
+surface to show; a future canvas studio or repeatable invoice form adds a new
+component template without moving `File`, `Html`, or XState types into
 `packages/domain`.
 
 `apps/web/src/Catalog.test.ts` enforces the invariants the JSON schema cannot:
-unique slugs, a primary category inside `categories`, a lazy loader per tool,
-and at least one tool per category.
+exactly 144 tools, twelve per drawer, unique slugs, a primary category inside
+`categories`, complete non-stub metadata, resolvable related links, a lazy
+loader per tool, and a runnable implementation for every slug.
 
-The committed target is a **144-tool, 12-drawer catalog** in
-`docs/NORTHSTAR.md`, with an original description, example, and FAQ for every
-tool. Shipping placeholder stubs would create indexable dead ends; the live
-catalog only contains tools with a real implementation.
+The committed target is a **144-tool, 12-drawer catalog** in `docs/NORTHSTAR.md`,
+with an original description, example, and FAQ for every tool. Shipping
+placeholder stubs would create indexable dead ends; the live catalog only
+contains tools with a real implementation.
 
 The Northstar also covers the product pillars that sit above the catalog: the
 persistent Desk (OPFS workspace), Stacks (batch runs), Recipes (saved tool
 chains), the offline/zero-request proof, and the Digital Stationery visual
 system.
 
-## Growing to 144 tools
+## Workspace persistence
 
-1. **Eager metadata stays under ~40 KB gzipped.** The catalog JSON is decoded
-   once and must contain no implementation code.
-2. **Group lazy chunks by engine family**, not by tool. One chunk per 20–70
-   tools is better than 144 HTTP requests.
-3. **Keep tool modules declarative.** The goal is ~40–80 lines of Schema +
-   Effect per tool, with `defineTransformTool` / `defineFileTool` factories
-   emerging once the engine adapters stabilize.
-4. **Bound prerender concurrency.** The plugin already bounds requests, but
-   keep `budget` small and all server services synchronous.
+- **Desk** (`/desk`) stores file metadata in IndexedDB and bytes in OPFS. Its
+  model holds ids, names, sizes, MIME types, and timestamps, so the UI never
+  retains a `File` after staging. Rename, pin, delete, clear, and download all
+  round-trip through the local store.
+- **Stacks** (`/stacks`) stages many files through the same `FileWorkspace`,
+  runs one tool per file, records per-file status, and packages successful
+  outputs into a ZIP with `fflate`. A failed file does not abort the stack.
+- **Recipes** (`/recipes`) stores ordered text-tool chains in localStorage.
+  Starter recipes are seeded on first visit; import/export is JSON and share
+  links carry the recipe in the URL fragment, never the input text.
+- All three pages are server-prerendered as empty shells and hydrate from local
+  storage in the browser. The static services return empty/neutral values so no
+  browser API is touched during prerender.
+
+## Offline and local-only enforcement
+
+- The production build injects `connect-src 'none'` into every HTML page and
+  repeats the policy in `public/_headers` alongside COOP/COEP.
+- `vite-plugin-pwa` precaches the shell, assets, and fonts; Workbox uses
+  `index.html` as the navigation fallback so a deep tool URL can reload offline
+  and let the client router render the requested page.
+- Playwright probes a cross-origin `fetch()` and asserts rejection, inspects
+  `performance.getEntriesByType("resource")` for third-party requests, and runs
+  `/tools/json-format` after `context.setOffline(true)`.
+
+## Shipped catalog at 144 tools
+
+1. **Eager metadata stays small.** The catalog JSON is decoded once and contains
+   no implementation code. Twelve lazy chunks keep it that way.
+2. **Group lazy chunks by drawer**, not by tool. One chunk per twelve tools
+   beats 144 HTTP requests.
+3. **Keep tool modules declarative.** Most tools use `defineTool`,
+   `defineTextTool`, or `defineGeneratorTool` from `impl/core.ts`; shared options
+   parsing and artifact creation live there.
+4. **Bound prerender concurrency.** The plugin bounds requests and all
+   `PrerenderStatic` services are synchronous.
 5. **Measure the entry budget on every PR.** `scripts/audit-build.mjs` fails
-   above 90 KB gzip for `entry-client`.
+   above the gzip budget for the entry chunk and checks all 161 HTML pages.

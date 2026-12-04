@@ -1,6 +1,7 @@
 # Liteutils on Effect v4
 
-A walking skeleton for a **144-tool local-first desk** with zero server uploads, built on:
+A local-first desk of **144 browser tools across 12 drawers**, with zero server
+uploads, built on:
 
 - **Effect 4.2** — `Context.Service`, `Layer`, `Schema`, `Stream`, `Scope`, `TestClock`
 - **`effect/ui` + `effect/ui/kit`** — Elm-style components, `FileDrop`, `VirtualGrid`, `Dialog` primitives, SSR + hydration
@@ -8,21 +9,18 @@ A walking skeleton for a **144-tool local-first desk** with zero server uploads,
 - **`@effect/tsgo`** — TypeScript 7 native typechecking and Effect diagnostics
 - **Vite + `HtmlServerVite.plugin` + Workbox** — static prerendering of every route and an offline shell
 
-The repository currently contains **15 seeded prototypes across the 12 legacy categories**. The registry, routes, prerender list, sitemap, lazy chunks, and audit script are all data-driven, so growing to 144 tools means migrating catalog entries and adding engine handlers—not rebuilding the shell.
-
-The product target is a **144-tool desk across 12 drawers**, defined in
-[`docs/NORTHSTAR.md`](docs/NORTHSTAR.md). It contains every public description,
-example, and FAQ, the Digital Stationery design system, and the phased build
-plan for the Desk, Stacks, Recipes, and offline proof. The current build still
-contains the 15 seeded prototypes; the Northstar is the migration target, not a
-claim that all 144 are live.
+The catalog is shipped, not aspirational: every one of the 144 tools has a real
+local implementation, an original description, a concrete example, a short FAQ,
+runnable sample input, and a prerendered page. The Desk, Stacks, and Recipes sit
+above the catalog as the persistent workspace.
 
 ```text
 Home ........................................ 1 page
-Category pages ............................. 12 pages
-Tool pages ................................ 15 pages
-404 ........................................ 1 page
-Total prerendered HTML ..................... 29 pages
+Drawer pages ................................ 12 pages
+Workspace pages (Desk / Stacks / Recipes) .... 3 pages
+Tool pages ................................ 144 pages
+404 ......................................... 1 page
+Total prerendered HTML ..................... 161 pages
 ```
 
 ## Quick start
@@ -33,11 +31,63 @@ pnpm dev          # Vite dev server with SSR + HMR
 pnpm typecheck    # effect-tsgo tsrs (TypeScript 7)
 pnpm lint         # effect-tsgo oxlint --type-aware + XState guard
 pnpm test         # Vitest + @effect/vitest
-pnpm build        # prerender 29 pages, generate service worker, audit dist
+pnpm check        # typecheck + lint + unit tests
+pnpm build        # prerender 161 pages, generate service worker, audit dist
 pnpm preview      # serve the static export
+pnpm e2e          # Playwright: catalog, every tool run, files, workspace, offline
 ```
 
-The build output is `apps/web/dist/`. Each clean URL has both the plugin's `route.html` file and a finalized `route/index.html`, so static hosts can resolve `/tools/json-format` either way.
+The build output is `apps/web/dist/`. Each clean URL has both the plugin's
+`route.html` file and a finalized `route/index.html`, so static hosts can
+resolve `/tools/json-format` either way.
+
+## The twelve drawers
+
+| Drawer         | Id          | Promise                                           |
+| -------------- | ----------- | ------------------------------------------------- |
+| Paperwork      | `paperwork` | Merge, split, sign, redact, and inspect PDFs      |
+| Snapshots      | `snapshots` | Resize, convert, crop, and clean up images        |
+| Sound & Motion | `motion`    | Trim clips, pull sound, and measure waveforms     |
+| Code & Data    | `code`      | Format, convert, diff, hash, and decode           |
+| Words          | `words`     | Count, clean, sort, and reshape text              |
+| Studio         | `studio`    | Color, contrast, type scales, and CSS export      |
+| Ledger         | `ledger`    | Loans, invoices, margins, and everyday money math |
+| Desk           | `desk`      | Bundle, inspect, rename, and compare files        |
+| Signal         | `signal`    | Passwords, keys, TOTP codes, and metadata checks  |
+| Everyday       | `everyday`  | Units, dates, time zones, and tiny questions      |
+| Kitchen        | `kitchen`   | Scale recipes, match pans, and dial in dough      |
+| Body           | `body`      | Body, pace, sleep, and training estimates         |
+
+The source of truth for names, descriptions, examples, and FAQs is
+[`docs/NORTHSTAR.md`](docs/NORTHSTAR.md). The generator merges that prose with
+per-drawer form configuration in `scripts/catalog-data/*.mjs` and writes
+`packages/tools-catalog/src/catalog.json`.
+
+## What ships
+
+| Pillar               | Where                           | What it does                                                                                       |
+| -------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **Catalog**          | `packages/tools-catalog`        | 144 tools, 12 drawers, 12 per drawer, one lazy implementation chunk per drawer                     |
+| **Tool workbench**   | `apps/web/src/ToolPageFrame.ts` | Manifest-driven fields, examples, sample staging, progress, inline result receipt, copy, downloads |
+| **Desk**             | `/desk`                         | IndexedDB + OPFS persistence, rename, pin, download, delete, clear; survives reloads               |
+| **Stacks**           | `/stacks`                       | One tool across many files with per-file status and a single downloadable ZIP                      |
+| **Recipes**          | `/recipes`                      | Saved multi-step text chains, starter recipes, import/export, share links                          |
+| **Local-only proof** | CSP + header stamps             | `connect-src 'none'`, `LOCAL`, `0 REQUESTS`, `OFFLINE READY`, runtime external-request assertion   |
+| **Offline shell**    | Workbox service worker          | Precache, navigation fallback, and offline tool runs after the first visit                         |
+| **Static export**    | `apps/web/dist`                 | 161 HTML pages, prerendered content, sitemap, robots, COOP/COEP isolation headers                  |
+
+### Privacy model
+
+- Every tool implementation runs in the tab; there is no API, account, upload
+  endpoint, telemetry call, or cloud AI.
+- The production HTML carries
+  `Content-Security-Policy: default-src 'self'; connect-src 'none'; ...`.
+- `_headers` repeats the policy and the COOP/COEP isolation headers on static
+  hosts.
+- Playwright asserts that a probe `fetch()` is rejected and that the page loads
+  no third-party resources.
+- The service worker lets `/tools/json-format` reload and run with the browser
+  offline, using the same local code path.
 
 ## Sandboxed development
 
@@ -61,37 +111,6 @@ mise use -g npm:microsandbox@0.8.4
 
 The VM publishes Vite dev ports `5173-5175` and preview ports `4173-4174` on host loopback. `apps/web/vite.config.ts` binds to `0.0.0.0` only when `LITEUTILS_DEV_HOST` is set, which `microsandbox.yml` does inside the VM, so host-side `pnpm dev` keeps listening on localhost.
 
-## What is implemented
-
-| Layer                           | Files                                              | State                                                                                                                       |
-| ------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Domain schemas + tagged errors  | `packages/domain`                                  | ✅ typed catalog, artifacts, 13 tagged errors                                                                               |
-| Eager catalog + lazy loader map | `packages/tools-catalog`                           | ✅ 12 categories, 15 tools, per-category chunks                                                                             |
-| Browser capabilities            | `packages/services`                                | ✅ FileWorkspace, MagicSniffer, WorkerPool, SnapshotStore, Clipboard, ToolExecutor, ToolMatcher, WasmLoader, BrowserSignals |
-| Statecharts                     | `packages/machines`                                | ✅ ToolPipeline, WorkerSlot, WorkspaceOrchestrator (+ snapshot codec), PWA lifecycle                                        |
-| Actor ↔ UI bridge              | `packages/ui-bridge`                               | ✅ scoped actor layers, snapshot/emitted subscriptions, dispatch                                                            |
-| Static shell                    | `apps/web`                                         | ✅ prerender, hydration, ⌘K palette, Universal Drop, VirtualGrid, PWA                                                       |
-| Engine packages                 | `packages/engines/*`                               | ✅ adapter contracts; implementations are the next wave                                                                     |
-| Tests                           | `packages/machines/test`, `apps/web/src/*.test.ts` | ✅ 14 tests including catalog invariants, TestClock eviction, cancellation, re-run, dispatch, and tool-page SSR             |
-| Static host rules               | `apps/web/public`                                  | ✅ COOP/COEP, immutable assets, PWA manifest                                                                                |
-
-## Important API corrections
-
-The original design was written against a mix of preview APIs. This scaffold uses the packages that actually exist in the pinned versions:
-
-| Design name                                   | Actual API in this repo                                                     |
-| --------------------------------------------- | --------------------------------------------------------------------------- |
-| `@effect/ui`                                  | **`effect/ui`** — `effect@4.2.0` bundles the UI runtime                     |
-| `@effect/ui-kit`                              | **`effect/ui/kit`**                                                         |
-| `@effect/ui-devtools`                         | **`effect/devtools`** (no Vite plugin export today)                         |
-| `HtmlServerVite.plugin({ entry, prerender })` | **`plugin({ entry })`** — the server entry exports `prerender`              |
-| `Layer.scoped`                                | **`Layer.effect`** — v4 supplies a Scope to the construction effect         |
-| `xstate@beta` + `@xstate/effect@latest`       | `xstate@6.0.0-beta.8` + `@xstate/effect@1.0.0-beta.4`                       |
-| `createActor` from XState                     | **`createEffectActor`** from `@xstate/effect`                               |
-| `assign(...)` / guarded transition arrays     | **transition functions returning context patches** — XState v6 removed both |
-
-`@effect/tsgo@0.74.4` supports TypeScript `7.0.2`; the root `prepare` script patches it. TypeScript 7 removed `baseUrl`, so path aliases in `tsconfig.base.json` are relative to the base config.
-
 ## Architecture in one page
 
 ```text
@@ -104,55 +123,57 @@ packages/ui-bridge  ────────────────┘
 @xstate/effect actor (explicit finite states, after timers, retries)
         │  Effect.gen / Stream
         ▼
-packages/services (FileWorkspace, WorkerPool, ToolExecutor, …)
+packages/tools-catalog impl chunks + packages/services
         │
         ▼
-browser primitives (Web Worker, WASM, OPFS, IndexedDB, Web Crypto)
+browser primitives (Web Worker, Web Crypto, OPFS, IndexedDB, Canvas)
 ```
 
-- **Ephemeral UI state stays in `effect/ui`**: palette query, staged file summaries, hover/selection, online pill.
-- **Lifecycle state stays in XState**: engine load, processing, cancel, timeout, retry, worker eviction, workspace quota.
-- **Side effects stay in Effect services**: typed errors, scoped cleanup, streams, cancellation.
-- **The server never touches browser APIs**: `PrerenderStatic` provides the same service keys as no-ops.
+- **Ephemeral UI state stays in `effect/ui`**: palette query, staged file
+  summaries, hover/selection, form values, receipts.
+- **Lifecycle state stays in XState**: engine load, processing, cancel, timeout,
+  retry, worker eviction, workspace quota.
+- **Side effects stay in Effect services**: typed errors, scoped cleanup,
+  streams, cancellation.
+- **The server never touches browser APIs**: `PrerenderStatic` provides the same
+  service keys as no-ops.
+- **The catalog stays eager and serializable**: `ToolManifest` carries metadata,
+  fields, and sample kind; implementations live in twelve lazy chunks.
 
-`apps/web/src/App.ts` demonstrates the bridge end to end: it subscribes to the
-long-lived `PwaLifecycle` actor through `subscribeSnapshots`, so the header pill
-is projected statechart state rather than an ad-hoc browser listener. Each tool
-page mounts its own `ToolPageFrame`, which hosts a per-instance
-`toolPipelineMachine` actor, projects progress/output snapshots into the
-workbench, and sends `RUN` / `CANCEL` / `RESET` through a typed dispatch
-Command. Universal Drop stages the picked `File` values through the
-`StageFiles` Command, so the UI Model keeps only ids, names, and sizes while the
-workspace retains the bytes.
-
-## Adding a tool
-
-1. Add a `ToolManifest` entry to `packages/tools-catalog/src/catalog.json`.
-2. Put the implementation in the appropriate `packages/tools-catalog/src/impl/*.ts` chunk (or move it to an engine package when it grows).
-3. Route, sitemap, prerender paths, ⌘K search, category pages, and the Universal Drop matcher pick it up automatically.
-4. Add a machine test if the tool has multi-phase work; use `TestClock` for timeouts.
-5. Run `pnpm check && pnpm build`.
-
-See `docs/ADDING_A_TOOL.md` for the longer version and `docs/DEPLOYMENT.md` for static-host requirements.
+`apps/web/src/App.ts` hosts the shell, drawer pages, tool pages, and workspace
+routes. `ToolPageFrame` reads the manifest and renders the matching surface:
+text editor, file staging, generated-example controls, live progress, and an
+inline result receipt with copy/download actions.
 
 ## Repository layout
 
 ```text
+docs/
+  NORTHSTAR.md         Product source of truth: 12 drawers, 144 tools, content
+  ARCHITECTURE.md      Lifecycle, prerender, catalog, and storage notes
+  ADDING_A_TOOL.md     End-to-end recipe for adding a tool
 packages/
   domain/              Schemas, artifacts, tagged errors, tool contracts
   services/            Context.Service definitions + Browser/Static layers
   machines/            XState v6 statecharts and snapshot codec
   ui-bridge/           createEffectActor ↔ effect/ui adapters
-  tools-catalog/       Eager metadata + lazy per-category chunks
+  tools-catalog/       Eager catalog.json + 12 lazy impl/<drawer> chunks
   engines/             5 engine adapter packages (data/text/image/pdf/media)
 apps/web/
-  src/entry-server.ts  layerHttp + PrerenderStatic
+  src/entry-server.ts  PrerenderStatic service graph
   src/entry-client.ts  tool-chunk preload + hydrate
-  src/App.ts           shell, ⌘K, Universal Drop, VirtualGrid, SEO head
+  src/App.ts           shell, drawer cards, SEO head, CSP meta
   src/ToolPageFrame.ts per-tool workbench + pipeline actor host
-  src/commands/        StageFiles (FileDrop → FileWorkspace)
-  src/layers/          WebLive, PwaLifecycleActor, ToolPipelineActor
-scripts/               sitemap/robots, static finalize, build audit, XState guard
+  src/pages/           DeskPage, StackPage, RecipePage
+  src/deskStore.ts     IndexedDB metadata + OPFS bytes
+  src/recipeStore.ts   localStorage recipes, import/export, share links
+  src/commands/        StageFiles, StageSample, Desk, Stack, Recipe
+scripts/
+  generate-catalog.mjs Northstar + catalog-data → catalog.json
+  generate-static.mjs  sitemap/robots for 161 paths
+  finalize-static.mjs  clean-URL index.html files
+  audit-build.mjs      page count, chunk budget, node: import guard
+e2e/                   Playwright catalog, tool-run, file, workspace/offline
 ```
 
 ## Guardrails
@@ -160,7 +181,13 @@ scripts/               sitemap/robots, static finalize, build audit, XState guar
 - `exactOptionalPropertyTypes: true` is required by `effect/ui`.
 - `@effect/language-service` diagnostics mark `any`/`unknown` error channels, leaked requirements, `Scope` in signatures, manual `AbortController`, and duplicated Effect packages as errors.
 - `scripts/check-xstate-patterns.mjs` enforces the intent of `xstate-effect/no-inline-effect`. The Oxlint JS-plugin path is kept separately in `oxlint.xstate.json`; Oxlint 1.96 currently panics when loading JS plugins in this environment, so CI uses the deterministic source guard instead.
-- The build audit checks every expected HTML file, the 90 KB entry gzip budget, and accidental `node:` imports in client chunks.
+- The build audit checks every expected HTML file, the entry gzip budget, and accidental `node:` imports in client chunks.
+- `Catalog.test.ts` enforces 144 tools, twelve per drawer, unique slugs, complete
+  non-stub metadata, resolvable related links, and a runnable implementation for
+  every slug.
+- Playwright runs every tool's bundled example, checks every public page, drives
+  Desk persistence, a two-file Stack ZIP, a saved three-step Recipe, CSP fetch
+  rejection, and an offline reload + tool run.
 
 ## Upstream status
 
