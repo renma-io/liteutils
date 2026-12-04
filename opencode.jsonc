@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // On OpenCode Go, "deepseek-v4.1-flash" serves the DeepSeek V4.1 Flash 1017 build (1M context).
+  "model": "opencode-go/deepseek-v4.1-flash",
+
+  // V2 ordered permissions: last matching rule wins (full YOLO mode).
+  "permissions": [{ "action": "*", "resource": "*", "effect": "allow" }],
+
+  // buffer is headroom kept FREE, not the trigger point.
+  // 1,000,000 context - 700,000 buffer = auto-compacts around 300,000 tokens.
+  "compaction": {
+    "auto": true,
+    "background": true,
+    "buffer": 700000,
+    "keep": {
+      "tokens": 20000,
+    },
+  },
+
+  // Keeps summarization on Flash even if you temporarily switch the session model.
+  "agents": {
+    "compaction": {
+      "model": "opencode-go/deepseek-v4.1-flash",
+    },
+  },
+}

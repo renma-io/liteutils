@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# box - run OpenCode in a mise-managed microsandbox at this repository root.
+#
+# Usage:
+#   ./scripts/box              # OpenCode TUI (default)
+#   ./scripts/box shell        # interactive bash in the sandbox
+#   ./scripts/box dev          # run the Vite dev server in the foreground
+#   ./scripts/box exec -- CMD  # run CMD in a fresh sandbox
+#   ./scripts/box down         # remove the sandbox (named volumes are kept)
+#
+# The sandbox is defined by microsandbox.yml. Its toolchain (Node, pnpm,
+# OpenCode) is pinned in mise.toml and installed into a named volume on first
+# boot.
+#
+# Published on the host's loopback only:
+#   5173-5175  Vite dev server  -> http://127.0.0.1:5173
+#   4173-4174  Vite preview     -> http://127.0.0.1:4173
+#
+# Requires: msb (microsandbox CLI) on PATH, or mise to provision it.
+
+set -euo pipefail
+
+root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+config="$root/microsandbox.yml"
+
+slug="$(basename "$root" | tr -cd 'a-zA-Z0-9_-')"
+[[ -n "$slug" ]] || slug="repo"
+sandbox="box-${slug:0:80}"
+
+usage() {
+  cat <<'EOF'
+Usage: scripts/box [opencode|shell|dev|exec|down]
+
+  opencode   OpenCode TUI (default)
+  shell      interactive bash inside the sandbox
+  dev        run the Vite dev server in the foreground
+  exec -- CMD run CMD in a fresh sandbox
+  down       remove the sandbox (named volumes are kept)
+
+Dev server: http://127.0.0.1:5173
+Preview:    http://127.0.0.1:4173
+EOF
+}
+
+# Refuse the same high-risk roots as the global `box` script.
+case "$root" in
+  /|"$HOME"|/Users|/home|/tmp|/var|/etc)
+    echo "Error: refusing to use '$root' as the project root." >&2
+    exit 1
+    ;;
+esac
+
+for file in "$config" "$root/mise.toml"; do
+  if [[ ! -f "$file" ]]; then
+    echo "Error: missing ${file#"$root"/}." >&2
+    exit 1
+  fi
+done
+
+action="${1:-opencode}"
+if [[ $# -gt 0 ]]; then
+  shift
+fi
+
+down=0
+case "$action" in
+  opencode)
+    run_args=()
+    ;;
+  shell)
+    run_args=(-- sandbox-shell)
+    ;;
+  dev)
+    echo "Dev server: http://127.0.0.1:5173" >&2
+    run_args=(-- sandbox-dev)
+    ;;
+  exec)
+    if [[ "${1:-}" == "--" ]]; then
+      shift
+    fi
+    if [[ $# -eq 0 ]]; then
+      usage >&2
+      exit 2
+    fi
+    run_args=(-- sandbox-exec "$@")
+    ;;
+  down)
+    down=1
+    ;;
+  -h|--help|help)
+    usage
+    exit 0
+    ;;
+  *)
+    echo "Error: unknown action '$action'." >&2
+    usage >&2
+    exit 2
+    ;;
+esac
+
+# Prefer an existing msb. If only mise is available, let mise provision the
+# npm package (which bundles the CLI and runtime) on first use.
+msb_cmd=()
+if command -v msb >/dev/null 2>&1; then
+  msb_cmd=(msb)
+elif command -v mise >/dev/null 2>&1; then
+  echo "msb not found; provisioning it through mise (npm:microsandbox@0.8.4)..." >&2
+  msb_cmd=(mise -y exec node@24.22.3 npm:microsandbox@0.8.4 -- msb)
+else
+  echo "Error: msb (microsandbox CLI) is required but was not found on PATH." >&2
+  echo "Install it with: npm i -g microsandbox" >&2
+  echo "or with mise:    mise use -g npm:microsandbox@0.8.4" >&2
+  exit 1
+fi
+
+if [[ "$down" -eq 1 ]]; then
+  "${msb_cmd[@]}" rm --force "$sandbox" || true
+  exit 0
+fi
+
+# The sandbox config mounts the global skills directory, so make sure the host
+# path exists before msb resolves the mount.
+mkdir -p "$HOME/.agents/skills"
+
+extra_mounts=()
+if [[ -d "$root/.agents/skills" ]]; then
+  extra_mounts+=(--mount-dir "$root/.agents/skills:/workspace/.agents/skills:ro")
+fi
+
+# Bind only credentials present on the host. Microsandbox keeps the guest-side
+# value as an inert placeholder and substitutes the real secret only for the
+# declared API host.
+secret_args=()
+while read -r variable host; do
+  if [[ -n "${!variable:-}" ]]; then
+    secret_args+=(--secret "$variable@$host")
+  fi
+done <<'EOF'
+OPENCODE_API_KEY opencode.ai
+OPENAI_API_KEY api.openai.com
+ANTHROPIC_API_KEY api.anthropic.com
+OPENROUTER_API_KEY openrouter.ai
+XAI_API_KEY api.x.ai
+KILOCODE_API_KEY api.kilo.ai
+DEEPSEEK_API_KEY api.deepseek.com
+EOF
+
+if [[ ${#secret_args[@]} -gt 0 ]]; then
+  secret_args+=(--secret-violation-action block)
+fi
+
+tty_args=()
+if [[ -t 0 && -t 1 ]]; then
+  tty_args=(-t)
+fi
+
+exec "${msb_cmd[@]}" run ${tty_args[@]+"${tty_args[@]}"} \
+  --name "$sandbox" --replace \
+  --file "$config" \
+  ${extra_mounts[@]+"${extra_mounts[@]}"} \
+  ${secret_args[@]+"${secret_args[@]}"} \
+  ${run_args[@]+"${run_args[@]}"}

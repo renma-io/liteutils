@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": [
+    {
+      "name": "xstate-effect",
+      "specifier": "./node_modules/@xstate/effect/dist/xstate-effect-oxlint.js"
+    }
+  ],
+  "rules": {
+    "xstate-effect/no-inline-effect": "error"
+  }
+}

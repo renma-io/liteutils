@@ -1,0 +1,21 @@
+# Toolchain installed *inside* the microsandbox by `scripts/box`.
+# The sandbox image only ships mise; this file is the reproducible environment.
+# The host-side microsandbox CLI is intentionally not listed here; `scripts/box`
+# provisions it through mise only when `msb` is not already on PATH.
+
+[tools]
+node = "24.22.3"
+pnpm = "12.26.0"
+opencode = "2.4.4"
+
+[tasks.setup]
+description = "Install workspace dependencies"
+run = "CI=1 pnpm install --frozen-lockfile"
+
+[tasks.dev]
+description = "Run the Vite dev server"
+run = "pnpm dev"
+
+[tasks.preview]
+description = "Serve the production build"
+run = "pnpm preview"

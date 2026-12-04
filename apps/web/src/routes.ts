@@ -1,0 +1,34 @@
+import { Schema } from "effect"
+import { Route } from "effect/ui"
+import { CATEGORY_IDS } from "@liteutils/domain"
+import {
+  ALL_CATEGORY_SLUGS,
+  ALL_TOOL_SLUGS,
+  categoryHref,
+  toolHref,
+} from "@liteutils/tools-catalog"
+
+const CategoryParam = Schema.Literals(CATEGORY_IDS)
+
+/**
+ * Trailing slashes are deliberate: HtmlServerVite writes `<path>.html`, or
+ * `<path>/index.html` when the path ends in `/`. The latter is what static
+ * hosts serve cleanly as `/tools/json-format`.
+ */
+export const AppRoute = Route.union({
+  Home: Route.make("/"),
+  Category: Route.make("/category/:category", {
+    params: { category: CategoryParam },
+  }),
+  Tool: Route.make("/tools/:slug", {
+    params: { slug: Schema.String },
+  }),
+  NotFound: Route.make("/*"),
+})
+
+export const PRERENDER_PATHS: ReadonlyArray<string> = [
+  AppRoute.Home.href(),
+  ...ALL_CATEGORY_SLUGS.map((category) => categoryHref(category)),
+  ...ALL_TOOL_SLUGS.map((slug) => toolHref(slug)),
+  "/404",
+]

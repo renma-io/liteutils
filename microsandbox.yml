@@ -1,0 +1,97 @@
+# Sandbox used by `scripts/box`.
+#
+# This is a microsandbox Sandboxfile (the filename is arbitrary; the launcher
+# passes it with `--file`). Host paths are resolved relative to this file.
+#
+# The image only provides mise. `mise.toml` pins Node, pnpm, and OpenCode, and
+# the bootstrap script installs them into the persistent `liteutils-mise`
+# volume on first boot.
+
+image:
+  oci: "ghcr.io/jdx/mise:2026.12.3-debian"
+  upper_size: "8G"
+
+cpus: 2
+memory: "4G"
+workdir: "/workspace"
+shell: "/bin/bash"
+
+env:
+  # Non-interactive mise trust/install inside the VM.
+  MISE_YES: "1"
+  # apps/web/vite.config.ts reads this and binds Vite to all guest interfaces,
+  # which is required for microsandbox's published ports to reach it.
+  LITEUTILS_DEV_HOST: "0.0.0.0"
+
+mounts:
+  # The project itself.
+  - "./:/workspace"
+
+  # Global agent skills, when the host has them.
+  - "${HOME}/.agents/skills:/root/.agents/skills:ro"
+
+  # Toolchain and package caches survive `--replace` and `scripts/box down`.
+  - named: liteutils-mise
+    target: /mise
+    create: ensure-exists
+  - named: liteutils-mise-state
+    target: /root/.local/state/mise
+    create: ensure-exists
+  - named: liteutils-pnpm-store
+    target: /root/.local/share/pnpm
+    create: ensure-exists
+
+  # OpenCode config/auth/state.
+  - named: liteutils-opencode-config
+    target: /root/.config/opencode
+    create: ensure-exists
+  - named: liteutils-opencode-data
+    target: /root/.local/share/opencode
+    create: ensure-exists
+  - named: liteutils-opencode-state
+    target: /root/.local/state/opencode
+    create: ensure-exists
+  - named: liteutils-opencode-cache
+    target: /root/.cache/opencode
+    create: ensure-exists
+
+network:
+  policy: public
+  # Published on the host's loopback only. 5173-5175 covers Vite's automatic
+  # fallback when 5173 is busy; 4173-4174 is `vite preview`.
+  ports:
+    - "127.0.0.1:5173-5175:5173-5175"
+    - "127.0.0.1:4173-4174:4173-4174"
+
+scripts:
+  # Install the mise-managed toolchain, then reconcile workspace dependencies.
+  # Running the install every boot keeps the bind-mounted node_modules correct
+  # for the guest's Linux platform.
+  bootstrap: |
+    set -euo pipefail
+    mise trust
+    mise install node pnpm
+    mise install opencode
+    mise run setup
+
+  sandbox-opencode: |
+    set -euo pipefail
+    bootstrap
+    exec opencode
+
+  sandbox-dev: |
+    set -euo pipefail
+    bootstrap
+    exec mise run dev
+
+  sandbox-shell: |
+    set -euo pipefail
+    bootstrap
+    exec /bin/bash -l
+
+  sandbox-exec: |
+    set -euo pipefail
+    bootstrap
+    exec "$@"
+
+cmd: ["sandbox-opencode"]

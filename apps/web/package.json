@@ -1,0 +1,43 @@
+{
+  "name": "@liteutils/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node ../../scripts/generate-static.mjs",
+    "dev": "vite",
+    "prebuild": "node ../../scripts/generate-static.mjs",
+    "build": "vite build",
+    "postbuild": "node ../../scripts/finalize-static.mjs && node ../../scripts/audit-build.mjs",
+    "preview": "vite preview",
+    "typecheck": "effect-tsgo tsrs -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@liteutils/domain": "workspace:*",
+    "@liteutils/engine-data": "workspace:*",
+    "@liteutils/engine-image": "workspace:*",
+    "@liteutils/engine-media": "workspace:*",
+    "@liteutils/engine-pdf": "workspace:*",
+    "@liteutils/engine-text": "workspace:*",
+    "@liteutils/machines": "workspace:*",
+    "@liteutils/services": "workspace:*",
+    "@liteutils/tools-catalog": "workspace:*",
+    "@liteutils/ui-bridge": "workspace:*",
+    "@xstate/effect": "catalog:",
+    "effect": "catalog:",
+    "xstate": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "happy-dom": "21.0.4",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plugin-pwa": "catalog:",
+    "vitest": "catalog:",
+    "workbox-build": "catalog:",
+    "workbox-window": "catalog:"
+  }
+}

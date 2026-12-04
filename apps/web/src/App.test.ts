@@ -1,0 +1,88 @@
+// @vitest-environment happy-dom
+// oxlint-disable effecttsgo/strict-effect-provide -- each test is an application entry point
+import { assert, describe, it } from "@effect/vitest"
+import { Effect, Layer } from "effect"
+import { HtmlLocator, HtmlScene, Ssr } from "effect/ui/html/testing"
+import { Locator, TestHost } from "effect/ui/testing"
+import { PrerenderStatic } from "@liteutils/services"
+import { App } from "./App.ts"
+import { StageFiles } from "./commands/StageFiles.ts"
+import { PwaLifecycleStatic } from "./layers/PwaLifecycleActor.ts"
+import { AppRoute } from "./routes.ts"
+
+const TestLive = StageFiles.layer.pipe(
+  Layer.provideMerge(Layer.merge(PrerenderStatic, PwaLifecycleStatic)),
+)
+
+const keydown = {
+  key: "k",
+  code: "KeyK",
+  shift: false,
+  ctrl: false,
+  alt: false,
+  meta: true,
+  composing: false,
+  repeat: false,
+  editable: false,
+  selectionStart: null,
+  selectionEnd: null,
+}
+
+describe("App", () => {
+  it.effect("opens the ⌘K palette and filters the eager catalog", () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(App, { route: AppRoute.Home() })
+
+      scene
+        .fireDocument("keydown", keydown)
+        .expect(HtmlLocator.role("dialog"))
+        .toExist()
+        .type(HtmlLocator.role("searchbox"), "json")
+        .expect(HtmlLocator.role("searchbox"))
+        .toHaveValue("json")
+        .expect(Locator.text("Format JSON"))
+        .toExist()
+
+      assert.isTrue(true)
+    }).pipe(Effect.provide(TestLive), Effect.scoped),
+  )
+
+  it.effect("prerendered home markup hydrates without a mismatch", () =>
+    Effect.gen(function* () {
+      const rendered = yield* Ssr.ssr(App, { route: AppRoute.Home() }, { static: true })
+      assert.isTrue(rendered.html.includes("Liteutils"))
+      assert.isTrue(rendered.adopted.length > 0)
+    }).pipe(Effect.provide(Layer.merge(TestLive, TestHost.layer())), Effect.scoped),
+  )
+
+  it.effect("a tool page mounts its own pipeline workbench", () =>
+    Effect.gen(function* () {
+      const rendered = yield* Ssr.ssr(
+        App,
+        { route: AppRoute.Tool({ params: { slug: "json-format" } }) },
+        { static: true },
+      )
+      assert.isTrue(rendered.html.includes("tool-workbench"))
+      assert.isTrue(rendered.html.includes("native engine"))
+      assert.isTrue(rendered.html.includes("Text transform"))
+      assert.isTrue(rendered.html.includes("Run locally"))
+      assert.isTrue(rendered.html.includes("tool-text-input"))
+      assert.isFalse(rendered.html.includes("No files staged"))
+    }).pipe(Effect.provide(Layer.merge(TestLive, TestHost.layer())), Effect.scoped),
+  )
+
+  it.effect("a file tool renders the file workspace without a text editor", () =>
+    Effect.gen(function* () {
+      const rendered = yield* Ssr.ssr(
+        App,
+        { route: AppRoute.Tool({ params: { slug: "pdf-merge" } }) },
+        { static: true },
+      )
+      assert.isTrue(rendered.html.includes("tool-workbench"))
+      assert.isTrue(rendered.html.includes("File pipeline"))
+      assert.isTrue(rendered.html.includes("Drop files anywhere on this page."))
+      assert.isTrue(rendered.html.includes("No files staged"))
+      assert.isFalse(rendered.html.includes("tool-text-input"))
+    }).pipe(Effect.provide(Layer.merge(TestLive, TestHost.layer())), Effect.scoped),
+  )
+})

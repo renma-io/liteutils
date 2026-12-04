@@ -1,0 +1,39 @@
+{
+  "name": "liteutils-effect",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Liteutils on Effect v4: a local-first desk of 144 zero-upload browser tools with effect/ui and @xstate/effect.",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24.22.3"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@liteutils/web",
+    "build": "turbo run build --filter=@liteutils/web",
+    "preview": "pnpm --filter @liteutils/web preview",
+    "typecheck": "turbo run typecheck",
+    "lint": "effect-tsgo oxlint --type-aware -c oxlint.json . && node scripts/check-xstate-patterns.mjs",
+    "lint:xstate": "effect-tsgo oxlint -c oxlint.xstate.json .",
+    "test": "turbo run test",
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "catalog:static": "node scripts/generate-static.mjs",
+    "audit:build": "node scripts/audit-build.mjs",
+    "prepare": "effect-tsgo patch"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.74.4",
+    "@effect/vitest": "4.2.0",
+    "@oxlint/plugins": "1.96.0",
+    "@types/node": "26.6.11",
+    "@xstate/effect": "catalog:",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "prettier": "3.6.2",
+    "turbo": "2.11.13",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

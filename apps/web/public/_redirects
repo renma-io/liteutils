@@ -1,0 +1,3 @@
+# The HtmlServerVite build writes one HTML file per route, including a trailing slash.
+# This fallback is only for unknown paths; known routes are served from disk.
+/* /404.html 404
