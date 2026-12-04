@@ -104,16 +104,16 @@ placeholder stubs would create indexable dead ends; the live catalog only
 contains tools with a real implementation.
 
 The Northstar also covers the product pillars that sit above the catalog: the
-persistent Desk (OPFS workspace), Stacks (batch runs), Recipes (saved tool
+persistent Desk (IndexedDB + OPFS), Stacks (batch runs), Recipes (saved tool
 chains), the offline/zero-request proof, and the Digital Stationery visual
 system.
 
 ## Workspace persistence
 
-- **Desk** (`/desk`) stores file metadata in IndexedDB and bytes in OPFS. Its
-  model holds ids, names, sizes, MIME types, and timestamps, so the UI never
-  retains a `File` after staging. Rename, pin, delete, clear, and download all
-  round-trip through the local store.
+- **Desk** (`/desk`) stores metadata and file blobs in IndexedDB, with an OPFS
+  copy as a browser-side mirror. Its model holds ids, names, sizes, MIME types,
+  and timestamps, so the UI never retains a `File` after staging. Rename, pin,
+  delete, clear, and download all round-trip through the local store.
 - **Stacks** (`/stacks`) stages many files through the same `FileWorkspace`,
   runs one tool per file, records per-file status, and packages successful
   outputs into a ZIP with `fflate`. A failed file does not abort the stack.
