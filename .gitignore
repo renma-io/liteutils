@@ -10,3 +10,6 @@ coverage/
 .DS_Store
 apps/web/public/sitemap.xml
 apps/web/public/robots.txt
+
+playwright-report/
+test-results/

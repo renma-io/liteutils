@@ -9,9 +9,78 @@ import {
   searchTools,
   toolsByCategory,
 } from "@liteutils/tools-catalog"
-import { TOOL_LOADERS } from "@liteutils/tools-catalog/loaders"
+import { TOOL_LOADERS, loadToolModule } from "@liteutils/tools-catalog/loaders"
 
 describe("catalog integrity", () => {
+  it.effect("ships 144 tools across 12 drawers, twelve per drawer", () =>
+    Effect.sync(() => {
+      assert.equal(CATEGORIES.length, 12)
+      assert.equal(TOOL_MANIFESTS.length, 144)
+
+      for (const category of CATEGORIES) {
+        assert.equal(
+          toolsByCategory(category.id).length,
+          12,
+          `${category.id} should have exactly 12 tools`,
+        )
+      }
+    }),
+  )
+
+  it.effect("gives every tool complete, non-stub metadata", () =>
+    Effect.sync(() => {
+      for (const tool of TOOL_MANIFESTS) {
+        assert.isTrue(tool.description.trim().length > 0, `${tool.slug} has no description`)
+        assert.isTrue(tool.example.trim().length > 0, `${tool.slug} has no example`)
+        assert.isTrue(tool.faq.question.trim().length > 0, `${tool.slug} has no FAQ question`)
+        assert.isTrue(tool.faq.answer.trim().length > 0, `${tool.slug} has no FAQ answer`)
+        assert.isTrue(tool.seoTitle.trim().length > 0, `${tool.slug} has no SEO title`)
+        assert.isTrue(tool.seoDescription.trim().length > 0, `${tool.slug} has no SEO description`)
+        assert.isTrue(tool.keywords.length > 0, `${tool.slug} has no keywords`)
+        assert.include(tool.capabilities, "local-only", `${tool.slug} is not marked local-only`)
+
+        const fieldIds = new Set<string>()
+        for (const field of tool.fields) {
+          assert.isFalse(fieldIds.has(field.id), `${tool.slug} repeats field ${field.id}`)
+          fieldIds.add(field.id)
+          assert.isTrue(
+            field.label.trim().length > 0,
+            `${tool.slug} field ${field.id} has no label`,
+          )
+        }
+
+        const copy = `${tool.description} ${tool.example} ${tool.faq.answer}`.toLowerCase()
+        assert.isFalse(
+          /coming soon|not implemented|\btodo\b|\bstub\b/.test(copy),
+          `${tool.slug} still has placeholder copy`,
+        )
+      }
+    }),
+  )
+
+  it.effect("resolves every related slug without self-references", () =>
+    Effect.sync(() => {
+      for (const tool of TOOL_MANIFESTS) {
+        assert.isFalse(tool.relatedSlugs.includes(tool.slug), `${tool.slug} recommends itself`)
+        for (const related of tool.relatedSlugs) {
+          assert.isDefined(getTool(related), `${tool.slug} recommends unknown tool ${related}`)
+        }
+      }
+    }),
+  )
+
+  it.effect("loads a runnable implementation for every tool", () =>
+    Effect.gen(function* () {
+      for (const tool of TOOL_MANIFESTS) {
+        const module = yield* Effect.promise(() => loadToolModule(tool.slug))
+        assert.isDefined(module, `${tool.slug} has no loadable implementation`)
+        if (module === undefined) continue
+        assert.equal(module.slug, tool.slug, `${tool.slug} loaded the wrong implementation`)
+        assert.equal(typeof module.run, "function", `${tool.slug} has no run function`)
+      }
+    }),
+  )
+
   it.effect("keeps primaryCategory inside categories and every slug unique", () =>
     Effect.sync(() => {
       const categoryIds = new Set(CATEGORIES.map((category) => category.id))
