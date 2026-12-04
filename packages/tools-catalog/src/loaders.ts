@@ -9,22 +9,22 @@ export interface ToolModuleChunk {
 export type ToolModuleLoader = () => Promise<ToolModuleChunk>
 
 /**
- * One lazy chunk per engine/category family, not one chunk per tool. Vite emits
- * a handful of well-sized files instead of 144 HTTP waterfalls.
+ * One lazy chunk per drawer, not one chunk per tool. Vite emits twelve
+ * well-sized files instead of 144 HTTP waterfalls.
  */
 const loadersByCategory: Readonly<Record<CategoryId, ToolModuleLoader>> = {
-  pdf: () => import("./impl/pdf.ts"),
-  image: () => import("./impl/image.ts"),
-  video: () => import("./impl/media.ts"),
-  audio: () => import("./impl/media.ts"),
-  developer: () => import("./impl/developer.ts"),
-  data: () => import("./impl/misc.ts"),
-  text: () => import("./impl/text.ts"),
-  design: () => import("./impl/misc.ts"),
-  business: () => import("./impl/misc.ts"),
-  student: () => import("./impl/text.ts"),
-  crypto: () => import("./impl/misc.ts"),
-  utilities: () => import("./impl/misc.ts"),
+  paperwork: () => import("./impl/pdf.ts"),
+  snapshots: () => import("./impl/image.ts"),
+  motion: () => import("./impl/media.ts"),
+  code: () => import("./impl/code.ts"),
+  words: () => import("./impl/text.ts"),
+  studio: () => import("./impl/studio.ts"),
+  ledger: () => import("./impl/ledger.ts"),
+  desk: () => import("./impl/desk.ts"),
+  signal: () => import("./impl/signal.ts"),
+  everyday: () => import("./impl/everyday.ts"),
+  kitchen: () => import("./impl/kitchen.ts"),
+  body: () => import("./impl/body.ts"),
 }
 
 export const TOOL_LOADERS: Readonly<Record<string, ToolModuleLoader>> = Object.fromEntries(

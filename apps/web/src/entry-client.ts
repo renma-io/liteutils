@@ -1,3 +1,5 @@
+// oxlint-disable-next-line import/no-unassigned-import -- global design system
+import "./styles.css"
 import { Effect, Layer } from "effect"
 import { Router, type Renderer } from "effect/ui"
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html"

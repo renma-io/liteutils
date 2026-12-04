@@ -1,4 +1,4 @@
-import { Component, UiSchema } from "effect/ui"
+import { Component, Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Html } from "effect/ui/html"
 import { Button } from "effect/ui/kit"
@@ -9,10 +9,14 @@ import {
   ToolInputMode,
   inputModeUsesFiles,
   inputModeUsesText,
+  type ToolField,
+  type ToolManifest,
   type ToolPipelineInput,
 } from "@liteutils/domain"
-import { relatedTools, toolHref } from "@liteutils/tools-catalog"
+import { getTool, relatedTools, toolHref } from "@liteutils/tools-catalog"
 import { subscribeSnapshots } from "@liteutils/ui-bridge"
+import { CopyText } from "./commands/CopyText.ts"
+import { StageSample } from "./commands/StageSample.ts"
 import { ToolPipeline, ToolPipelineDispatch } from "./layers/ToolPipelineActor.ts"
 
 const StagedFile = Schema.Struct({
@@ -34,24 +38,39 @@ type PipelineStatus = typeof PipelineStatus.Type
 
 const Model = Schema.Struct({
   text: Schema.String,
+  values: Schema.Record(Schema.String, Schema.String),
+  stagedExtra: Schema.Array(StagedFile),
   status: PipelineStatus,
   progress: Schema.Finite,
   stage: Schema.String,
   outputs: Schema.Array(FileArtifact),
+  resultText: Schema.String,
   error: Schema.NullOr(Schema.String),
+  copied: Schema.Boolean,
 })
 type Model = typeof Model.Type
 
 const Message = UiSchema.TaggedEnum({
   TextChanged: { text: Schema.String },
+  FieldChanged: { id: Schema.String, value: Schema.String },
   Run: {},
   Cancel: {},
   Reset: {},
+  UsedExample: {},
+  ExampleStaged: {
+    file: Schema.NullOr(
+      Schema.Struct({ id: Schema.String, name: Schema.String, size: Schema.Finite }),
+    ),
+    error: Schema.NullOr(Schema.String),
+  },
+  Copied: {},
+  CopyRequested: {},
   PipelineChanged: {
     status: PipelineStatus,
     progress: Schema.Finite,
     stage: Schema.String,
     outputs: Schema.Array(FileArtifact),
+    resultText: Schema.String,
     error: Schema.NullOr(Schema.String),
   },
 })
@@ -84,9 +103,32 @@ const isRunning = (status: PipelineStatus): boolean =>
 const canReset = (status: PipelineStatus): boolean =>
   status === "completed" || status === "failed" || status === "cancelled"
 
-const hasRequiredInput = (props: Props, model: Model): boolean => {
-  if (inputModeUsesFiles(props.inputMode) && props.staged.length === 0) return false
+const valuesOf = (tool: ToolManifest, overrides: Readonly<Record<string, string>> = {}) => ({
+  ...Object.fromEntries(
+    tool.fields
+      .filter((field) => field.defaultValue !== undefined)
+      .map((field) => [field.id, field.defaultValue ?? ""]),
+  ),
+  ...overrides,
+})
+
+const exampleValues = (tool: ToolManifest): Record<string, string> =>
+  valuesOf(
+    tool,
+    Object.fromEntries(
+      Object.entries(tool.exampleInput)
+        .filter(([, value]) => typeof value === "string")
+        .map(([key, value]) => [key, String(value)]),
+    ),
+  )
+
+const hasRequiredInput = (props: Props, model: Model, tool: ToolManifest): boolean => {
+  const hasFiles = props.staged.length + model.stagedExtra.length > 0
+  if (inputModeUsesFiles(props.inputMode) && !hasFiles) return false
   if (inputModeUsesText(props.inputMode) && model.text.trim().length === 0) return false
+  if (tool.fields.some((field) => field.type === "number") && tool.inputMode === "none") {
+    return true
+  }
   return true
 }
 
@@ -124,8 +166,92 @@ const statusLabel = (model: Model): string => {
     case "cancelled":
       return "Cancelled"
     default:
-      return "Idle"
+      return "Ready"
   }
+}
+
+const InputControl = (
+  h: Html.H<Message>,
+  field: ToolField,
+  value: string,
+) => {
+  const id = `tool-field-${field.id}`
+  const onInput = (next: string) => Message.FieldChanged({ id: field.id, value: next })
+  const base = () =>
+    h.input
+      .id(id)
+      .class("field-input")
+      .attr("aria-describedby", field.hint === undefined ? undefined : `${id}-hint`)
+      .value(value)
+      .on("input", ({ value: next }) => onInput(next))
+
+  switch (field.type) {
+    case "textarea":
+      return h.textarea
+        .id(id)
+        .class("field-input field-textarea")
+        .attr("placeholder", field.placeholder)
+        .value(value)
+        .on("input", ({ value: next }) => onInput(next))
+    case "number":
+      return base()
+        .attr("type", "number")
+        .attr("inputmode", "decimal")
+        .attr("min", field.min === undefined ? undefined : String(field.min))
+        .attr("max", field.max === undefined ? undefined : String(field.max))
+        .attr("step", field.step === undefined ? undefined : String(field.step))
+        .attr("placeholder", field.placeholder)
+    case "range":
+      return base()
+        .attr("type", "range")
+        .attr("min", field.min === undefined ? undefined : String(field.min))
+        .attr("max", field.max === undefined ? undefined : String(field.max))
+        .attr("step", field.step === undefined ? undefined : String(field.step))
+    case "color":
+      return h.input
+        .id(id)
+        .class("field-color")
+        .attr("type", "color")
+        .value(value)
+        .on("input", ({ value: next }) => onInput(next))
+    case "checkbox":
+      return h.input
+        .id(id)
+        .class("field-checkbox")
+        .attr("type", "checkbox")
+        .checked(value === "true")
+        .on("change", ({ checked }) => onInput(checked ? "true" : "false"))
+    case "select":
+      return h.select
+        .id(id)
+        .class("field-input field-select")
+        .value(value)
+        .on("change", ({ value: next }) => onInput(next))
+        .children(
+          ...(field.options ?? []).map((option) =>
+            h.option.key(option.value).attr("value", option.value).children(option.label),
+          ),
+        )
+    default:
+      return base().attr("type", "text").attr("placeholder", field.placeholder)
+  }
+}
+
+const FieldCard = (h: Html.H<Message>, field: ToolField, value: string) => {
+  const id = `tool-field-${field.id}`
+  return h.div
+    .class(`index-field field-${field.type}`)
+    .key(field.id)
+    .children(
+      h.label.attr("for", id).children(
+        h.span.class("field-label").children(field.label),
+        field.unit === undefined ? null : h.span.class("field-unit").children(field.unit),
+      ),
+      InputControl(h, field, value),
+      field.hint === undefined
+        ? null
+        : h.p.class("field-hint").attr("id", `${id}-hint`).children(field.hint),
+    )
 }
 
 const ToolPageFrameView = Html.component({
@@ -134,26 +260,41 @@ const ToolPageFrameView = Html.component({
   model: Model,
   message: Message,
 }).make({
-  init: () => ({
-    text: "",
-    status: "idle",
-    progress: 0,
-    stage: "",
-    outputs: [],
-    error: null,
-  }),
+  init: ($) => {
+    const tool = getTool($.props.slug)
+    return {
+      text: "",
+      values: tool === undefined ? {} : valuesOf(tool),
+      stagedExtra: [],
+      status: "idle",
+      progress: 0,
+      stage: "",
+      outputs: [],
+      resultText: "",
+      error: null,
+      copied: false,
+    }
+  },
   update: ($, message) => {
+    const tool = getTool($.props.slug)
     switch (message._tag) {
       case "TextChanged":
-        return { ...$.model, text: message.text }
+        return { ...$.model, text: message.text, copied: false }
+      case "FieldChanged":
+        return {
+          ...$.model,
+          values: { ...$.model.values, [message.id]: message.value },
+          copied: false,
+        }
       case "Run":
-        return hasRequiredInput($.props, $.model)
+        if (tool === undefined) return $.model
+        return hasRequiredInput($.props, $.model, tool)
           ? $.run(
               ToolPipelineDispatch.make({
                 event: {
                   type: "RUN",
-                  inputIds: $.props.staged.map((file) => file.id),
-                  options: { text: $.model.text },
+                  inputIds: [...$.props.staged, ...$.model.stagedExtra].map((file) => file.id),
+                  options: { text: $.model.text, ...$.model.values },
                 },
               }),
             )
@@ -167,8 +308,52 @@ const ToolPageFrameView = Html.component({
           progress: 0,
           stage: "",
           outputs: [],
+          resultText: "",
           error: null,
+          copied: false,
         }).run(ToolPipelineDispatch.make({ event: { type: "RESET" } }))
+      case "UsedExample":
+        if (tool === undefined) return $.model
+        {
+          const next = {
+            ...$.model,
+            text: typeof tool.exampleInput["text"] === "string" ? tool.exampleInput["text"] : $.model.text,
+            values: exampleValues(tool),
+            copied: false,
+          }
+          if (tool.sample === undefined) {
+            return $.set(next)
+          }
+          return $.set(next)
+            .run(
+              StageSample.make({ kind: tool.sample }).pipe(
+                Command.map((result) =>
+                  Message.ExampleStaged({
+                    file:
+                      result.file === undefined
+                        ? null
+                        : { id: result.file.id, name: result.file.name, size: result.file.size },
+                    error: result.error ?? null,
+                  }),
+                ),
+              ),
+            )
+        }
+      case "ExampleStaged":
+        return {
+          ...$.model,
+          stagedExtra:
+            message.file === null ? $.model.stagedExtra : [...$.model.stagedExtra, message.file],
+          error: message.error,
+        }
+      case "Copied":
+        return { ...$.model, copied: true }
+      case "CopyRequested":
+        return $.run(
+          CopyText.make({ text: $.model.resultText }).pipe(
+            Command.map(() => Message.Copied()),
+          ),
+        )
       case "PipelineChanged":
         return {
           ...$.model,
@@ -176,6 +361,7 @@ const ToolPageFrameView = Html.component({
           progress: message.progress,
           stage: message.stage,
           outputs: [...message.outputs],
+          resultText: message.resultText,
           error: message.error,
         }
       default:
@@ -201,16 +387,20 @@ const ToolPageFrameView = Html.component({
         progress: snapshot.context.progress,
         stage: snapshot.context.stage,
         outputs: snapshot.context.outputs,
+        resultText: snapshot.context.resultText,
         error: snapshot.context.error,
       })
     }),
   ],
   view: (h, model) => {
+    const tool = getTool(h.props.slug)
     const related = relatedTools(h.props.slug)
     const running = isRunning(model.status)
     const usesFiles = inputModeUsesFiles(h.props.inputMode)
     const usesText = inputModeUsesText(h.props.inputMode)
-    const ready = hasRequiredInput(h.props, model)
+    const ready = tool === undefined ? false : hasRequiredInput(h.props, model, tool)
+    const staged = [...h.props.staged, ...model.stagedExtra]
+    const hasCopyableResult = model.resultText.length > 0
 
     return h.section.class("tool-workbench").children(
       h.div.class("workbench-head").children(
@@ -226,6 +416,7 @@ const ToolPageFrameView = Html.component({
             onPress: Message.Run(),
           })
             .class("primary-button")
+            .attr("data-testid", "run-tool")
             .children(running ? "Running…" : runLabel(model.status)),
           Button(h, {
             props: { disabled: !running },
@@ -264,17 +455,27 @@ const ToolPageFrameView = Html.component({
                   .on("input", ({ value }) => Message.TextChanged({ text: value })),
               ]
             : []),
+          ...(tool !== undefined && tool.fields.length > 0
+            ? [
+                h.div.class("index-card").children(
+                  h.p.class("card-kicker").children("Options"),
+                  ...tool.fields.map((field) =>
+                    FieldCard(h, field, model.values[field.id] ?? field.defaultValue ?? ""),
+                  ),
+                ),
+              ]
+            : []),
           ...(usesFiles
             ? [
-                h.h3.children("Workspace"),
-                h.props.staged.length === 0
+                h.h3.children("On the desk"),
+                staged.length === 0
                   ? h.p
                       .class("muted")
-                      .children("No files staged. Drop a file or use the header picker.")
+                      .children("No files staged. Drop a file anywhere, or use the example below.")
                   : h.ul
                       .class("staged-list")
                       .children(
-                        ...h.props.staged.map((file) =>
+                        ...staged.map((file) =>
                           h.li
                             .key(file.id)
                             .children(
@@ -294,57 +495,85 @@ const ToolPageFrameView = Html.component({
             : null,
           !ready ? h.p.class("muted").children(inputHint(h.props)) : null,
         ),
-        h.div
-          .class("chain-panel")
-          .children(
-            h.h3.children("Outputs"),
-            model.outputs.length === 0
+        h.div.class("chain-panel").children(
+          h.div.class("result-head").children(
+            h.h3.children("Result"),
+            hasCopyableResult
+              ? h.button
+                  .class("secondary-button copy-button")
+                  .attr("type", "button")
+                  .on("click", Message.CopyRequested())
+                  .children(model.copied ? "Copied" : "Copy")
+              : null,
+          ),
+          hasCopyableResult
+            ? h.pre.class("receipt result-receipt").attr("data-testid", "tool-result").children(model.resultText)
+            : model.outputs.length === 0
               ? h.p
                   .class("muted")
-                  .children(
-                    "Completed runs appear here and are handed to the workspace for the next tool in the chain.",
-                  )
-              : h.ul
-                  .class("output-list")
-                  .children(
-                    ...model.outputs.map((artifact) =>
-                      h.li
-                        .key(artifact.id)
-                        .children(
-                          artifact.objectUrl === undefined
-                            ? h.span.children(artifact.name)
-                            : h.a
-                                .attr("href", artifact.objectUrl)
-                                .attr("download", artifact.name)
-                                .children(artifact.name),
-                          h.span
-                            .class("muted")
-                            .children(`${Math.max(1, Math.round(artifact.size / 1024))} KB`),
-                        ),
-                    ),
+                  .children("Run the tool to see a receipt here. Nothing is uploaded.")
+              : null,
+          model.outputs.length === 0
+            ? null
+            : h.ul
+                .class("output-list")
+                .children(
+                  ...model.outputs.map((artifact) =>
+                    h.li
+                      .key(artifact.id)
+                      .children(
+                        artifact.objectUrl === undefined
+                          ? h.span.children(artifact.name)
+                          : h.a
+                              .attr("href", artifact.objectUrl)
+                              .attr("download", artifact.name)
+                              .children(artifact.name),
+                        h.span
+                          .class("muted")
+                          .children(`${Math.max(1, Math.round(artifact.size / 1024))} KB`),
+                      ),
                   ),
-            h.h3.children("Chain this output"),
-            related.length === 0
-              ? h.p.class("muted").children("No related tools yet.")
-              : h.ul
-                  .class("related-list")
-                  .children(
-                    ...related.map((relatedTool) =>
-                      h.li
-                        .key(relatedTool.slug)
-                        .children(
-                          h.a.attr("href", toolHref(relatedTool.slug)).children(relatedTool.name),
-                        ),
-                    ),
+                ),
+          h.h3.children("Chain this output"),
+          related.length === 0
+            ? h.p.class("muted").children("No related tools yet.")
+            : h.ul
+                .class("related-list")
+                .children(
+                  ...related.map((relatedTool) =>
+                    h.li
+                      .key(relatedTool.slug)
+                      .children(
+                        h.a
+                          .attr("href", toolHref(relatedTool.slug))
+                          .children(`${relatedTool.name} →`),
+                      ),
                   ),
-          ),
+                ),
+        ),
       ),
+      tool === undefined
+        ? null
+        : h.section.class("example-block").children(
+            h.div.children(
+              h.p.class("eyebrow").children("Try it"),
+              h.p.class("example-line").children(tool.example),
+            ),
+            Button(h, { onPress: Message.UsedExample() })
+              .class("secondary-button")
+              .attr("data-testid", "use-example")
+              .children("Use this example"),
+          ),
       model.error === null
         ? null
         : h.div
             .class("tool-error")
             .attr("role", "alert")
-            .children(h.strong.children("The tool did not finish."), h.p.children(model.error)),
+            .children(
+              h.strong.children("The tool did not finish."),
+              h.p.children(model.error),
+              h.p.class("muted").children("Check the input and try again. Nothing left this tab."),
+            ),
     )
   },
 })

@@ -4,6 +4,8 @@ import { document } from "virtual:effect/ui/document"
 import { PrerenderStatic } from "@liteutils/services/layers/PrerenderStatic"
 import { App } from "./App.ts"
 import { StageFiles } from "./commands/StageFiles.ts"
+import { StageSample } from "./commands/StageSample.ts"
+import { CopyText } from "./commands/CopyText.ts"
 import { PwaLifecycleStatic } from "./layers/PwaLifecycleActor.ts"
 import { AppRoute, PRERENDER_PATHS } from "./routes.ts"
 
@@ -24,7 +26,7 @@ const Pages = layerHttp(App, {
  * that same instance. The tool pipeline actor is provided per tool page, so
  * it inherits these services when the page mounts.
  */
-const Runtime = StageFiles.layer.pipe(
+const Runtime = Layer.mergeAll(StageFiles.layer, StageSample.layer, CopyText.layer).pipe(
   Layer.provideMerge(Layer.merge(PrerenderStatic, PwaLifecycleStatic)),
 )
 

@@ -4,6 +4,8 @@ import { BrowserLive, toolExecutorLayer, toolMatcherLayer } from "@liteutils/ser
 import { TOOL_MANIFESTS, type ToolModule } from "@liteutils/tools-catalog"
 import { loadToolModule } from "@liteutils/tools-catalog/loaders"
 import { StageFiles } from "../commands/StageFiles.ts"
+import { StageSample } from "../commands/StageSample.ts"
+import { CopyText } from "../commands/CopyText.ts"
 import { PwaLifecycleLive } from "./PwaLifecycleActor.ts"
 
 const mimeMatches = (pattern: string, mime: string): boolean => {
@@ -58,6 +60,8 @@ const executorLayer = toolExecutorLayer((input) =>
  */
 export const WebLive = Layer.mergeAll(
   StageFiles.layer,
+  StageSample.layer,
+  CopyText.layer,
   PwaLifecycleLive,
   matcherLayer,
   executorLayer,

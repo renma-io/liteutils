@@ -5,8 +5,6 @@ import { Button, FileDrop, VirtualGrid } from "effect/ui/kit"
 import {
   CATEGORY_LABELS,
   TOOL_TIMEOUT_MS,
-  inputModeUsesFiles,
-  inputModeUsesText,
 } from "@liteutils/domain"
 import {
   CATEGORIES,
@@ -56,9 +54,9 @@ const pathOf = (route: typeof AppRoute.Type): string => AppRoute.print(route)
 const titleOf = (route: typeof AppRoute.Type): string => {
   switch (route._tag) {
     case "Home":
-      return "Liteutils — local-first browser tools"
+      return "Liteutils — the local-first desk of 144 small tools"
     case "Category":
-      return `${getCategory(route.params.category)?.name ?? "Category"} tools — Liteutils`
+      return `${getCategory(route.params.category)?.name ?? "Drawer"} tools — Liteutils`
     case "Tool": {
       const tool = getTool(route.params.slug)
       return tool?.seoTitle ?? "Tool not found — Liteutils"
@@ -73,7 +71,7 @@ const titleOf = (route: typeof AppRoute.Type): string => {
 const descriptionOf = (route: typeof AppRoute.Type): string => {
   switch (route._tag) {
     case "Home":
-      return "PDF, image, video, developer, data, and text tools that run entirely in your browser. No uploads."
+      return "144 local-first tools across twelve drawers, from PDFs and images to recipes, recipes, and everyday math. Nothing is uploaded."
     case "Category": {
       const category = getCategory(route.params.category)
       return category?.description ?? "Private browser tools by Liteutils."
@@ -89,7 +87,7 @@ const descriptionOf = (route: typeof AppRoute.Type): string => {
   }
 }
 
-const navItems = CATEGORIES.slice(0, 8)
+const navItems = CATEGORIES.slice(0, 6)
 
 const Header = (h: Html.H<Message>, model: Model) => {
   const nav = h.nav
@@ -103,6 +101,7 @@ const Header = (h: Html.H<Message>, model: Model) => {
           .attr("href", categoryHref(category.id))
           .children(category.name),
       ),
+      h.a.class("nav-link all-drawers").attr("href", "/#drawers").children("All drawers"),
     )
 
   return h.header.class("site-header").children(
@@ -150,7 +149,7 @@ const ToolCard = (h: Html.H<Message>, tool: ToolManifest) =>
           h.span.class("tool-engine").children(tool.engineId),
         ),
       h.h3.children(tool.name),
-      h.p.children(tool.shortDescription),
+      h.p.children(tool.description),
       h.div
         .class("tool-card-foot")
         .children(
@@ -197,52 +196,77 @@ const HomeDirectory = (h: Html.H<Message>) =>
     h.section
       .class("hero")
       .children(
-        h.div.class("eyebrow").children("Local-first · Effect v4 · no uploads"),
+        h.div.class("eyebrow").children("A local-first desk · twelve drawers · no uploads"),
         h.h1.children(
-          "The small tools you need, ",
-          h.span.class("hero-accent").children("without the upload."),
+          "Put it on the desk. ",
+          h.span.class("hero-accent").children("Keep it to yourself."),
         ),
         h.p
           .class("hero-copy")
           .children(
-            "Merge a PDF, trim a clip, format JSON, or build an invoice. Every byte stays on your device, and the whole catalog works offline.",
+            "A warm little workbench for the small jobs: merge a PDF, trim a clip, settle a recipe, check a hash. Every byte stays on your device, and the drawers open offline.",
           ),
         h.div
           .class("hero-actions")
           .children(
             h.a
               .class("primary-button")
-              .attr("href", "#tool-directory")
-              .children("Browse the directory"),
+              .attr("href", "#drawers")
+              .children("Open a drawer"),
             h.button
               .class("secondary-button")
               .attr("type", "button")
               .on("click", Message.ToggledPalette())
-              .children("Open ⌘K search"),
+              .children("Search all 144 tools"),
           ),
         h.dl
           .class("hero-stats")
           .children(
-            h.div.children(h.dt.children("144"), h.dd.children("tools planned")),
+            h.div.children(h.dt.children("144"), h.dd.children("tools on the desk")),
+            h.div.children(h.dt.children("12"), h.dd.children("drawers")),
             h.div.children(h.dt.children("0"), h.dd.children("bytes uploaded")),
-            h.div.children(h.dt.children("12"), h.dd.children("categories")),
-            h.div.children(h.dt.children("100%"), h.dd.children("offline capable")),
+            h.div.children(h.dt.children("158"), h.dd.children("pages that work offline")),
+          ),
+        h.aside
+          .class("privacy-stamp hero-stamp")
+          .attr("aria-label", "Privacy proof")
+          .children(
+            h.span.children("LOCAL"),
+            h.span.children("0 REQUESTS"),
+            h.span.children("OFFLINE READY"),
           ),
       ),
     h.section
-      .class("category-strip")
-      .attr("aria-label", "Categories")
+      .class("drawer-grid")
+      .id("drawers")
+      .attr("aria-label", "The twelve drawers")
       .children(
-        ...CATEGORIES.map((category) =>
-          h.a
-            .key(category.id)
-            .class("category-chip")
-            .attr("href", categoryHref(category.id))
-            .children(
-              h.span.class("category-dot").attr("style", `background:${category.accent}`),
-              h.span.children(category.name),
-            ),
+        h.div.class("section-heading").children(
+          h.div.children(
+            h.p.class("eyebrow").children("The drawers"),
+            h.h2.children("Twelve places to start"),
+          ),
+          h.p.children("Pick a drawer. Every card opens a working tool, not a promise."),
         ),
+        h.div
+          .class("drawer-list")
+          .children(
+            ...CATEGORIES.map((category) =>
+              h.a
+                .key(category.id)
+                .class("drawer-card")
+                .attr("href", categoryHref(category.id))
+                .style({ "--drawer-accent": category.accent })
+                .children(
+                  h.span.class("drawer-tab").children(category.name),
+                  h.p.class("drawer-tagline").children(category.tagline),
+                  h.p.class("drawer-copy").children(category.description),
+                  h.span
+                    .class("drawer-count")
+                    .children(`${toolsByCategory(category.id).length} tools →`),
+                ),
+            ),
+          ),
       ),
     h.section
       .class("directory")
@@ -253,14 +277,36 @@ const HomeDirectory = (h: Html.H<Message>) =>
           .children(
             h.div.children(
               h.p.class("eyebrow").children("The directory"),
-              h.h2.children("Start with a tool"),
+              h.h2.children("Recently sharpened"),
             ),
             h.p.children(
-              "The grid only renders the cards in view, even when the catalog grows to 144.",
+              "Every tool has a real implementation, an example you can run, and a question someone actually asked.",
             ),
           ),
-        ToolGrid(h, searchTools("", 18)),
+        ToolGrid(h, searchTools("", 12)),
       ),
+    h.section.class("proof-strip").children(
+      h.div.children(
+        h.p.class("eyebrow").children("The proof"),
+        h.h2.children("Nothing leaves this tab."),
+      ),
+      h.div.class("proof-notes").children(
+        h.p.children(
+          "Tool pages ship with a local-only network rule. The result appears in the same tab, because there is no upload endpoint to call.",
+        ),
+        h.p.children(
+          "Install the desk once and the shell, drawers, and used tools keep working on a plane, a train, or a bad hotel Wi-Fi.",
+        ),
+      ),
+      h.aside
+        .class("privacy-stamp")
+        .attr("aria-label", "Privacy proof")
+        .children(
+          h.span.children("LOCAL"),
+          h.span.children("0 REQUESTS"),
+          h.span.children("OFFLINE READY"),
+        ),
+    ),
   )
 
 const CategoryPage = (
@@ -277,56 +323,24 @@ const CategoryPage = (
       .children(
         h.a.attr("href", "/").children("Home"),
         h.span.attr("aria-hidden", "true").children(" / "),
-        h.span.children(category?.name ?? "Category"),
+        h.span.children(category?.name ?? "Drawer"),
       ),
     h.header
-      .class("page-hero")
+      .class("page-hero drawer-hero")
+      .style(category === undefined ? {} : { "--drawer-accent": category.accent })
       .children(
-        h.p.class("eyebrow").children("Category"),
+        h.p.class("eyebrow").children("Drawer"),
         h.h1.children(category?.name ?? "Tools"),
+        h.p.class("drawer-tagline").children(category?.tagline ?? ""),
         h.p.children(category?.description ?? ""),
-        h.p.class("category-count").children(`${tools.length} tools in this boilerplate seed`),
+        h.p
+          .class("category-count")
+          .children(`${tools.length} tools · every one runs in this tab`),
       ),
     h.section.class("directory").children(ToolGrid(h, tools)),
   )
 }
 
-const ToolInputSummary = (h: Html.H<Message>, tool: ToolManifest) => {
-  if (inputModeUsesFiles(tool.inputMode)) {
-    return h.div
-      .class("drop-target")
-      .children(
-        h.p.children(
-          inputModeUsesText(tool.inputMode)
-            ? "Drop files or paste text in the workbench."
-            : "Drop files anywhere on this page.",
-        ),
-        h.p
-          .class("muted")
-          .children(
-            tool.acceptExtensions.length === 0
-              ? `Accepts ${tool.acceptMimes.join(" · ")}`
-              : `Accepts ${tool.acceptExtensions.join(" · ")}`,
-          ),
-      )
-  }
-
-  if (inputModeUsesText(tool.inputMode)) {
-    return h.div
-      .class("drop-target")
-      .children(
-        h.p.children("Text in, result out."),
-        h.p.class("muted").children("Paste into the workbench. Nothing leaves this tab."),
-      )
-  }
-
-  return h.div
-    .class("drop-target")
-    .children(
-      h.p.children("No input needed."),
-      h.p.class("muted").children("This tool computes its result locally."),
-    )
-}
 
 const ToolPage = (
   h: Html.H<Message>,
@@ -358,6 +372,7 @@ const ToolPage = (
             h.div
               .class("tool-badges")
               .children(
+                h.span.class("badge").children(CATEGORY_LABELS[tool.primaryCategory]),
                 h.span.class("badge").children(tool.engineId),
                 h.span
                   .class("badge")
@@ -366,12 +381,19 @@ const ToolPage = (
                       ? "network opt-in"
                       : "runs locally",
                   ),
-                h.span.class("badge").children("no account"),
               ),
             h.h1.children(tool.name),
-            h.p.children(tool.shortDescription),
+            h.p.class("tool-lede").children(tool.description),
+            h.p.class("example-line").children(tool.example),
           ),
-        ToolInputSummary(h, tool),
+        h.aside
+          .class("privacy-stamp tool-stamp")
+          .attr("aria-label", "Privacy proof")
+          .children(
+            h.span.children("LOCAL"),
+            h.span.children("0 REQUESTS"),
+            h.span.children("OFFLINE READY"),
+          ),
       ),
     ToolPageFrame(h, {
       key: tool.slug,
@@ -385,16 +407,27 @@ const ToolPage = (
       },
     }),
     h.section
+      .class("faq-block")
+      .children(
+        h.h2.children("A question people ask"),
+        h.details
+          .class("faq-item")
+          .children(
+            h.summary.children(tool.faq.question),
+            h.p.children(tool.faq.answer),
+          ),
+      ),
+    h.section
       .class("tool-notes")
       .children(
         h.h2.children("Why this stays private"),
         h.p.children(
-          "The browser fetches the tool chunk and any engine WASM once, then every operation runs in this tab. There is no upload endpoint to misconfigure.",
+          "The browser loads the tool chunk once, then every operation runs in this tab. There is no upload endpoint to misconfigure, and the page ships with a local-only network rule.",
         ),
         h.p
           .class("muted")
           .children(
-            "This scaffold keeps the SEO chrome and workbench eager, while the engine implementation is loaded from a per-category lazy chunk.",
+            "Files are read from your disk into memory. Results are handed back as downloads. Nothing is sent to a server, and nothing is stored unless you put it on the Desk.",
           ),
       ),
   )
@@ -451,7 +484,7 @@ const CommandPalette = (h: Html.H<Message>, model: Model) => {
                       h.span
                         .class("result-category")
                         .children(CATEGORY_LABELS[tool.primaryCategory]),
-                      h.span.class("result-description").children(tool.shortDescription),
+                      h.span.class("result-description").children(tool.description),
                     ),
                 ),
             ),

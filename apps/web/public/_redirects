@@ -1,3 +1,20 @@
-# The HtmlServerVite build writes one HTML file per route, including a trailing slash.
-# This fallback is only for unknown paths; known routes are served from disk.
-/* /404.html 404
+/category/pdf /category/paperwork 301
+/category/image /category/snapshots 301
+/category/video /category/motion 301
+/category/audio /category/motion 301
+/category/developer /category/code 301
+/category/data /category/code 301
+/category/text /category/words 301
+/category/design /category/studio 301
+/category/business /category/ledger 301
+/category/student /category/words 301
+/category/crypto /category/signal 301
+/category/utilities /category/everyday 301
+/category/files /category/desk 301
+/category/social /category/snapshots 301
+/category/kitchen /category/kitchen 301
+/category/health /category/body 301
+/tools/audio-convert /tools/audio-converter 301
+/tools/color-contrast /tools/contrast-checker 301
+/tools/qr-code /tools/qr-generator 301
+/tools/qr-code /tools/qr-generator 301

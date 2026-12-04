@@ -27,7 +27,7 @@ export const completed = (
   outputs: ReadonlyArray<FileArtifact>,
 ): ReadonlyArray<ToolStreamEvent> => [
   { type: "PROGRESS", pct, stage },
-  { type: "OUTPUTS", outputs },
+  { type: "OUTPUTS", outputs, text: "" },
 ]
 
 export const progressOnly = (pct: number, stage: string): ReadonlyArray<ToolStreamEvent> => [

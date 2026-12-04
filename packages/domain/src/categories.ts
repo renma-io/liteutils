@@ -1,22 +1,25 @@
 import { Schema } from "effect"
 
 /**
- * The twelve public catalog departments. Keep this list in sync with the
- * `categories` array in `@liteutils/tools-catalog/catalog.json`.
+ * The twelve public drawers. Keep this list in sync with the `categories`
+ * array in `@liteutils/tools-catalog/catalog.json`.
+ *
+ * The drawer name is the navigation label; the tagline is the one-line
+ * promise. The order here is the order on the home desk.
  */
 export const CATEGORY_IDS = [
-  "pdf",
-  "image",
-  "video",
-  "audio",
-  "developer",
-  "data",
-  "text",
-  "design",
-  "business",
-  "student",
-  "crypto",
-  "utilities",
+  "paperwork",
+  "snapshots",
+  "motion",
+  "code",
+  "words",
+  "studio",
+  "ledger",
+  "desk",
+  "signal",
+  "everyday",
+  "kitchen",
+  "body",
 ] as const
 
 export const CategoryId = Schema.Literals(CATEGORY_IDS)
@@ -33,18 +36,41 @@ export const Category = Schema.Struct({
 export type Category = typeof Category.Type
 
 export const CATEGORY_LABELS: Readonly<Record<CategoryId, string>> = {
-  pdf: "PDF",
-  image: "Image",
-  video: "Video",
-  audio: "Audio",
-  developer: "Developer",
-  data: "Data",
-  text: "Text",
-  design: "Design",
-  business: "Business",
-  student: "Student",
-  crypto: "Crypto",
-  utilities: "Utilities",
+  paperwork: "Paperwork",
+  snapshots: "Snapshots",
+  motion: "Sound & Motion",
+  code: "Code & Data",
+  words: "Words",
+  studio: "Studio",
+  ledger: "Ledger",
+  desk: "Desk",
+  signal: "Signal",
+  everyday: "Everyday",
+  kitchen: "Kitchen",
+  body: "Body",
+}
+
+/**
+ * Old category ids stay valid at the migration boundary so bookmarked URLs
+ * keep working. `_redirects` and the legacy route use this map.
+ */
+export const LEGACY_CATEGORY_MAP: Readonly<Record<string, CategoryId>> = {
+  pdf: "paperwork",
+  image: "snapshots",
+  video: "motion",
+  audio: "motion",
+  developer: "code",
+  data: "code",
+  text: "words",
+  design: "studio",
+  business: "ledger",
+  files: "desk",
+  crypto: "signal",
+  utilities: "everyday",
+  student: "words",
+  social: "snapshots",
+  kitchen: "kitchen",
+  health: "body",
 }
 
 export const isCategoryId = (value: string): value is CategoryId =>

@@ -35,7 +35,7 @@ const services = Layer.mergeAll(
     run: () =>
       Stream.make(
         { type: "PROGRESS" as const, pct: 55, stage: "Formatting" },
-        { type: "OUTPUTS" as const, outputs: [artifact] },
+        { type: "OUTPUTS" as const, outputs: [artifact], text: "" },
       ),
   }),
 )

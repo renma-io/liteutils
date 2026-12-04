@@ -53,6 +53,7 @@ export const ToolPipelineContext = Schema.Struct({
   progress: Schema.Finite,
   stage: Schema.String,
   outputs: Schema.Array(FileArtifact),
+  resultText: Schema.String,
   error: Schema.NullOr(Schema.String),
 })
 export type ToolPipelineContext = typeof ToolPipelineContext.Type
@@ -64,7 +65,11 @@ export const ToolPipelineEvent = Schema.Union([
     options: ToolOptions,
   }),
   Schema.Struct({ type: Schema.Literal("PROGRESS"), pct: Schema.Finite, stage: Schema.String }),
-  Schema.Struct({ type: Schema.Literal("OUTPUTS"), outputs: Schema.Array(FileArtifact) }),
+  Schema.Struct({
+    type: Schema.Literal("OUTPUTS"),
+    outputs: Schema.Array(FileArtifact),
+    text: Schema.String,
+  }),
   Schema.Struct({ type: Schema.Literal("CANCEL") }),
   Schema.Struct({ type: Schema.Literal("RETRY") }),
   Schema.Struct({ type: Schema.Literal("RESET") }),
@@ -98,6 +103,7 @@ const beginRun = ({ context, event, guards }: RunTransitionInput) => {
     progress: 0,
     stage: "Starting",
     outputs: [],
+    resultText: "",
     error: null,
   } as const
 
@@ -122,6 +128,7 @@ export const toolPipelineMachine = setupEffect({
       }),
       OUTPUTS: Schema.Struct({
         outputs: Schema.Array(FileArtifact),
+        text: Schema.String,
       }),
       CANCEL: Schema.Struct({}),
       RETRY: Schema.Struct({}),
@@ -147,6 +154,7 @@ export const toolPipelineMachine = setupEffect({
     progress: 0,
     stage: "",
     outputs: [],
+    resultText: "",
     error: null,
   }),
   states: {
@@ -193,7 +201,11 @@ export const toolPipelineMachine = setupEffect({
           context: ({ event }) => ({ progress: event.pct, stage: event.stage }),
         },
         OUTPUTS: {
-          context: ({ event }) => ({ outputs: event.outputs, progress: 100 }),
+          context: ({ event }) => ({
+            outputs: event.outputs,
+            resultText: event.text,
+            progress: 100,
+          }),
         },
         CANCEL: { target: "cancelled" },
       },
@@ -212,6 +224,7 @@ export const toolPipelineMachine = setupEffect({
             progress: 0,
             stage: "Retrying",
             outputs: [],
+            resultText: "",
             error: null,
           } as const
           return guards.needsWasmEngine(context.engineId)

@@ -64,7 +64,7 @@ const searchable = TOOL_MANIFESTS.map((tool) => ({
   haystack: [
     tool.name,
     tool.slug,
-    tool.shortDescription,
+    tool.description,
     tool.primaryCategory,
     ...tool.categories,
     ...tool.keywords,

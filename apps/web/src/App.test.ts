@@ -7,10 +7,12 @@ import { Locator, TestHost } from "effect/ui/testing"
 import { PrerenderStatic } from "@liteutils/services"
 import { App } from "./App.ts"
 import { StageFiles } from "./commands/StageFiles.ts"
+import { StageSample } from "./commands/StageSample.ts"
+import { CopyText } from "./commands/CopyText.ts"
 import { PwaLifecycleStatic } from "./layers/PwaLifecycleActor.ts"
 import { AppRoute } from "./routes.ts"
 
-const TestLive = StageFiles.layer.pipe(
+const TestLive = Layer.mergeAll(StageFiles.layer, StageSample.layer, CopyText.layer).pipe(
   Layer.provideMerge(Layer.merge(PrerenderStatic, PwaLifecycleStatic)),
 )
 
@@ -40,7 +42,7 @@ describe("App", () => {
         .type(HtmlLocator.role("searchbox"), "json")
         .expect(HtmlLocator.role("searchbox"))
         .toHaveValue("json")
-        .expect(Locator.text("Format JSON"))
+        .expect(Locator.text("JSON Tidy"))
         .toExist()
 
       assert.isTrue(true)
@@ -80,7 +82,7 @@ describe("App", () => {
       )
       assert.isTrue(rendered.html.includes("tool-workbench"))
       assert.isTrue(rendered.html.includes("File pipeline"))
-      assert.isTrue(rendered.html.includes("Drop files anywhere on this page."))
+      assert.isTrue(rendered.html.includes("Paperwork"))
       assert.isTrue(rendered.html.includes("No files staged"))
       assert.isFalse(rendered.html.includes("tool-text-input"))
     }).pipe(Effect.provide(Layer.merge(TestLive, TestHost.layer())), Effect.scoped),

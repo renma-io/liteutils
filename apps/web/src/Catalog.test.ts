@@ -51,11 +51,14 @@ describe("catalog integrity", () => {
     }),
   )
 
-  it.effect("lists a multi-category tool on every category page and in search", () =>
+  it.effect("keeps every tool in exactly one primary drawer at launch", () =>
     Effect.sync(() => {
-      assert.isTrue(toolsByCategory("crypto").some((tool) => tool.slug === "hash-generate"))
-      assert.isTrue(toolsByCategory("developer").some((tool) => tool.slug === "hash-generate"))
-      assert.isTrue(searchTools("crypto").some((tool) => tool.slug === "hash-generate"))
+      for (const tool of TOOL_MANIFESTS) {
+        assert.equal(tool.categories.length, 1, `${tool.slug} is cross-listed`)
+        assert.equal(tool.categories[0], tool.primaryCategory)
+      }
+      assert.isTrue(toolsByCategory("signal").some((tool) => tool.slug === "password-generator"))
+      assert.isTrue(searchTools("signal").some((tool) => tool.slug === "password-generator"))
     }),
   )
 
