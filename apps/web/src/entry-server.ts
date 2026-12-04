@@ -6,6 +6,17 @@ import { App } from "./App.ts"
 import { StageFiles } from "./commands/StageFiles.ts"
 import { StageSample } from "./commands/StageSample.ts"
 import { CopyText } from "./commands/CopyText.ts"
+import {
+  DeskClear,
+  DeskDelete,
+  DeskDownload,
+  DeskList,
+  DeskPin,
+  DeskRename,
+  DeskSave,
+} from "./commands/Desk.ts"
+import { StackRun } from "./commands/Stack.ts"
+import { RecipeDelete, RecipeList, RecipeRun, RecipeSave } from "./commands/Recipe.ts"
 import { PwaLifecycleStatic } from "./layers/PwaLifecycleActor.ts"
 import { AppRoute, PRERENDER_PATHS } from "./routes.ts"
 
@@ -26,7 +37,23 @@ const Pages = layerHttp(App, {
  * that same instance. The tool pipeline actor is provided per tool page, so
  * it inherits these services when the page mounts.
  */
-const Runtime = Layer.mergeAll(StageFiles.layer, StageSample.layer, CopyText.layer).pipe(
+const Runtime = Layer.mergeAll(
+  StageFiles.layer,
+  StageSample.layer,
+  CopyText.layer,
+  DeskList.layer,
+  DeskSave.layer,
+  DeskDelete.layer,
+  DeskRename.layer,
+  DeskPin.layer,
+  DeskClear.layer,
+  DeskDownload.layer,
+  StackRun.layer,
+  RecipeList.layer,
+  RecipeSave.layer,
+  RecipeDelete.layer,
+  RecipeRun.layer,
+).pipe(
   Layer.provideMerge(Layer.merge(PrerenderStatic, PwaLifecycleStatic)),
 )
 

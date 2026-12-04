@@ -11,6 +11,9 @@ const catalog = JSON.parse(await readFile(catalogPath, "utf8"))
 
 const paths = [
   "/",
+  "/desk",
+  "/stacks",
+  "/recipes",
   ...catalog.categories.map((category) => `/category/${category.id}`),
   ...catalog.tools.map((tool) => `/tools/${tool.slug}`),
   "/404",

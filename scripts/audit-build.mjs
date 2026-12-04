@@ -10,6 +10,9 @@ const catalog = JSON.parse(await readFile(catalogPath, "utf8"))
 
 const expected = [
   path.join(dist, "index.html"),
+  path.join(dist, "desk", "index.html"),
+  path.join(dist, "stacks", "index.html"),
+  path.join(dist, "recipes", "index.html"),
   ...catalog.categories.map((category) => path.join(dist, "category", category.id, "index.html")),
   ...catalog.tools.map((tool) => path.join(dist, "tools", tool.slug, "index.html")),
   path.join(dist, "404.html"),

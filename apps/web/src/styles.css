@@ -1450,3 +1450,494 @@ a:hover {
     border: 1px solid CanvasText;
   }
 }
+
+/* ---------- Workspace nav ---------- */
+
+.utility-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-left: 0.3rem;
+  padding-left: 0.55rem;
+  border-left: 1px solid var(--line);
+}
+
+.utility-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0.25rem 0.45rem;
+  border-radius: 4px;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.utility-link:hover {
+  color: var(--ink);
+  background: var(--paper-2);
+}
+
+/* ---------- Desk ---------- */
+
+.desk-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 0;
+  border-bottom: 1.5px solid var(--line);
+}
+
+.desk-toolbar p {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.file-button {
+  position: relative;
+  cursor: pointer;
+}
+
+.file-button input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.desk-usage {
+  padding: 1rem 0;
+  max-width: 560px;
+}
+
+.usage-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.35rem;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+}
+
+.desk-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desk-card {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--paper-2);
+  box-shadow: var(--shadow-soft);
+}
+
+.desk-card-main {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.desk-file-name {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.desk-file-meta {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 0.66rem;
+}
+
+.desk-actions,
+.rename-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.rename-row .field-input {
+  min-width: 14rem;
+  flex: 1;
+}
+
+.pin-stamp {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.8rem;
+  color: var(--stamp);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  transform: rotate(2deg);
+}
+
+.desk-footer {
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  border-top: 1.5px dashed var(--line);
+}
+
+.clear-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.clear-confirm p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.empty-state {
+  padding: 2rem 1rem;
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.danger-button {
+  color: var(--stamp);
+  border-color: color-mix(in srgb, var(--stamp) 40%, var(--line));
+}
+
+.small-button {
+  min-height: 34px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.74rem;
+}
+
+.link-button {
+  min-height: 30px;
+  padding: 0.1rem 0.3rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: 0.72rem var(--ui);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- Stacks ---------- */
+
+.stack-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 1rem;
+  padding-top: 1.2rem;
+}
+
+.stack-setup,
+.stack-results {
+  padding: 1rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  box-shadow: var(--shadow-soft);
+}
+
+.stack-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+}
+
+.stack-setup .index-card {
+  margin-top: 1rem;
+}
+
+.run-stack {
+  margin-top: 0.8rem;
+  width: 100%;
+}
+
+.stack-running {
+  margin: 0.6rem 0;
+}
+
+.stack-status-list {
+  margin: 0.7rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stack-status {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px dotted var(--line);
+}
+
+.stack-status > div {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.stack-status .muted {
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+
+.status-mark {
+  flex-shrink: 0;
+  color: var(--sage);
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+}
+
+.status-failed .status-mark {
+  color: var(--stamp);
+}
+
+.zip-result {
+  margin-top: 1rem;
+  padding: 0.9rem;
+  border: 1.5px solid color-mix(in srgb, var(--sage) 55%, var(--line));
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--sage) 8%, transparent);
+}
+
+.stack-note {
+  margin-top: 1rem;
+  padding-top: 0.7rem;
+  border-top: 1px dashed var(--line);
+}
+
+.stack-note p {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+/* ---------- Recipes ---------- */
+
+.recipe-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 1rem;
+  padding-top: 1.2rem;
+}
+
+.recipe-shelf,
+.recipe-editor > .index-card,
+.recipe-run,
+.recipe-portability {
+  padding: 1rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  box-shadow: var(--shadow-soft);
+}
+
+.recipe-editor {
+  display: grid;
+  gap: 1rem;
+}
+
+.recipe-list {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.8rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipe-link {
+  display: grid;
+  width: 100%;
+  gap: 0.1rem;
+  padding: 0.5rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.recipe-link:hover {
+  border-color: var(--line);
+}
+
+.recipe-link.is-active {
+  border-color: var(--line);
+  background: var(--paper);
+}
+
+.recipe-link .muted {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+}
+
+.recipe-note {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--line);
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+}
+
+.recipe-steps {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.8rem 0;
+}
+
+.recipe-step {
+  display: flex;
+  align-items: start;
+  gap: 0.6rem;
+  padding: 0.6rem;
+  border: 1px dashed var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+.step-number {
+  color: var(--stamp);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  padding-top: 0.45rem;
+}
+
+.step-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.step-body .field-hint {
+  margin-top: 0.2rem;
+}
+
+.step-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.recipe-step-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+
+.recipe-step-actions .muted {
+  font-size: 0.72rem;
+}
+
+.recipe-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.recipe-run {
+  min-height: 120px;
+}
+
+.recipe-log {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.6rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipe-log li {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px dotted var(--line);
+}
+
+.recipe-log li > div {
+  display: grid;
+}
+
+.recipe-log .muted {
+  font-size: 0.72rem;
+}
+
+.log-failed .status-mark {
+  color: var(--stamp);
+}
+
+.recipe-portability {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.recipe-portability-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+@media (max-width: 900px) {
+  .stack-layout,
+  .recipe-layout {
+    grid-template-columns: 1fr;
+  }
+  .utility-nav {
+    order: 2;
+    margin-left: 0;
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+
+.privacy-stamp summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--stamp);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.privacy-stamp summary::-webkit-details-marker {
+  display: none;
+}
+
+.privacy-stamp .stamp-detail {
+  max-width: 24rem;
+  margin: 0.45rem 0 0;
+  padding-top: 0.45rem;
+  border-top: 1px dashed color-mix(in srgb, var(--stamp) 40%, transparent);
+  color: var(--ink-soft);
+  font-family: var(--ui);
+  font-size: 0.7rem;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-transform: none;
+}

@@ -6,6 +6,17 @@ import { loadToolModule } from "@liteutils/tools-catalog/loaders"
 import { StageFiles } from "../commands/StageFiles.ts"
 import { StageSample } from "../commands/StageSample.ts"
 import { CopyText } from "../commands/CopyText.ts"
+import {
+  DeskClear,
+  DeskDelete,
+  DeskDownload,
+  DeskList,
+  DeskPin,
+  DeskRename,
+  DeskSave,
+} from "../commands/Desk.ts"
+import { StackRun } from "../commands/Stack.ts"
+import { RecipeDelete, RecipeList, RecipeRun, RecipeSave } from "../commands/Recipe.ts"
 import { PwaLifecycleLive } from "./PwaLifecycleActor.ts"
 
 const mimeMatches = (pattern: string, mime: string): boolean => {
@@ -51,20 +62,37 @@ const executorLayer = toolExecutorLayer((input) =>
 )
 
 /**
- * Everything the browser shell needs. `BrowserLive` is built once and its
- * services are shared by the PWA actor, the staged-file command, and every
- * per-tool pipeline actor the component tree provides.
- *
- * The static prerender layer provides the same capability keys, so the
- * component graph does not branch between server and client.
+ * Shell commands need the browser capabilities; the stack and recipe
+ * commands additionally need the tool executor. Building them in that order
+ * keeps the layer graph explicit: capabilities → executor → commands.
  */
-export const WebLive = Layer.mergeAll(
+const ShellCommands = Layer.mergeAll(
   StageFiles.layer,
   StageSample.layer,
   CopyText.layer,
-  PwaLifecycleLive,
+  DeskList.layer,
+  DeskSave.layer,
+  DeskDelete.layer,
+  DeskRename.layer,
+  DeskPin.layer,
+  DeskClear.layer,
+  DeskDownload.layer,
   matcherLayer,
+  PwaLifecycleLive,
   executorLayer,
-).pipe(Layer.provideMerge(BrowserLive))
+)
+
+const QueueCommands = Layer.mergeAll(
+  StackRun.layer,
+  RecipeList.layer,
+  RecipeRun.layer,
+  RecipeSave.layer,
+  RecipeDelete.layer,
+)
+
+export const WebLive = QueueCommands.pipe(
+  Layer.provideMerge(ShellCommands),
+  Layer.provideMerge(BrowserLive),
+)
 
 export type WebLiveServices = Layer.Success<typeof WebLive>

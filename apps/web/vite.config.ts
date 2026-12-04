@@ -26,11 +26,22 @@ const workspacePackages = [
   "@liteutils/engine-media",
 ]
 
+const localOnlyCsp = {
+  name: "liteutils-local-only-csp",
+  transformIndexHtml(html: string, context: { server?: unknown }) {
+    if (context.server !== undefined) return html
+    const policy =
+      "default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
+    return html.replace("</head>", `<meta http-equiv="Content-Security-Policy" content="${policy}" /></head>`)
+  },
+}
+
 export default defineConfig({
   plugins: [
     htmlServer({
       entry: "/src/entry-server.ts",
     }),
+    localOnlyCsp,
     VitePWA({
       registerType: "prompt",
       includeAssets: ["favicon.svg"],
@@ -38,11 +49,29 @@ export default defineConfig({
         name: "Liteutils",
         short_name: "Liteutils",
         description: "Private browser tools. No uploads.",
-        theme_color: "#0b0d12",
-        background_color: "#0b0d12",
+        theme_color: "#F4F0E8",
+        background_color: "#F4F0E8",
         display: "standalone",
         start_url: "/",
         icons: [
+          {
+            src: "/icon-192.png",
+            sizes: "192x192",
+            type: "image/png",
+            purpose: "any",
+          },
+          {
+            src: "/icon-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "any",
+          },
+          {
+            src: "/icon-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
+          },
           {
             src: "/favicon.svg",
             sizes: "any",
@@ -52,8 +81,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,svg,woff2}", "index.html"],
-        navigateFallback: "/404.html",
+        globPatterns: ["**/*.{js,css,svg,woff2,png}", "index.html"],
+        navigateFallback: "index.html",
         runtimeCaching: [
           {
             urlPattern: /\.wasm$/,

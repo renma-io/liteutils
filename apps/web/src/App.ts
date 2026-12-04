@@ -19,6 +19,9 @@ import { subscribeSnapshots } from "@liteutils/ui-bridge"
 import { StageFiles } from "./commands/StageFiles.ts"
 import { PwaLifecycle } from "./layers/PwaLifecycleActor.ts"
 import { ToolPageFrame } from "./ToolPageFrame.ts"
+import { DeskPage } from "./pages/DeskPage.ts"
+import { StackPage } from "./pages/StackPage.ts"
+import { RecipePage } from "./pages/RecipePage.ts"
 import { AppRoute } from "./routes.ts"
 
 const StagedFile = Schema.Struct({
@@ -61,6 +64,12 @@ const titleOf = (route: typeof AppRoute.Type): string => {
       const tool = getTool(route.params.slug)
       return tool?.seoTitle ?? "Tool not found — Liteutils"
     }
+    case "Desk":
+      return "The Desk — local file shelf — Liteutils"
+    case "Stacks":
+      return "Stacks — batch tools — Liteutils"
+    case "Recipes":
+      return "Recipes — saved tool chains — Liteutils"
     case "NotFound":
       return "Page not found — Liteutils"
     default:
@@ -80,6 +89,12 @@ const descriptionOf = (route: typeof AppRoute.Type): string => {
       const tool = getTool(route.params.slug)
       return tool?.seoDescription ?? "This tool does not exist."
     }
+    case "Desk":
+      return "A local shelf for files that survives tool switches and reloads. Nothing is uploaded."
+    case "Stacks":
+      return "Batch many files through one local recipe, with per-file status and a ZIP result."
+    case "Recipes":
+      return "Save, rerun, and share chains of local tools. Your files never enter the recipe."
     case "NotFound":
       return "The page you requested does not exist."
     default:
@@ -104,6 +119,15 @@ const Header = (h: Html.H<Message>, model: Model) => {
       h.a.class("nav-link all-drawers").attr("href", "/#drawers").children("All drawers"),
     )
 
+  const utilityNav = h.nav
+    .class("utility-nav")
+    .attr("aria-label", "Workspace")
+    .children(
+      h.a.class("utility-link").attr("href", "/desk").children("Desk"),
+      h.a.class("utility-link").attr("href", "/stacks").children("Stacks"),
+      h.a.class("utility-link").attr("href", "/recipes").children("Recipes"),
+    )
+
   return h.header.class("site-header").children(
     h.div.class("brand-row").children(
       h.a
@@ -111,6 +135,7 @@ const Header = (h: Html.H<Message>, model: Model) => {
         .attr("href", "/")
         .children(h.span.class("brand-mark").children("L"), h.span.children("Liteutils")),
       nav,
+      utilityNav,
       h.div.class("header-actions").children(
         h.button
           .class("search-trigger")
@@ -386,14 +411,14 @@ const ToolPage = (
             h.p.class("tool-lede").children(tool.description),
             h.p.class("example-line").children(tool.example),
           ),
-        h.aside
-          .class("privacy-stamp tool-stamp")
-          .attr("aria-label", "Privacy proof")
-          .children(
-            h.span.children("LOCAL"),
-            h.span.children("0 REQUESTS"),
-            h.span.children("OFFLINE READY"),
+        h.details.class("privacy-stamp tool-stamp").children(
+          h.summary.attr("aria-label", "Privacy proof").children(
+            h.span.children("LOCAL · 0 REQUESTS · OFFLINE READY"),
           ),
+          h.p.class("stamp-detail").children(
+            "connect-src 'none'. No analytics, no fonts, no upload endpoint. The page and its tool chunk can be served from the offline cache.",
+          ),
+        ),
       ),
     ToolPageFrame(h, {
       key: tool.slug,
@@ -620,7 +645,13 @@ export const App = Html.component({
           ? CategoryPage(h, route.params.category)
           : route._tag === "Tool"
             ? ToolPage(h, route.params.slug, model.staged)
-            : NotFoundPage(h)
+            : route._tag === "Desk"
+              ? DeskPage(h, {})
+              : route._tag === "Stacks"
+                ? StackPage(h, {})
+                : route._tag === "Recipes"
+                  ? RecipePage(h, {})
+                  : NotFoundPage(h)
 
     return FileDrop(h, {
       props: {

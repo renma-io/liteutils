@@ -20,6 +20,11 @@ const copyIfPresent = async (from, to) => {
 }
 
 let copied = 0
+for (const route of ["desk", "stacks", "recipes"]) {
+  const source = path.join(dist, `${route}.html`)
+  const destination = path.join(dist, route, "index.html")
+  if (await copyIfPresent(source, destination)) copied += 1
+}
 for (const category of catalog.categories) {
   const source = path.join(dist, "category", `${category.id}.html`)
   const destination = path.join(dist, "category", category.id, "index.html")
