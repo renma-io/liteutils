@@ -1094,3 +1094,157 @@ offline, PWA, recipes, stacks, tools and workspace.
   build/e2e sign-off remain outstanding. `compound-interest` has no
   `legacyOptions` because it replaces no legacy tool; no runtime dependency was
   added.
+
+### 2.3 Catalog generator and legacy names
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `27c5d38`
+  (`feat(tools): add the compound-interest implementation`); Phase 2.2 was
+  complete and Phase 2.4 had not started.
+- **What landed:** the first generator over the new implementation folders,
+  still reading the frozen legacy catalog as the migration source:
+  - `scripts/catalog/build.ts` runs with native Node type stripping (Node
+    `24.22.3`; no loader or `vite-node`). It scans
+    `packages/tools/src/*/meta.ts`, imports each meta with the bare toolkit
+    package resolution proven by Phase 0.3, and fails when a folder has one of
+    `meta.ts` / `index.ts` without the other.
+  - New presets become `IndexEntry` records with the preset's slug, name,
+    description, category, `alsoIn`, keywords, icon and featured flag plus the
+    implementation's `kind`, `impl` and `accepts`. `io` is the stable `null`
+    placeholder until Phase 4.4 derives the flow ports, as the phase order
+    assigns; `accepts` is derived now for the Phase 3.5 universal drop.
+  - Every frozen `catalog.json` slug with no new preset becomes
+    `kind: "legacy"`, `impl: "legacy"`. Its drawer is mapped to the ADR 0005
+    category through `LEGACY_CATEGORY_MAP`, and its icon comes from that
+    category. The display name comes from `scripts/catalog/legacy-names.ts`;
+    descriptions, keywords, FAQ and featured flag stay from the frozen
+    manifest. `accepts` is derived from the old input mode, MIME and extension
+    lists (`.gif` follows the drawer: image with `image/*`, clip with
+    `video/*`), with a bare wildcard on a text-only page treated as no file
+    drop.
+  - `scripts/catalog/legacy-names.ts` maps all 144 old slugs to the inventory
+    `name` where `liteutils_slug` matches. The generator requires complete
+    coverage in both directions, so a frozen-catalog change cannot silently
+    drop or invent a name. Those inventory names are the plain ADR 0005 names;
+    e.g. `pdf-merge` is "Merge PDF" and `age-calculator` is "Age Calculator".
+  - Validation fails the build with the page slug and reason for: duplicate
+    preset slugs; preset slugs colliding with any `legacySlugs`; duplicate
+    preset names; unknown `category` / `alsoIn`; unknown `defaults` / `locked`
+    keys; defaults that do not decode; descriptions outside 20-120 characters;
+    fewer than 3 keywords; a missing FAQ; placeholder copy; a bad icon; bad
+    job `accepts` / `produces`; and incomplete `legacy-names.ts` coverage.
+    Legacy copy gets the same description/FAQ/placeholder checks.
+  - `packages/tools-catalog/src/generated/index.json` is the slug-sorted array
+    of `IndexEntry` records. `packages/tools-catalog/src/generated/registry.ts`
+    exports `TOOL_REGISTRY`, one entry per implementation with
+    `meta: () => import("@liteutils/tools/<impl>/meta")` and
+    `load: () => import("@liteutils/tools/<impl>")`, plus
+    `ImplementationId`.
+  - Both outputs are rendered through Prettier with the repository options, so
+    `format:check` and `catalog:check` agree on the same bytes.
+    `packages/tools-catalog` now declares the lazy `@liteutils/tools`
+    workspace dependency; the root declares `@liteutils/domain` for the build
+    script.
+  - `scripts/catalog/build.test.ts` covers the generator's pure validation and
+    legacy accept mapping with 11 Vitest cases. Root `pnpm test` runs it after
+    the Turbo package tests through `pnpm test:catalog`.
+- **Scripts:** root `package.json` adds the plan's `catalog` and
+  `catalog:check` scripts; both run `node scripts/catalog/build.ts` (the second
+  with `--check`). In pnpm 12.26.0, `pnpm catalog` is pnpm's own
+  catalog-management command, so the script must be invoked as
+  `pnpm run catalog`; `pnpm catalog:check` is unambiguous. `catalog:check`
+  regenerates into a `mkdtemp` directory and compares the committed
+  `index.json` / `registry.ts`, including extra generated files.
+- **Verification (mise Node 24.22.3, pnpm 12.26.0):**
+
+  ```sh
+  mise exec -- pnpm run catalog
+  # pages 144 · implementations 1 · legacy 143
+  ```
+
+  The one non-legacy entry is `compound-interest` (`kind: "compute"`,
+  `impl: "compound-interest"`, category `business`, also in `utilities`); the
+  old `compound-interest` page is replaced by that preset, so 143 frozen slugs
+  remain legacy. The index is sorted and every legacy name matches its
+  inventory row; the frozen generator, `scripts/catalog-data/` and
+  `packages/tools-catalog/src/impl/` are byte-identical to HEAD.
+
+  A second run produced no diff:
+
+  ```sh
+  sha256sum packages/tools-catalog/src/generated/index.json \
+    packages/tools-catalog/src/generated/registry.ts > /tmp/catalog.sha
+  mise exec -- pnpm run catalog
+  sha256sum -c /tmp/catalog.sha
+  # index.json: OK
+  # registry.ts: OK
+  ```
+
+  With the generated files staged, a fresh `pnpm run catalog` left no unstaged
+  diff:
+
+  ```sh
+  mise exec -- pnpm run catalog
+  git diff --exit-code -- packages/tools-catalog/src/generated
+  # exit 0
+  ```
+
+  ```sh
+  mise exec -- pnpm run catalog:check
+  # pages 144 · implementations 1 · legacy 143
+  ```
+
+  A manual edit (`index.json[0].name = "Tampered"`) made the check fail before
+  the files were regenerated:
+
+  ```text
+  catalog: generated catalog is stale: index.json. Run `pnpm run catalog` and commit the generated files.
+  exit=1
+  ```
+
+  ```sh
+  mise exec -- pnpm test:catalog
+  # 1 test file, 11 tests passed
+  ```
+
+  A separate throwaway Node smoke (deleted afterwards) exercised the same
+  validation paths and printed `validation smoke ok`: short/long description,
+  two keywords, empty FAQ, placeholder, unknown category, unknown default key,
+  duplicate slug, preset/legacySlug collision, missing legacy name, and the
+  legacy accept cases.
+
+  ```sh
+  TURBO_FORCE=true mise exec -- pnpm check
+  # typecheck 13/13 packages successful, 0 cached
+  # lint 0 errors; XState/Effect guard passed; toolkit boundary guard passed
+  # tests 16/16 Turbo tasks, 0 cached: 85 toolkit + 9 tools + 5 machines
+  #   + 45 web = 144 passed, then catalog: 11 passed (155 total)
+  ```
+
+  The only new lint output is warning-level (`no-unsafe-type-assertion` in the
+  new script and test, and one test-helper scope note); there are no new
+  errors. The pre-existing warnings remain.
+
+  ```sh
+  TURBO_FORCE=true mise exec -- pnpm build
+  # exit 0; 41 JS chunks, 320 HTML pages; audit passed
+  # entry assets/index-Dk8HycG5.js 13.1 KB gzip (budget 20 KB)
+  # largest assets/es-2R1mB6im.js 170.8 KB gzip
+  ```
+
+  The build sizes are unchanged from Phase 2.2, so the generated registry is
+  still lazy and adds no eager bundle weight.
+
+- **Deferred:** Phase 2.4 re-points `@liteutils/tools-catalog`, `LegacyHost`,
+  routes and `scripts/generate-static.mjs`. The sitemap and `_redirects` are
+  therefore not written by this generator yet: category route names and the
+  legacy category redirects still belong to the old routes, so flipping them
+  in Phase 2.3 would 301 working drawer pages to pages that do not exist until
+  2.4. Built-in recipe entries belong to Phase 6.8, `io` derivation and job
+  `produces` validation to Phase 4.4. The frozen legacy generator and data
+  remain untouched until Phase 9.
+- **Runtime dependencies:** none added or upgraded. Only workspace links
+  changed: root → `@liteutils/domain`, `@liteutils/tools-catalog` →
+  `@liteutils/tools`.
+- **Commit:** `feat(catalog): generate the catalog index and registry`. This
+  record is part of that commit; the final hash is reported in the Phase 2.3
+  handoff because a commit cannot embed its own hash.
