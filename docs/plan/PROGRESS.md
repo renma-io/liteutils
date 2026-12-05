@@ -2251,3 +2251,182 @@ printed nothing afterwards. No generated file was hand-edited in the commit.
 - **Commit:** `feat(web): add home universal drop`. This record is part of
   that commit; the final hash is reported in the Phase 3.5 handoff because a
   commit cannot embed its own hash.
+
+### Phase 3 sign-off
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `9b8a8ba`
+  (`feat(web): add home universal drop`); Phase 3.1-3.5 were complete and
+  Phase 4 had not started.
+- **Rule applied:** REARCHITECTURE §1.4: `pnpm check` before the commit, plus
+  `pnpm build` (with `scripts/audit-build.mjs`) and the full `pnpm e2e` before
+  phase sign-off. Commands ran under Node `v26.14.0` (the Node used by the
+  Phase 3 steps), pnpm `12.26.0`, Vite `8.4.1`, Playwright `1.65.2`.
+  `TURBO_FORCE=true` was used for `check` and `build` so neither came from the
+  Turbo cache.
+
+#### Step audit
+
+- **3.1:** `apps/web/src/ui/` exports the six primitives
+  (`Button`/`buttonClassName`, `IconButton`, `Badge`, `Card`/`cardClassName`,
+  `PageHeader`, `EmptyState`) and the shell, pages, `ToolCard` and `App.ts`
+  import the barrel. A repeat of the step's scanner over the 41 Phase 3 `.ts`
+  files found **zero class literals longer than 80 characters**, so no such
+  string can appear more than twice. `ui/primitives.test.ts` (5 tests) passes
+  in the check below.
+- **3.2:** `App.ts` keeps routing, the model and layout; `shell/`, `pages/`,
+  `hosts/` and `search/` are present and `LegacyHost` is the only host.
+  `e2e/shell.spec.ts` (6 tests) and the full suite pass: at 1440 px the
+  workspace starts at y ≤ 120 px on the three tool pages, "nothing uploaded"
+  appears once, `LOCAL · 0 REQUESTS` and `Press Run` are absent, the sidebar
+  lists all 14 categories with live counts and unclipped labels, the 390 px
+  job picker and text pane are visible, and ⌘K → Enter opens JSON Formatter.
+  The UI_SPEC §6 compute-first-block check, the "first control within 3 Tabs"
+  check and the axe/Lighthouse baseline remain blocked by the frozen
+  workbench; 3.2 recorded them and this sign-off confirms they are unchanged,
+  not regressions.
+- **3.3:** `favoritesStore.ts` and `historyStore.ts` drive the sidebar and the
+  `/favorites` and `/recent` pages. `e2e/favorites.spec.ts` (3 tests) proves a
+  star appears in the sidebar and on `/favorites` after a reload, can be
+  removed back to the empty state, and covers the recent list and both
+  empty-state explanations.
+- **3.4:** `search/ranking.ts` is a pure `createToolSearch` factory with the
+  UI_SPEC tiers, six synonyms and one-edit typo tolerance; `ranking.test.ts`
+  (11 tests) and the 700-entry benchmark pass. The final check printed a
+  **median 0.320 ms, p95 0.647 ms** (budget 5 ms).
+- **3.5:** the home page has the universal drop, twelve quick actions, Recent
+  and Favorites sections, the category grid and one proof strip. `HomeDrop`
+  runs `StageFiles`, `MagicSniffer.detectMime` and `ToolMatcher.suggest`; its
+  suggestions route through the shell and the staged file reaches the tool.
+  `e2e/home.spec.ts` (2 tests) drops a PDF, sees Merge PDF, opens
+  `/tools/pdf-merge` and finds `home-drop.pdf` staged, with no external
+  requests. `scripts/audit-build.mjs` enforces the 120 KiB home budget.
+
+#### Uncached check
+
+```sh
+TURBO_FORCE=true pnpm check
+```
+
+Observed (14,343 ms wall clock, exit 0; 0 cached):
+
+```text
+typecheck: 13/13 tasks successful, 3.202 s
+lint: 0 errors (existing warning baseline only); XState/Effect guard passed;
+      toolkit boundary guard passed (8 toolkit files, 1 meta file)
+test: 16/16 tasks successful, 5.025 s
+      85 toolkit (4 files) + 9 tools (1 file) + 5 machines (3 files)
+      + 76 web (14 files) = 175 passed
+catalog: 12 passed (1 file) in 433 ms
+total: 187 passed, 0 failed or skipped
+```
+
+The web run includes `Catalog.test.ts` (13), `App.test.ts` (5),
+`ui/primitives.test.ts` (5), `search/ranking.test.ts` (11),
+`search/ranking.benchmark.test.ts` (1) and `home/matching.test.ts` (5). The
+lint output contains only the pre-existing warning baseline; nothing was
+suppressed or weakened.
+
+#### Build and bundle audit
+
+```sh
+TURBO_FORCE=true pnpm build
+```
+
+Observed (5,760 ms wall clock, exit 0; Turbo 5.511 s, 0 cached):
+
+| Metric                  | Value                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| Entry                   | `assets/index-CREflV_x.js`, 59,237 B raw, 16,630 B gzip (16.2 KB; budget 20 KB) |
+| Largest chunk           | `assets/es-2R1mB6im.js`, 419.34 kB raw; 171.3 KB gzip per the audit             |
+| HTML pages              | 328                                                                             |
+| JS chunks               | 51                                                                              |
+| Prerender paths         | 167 (144 tools, 14 categories, 9 app routes)                                    |
+| Nested routes finalized | 161                                                                             |
+| PWA precache            | 78 entries (2,518.27 KiB)                                                       |
+| Home `index.html`       | 75,308 B raw, 9,180 B gzip (73.5 KiB; budget 120 KiB)                           |
+| Client / SSR modules    | 803 / 623                                                                       |
+| Client / SSR build time | 828 ms / 270 ms                                                                 |
+
+The audit reported:
+
+```text
+[liteutils] wrote 3 static files for 167 prerender paths (144 tools, 14 categories)
+[liteutils] finalized 161 nested route(s) as index.html
+[liteutils] audited 51 JS chunks and 328 HTML pages for local-only resources
+[liteutils] largest chunk assets/es-2R1mB6im.js at 171.3 KB gzip
+[liteutils] entry assets/index-CREflV_x.js at 16.2 KB gzip (budget 20 KB)
+[liteutils] home index.html at 73.5 KB (budget 120 KB)
+[liteutils] static export audit passed
+```
+
+The entry is byte-identical to Phase 3.5 (`index-CREflV_x.js`, 16.2 KB gzip)
+and keeps 3.8 KiB of headroom; the home page is 46.5 KiB under its 120 KiB
+budget. Vite's per-chunk gzip report for the largest chunk is 175.44 kB; the
+audit's own `gzipSync` measure is the 171.3 KB quoted above. No external
+resource was found.
+
+#### Full end-to-end suite
+
+```sh
+pnpm e2e
+```
+
+Playwright rebuilt the production output itself, reran the same audit and
+served `http://127.0.0.1:4173` with one worker and no retries:
+
+```text
+[WebServer] audited 51 JS chunks and 328 HTML pages ...
+[WebServer] largest chunk assets/es-2R1mB6im.js at 171.3 KB gzip
+[WebServer] entry assets/index-CREflV_x.js at 16.2 KB gzip (budget 20 KB)
+[WebServer] home index.html at 73.5 KB (budget 120 KB)
+[WebServer] static export audit passed
+Running 336 tests using 1 worker
+  336 passed (5.3m)
+```
+
+Wall clock was 318,321 ms (5.3 minutes), exit 0. All **336 passed**; none
+failed, was skipped or flaked. The Phase 3 specs in the run were
+`shell.spec.ts` (6), `favorites.spec.ts` (3) and `home.spec.ts` (2); the suite
+also covers the generated catalog (every category and all 144 tool pages),
+file tools, live tools, Desk, recipes, stacks, workspace, offline and PWA.
+
+#### Screens
+
+`docs/plan/screens/phase-3/` holds ten refreshed viewport captures from the
+final production build, at 1440 × 900 and 390 × 844:
+
+| Page           | 1440                    | 390                    |
+| -------------- | ----------------------- | ---------------------- |
+| Home           | `home-1440.png`         | `home-390.png`         |
+| Category (PDF) | `category-pdf-1440.png` | `category-pdf-390.png` |
+| JSON Formatter | `json-format-1440.png`  | `json-format-390.png`  |
+| Merge PDF      | `pdf-merge-1440.png`    | `pdf-merge-390.png`    |
+| PDF Word Count | `word-count-1440.png`   | `word-count-390.png`   |
+
+The home captures include the universal drop card added in 3.5; the earlier
+images committed with 3.2 predated it, so the sign-off commit replaces them.
+The tool captures show the shell around the frozen workbench, including its
+known "Local only" line and archetype copy.
+
+#### Outcome
+
+- **Phase 3 sign-off passed.** No Phase 3 regression was found. No source file
+  needed a change, no check was weakened and the tree was clean before and
+  after the runs. This commit changes only this record and the refreshed
+  screenshots.
+- **Phase 4 was not started:** there is no `apps/web/src/blocks/` directory and
+  no `/dev/blocks` route; HEAD is still `9b8a8ba`.
+- **Deferred:** the frozen `ToolPageFrame`/legacy workbench keeps its "Local
+  only" line, archetype copy and unnamed controls, and the UI_SPEC §6 compute
+  first-block, first-control Tab-order and axe/Lighthouse checks stay blocked
+  until Phase 4 replaces the host or Phase 9 deletes the frame. Recent visits
+  are still recorded by the frozen workbench until then. The committed
+  Lighthouse reports still predate the shell because Lighthouse is not a repo
+  dependency, so the accessibility check uses the recorded baseline. Also
+  deferred from 3.3: cross-tab storage synchronization and a "clear all" control
+  beyond unstarring/Desk history. A multi-file home drop becoming a stack is
+  Phase 8.2. The Phase 3.5 note stands: inline filtering/virtualization on
+  `/tools` is later work, not a Phase 3 Done-when.
+- **Commit:** `docs(plan): record Phase 3 sign-off`. This record is part of
+  that commit; the final hash is reported in the Phase 3 sign-off handoff
+  because a commit cannot embed its own hash.
