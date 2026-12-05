@@ -54,13 +54,22 @@ for (const file of javascript) {
   if (gzip > largest.gzip) largest = { file: path.relative(dist, file), gzip }
 }
 
-const entry = javascript.find((file) => path.basename(file).startsWith("entry-client"))
-if (entry !== undefined) {
-  const gzip = gzipSync(await readFile(entry)).byteLength
-  if (gzip > 90 * 1024) {
-    console.error(`[liteutils] entry gzip budget exceeded: ${(gzip / 1024).toFixed(1)} KB > 90 KB`)
-    process.exitCode = 1
-  }
+const entryHtml = await readFile(path.join(dist, "index.html"), "utf8")
+const entryMatch = /<script\b[^>]*\bsrc\s*=\s*"([^"]+)"[^>]*>/i.exec(entryHtml)
+let entry = { file: "", gzip: 0 }
+if (entryMatch?.[1] !== undefined) {
+  const asset = entryMatch[1].replace(/^\//, "")
+  const bytes = await readFile(path.join(dist, asset))
+  entry = { file: asset, gzip: gzipSync(bytes).byteLength }
+}
+if (entry.gzip === 0) {
+  console.error("[liteutils] could not find the module entry in dist/index.html")
+  process.exitCode = 1
+} else if (entry.gzip > 20 * 1024) {
+  console.error(
+    `[liteutils] entry gzip budget exceeded: ${entry.file} at ${(entry.gzip / 1024).toFixed(1)} KB > 20 KB`,
+  )
+  process.exitCode = 1
 }
 
 const leaks = []
@@ -138,6 +147,9 @@ console.log(
 )
 console.log(
   `[liteutils] largest chunk ${largest.file || "(none)"} at ${(largest.gzip / 1024).toFixed(1)} KB gzip`,
+)
+console.log(
+  `[liteutils] entry ${entry.file || "(none)"} at ${(entry.gzip / 1024).toFixed(1)} KB gzip (budget 20 KB)`,
 )
 
 if (missing.length === 0) {

@@ -1,5 +1,5 @@
 import { Component, Command, UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { Html } from "effect/ui/html"
 import { Button } from "effect/ui/kit"
 import {
@@ -19,7 +19,7 @@ import { CopyText } from "./commands/CopyText.ts"
 import { StageSample } from "./commands/StageSample.ts"
 import { DeskList, DeskSaveArtifacts, DeskStageFile } from "./commands/Desk.ts"
 import { HistoryRecordTool } from "./commands/History.ts"
-import { RecipeRun } from "./commands/Recipe.ts"
+import { RecipeList, RecipeRun } from "./commands/Recipe.ts"
 import { DeskEntry } from "./deskStore.ts"
 import { Recipe, listRecipes } from "./recipeStore.ts"
 import { ToolPipeline, ToolPipelineDispatch } from "./layers/ToolPipelineActor.ts"
@@ -846,12 +846,14 @@ const ToolPageFrameView = Html.component({
  * (`tool.slug`) is what makes a navigation replace the actor instead of
  * reusing the previous tool's lifecycle.
  */
-export const ToolPageFrame = Component.provide(
-  ToolPageFrameView,
-  (props: Props): ReturnType<typeof ToolPipelineDispatch.layer> =>
+export const ToolPageFrame = Component.provide(ToolPageFrameView, (props: Props) =>
+  Layer.mergeAll(
     ToolPipelineDispatch.layer({
       toolSlug: props.slug,
       engineId: props.engineId,
       timeoutMs: props.timeoutMs,
     } satisfies ToolPipelineInput),
+    RecipeList.layer,
+    RecipeRun.layer,
+  ),
 )

@@ -20,8 +20,6 @@ import {
   DeskSaveArtifacts,
   DeskStageFile,
 } from "../commands/Desk.ts"
-import { StackRun } from "../commands/Stack.ts"
-import { RecipeDelete, RecipeList, RecipeRun, RecipeSave } from "../commands/Recipe.ts"
 import {
   HistoryClear,
   HistoryList,
@@ -102,17 +100,11 @@ const ShellCommands = Layer.mergeAll(
   executorLayer,
 )
 
-const QueueCommands = Layer.mergeAll(
-  StackRun.layer,
-  RecipeList.layer,
-  RecipeRun.layer,
-  RecipeSave.layer,
-  RecipeDelete.layer,
-)
-
-export const WebLive = QueueCommands.pipe(
-  Layer.provideMerge(ShellCommands),
-  Layer.provideMerge(BrowserLive),
-)
+/**
+ * Shell commands need the browser capabilities. Recipe and stack commands
+ * live with the pages that use them, so the full catalog stays out of the
+ * initial load on the home and tool pages.
+ */
+export const WebLive = ShellCommands.pipe(Layer.provideMerge(BrowserLive))
 
 export type WebLiveServices = Layer.Success<typeof WebLive>

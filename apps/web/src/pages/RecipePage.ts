@@ -1,4 +1,4 @@
-import { Command, UiSchema } from "effect/ui"
+import { Component, Command, UiSchema } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { Html, HtmlFiles } from "effect/ui/html"
 import { Button } from "effect/ui/kit"
@@ -353,7 +353,7 @@ const StepOption = (h: Html.H<Message>, index: number, field: ToolField, value: 
     )
 }
 
-export const RecipePage = Html.component({
+export const RecipePageView = Html.component({
   name: "RecipePage",
   props: Schema.Struct({}),
   model: Model,
@@ -1269,3 +1269,10 @@ export const RecipePage = Html.component({
     )
   },
 })
+
+export const RecipePage = Component.provide(RecipePageView, [
+  RecipeList.layer,
+  RecipeSave.layer,
+  RecipeDelete.layer,
+  RecipeRun.layer,
+])

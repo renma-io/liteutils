@@ -1,11 +1,8 @@
 import { ByteSize, Schema } from "effect"
-import { Command, Head, UiSchema } from "effect/ui"
+import { Command, Component, Head, UiSchema } from "effect/ui"
 import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html"
 import { Button, FileDrop, VirtualGrid } from "effect/ui/kit"
-import {
-  CATEGORY_LABELS,
-  TOOL_TIMEOUT_MS,
-} from "@liteutils/domain"
+import { CATEGORY_LABELS, TOOL_TIMEOUT_MS } from "@liteutils/domain"
 import {
   CATEGORIES,
   getCategory,
@@ -19,10 +16,25 @@ import { subscribeSnapshots } from "@liteutils/ui-bridge"
 import { StageFiles } from "./commands/StageFiles.ts"
 import { PwaLifecycle } from "./layers/PwaLifecycleActor.ts"
 import { ToolPageFrame } from "./ToolPageFrame.ts"
-import { DeskPage } from "./pages/DeskPage.ts"
-import { StackPage } from "./pages/StackPage.ts"
-import { RecipePage } from "./pages/RecipePage.ts"
 import { AppRoute } from "./routes.ts"
+
+const DeskPageLazy = Component.lazy("DeskPage", () =>
+  import("./pages/DeskPage.ts").then((module) => module.DeskPage),
+)
+const StackPageLazy = Component.lazy("StackPage", () =>
+  import("./pages/StackPage.ts").then((module) => module.StackPage),
+)
+const RecipePageLazy = Component.lazy("RecipePage", () =>
+  import("./pages/RecipePage.ts").then((module) => module.RecipePage),
+)
+
+const pageFallback = (h: Html.H<Message>) =>
+  h.div
+    .class("page")
+    .children(
+      h.p.class("eyebrow").children("Loading"),
+      h.p.class("muted").children("Opening this page from the local shell."),
+    )
 
 const StagedFile = Schema.Struct({
   id: Schema.String,
@@ -156,10 +168,7 @@ const Header = (h: Html.H<Message>, model: Model) => {
                 .attr("data-install-app", "")
                 .attr("aria-label", "Install Liteutils app")
                 .attr("title", "Install Liteutils for offline use. Files stay on this device.")
-                .children(
-                  h.span.class("status-dot is-online"),
-                  h.span.children("Install app"),
-                ),
+                .children(h.span.class("status-dot is-online"), h.span.children("Install app")),
             ]
           : []),
         model.updateReady
@@ -254,85 +263,80 @@ const ToolGrid = (h: Html.H<Message>, tools: ReadonlyArray<ToolManifest>) => {
 
 const HomeDirectory = (h: Html.H<Message>) =>
   h.div.class("page home-page").children(
-    h.section
-      .class("hero")
-      .children(
-        h.div.class("eyebrow").children("A local-first desk · twelve drawers · no uploads"),
-        h.h1.children(
-          "Put it on the desk. ",
-          h.span.class("hero-accent").children("Keep it to yourself."),
-        ),
-        h.p
-          .class("hero-copy")
-          .children(
-            "A warm little workbench for the small jobs: merge a PDF, trim a clip, settle a recipe, check a hash. Every byte stays on your device, and the drawers open offline.",
-          ),
-        h.div
-          .class("hero-actions")
-          .children(
-            h.a
-              .class("primary-button")
-              .attr("href", "#drawers")
-              .children("Open a drawer"),
-            h.button
-              .class("secondary-button")
-              .attr("type", "button")
-              .on("click", Message.ToggledPalette())
-              .children("Search all 144 tools"),
-          ),
-        h.dl
-          .class("hero-stats")
-          .children(
-            h.div.children(h.dt.children("144"), h.dd.children("tools on the desk")),
-            h.div.children(h.dt.children("12"), h.dd.children("drawers")),
-            h.div.children(h.dt.children("0"), h.dd.children("bytes uploaded")),
-            h.div.children(h.dt.children("158"), h.dd.children("pages that work offline")),
-          ),
-        h.details
-          .class("privacy-stamp hero-stamp")
-          .attr("data-testid", "requests-stamp")
-          .children(
-            h.summary
-              .attr("aria-label", "Privacy proof")
-              .children(h.span.children("LOCAL · 0 REQUESTS · OFFLINE READY")),
-            h.p
-              .class("stamp-detail")
-              .children(
-                "connect-src 'none'. No uploads, no analytics, no third-party fonts. Every tool chunk and recipe runs in this tab, and the shell can be served from the offline cache.",
-              ),
-          ),
+    h.section.class("hero").children(
+      h.div.class("eyebrow").children("A local-first desk · twelve drawers · no uploads"),
+      h.h1.children(
+        "Put it on the desk. ",
+        h.span.class("hero-accent").children("Keep it to yourself."),
       ),
+      h.p
+        .class("hero-copy")
+        .children(
+          "A warm little workbench for the small jobs: merge a PDF, trim a clip, settle a recipe, check a hash. Every byte stays on your device, and the drawers open offline.",
+        ),
+      h.div
+        .class("hero-actions")
+        .children(
+          h.a.class("primary-button").attr("href", "#drawers").children("Open a drawer"),
+          h.button
+            .class("secondary-button")
+            .attr("type", "button")
+            .on("click", Message.ToggledPalette())
+            .children("Search all 144 tools"),
+        ),
+      h.dl
+        .class("hero-stats")
+        .children(
+          h.div.children(h.dt.children("144"), h.dd.children("tools on the desk")),
+          h.div.children(h.dt.children("12"), h.dd.children("drawers")),
+          h.div.children(h.dt.children("0"), h.dd.children("bytes uploaded")),
+          h.div.children(h.dt.children("158"), h.dd.children("pages that work offline")),
+        ),
+      h.details
+        .class("privacy-stamp hero-stamp")
+        .attr("data-testid", "requests-stamp")
+        .children(
+          h.summary
+            .attr("aria-label", "Privacy proof")
+            .children(h.span.children("LOCAL · 0 REQUESTS · OFFLINE READY")),
+          h.p
+            .class("stamp-detail")
+            .children(
+              "connect-src 'none'. No uploads, no analytics, no third-party fonts. Every tool chunk and recipe runs in this tab, and the shell can be served from the offline cache.",
+            ),
+        ),
+    ),
     h.section
       .class("drawer-grid")
       .id("drawers")
       .attr("aria-label", "The twelve drawers")
       .children(
-        h.div.class("section-heading").children(
-          h.div.children(
-            h.p.class("eyebrow").children("The drawers"),
-            h.h2.children("Twelve places to start"),
-          ),
-          h.p.children("Pick a drawer. Every card opens a working tool, not a promise."),
-        ),
         h.div
-          .class("drawer-list")
+          .class("section-heading")
           .children(
-            ...CATEGORIES.map((category) =>
-              h.a
-                .key(category.id)
-                .class("drawer-card")
-                .attr("href", categoryHref(category.id))
-                .style({ "--drawer-accent": category.accent })
-                .children(
-                  h.span.class("drawer-tab").children(category.name),
-                  h.p.class("drawer-tagline").children(category.tagline),
-                  h.p.class("drawer-copy").children(category.description),
-                  h.span
-                    .class("drawer-count")
-                    .children(`${toolsByCategory(category.id).length} tools →`),
-                ),
+            h.div.children(
+              h.p.class("eyebrow").children("The drawers"),
+              h.h2.children("Twelve places to start"),
             ),
+            h.p.children("Pick a drawer. Every card opens a working tool, not a promise."),
           ),
+        h.div.class("drawer-list").children(
+          ...CATEGORIES.map((category) =>
+            h.a
+              .key(category.id)
+              .class("drawer-card")
+              .attr("href", categoryHref(category.id))
+              .style({ "--drawer-accent": category.accent })
+              .children(
+                h.span.class("drawer-tab").children(category.name),
+                h.p.class("drawer-tagline").children(category.tagline),
+                h.p.class("drawer-copy").children(category.description),
+                h.span
+                  .class("drawer-count")
+                  .children(`${toolsByCategory(category.id).length} tools →`),
+              ),
+          ),
+        ),
       ),
     h.section
       .class("directory")
@@ -356,14 +360,16 @@ const HomeDirectory = (h: Html.H<Message>) =>
         h.p.class("eyebrow").children("The proof"),
         h.h2.children("Nothing leaves this tab."),
       ),
-      h.div.class("proof-notes").children(
-        h.p.children(
-          "Tool pages ship with a local-only network rule. The result appears in the same tab, because there is no upload endpoint to call.",
+      h.div
+        .class("proof-notes")
+        .children(
+          h.p.children(
+            "Tool pages ship with a local-only network rule. The result appears in the same tab, because there is no upload endpoint to call.",
+          ),
+          h.p.children(
+            "Install the desk once and the shell, drawers, and used tools keep working on a plane, a train, or a bad hotel Wi-Fi.",
+          ),
         ),
-        h.p.children(
-          "Install the desk once and the shell, drawers, and used tools keep working on a plane, a train, or a bad hotel Wi-Fi.",
-        ),
-      ),
       h.details
         .class("privacy-stamp")
         .attr("data-testid", "proof-requests-stamp")
@@ -404,14 +410,11 @@ const CategoryPage = (
         h.h1.children(category?.name ?? "Tools"),
         h.p.class("drawer-tagline").children(category?.tagline ?? ""),
         h.p.children(category?.description ?? ""),
-        h.p
-          .class("category-count")
-          .children(`${tools.length} tools · every one runs in this tab`),
+        h.p.class("category-count").children(`${tools.length} tools · every one runs in this tab`),
       ),
     h.section.class("directory").children(ToolGrid(h, tools)),
   )
 }
-
 
 const ToolPage = (
   h: Html.H<Message>,
@@ -457,14 +460,18 @@ const ToolPage = (
             h.p.class("tool-lede").children(tool.description),
             h.p.class("example-line").children(tool.example),
           ),
-        h.details.class("privacy-stamp tool-stamp").children(
-          h.summary.attr("aria-label", "Privacy proof").children(
-            h.span.children("LOCAL · 0 REQUESTS · OFFLINE READY"),
+        h.details
+          .class("privacy-stamp tool-stamp")
+          .children(
+            h.summary
+              .attr("aria-label", "Privacy proof")
+              .children(h.span.children("LOCAL · 0 REQUESTS · OFFLINE READY")),
+            h.p
+              .class("stamp-detail")
+              .children(
+                "connect-src 'none'. No analytics, no fonts, no upload endpoint. The page and its tool chunk can be served from the offline cache.",
+              ),
           ),
-          h.p.class("stamp-detail").children(
-            "connect-src 'none'. No analytics, no fonts, no upload endpoint. The page and its tool chunk can be served from the offline cache.",
-          ),
-        ),
       ),
     ToolPageFrame(h, {
       key: tool.slug,
@@ -483,10 +490,7 @@ const ToolPage = (
         h.h2.children("A question people ask"),
         h.details
           .class("faq-item")
-          .children(
-            h.summary.children(tool.faq.question),
-            h.p.children(tool.faq.answer),
-          ),
+          .children(h.summary.children(tool.faq.question), h.p.children(tool.faq.answer)),
       ),
     h.section
       .class("tool-notes")
@@ -699,11 +703,11 @@ export const App = Html.component({
           : route._tag === "Tool"
             ? ToolPage(h, route.params.slug, model.staged)
             : route._tag === "Desk"
-              ? DeskPage(h, {})
+              ? DeskPageLazy(h, { fallback: () => pageFallback(h) })
               : route._tag === "Stacks"
-                ? StackPage(h, {})
+                ? StackPageLazy(h, { fallback: () => pageFallback(h) })
                 : route._tag === "Recipes"
-                  ? RecipePage(h, {})
+                  ? RecipePageLazy(h, { fallback: () => pageFallback(h) })
                   : NotFoundPage(h)
 
     return FileDrop(h, {

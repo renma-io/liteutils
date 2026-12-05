@@ -1,4 +1,4 @@
-import { Command, UiSchema } from "effect/ui"
+import { Component, Command, UiSchema } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { Html } from "effect/ui/html"
 import { Button } from "effect/ui/kit"
@@ -233,7 +233,7 @@ const Field = (h: Html.H<Message>, field: ToolField, value: string, disabled: bo
     )
 }
 
-export const StackPage = Html.component({
+export const StackPageView = Html.component({
   name: "StackPage",
   props: Schema.Struct({}),
   model: Model,
@@ -925,3 +925,9 @@ export const StackPage = Html.component({
     )
   },
 })
+
+export const StackPage = Component.provide(StackPageView, [
+  StackRun.layer,
+  RecipeList.layer,
+  RecipeSave.layer,
+])

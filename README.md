@@ -71,7 +71,7 @@ per-drawer form configuration in `scripts/catalog-data/*.mjs` and writes
 | **Tool workbench**   | `apps/web/src/ToolPageFrame.ts` | Manifest-driven fields, examples, sample staging, progress, inline result receipt, copy, downloads     |
 | **Desk**             | `/desk`                         | IndexedDB metadata + bytes with an OPFS mirror; rename, pin, download, delete, clear; survives reloads |
 | **Stacks**           | `/stacks`                       | One tool across many files with per-file status and a single downloadable ZIP                          |
-| **Recipes**          | `/recipes`                      | Saved multi-step chains with tool and output-file steps, import/export, share links                    |
+| **Recipes**          | `/recipes`                      | Saved chains with tool, transform, and output-file steps, import/export, share links                   |
 | **Local-only proof** | CSP + header stamps             | `connect-src 'none'`, `LOCAL`, `0 REQUESTS`, `OFFLINE READY`, runtime external-request assertion       |
 | **Offline shell**    | Workbox service worker          | Precache, navigation fallback, and offline tool runs after the first visit                             |
 | **Static export**    | `apps/web/dist`                 | 161 HTML pages, prerendered content, sitemap, robots, COOP/COEP isolation headers                      |
