@@ -257,3 +257,166 @@ exported value. The Phase 2 generator can run as plain
   and 48 tests passed (5 machines, 43 web) with no failures; 11 s wall clock.
 - Before the commit, `git status` showed only `package.json`,
   `pnpm-lock.yaml`, `packages/toolkit/` and this section.
+
+### 0.4 Worker host spike: module worker under dev, build and CSP
+
+- **Date:** 2026-12-06. **Gate:** tree clean at HEAD `9f6d6a2`
+  (`chore(catalog): verify native TypeScript loading for the generator`).
+- **Environment:** mise Node `24.22.3`, pnpm `12.26.0`, Vite `8.4.1`,
+  Playwright `1.65.2`, Playwright Chromium `1255`, Linux x64.
+
+#### What was built
+
+A temporary spike, deleted before the commit:
+
+- `apps/web/src/workers/jobHost.worker.ts`: a module worker with a static map
+  of ids to dynamic-import thunks (`loaders["spike-payload"] = () => import("./spikePayload.ts")`).
+  It looked up the requested id, imported the module, called `makePayload` and
+  posted the returned `Blob` back. An unknown id posted an error instead.
+- `apps/web/src/workers/spikePayload.ts`: returned a `text/plain` Blob.
+- `apps/web/src/workers/spikeClient.ts`: created the worker exactly as the
+  plan requires, with
+  `new Worker(new URL("./jobHost.worker.ts", import.meta.url), { type: "module" })`,
+  read the Blob back with `blob.text()`, and published the result on
+  `window.__workerSpike`.
+- `apps/web/src/entry-client.ts` temporarily loaded the client only when the
+  URL had `?worker-spike=1`. No route, prerender entry or UI was added.
+- `playwright.spike.config.ts` and `e2e/worker-spike.spec.ts`: a one-test
+  Playwright harness. It listened for `securitypolicyviolation`, console errors
+  and failed requests, asserted the returned Blob text and type, and checked
+  the CSP meta tag. All of these files were deleted after the run.
+
+The harness did **not** weaken CSP. `vite.config.ts` kept
+`connect-src 'none'`, `worker-src 'self' blob:` and
+`script-src 'self' 'unsafe-inline'` unchanged.
+
+#### Dev result
+
+The repository already had a Vite dev server holding the project lock at
+`http://localhost:5173/` (PID 133323). It was left untouched; the spike server
+used `--bypass-lock` on another port:
+
+```sh
+mise exec -- pnpm --filter @liteutils/web exec vite --port 5174 --host 127.0.0.1 --bypass-lock
+# VITE v8.4.1 ready in 147 ms
+
+WORKER_SPIKE_URL='http://127.0.0.1:5174/?worker-spike=1' WORKER_SPIKE_SPLIT=1 \
+  mise exec -- pnpm exec playwright test -c playwright.spike.config.ts
+```
+
+Observed:
+
+```text
+1 passed (1.0s); test 556 ms
+result: status=passed text="worker spike spike-payload at 2026-12-05T19:22:49.899Z"
+        blobType=text/plain elapsedMs=19.9
+spikeRequests:
+  /src/workers/spikeClient.ts
+  /src/workers/jobHost.worker.ts?worker_file&type=module
+  /src/workers/spikePayload.ts
+failedRequests=[] violations=[] consoleErrors=[]
+cspMeta=false
+```
+
+- Dev creates the worker through Vite's `worker_file&type=module` path and the
+  dynamic import fetches `spikePayload.ts` as its own module. The Blob arrives.
+- Dev has no CSP meta tag: `localOnlyCsp` deliberately skips
+  `vite dev` (`context.server !== undefined`). This is existing behaviour, not
+  a regression; the production check below is the CSP proof.
+
+#### Production result with the active CSP
+
+The default Vite worker format (IIFE) was tested first:
+
+```sh
+mise exec -- pnpm --filter @liteutils/web build
+# exit 0, 2,597 ms; audit passed; 43 JS chunks, 320 HTML pages
+# entry 13.2 KB gzip, largest chunk 170.8 KB gzip
+# assets/jobHost.worker-LK-W4WPw.js: 900 bytes, wrapped as (function(){...})()
+# the single dynamic import was inlined into that file
+
+mise exec -- pnpm --filter @liteutils/web exec vite preview --port 4173 --host 127.0.0.1
+WORKER_SPIKE_URL='http://127.0.0.1:4173/?worker-spike=1' WORKER_SPIKE_CSP=1 \
+  mise exec -- pnpm exec playwright test -c playwright.spike.config.ts
+```
+
+Observed:
+
+```text
+1 passed (663 ms); test 293 ms
+result: status=passed text="worker spike spike-payload at 2026-12-05T19:22:20.684Z"
+        blobType=text/plain elapsedMs=9.17
+spikeRequests: /assets/spikeClient-BaJuIOJ4.js,
+               /assets/jobHost.worker-LK-W4WPw.js
+failedRequests=[] violations=[] consoleErrors=[]
+cspMeta=true (connect-src 'none', worker-src 'self' blob:)
+```
+
+Because the real host will import implementation modules lazily, the spike was
+then rebuilt with `worker: { format: "es" }` in `vite.config.ts`:
+
+```sh
+mise exec -- pnpm --filter @liteutils/web build
+# exit 0, 2,475 ms; audit passed; 44 JS chunks, 320 HTML pages
+# assets/jobHost.worker-DdmwQh4U.js: 433 bytes, keeps
+#   import(`./spikePayload-CVK1Gf5p.js`)
+# assets/spikePayload-CVK1Gf5p.js: 187 bytes
+
+# preview was still serving :4173
+WORKER_SPIKE_URL='http://127.0.0.1:4173/?worker-spike=1' WORKER_SPIKE_CSP=1 \
+WORKER_SPIKE_SPLIT=1 mise exec -- pnpm exec playwright test -c playwright.spike.config.ts
+# 1 passed (729 ms); test 270 ms
+# status=passed, blobType=text/plain, elapsedMs=10.2
+# requests: spikeClient-Tv1cuncv.js, jobHost.worker-DdmwQh4U.js,
+#           spikePayload-CVK1Gf5p.js
+# cspMeta=true, violations=[], consoleErrors=[], failedRequests=[]
+```
+
+`vite preview` sent the existing COOP/COEP headers; the CSP was the built meta
+tag. The same-origin worker script and its split chunk loaded under
+`worker-src 'self' blob:` and `script-src 'self'`, with no
+`securitypolicyviolation` events and no `connect-src` use.
+
+#### Outcome and decision
+
+- A Vite module worker created with `new Worker(new URL(...), { type: "module" })`,
+  a static id map, a real dynamic import and a `Blob` reply all work in dev and
+  in the production build under the active CSP. No CSP or header change was
+  needed.
+- **Default Vite worker format is IIFE**, even for `{ type: "module" }`: the
+  build flattens and inlines the worker's dynamic imports. It still runs, but
+  it cannot keep per-implementation chunks lazy.
+- **`worker: { format: "es" }` preserves the split dynamic import** and also
+  passes under the CSP. Phase 5 should add that one line when it builds the real
+  host. It was reverted here because the spike is deleted, so it is not part of
+  this commit.
+- **Deleted, not kept:** the route-free `?worker-spike=1` harness, the worker,
+  payload, client, protocol, Playwright config and spec were all removed. A
+  dev-only harness is not needed; Phase 5's e2e will exercise real job tools.
+  This follows the Phase 0.3 precedent. No full host, pool, executor routing or
+  UI was prebuilt.
+
+#### Final-state verification
+
+After removing every spike file and reverting `entry-client.ts` and
+`vite.config.ts` (the tree contained only this section):
+
+```sh
+TURBO_FORCE=true mise exec -- pnpm check
+# 12/12 tasks, 0 cached, 48 tests passed (5 machines, 43 web), 11.631 s
+
+mise exec -- pnpm --filter @liteutils/web build
+# exit 0, 4,452 ms; 41 JS chunks, 320 HTML pages
+# entry assets/index-B3aZw9bv.js 13.1 KB gzip (budget 20 KB)
+# largest assets/es-2R1mB6im.js 170.8 KB gzip; audit passed
+# no jobHost worker assets remain
+
+mise exec -- pnpm e2e
+# builds and serves :4173 itself; exit 0
+# 324 passed (4.9m) in 292,330 ms; build audit identical to the line above
+```
+
+Dev and preview servers started for the spike were stopped. The pre-existing
+dev server on :5173 was not touched. **Deferred:** the worker pool, executor
+routing, progress/cancel events and `worker.format: "es"` belong to Phase 5.
+No runtime dependency was added.
