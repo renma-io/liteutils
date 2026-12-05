@@ -13,7 +13,7 @@
     "build": "turbo run build --filter=@liteutils/web",
     "preview": "pnpm --filter @liteutils/web preview",
     "typecheck": "turbo run typecheck",
-    "lint": "effect-tsgo oxlint --type-aware -c oxlint.json . && node scripts/check-xstate-patterns.mjs",
+    "lint": "effect-tsgo oxlint --type-aware -c oxlint.json . && node scripts/check-xstate-patterns.mjs && node scripts/check-toolkit-boundaries.mjs",
     "lint:xstate": "effect-tsgo oxlint -c oxlint.xstate.json .",
     "test": "turbo run test",
     "check": "pnpm typecheck && pnpm lint && pnpm test",

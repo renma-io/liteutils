@@ -718,3 +718,105 @@ the worker/CSP); `stackStore` and Phase 6, which were not implemented.
   Neither is in the Phase 1.2 checklist; the compute suite covers
   `defineMeta` / `defineCompute` indirectly, and later implementation tests
   exercise `fmt` and `defineJob` / `defineWorkspace`.
+
+### 1.3 Toolkit boundary guard
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `fb79d4d`
+  (`test(toolkit): add Phase 1.2 unit tests`); Phase 1.2 was complete.
+- **What landed:** `scripts/check-toolkit-boundaries.mjs`, a dependency-free
+  lexical guard wired as the last step of root `pnpm lint`:
+  - Under `packages/toolkit/src`, every regular file is scanned. Comments,
+    strings, template text and regular-expression bodies are skipped; the
+    remaining tokens are checked for module specifiers (static imports,
+    re-exports, dynamic `import()` and `require()`) equal to `effect/ui` or any
+    `effect/ui/*` subpath, and for identifier tokens named `document` or
+    `window`.
+  - Every `packages/tools/src/<impl>/meta.ts` may import only the exact bare
+    specifiers `@liteutils/toolkit` and `@liteutils/domain`, or `./...ts`
+    relative files that do not traverse through `..`. This keeps the
+    build-time `meta.ts` layer cheap and loader-safe (CONTRACTS §1).
+  - Traversal is deterministic: directory entries are sorted by code point and
+    visited depth-first. Absent `packages/toolkit/src` and
+    `packages/tools/src` roots are skipped instead of throwing, so the guard
+    works before Phase 2 creates `packages/tools`. Violations print
+    `path:line:column: reason` and set exit code 1. No runtime or dev
+    dependency was added; only Node built-ins are used.
+- **Verification (mise Node 24.22.3, pnpm 12.26.0):**
+
+  ```sh
+  mise exec -- pnpm lint
+  # oxlint unchanged (existing warnings only, no warning from the new script)
+  # [liteutils] XState/Effect inline-effect guard passed
+  # [liteutils] toolkit boundary guard: packages/tools/src is absent; no meta.ts files to scan
+  # [liteutils] toolkit boundary guard passed (8 toolkit files, 0 meta files)
+  # exit 0
+  ```
+
+  A temporary `packages/toolkit/src/__boundary_violation__.ts` contained a
+  static `effect/ui` import, dynamic `effect/ui/kit` and `require("effect/ui")`
+  references, plus `document`/`window` uses including template interpolation.
+  The direct guard failed as expected:
+
+  ```text
+  [liteutils] toolkit boundary guard: packages/tools/src is absent; no meta.ts files to scan
+  [liteutils] toolkit boundary guard failed:
+    - packages/toolkit/src/__boundary_violation__.ts:2:19: imports "effect/ui"; @liteutils/toolkit must stay effect/ui-free
+    - packages/toolkit/src/__boundary_violation__.ts:6:32: imports "effect/ui/kit"; @liteutils/toolkit must stay effect/ui-free
+    - packages/toolkit/src/__boundary_violation__.ts:7:32: imports "effect/ui"; @liteutils/toolkit must stay effect/ui-free
+    - packages/toolkit/src/__boundary_violation__.ts:9:21: names "document"; @liteutils/toolkit must stay DOM-free
+    - packages/toolkit/src/__boundary_violation__.ts:10:25: names "window"; @liteutils/toolkit must stay DOM-free
+    - packages/toolkit/src/__boundary_violation__.ts:11:25: names "document"; @liteutils/toolkit must stay DOM-free
+    - packages/toolkit/src/__boundary_violation__.ts:11:43: names "window"; @liteutils/toolkit must stay DOM-free
+  Keep @liteutils/toolkit UI- and DOM-free, and keep meta.ts limited to toolkit, domain and relative .ts imports.
+  exit 1
+  ```
+
+  `mise exec -- pnpm lint` with the same file exited 1 with the same boundary
+  lines and `[ELIFECYCLE] Command failed with exit code 1`, proving the root
+  lint script runs the guard. The temporary file was then removed.
+
+  A second temporary `packages/tools/src/violation/meta.ts` (with a sibling
+  `helper.ts`) imported allowed toolkit/domain/`./helper.ts` specifiers plus
+  `node:fs/promises`, `../escape.ts` and `./helper` (no extension). The guard
+  reported exactly the three disallowed imports and exited 1:
+
+  ```text
+  [liteutils] toolkit boundary guard failed:
+    - packages/tools/src/violation/meta.ts:3:26: imports "node:fs/promises"; meta.ts may import only @liteutils/toolkit, @liteutils/domain or ./relative.ts files
+    - packages/tools/src/violation/meta.ts:4:19: imports "../escape.ts"; meta.ts may import only @liteutils/toolkit, @liteutils/domain or ./relative.ts files
+    - packages/tools/src/violation/meta.ts:5:24: imports "./helper"; meta.ts may import only @liteutils/toolkit, @liteutils/domain or ./relative.ts files
+  Keep @liteutils/toolkit UI- and DOM-free, and keep meta.ts limited to toolkit, domain and relative .ts imports.
+  exit 1
+  ```
+
+  An allowed probe (`meta.ts` importing only toolkit, domain and `./helper.ts`,
+  plus a toolkit file mentioning the forbidden words only in comments,
+  strings, template text and a regex) passed before the violation runs. After
+  both temporary trees were removed, the restored check passed:
+
+  ```sh
+  mise exec -- node scripts/check-toolkit-boundaries.mjs
+  # [liteutils] toolkit boundary guard: packages/tools/src is absent; no meta.ts files to scan
+  # [liteutils] toolkit boundary guard passed (8 toolkit files, 0 meta files)
+  # exit 0
+
+  mise exec -- pnpm exec prettier --check package.json \
+    scripts/check-toolkit-boundaries.mjs docs/plan/PROGRESS.md
+  # all matched files use Prettier code style
+  ```
+
+  ```sh
+  TURBO_FORCE=true mise exec -- pnpm check
+  # typecheck 12/12 successful; lint 0 errors with the existing warnings only;
+  # XState/Effect guard passed; toolkit boundary guard passed
+  # (8 toolkit files, 0 meta files); tests 85 toolkit + 5 machines + 43 web
+  # = 133 passed; 14/14 tasks, 0 cached, 5.077 s; exit 0
+  ```
+
+- **Commit:** `build(toolkit): enforce package boundaries`. This record is part
+  of that commit; the final commit hash is reported in the Phase 1.3 handoff
+  because a commit cannot embed its own hash.
+- **Deferred:** none. The guard is intentionally lexical rather than a full
+  parser so it stays dependency-free; it masks comments, strings, template
+  text and regex bodies before matching identifiers and imports. Phase 2 can
+  extend the same script if more `meta.ts` rules appear.
