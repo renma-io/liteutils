@@ -1,18 +1,22 @@
-import { ByteSize, Schema } from "effect"
-import { Command, Component, Head, Router, UiSchema } from "effect/ui"
+import { ByteSize, Effect, Schema, Stream } from "effect"
+import { Command, Component, Head, Router, Subscription, UiSchema } from "effect/ui"
 import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html"
 import { FileDrop } from "effect/ui/kit"
 import { inputModeUsesFiles } from "@liteutils/domain"
 import { CATEGORIES, TOOL_MANIFESTS, getCategory, getTool } from "@liteutils/tools-catalog"
 import { subscribeSnapshots } from "@liteutils/ui-bridge"
 import { StageFiles } from "./commands/StageFiles.ts"
+import { FAVORITES_CHANGED_EVENT, listFavorites } from "./favoritesStore.ts"
+import { HISTORY_CHANGED_EVENT, listHistory, HistoryState } from "./historyStore.ts"
 import { preloadLegacyHost } from "./hosts/LegacyHost.ts"
 import { Icon } from "./Icon.ts"
 import { PwaLifecycle } from "./layers/PwaLifecycleActor.ts"
 import { AllToolsPage } from "./pages/AllToolsPage.ts"
 import { CategoryPage } from "./pages/CategoryPage.ts"
+import { FavoritesPage } from "./pages/FavoritesPage.ts"
 import { HomePage } from "./pages/HomePage.ts"
 import { NotFoundPage } from "./pages/NotFoundPage.ts"
+import { RecentPage } from "./pages/RecentPage.ts"
 import { ToolPage } from "./pages/ToolPage.ts"
 import { AppRoute } from "./routes.ts"
 import { SearchPalette } from "./search/SearchPalette.ts"
@@ -82,6 +86,10 @@ const Model = Schema.Struct({
   installAvailable: Schema.Boolean,
   staged: Schema.Array(StagedFile),
   toast: Schema.NullOr(Schema.String),
+  /** Starred tool slugs, newest first; read from localStorage after mount. */
+  favorites: Schema.Array(Schema.String),
+  /** The local tool and file trail shown on `/recent`. */
+  history: HistoryState,
 })
 type Model = typeof Model.Type
 
@@ -102,10 +110,22 @@ const Message = UiSchema.TaggedEnum({
   FilesStaged: { files: Schema.Array(StagedFile) },
   FilesRejected: { reason: Schema.String },
   DismissedToast: {},
+  LocalListsLoaded: {
+    favorites: Schema.Array(Schema.String),
+    history: HistoryState,
+  },
 })
 type Message = typeof Message.Type
 
 const pathOf = (route: typeof AppRoute.Type): string => AppRoute.print(route)
+
+/**
+ * The two personal lists live only in this browser. The first subscription
+ * reads them after hydration and the custom events below keep the shell and
+ * the lists in sync while the visitor moves around.
+ */
+const localListsMessage = (): Message =>
+  Message.LocalListsLoaded({ favorites: [...listFavorites()], history: listHistory() })
 
 const titleOf = (route: typeof AppRoute.Type): string => {
   switch (route._tag) {
@@ -113,6 +133,10 @@ const titleOf = (route: typeof AppRoute.Type): string => {
       return `Liteutils — the local-first desk of ${TOOL_MANIFESTS.length} small tools`
     case "AllTools":
       return `All ${TOOL_MANIFESTS.length} tools — Liteutils`
+    case "Favorites":
+      return "Favorites — Liteutils"
+    case "Recent":
+      return "Recent — Liteutils"
     case "Privacy":
       return "Privacy — Liteutils"
     case "Category":
@@ -140,6 +164,10 @@ const descriptionOf = (route: typeof AppRoute.Type): string => {
       return `${TOOL_MANIFESTS.length} local-first tools across ${CATEGORIES.length} categories, from PDFs and images to recipes, text, and everyday math. Nothing is uploaded.`
     case "AllTools":
       return `Every live Liteutils tool page, grouped by category. ${TOOL_MANIFESTS.length} local-first tools that run in this browser.`
+    case "Favorites":
+      return "The tool pages you starred, kept in this browser's local storage and listed in the sidebar."
+    case "Recent":
+      return "Tool pages you opened and Desk files you touched, kept as a local trail in this browser."
     case "Privacy":
       return "How Liteutils keeps files in the browser: connect-src 'none', no analytics, offline assets and a local Desk."
     case "Category": {
@@ -240,6 +268,8 @@ export const App = Html.component({
     installAvailable: false,
     staged: [],
     toast: null,
+    favorites: [],
+    history: { tools: [], files: [] },
   }),
   update: ($, message) => {
     const model = $.model
@@ -308,6 +338,8 @@ export const App = Html.component({
         return { ...model, toast: message.reason }
       case "DismissedToast":
         return { ...model, toast: null }
+      case "LocalListsLoaded":
+        return { ...model, favorites: message.favorites, history: message.history }
       default:
         return model
     }
@@ -332,6 +364,11 @@ export const App = Html.component({
     }),
   ],
   subscriptions: ({ model }) => [
+    // The builder runs when the stream starts, never during prerender, so the
+    // first client read is the browser's localStorage and not the server's.
+    Subscription.make("local-lists", 0, () => Stream.fromEffect(Effect.sync(localListsMessage))),
+    HtmlSubscription.onCustomEvent(FAVORITES_CHANGED_EVENT, () => localListsMessage()),
+    HtmlSubscription.onCustomEvent(HISTORY_CHANGED_EVENT, () => localListsMessage()),
     Router.subscription(AppRoute, model.route, (route) => Message.ChangedRoute({ route })),
     HtmlSubscription.shortcuts([
       {
@@ -367,44 +404,51 @@ export const App = Html.component({
             ? HomePage(h, { onOpenSearch: Message.ToggledPalette() })
             : route._tag === "AllTools"
               ? AllToolsPage(h, { onOpenSearch: Message.ToggledPalette() })
-              : route._tag === "Privacy"
-                ? PrivacyPageLazy(h, { fallback: () => pageFallback(h) })
-                : route._tag === "Category"
-                  ? CategoryPage(h, { categoryId: route.params.category })
-                  : route._tag === "Tool"
-                    ? ToolPage(h, {
-                        slug: route.params.slug,
-                        staged: model.staged,
-                        actions:
-                          tool !== undefined && inputModeUsesFiles(tool.inputMode)
-                            ? drop
-                                .trigger(h.button)
-                                .class(
-                                  buttonClassName({
-                                    variant: "secondary",
-                                    size: "lg",
-                                    shape: "compact",
-                                  }),
-                                )
-                                .attr("aria-label", "Choose files")
-                                .attr("title", "Choose files")
-                                .children(
-                                  Icon(h, "folder", "size-4"),
-                                  h.span.children("Choose files"),
-                                )
-                            : undefined,
-                      })
-                    : route._tag === "Desk"
-                      ? DeskPageLazy(h, { fallback: () => pageFallback(h) })
-                      : route._tag === "Stacks"
-                        ? StackPageLazy(h, { fallback: () => pageFallback(h) })
-                        : route._tag === "Recipes"
-                          ? RecipePageLazy(h, { fallback: () => pageFallback(h) })
-                          : NotFoundPage(h)
+              : route._tag === "Favorites"
+                ? FavoritesPage(h, { favorites: model.favorites })
+                : route._tag === "Recent"
+                  ? RecentPage(h, { history: model.history })
+                  : route._tag === "Privacy"
+                    ? PrivacyPageLazy(h, { fallback: () => pageFallback(h) })
+                    : route._tag === "Category"
+                      ? CategoryPage(h, { categoryId: route.params.category })
+                      : route._tag === "Tool"
+                        ? ToolPage(h, {
+                            slug: route.params.slug,
+                            staged: model.staged,
+                            favorite: model.favorites.includes(route.params.slug),
+                            actions:
+                              tool !== undefined && inputModeUsesFiles(tool.inputMode)
+                                ? drop
+                                    .trigger(h.button)
+                                    .class(
+                                      buttonClassName({
+                                        variant: "secondary",
+                                        size: "lg",
+                                        shape: "compact",
+                                      }),
+                                    )
+                                    .attr("aria-label", "Choose files")
+                                    .attr("title", "Choose files")
+                                    .children(
+                                      Icon(h, "folder", "size-4"),
+                                      h.span.children("Choose files"),
+                                    )
+                                : undefined,
+                          })
+                        : route._tag === "Desk"
+                          ? DeskPageLazy(h, { fallback: () => pageFallback(h) })
+                          : route._tag === "Stacks"
+                            ? StackPageLazy(h, { fallback: () => pageFallback(h) })
+                            : route._tag === "Recipes"
+                              ? RecipePageLazy(h, { fallback: () => pageFallback(h) })
+                              : NotFoundPage(h)
 
         return drop.root(h.div.class("app-shell")).children(
           Sidebar(h, {
             route,
+            favorites: model.favorites,
+            history: model.history,
             online: model.pwaOnline,
             updateReady: model.updateReady,
             installAvailable: model.installAvailable,
@@ -419,6 +463,8 @@ export const App = Html.component({
           h.div.class("flex min-h-dvh min-w-0 flex-1 flex-col lg:pl-64").children(
             MobileNav(h, {
               route,
+              favorites: model.favorites,
+              history: model.history,
               online: model.pwaOnline,
               updateReady: model.updateReady,
               installAvailable: model.installAvailable,

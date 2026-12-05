@@ -63,6 +63,8 @@ export const toolRedirects = (
 export const sitemapPaths = (entries: ReadonlyArray<IndexEntry>): ReadonlyArray<string> => [
   "/",
   "/tools",
+  "/favorites",
+  "/recent",
   "/privacy",
   "/desk",
   "/stacks",

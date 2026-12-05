@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from "vitest"
 import {
+  HISTORY_CHANGED_EVENT,
   HISTORY_KEY,
   MAX_HISTORY_FILES,
   MAX_HISTORY_TOOLS,
@@ -61,5 +62,18 @@ describe("historyStore", () => {
     clearHistory()
     expect(listHistory()).toEqual({ tools: [], files: [] })
     expect(localStorage.getItem(HISTORY_KEY)).toBeNull()
+  })
+
+  it("announces every write so the shell can refresh", () => {
+    const events: Array<Event> = []
+    const listener = (event: Event) => events.push(event)
+    document.addEventListener(HISTORY_CHANGED_EVENT, listener)
+
+    recordToolVisit({ slug: "json-format", name: "JSON Tidy" })
+    recordFileTouch({ id: "file-1", name: "notes.txt" })
+    clearHistory()
+
+    document.removeEventListener(HISTORY_CHANGED_EVENT, listener)
+    expect(events).toHaveLength(3)
   })
 })

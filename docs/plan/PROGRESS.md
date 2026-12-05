@@ -1975,3 +1975,91 @@ printed nothing afterwards. No generated file was hand-edited in the commit.
 - **Commit:** `refactor(web): split shell and pages`. This record is part of
   that commit; the final hash is reported in the Phase 3.2 handoff because a
   commit cannot embed its own hash.
+
+### 3.3 Favorites, Recent and the personal pages
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `6a7d72c`
+  (`refactor(web): split shell and pages`); Phase 3.2 was complete and Phase
+  3.4 had not started.
+- **What landed:**
+  - `apps/web/src/favoritesStore.ts` owns the local star list under the existing
+    `liteutils-favorites-v1` key: tolerant parsing, known-slug and duplicate
+    filtering, the 50-slug cap, newest-first ordering, `toggleFavorite`,
+    `clearFavorites` and a `liteutils:favorites-changed` event. It replaces the
+    favorite read/toggle helpers that lived in `entry-client.ts`; the entry
+    still applies the stored pressed state before hydration.
+  - `historyStore.ts` now emits `liteutils:history-changed` after every write
+    and clear. No storage format changed; the existing tool/file caps and
+    tolerant parser are untouched.
+  - `App.ts` keeps `favorites` and `history` in its model. A client-only
+    `Subscription` reads both stores after hydration (the stream builder never
+    runs during prerender), and `onCustomEvent` listeners refresh them when a
+    star or history write happens. Tool pages pass the current pressed state
+    to `ToolHeader`, so the header star and sidebar cannot drift.
+  - `pages/FavoritesPage.ts` and `pages/RecentPage.ts` are built from
+    `PageHeader`, `EmptyState`, `IconButton`, `Card`/`cardClassName` and the
+    shared `buttonClassName`, with static H1s and empty states. Favorites lists
+    the starred tool pages and offers a remove star; Recent lists tool visits
+    (newest first, linked back) and touched Desk files (linked to `/desk`).
+    Unknown or removed slugs are skipped.
+  - `/favorites` and `/recent` are in `AppRoute`, `PRERENDER_PATHS`,
+    `sitemapPaths` (with the regenerated sitemap), page metadata and the
+    shell's "Your tools" nav. `/privacy` already landed in Phase 3.2; its route,
+    prerender entry and UI_SPEC §2 copy (proof, `connect-src 'none'`, offline
+    behaviour, Desk storage) were re-checked unchanged.
+  - `shell/Sidebar.ts` replaces the pending Favorites/Recent rows with real
+    links plus up to four favorite/recent tool links, `aria-current` on the
+    active row/tool, and "All N →" when the list is longer. The mobile drawer
+    inherits the same content. Duplicate links are expected when a tool is both
+    in the active category expansion and Recent/Favorites.
+  - `e2e/favorites.spec.ts` (3 tests) stars JSON Formatter, checks the sidebar,
+    reloads, opens `/favorites` from the sidebar, removes the star and checks
+    the empty state; visits PDF Word Counter, checks the sidebar and `/recent`
+    across a reload; and checks both empty-state explanations. `shell.spec.ts`
+    now scopes its expansion assertion to the Categories navigation because a
+    visited tool can also appear in Recent.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm check
+  # typecheck 13/13; lint 0 errors (baseline warnings only); XState/Effect and
+  # toolkit boundary guards passed; test tasks green:
+  # 85 toolkit + 9 tools + 5 machines + 65 web (12 files) = 164 passed,
+  # then catalog 12 passed; exit 0
+  ```
+
+  ```sh
+  pnpm exec playwright test e2e/favorites.spec.ts
+  # 3 passed (10.5s) including the Playwright build/serve on :4173
+
+  pnpm build
+  # exit 0; 167 prerender paths (144 tools, 14 categories); 44 JS chunks,
+  # 328 HTML pages; PWA precache 71 entries (2,506.19 KiB)
+  # entry assets/index-CUE54ThF.js 19.8 KB gzip (budget 20 KB)
+  # largest assets/es-2R1mB6im.js 171.3 KB gzip; static export audit passed
+
+  pnpm e2e
+  # 334 passed, 0 failed, 0 skipped (5.3 minutes including build + preview)
+  ```
+
+  The first full run found one strict-mode collision: `shell.spec.ts` looked for
+  an expanded category tool with an unscoped sidebar locator, and the same tool
+  now also appeared in Recent. The assertion was scoped to the Categories
+  navigation; the final full run above is green on the final tree.
+
+- **Runtime dependencies:** none added, removed or upgraded.
+- **Observation:** the entry chunk moved from 18.3 KB (Phase 3.2) to 19.8 KB
+  gzip, leaving about 0.2 KB inside the 20 KB budget. The two personal pages are
+  eager so `/favorites` and `/recent` have complete prerendered H1s and empty
+  states. Phase 3.4/3.5 should keep this budget in view; lazy-loading these
+  pages or trimming shell code is the obvious lever if the next step needs it.
+- **Deferred:** the home-page Recent/Favorites sections and recent-file shortcuts
+  are part of UI_SPEC §2's home page and remain Phase 3.5 work. Cross-tab
+  `storage` synchronization is not implemented; same-tab updates use the two
+  custom events. Recent still records visits through the frozen workbench; the
+  Phase 4 compute host must record visits when it replaces it. There is no
+  "clear all" control on `/recent` or `/favorites` beyond unstarring and the
+  Desk's existing history clear.
+- **Commit:** `feat(web): add favorites and recent pages`. This record is part of
+  that commit; the final hash is reported in the Phase 3.3 handoff because a
+  commit cannot embed its own hash.

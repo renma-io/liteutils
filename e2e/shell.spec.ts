@@ -48,12 +48,15 @@ test("the sidebar lists every category with its live count", async ({ page }) =>
   expect(clipped).toEqual([])
 
   // The active category expands to its featured tools and the all-page link.
+  // Scope to the category nav: the same tool may also appear in the personal
+  // Recent list after the earlier visits in this test.
+  const categories = sidebar.getByRole("navigation", { name: "Categories" })
   const pdfTools = index.filter((entry) => entry.category === "pdf" || entry.alsoIn.includes("pdf"))
   const expanded = pdfTools.filter((entry) => entry.featured).slice(0, 4)
   for (const tool of expanded.length > 0 ? expanded.slice(0, 2) : pdfTools.slice(0, 3)) {
     await page.goto(`/tools/${tool.slug}`)
     await expect(sidebar.locator(`[data-category="pdf"]`)).toHaveAttribute("aria-current", "page")
-    await expect(sidebar.getByRole("link", { name: tool.name, exact: true })).toBeVisible()
+    await expect(categories.getByRole("link", { name: tool.name, exact: true })).toBeVisible()
   }
 })
 

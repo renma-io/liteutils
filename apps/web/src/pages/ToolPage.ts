@@ -16,6 +16,7 @@ import { NotFoundPage } from "./NotFoundPage.ts"
 
 export interface ToolPageProps<Msg> {
   readonly slug: string
+  readonly favorite: boolean
   readonly staged: ReadonlyArray<{
     readonly id: string
     readonly name: string
@@ -92,6 +93,7 @@ export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
   return h.div.class("tool-page").children(
     ToolHeader(h, {
       tool,
+      favorite: props.favorite,
       statusLabel: status.label,
       actions: props.actions,
     }),

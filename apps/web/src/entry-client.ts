@@ -6,6 +6,7 @@ import { BrowserRouter, HtmlHydrate } from "effect/ui/html"
 import { preloadToolModule } from "@liteutils/tools-catalog/loaders"
 import { registerSW } from "virtual:pwa-register"
 import { App, preloadRoute } from "./App.ts"
+import { listFavorites, toggleFavorite } from "./favoritesStore.ts"
 import { WebLive } from "./layers/WebLive.ts"
 import { AppRoute } from "./routes.ts"
 
@@ -113,42 +114,13 @@ const installApp = async (): Promise<void> => {
   }
 }
 
-const FAVORITES_KEY = "liteutils-favorites-v1"
-
-const readFavorites = (): ReadonlyArray<string> => {
-  try {
-    const raw = localStorage.getItem(FAVORITES_KEY)
-    if (raw === null) return []
-    const value: unknown = JSON.parse(raw)
-    return Array.isArray(value)
-      ? value.filter((slug): slug is string => typeof slug === "string")
-      : []
-  } catch {
-    return []
-  }
-}
-
 const applyFavorites = (): void => {
-  const favorites = new Set(readFavorites())
+  const favorites = new Set(listFavorites())
   for (const button of document.querySelectorAll("[data-favorite-tool]")) {
     if (!(button instanceof HTMLElement)) continue
     const slug = button.dataset["favoriteTool"]
     if (slug !== undefined) button.setAttribute("aria-pressed", String(favorites.has(slug)))
   }
-}
-
-const toggleFavorite = (slug: string): boolean => {
-  const favorites = new Set(readFavorites())
-  const next = !favorites.has(slug)
-  if (next) favorites.add(slug)
-  else favorites.delete(slug)
-  try {
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]))
-  } catch {
-    // Storage can be unavailable (private mode, embedded views). The button
-    // still answers for this page; the next page cannot remember it.
-  }
-  return next
 }
 
 document.addEventListener("click", (event) => {

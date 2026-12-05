@@ -14,6 +14,8 @@ import { Badge, IconButton, buttonClassName } from "../ui/index.ts"
 
 export interface ToolHeaderProps<Msg> {
   readonly tool: CatalogTool
+  /** Whether this tool is in the local favorites list. */
+  readonly favorite: boolean
   /** The host reports the current state; the shell only presents it. */
   readonly statusLabel?: string | undefined
   /** The primary and secondary actions for the current host. */
@@ -158,7 +160,7 @@ export const ToolHeader = <Msg>(h: Html.H<Msg>, props: ToolHeaderProps<Msg>) => 
                 variant: "quiet",
               })
                 .attr("data-favorite-tool", tool.slug)
-                .attr("aria-pressed", "false")
+                .attr("aria-pressed", props.favorite ? "true" : "false")
                 .children(Icon(h, "star")),
               IconButton(h, {
                 label: "Copy link to this tool",

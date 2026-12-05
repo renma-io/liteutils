@@ -7,7 +7,9 @@ import {
   getTool,
   toolHref,
   toolsByCategory,
+  type CatalogTool,
 } from "@liteutils/tools-catalog"
+import type { HistoryState } from "../historyStore.ts"
 import { Icon, isIconName } from "../Icon.ts"
 import type { AppRoute } from "../routes.ts"
 import { IconButton } from "../ui/index.ts"
@@ -23,12 +25,17 @@ export interface SidebarActions<Msg> {
 
 export interface SidebarProps<Msg> extends SidebarActions<Msg> {
   readonly route: typeof AppRoute.Type
+  readonly favorites: ReadonlyArray<string>
+  readonly history: HistoryState
   readonly online: boolean
   readonly updateReady: boolean
   readonly installAvailable: boolean
   /** The drawer copy keeps the brand visible next to its close button. */
   readonly mobile?: boolean | undefined
 }
+
+/** Keep the two personal lists short; their pages hold the full lists. */
+const SIDEBAR_LIST_LIMIT = 4
 
 const activeCategoryOf = (route: typeof AppRoute.Type): CategoryId | undefined => {
   if (route._tag === "Category") return route.params.category
@@ -46,9 +53,6 @@ const navLinkClass = (active: boolean): string =>
       ? "bg-accent-soft font-semibold text-accent"
       : "font-medium text-ink-2 hover:bg-surface hover:text-ink",
   )
-
-const pendingNavClass =
-  "flex min-h-9 cursor-default items-center gap-2 rounded-[var(--radius-field)] px-2.5 text-sm font-medium text-ink-4"
 
 const sectionLabelClass =
   "m-0 px-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ink-3"
@@ -167,12 +171,64 @@ export const SidebarContent = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) =>
       .on("click", props.closeMobile)
       .children(Icon(h, icon), h.span.attr("data-nav-label", "").children(label))
 
-  const pending = (label: string, icon: Parameters<typeof Icon>[1]) =>
-    h.span
-      .class(pendingNavClass)
-      .attr("aria-disabled", "true")
-      .attr("data-pending-nav", label.toLowerCase())
-      .children(Icon(h, icon), h.span.attr("data-nav-label", "").children(label))
+  const savedToolLink = (tool: CatalogTool, dataAttribute: string) =>
+    h.a
+      .key(tool.slug)
+      .class(
+        Html.classNames(
+          "flex min-h-7 items-center rounded-md px-2 text-[13px] no-underline",
+          tool.slug === activeSlug
+            ? "bg-accent-soft font-semibold text-accent"
+            : "text-ink-3 hover:bg-surface hover:text-ink",
+        ),
+      )
+      .attr("href", toolHref(tool.slug))
+      .attr("aria-current", tool.slug === activeSlug ? "page" : undefined)
+      .attr(dataAttribute, tool.slug)
+      .attr("title", tool.name)
+      .on("click", props.closeMobile)
+      .children(h.span.class("truncate").children(tool.name))
+
+  const savedList = (
+    label: "Favorites" | "Recent",
+    icon: Parameters<typeof Icon>[1],
+    tools: ReadonlyArray<CatalogTool>,
+    total: number,
+    href: string,
+    dataAttribute: string,
+    testId: string,
+  ) =>
+    h.div
+      .class("flex flex-col")
+      .attr("data-testid", testId)
+      .children(
+        link(href, label, icon, props.route._tag === label),
+        tools.length === 0
+          ? null
+          : h.div.class("mb-1 ml-5 flex flex-col border-l border-hairline pl-2").children(
+              ...tools.map((tool) => savedToolLink(tool, dataAttribute)),
+              total > tools.length
+                ? h.a
+                    .class(
+                      "flex min-h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-accent no-underline hover:bg-surface",
+                    )
+                    .attr("href", href)
+                    .on("click", props.closeMobile)
+                    .children(`All ${total}`, Icon(h, "arrow-right", "size-3"))
+                : null,
+            ),
+      )
+
+  const favoriteSlugs = props.favorites.flatMap((slug) => {
+    const tool = getTool(slug)
+    return tool === undefined ? [] : [tool]
+  })
+  const recentSlugs = props.history.tools.flatMap((item) => {
+    const tool = getTool(item.slug)
+    return tool === undefined ? [] : [tool]
+  })
+  const favoriteTools = favoriteSlugs.slice(0, SIDEBAR_LIST_LIMIT)
+  const recentTools = recentSlugs.slice(0, SIDEBAR_LIST_LIMIT)
 
   return h.div.class("flex min-h-full flex-col gap-5 px-3 pb-4 pt-3").children(
     h.div
@@ -201,7 +257,26 @@ export const SidebarContent = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) =>
       h.nav
         .class("mt-1 flex flex-col gap-0.5")
         .attr("aria-label", "Your tools")
-        .children(pending("Favorites", "star"), pending("Recent", "clock")),
+        .children(
+          savedList(
+            "Favorites",
+            "star",
+            favoriteTools,
+            favoriteSlugs.length,
+            "/favorites",
+            "data-sidebar-favorite",
+            "sidebar-favorites",
+          ),
+          savedList(
+            "Recent",
+            "clock",
+            recentTools,
+            recentSlugs.length,
+            "/recent",
+            "data-sidebar-recent",
+            "sidebar-recent",
+          ),
+        ),
       h.div.class("my-3 border-t border-hairline"),
       h.p.class(sectionLabelClass).children("Your files"),
       h.nav

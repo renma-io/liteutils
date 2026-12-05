@@ -28,6 +28,8 @@ export const HistoryState = Schema.Struct({
 export type HistoryState = typeof HistoryState.Type
 
 export const HISTORY_KEY = "liteutils-history-v1"
+/** Fired after any history write so the shell and `/recent` can refresh. */
+export const HISTORY_CHANGED_EVENT = "liteutils:history-changed"
 export const MAX_HISTORY_TOOLS = 8
 export const MAX_HISTORY_FILES = 12
 
@@ -130,14 +132,25 @@ const readHistory = (): HistoryState => {
   }
 }
 
+const notifyHistoryChanged = (): void => {
+  try {
+    if (typeof document === "undefined") return
+    document.dispatchEvent(new Event(HISTORY_CHANGED_EVENT))
+  } catch {
+    // A closed document or a host without events is not a reason to fail.
+  }
+}
+
 const writeHistory = (history: HistoryState): void => {
   const store = storage()
-  if (store === null) return
-  try {
-    store.setItem(HISTORY_KEY, JSON.stringify(history))
-  } catch {
-    // Quota or disabled storage: history is a convenience, never a blocker.
+  if (store !== null) {
+    try {
+      store.setItem(HISTORY_KEY, JSON.stringify(history))
+    } catch {
+      // Quota or disabled storage: history is a convenience, never a blocker.
+    }
   }
+  notifyHistoryChanged()
 }
 
 export const listHistory = (): HistoryState => readHistory()
@@ -185,6 +198,7 @@ export const clearHistory = (): HistoryState => {
       // Nothing to clear or storage is unavailable.
     }
   }
+  notifyHistoryChanged()
   return emptyHistory()
 }
 
