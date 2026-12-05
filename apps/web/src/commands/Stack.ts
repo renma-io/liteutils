@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Cause, Effect, Option, Result, Schema, Stream } from "effect"
-import { FileArtifact, ToolError, errorMessage } from "@liteutils/domain"
+import { FileArtifact, ToolError, ToolExecutionError, errorMessage } from "@liteutils/domain"
 import { getTool } from "@liteutils/tools-catalog"
 import { artifactFile } from "@liteutils/tools-catalog/artifacts"
 import { artifactOf, baseName } from "@liteutils/tools-catalog/core"
@@ -10,6 +10,7 @@ import {
   type FileWorkspaceApi,
   type ToolExecutorApi,
 } from "@liteutils/services"
+import { RecipeStep } from "../recipeStore.ts"
 
 /**
  * One file in a stack run. `artifacts` keeps the serializable metadata for the
@@ -142,14 +143,80 @@ interface StackArgs {
   readonly ids: ReadonlyArray<string>
   readonly text: string
   readonly values: Readonly<Record<string, string>>
+  readonly steps?: ReadonlyArray<RecipeStep> | undefined
+}
+
+interface StepOutcome {
+  readonly text: string
+  readonly artifacts: ReadonlyArray<FileArtifact>
+  readonly outputNames: ReadonlyArray<string>
 }
 
 const runStack = (args: StackArgs, workspace: FileWorkspaceApi, executor: ToolExecutorApi) =>
   Effect.gen(function* () {
-    const tool = getTool(args.slug)
-    if (tool === undefined) {
-      return failureResult("Choose a file tool first.", args.ids[0] ?? "")
+    const chain = args.steps !== undefined && args.steps.length > 0 ? args.steps : null
+    const firstTool = getTool(chain?.[0]?.toolSlug ?? args.slug)
+    if (firstTool === undefined) {
+      return failureResult("Choose a file tool or a saved recipe first.", args.ids[0] ?? "")
     }
+    if (chain !== null) {
+      const missing = chain.find((step) => getTool(step.toolSlug) === undefined)
+      if (missing !== undefined) {
+        return failureResult(
+          `The recipe includes an unknown tool: ${missing.toolSlug}.`,
+          args.ids[0] ?? "",
+        )
+      }
+    }
+
+    const runStep = (
+      stepSlug: string,
+      label: string,
+      stepFiles: ReadonlyArray<File>,
+      stepText: string,
+      options: Readonly<Record<string, string>>,
+    ) =>
+      Effect.gen(function* () {
+        const stepTool = getTool(stepSlug)
+        if (stepTool === undefined) {
+          return yield* new ToolExecutionError({
+            toolSlug: stepSlug,
+            message: `${label} uses an unknown tool: ${stepSlug}.`,
+          })
+        }
+        const events = yield* executor
+          .run({
+            toolSlug: stepSlug,
+            engineId: stepTool.engineId,
+            files: stepFiles,
+            text: stepText,
+            options: { text: stepText, ...options },
+          })
+          .pipe(
+            Stream.runCollect,
+            Effect.catchCause((cause) =>
+              Effect.fail(
+                new ToolExecutionError({
+                  toolSlug: stepSlug,
+                  message: `${label} failed. ${describeCause(cause)}`,
+                }),
+              ),
+            ),
+          )
+
+        let text = stepText
+        let artifacts: ReadonlyArray<FileArtifact> = []
+        for (const event of events) {
+          if (event.type !== "OUTPUTS") continue
+          text = event.text
+          artifacts = event.outputs
+        }
+        return {
+          text,
+          artifacts,
+          outputNames: artifacts.map((artifact) => artifact.name),
+        } satisfies StepOutcome
+      })
 
     const runOne = (id: string, index: number) =>
       Effect.gen(function* () {
@@ -165,29 +232,36 @@ const runStack = (args: StackArgs, workspace: FileWorkspaceApi, executor: ToolEx
 
         const fileName = file.name
         return yield* Effect.gen(function* () {
-          const events = yield* executor
-            .run({
-              toolSlug: args.slug,
-              engineId: tool.engineId,
-              files,
-              text: args.text,
-              options: { text: args.text, ...args.values },
-            })
-            .pipe(Stream.runCollect)
+          let currentFiles: ReadonlyArray<File> = files
+          let currentText = args.text
+          let result: StepOutcome = { text: args.text, artifacts: [], outputNames: [] }
 
-          let resultText = ""
-          let outputNames: Array<string> = []
-          let artifacts: ReadonlyArray<FileArtifact> = []
-          for (const event of events) {
-            if (event.type !== "OUTPUTS") continue
-            resultText = event.text
-            artifacts = event.outputs
-            outputNames = event.outputs.map((artifact) => artifact.name)
+          if (chain === null) {
+            result = yield* runStep(args.slug, "The tool", currentFiles, currentText, args.values)
+          } else {
+            for (const [stepIndex, step] of chain.entries()) {
+              const tool = getTool(step.toolSlug)
+              const label = `Step ${stepIndex + 1}${tool === undefined ? "" : ` (${tool.name})`}`
+              result = yield* runStep(
+                step.toolSlug,
+                label,
+                currentFiles,
+                currentText,
+                step.options,
+              )
+              currentText = result.text
+              currentFiles = result.artifacts.flatMap((artifact) => {
+                const output = artifactFile(artifact.id)
+                return output === undefined ? [] : [output]
+              })
+            }
           }
 
-          if (resultText.length > 0 && artifacts.length === 0) {
+          let artifacts = result.artifacts
+          let outputNames = [...result.outputNames]
+          if (result.text.length > 0 && artifacts.length === 0) {
             const textArtifact = artifactOf(
-              new File([resultText], "result.txt", { type: "text/plain" }),
+              new File([result.text], "result.txt", { type: "text/plain" }),
             )
             artifacts = [textArtifact]
             outputNames = [textArtifact.name]
@@ -229,6 +303,7 @@ export class StackRun extends Command.Service<StackRun>()("@liteutils/web/StackR
     ids: Schema.Array(Schema.String),
     text: Schema.String,
     values: Schema.Record(Schema.String, Schema.String),
+    steps: Schema.optional(Schema.Array(RecipeStep)),
   },
   success: StackResult,
 }) {

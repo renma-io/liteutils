@@ -9,10 +9,10 @@ import {
   type ToolManifest,
 } from "@liteutils/domain"
 import { TOOL_MANIFESTS, getTool } from "@liteutils/tools-catalog"
-import { RecipeSave } from "../commands/Recipe.ts"
+import { RecipeList, RecipeSave } from "../commands/Recipe.ts"
 import { StackItemSchema, StackRun, buildStackZip } from "../commands/Stack.ts"
 import { StageFiles } from "../commands/StageFiles.ts"
-import type { Recipe } from "../recipeStore.ts"
+import { Recipe, RecipeStep } from "../recipeStore.ts"
 
 const StackStatus = Schema.Literals(["queued", "running", "done", "failed", "skipped"])
 type StackStatus = typeof StackStatus.Type
@@ -39,6 +39,8 @@ const Model = Schema.Struct({
   slug: Schema.String,
   values: Schema.Record(Schema.String, Schema.String),
   text: Schema.String,
+  recipes: Schema.Array(Recipe),
+  recipeId: Schema.String,
   running: Schema.Boolean,
   retrying: Schema.Boolean,
   items: Schema.Array(StackRow),
@@ -62,6 +64,8 @@ const Message = UiSchema.TaggedEnum({
   RemoveFile: { id: Schema.String },
   ClearFiles: {},
   ToolChanged: { slug: Schema.String },
+  RecipesLoaded: { recipes: Schema.Array(Recipe) },
+  RecipeChanged: { id: Schema.String },
   FieldChanged: { id: Schema.String, value: Schema.String },
   TextChanged: { text: Schema.String },
   Run: {},
@@ -122,12 +126,25 @@ const runningRow = (row: StackRow): StackRow => ({
   detail: "Running now",
 })
 
-const runItemCommand = (model: Model, fileId: string, runId: number) =>
-  StackRun.make({
-    slug: model.slug,
+const selectedRecipeOf = (model: Model): Recipe | undefined =>
+  model.recipeId.length === 0
+    ? undefined
+    : model.recipes.find((recipe) => recipe.id === model.recipeId)
+
+const stepsOf = (model: Model): ReadonlyArray<RecipeStep> | undefined => {
+  const recipe = selectedRecipeOf(model)
+  return recipe === undefined || recipe.steps.length === 0 ? undefined : recipe.steps
+}
+
+const runItemCommand = (model: Model, fileId: string, runId: number) => {
+  const recipe = selectedRecipeOf(model)
+  const steps = stepsOf(model)
+  return StackRun.make({
+    slug: steps?.[0]?.toolSlug ?? model.slug,
     ids: [fileId],
     text: model.text,
-    values: model.values,
+    values: recipe === undefined ? model.values : {},
+    ...(steps === undefined ? {} : { steps }),
   }).pipe(
     Command.map((result): Message => {
       const item = result.items[0]
@@ -136,6 +153,7 @@ const runItemCommand = (model: Model, fileId: string, runId: number) =>
         : Message.Result({ runId, item })
     }),
   )
+}
 
 /**
  * Building the ZIP reads artifact bytes the tools already made. It never
@@ -145,7 +163,7 @@ const zipCommand = (model: Model, items: ReadonlyArray<StackRow>, runId: number)
   Command.make("StackZip", {}, () =>
     Effect.promise(() =>
       buildStackZip(
-        model.slug,
+        selectedRecipeOf(model)?.name ?? model.slug,
         items
           .filter((item) => item.status === "done")
           .map((item) => ({ name: item.name, artifacts: item.artifacts })),
@@ -220,22 +238,25 @@ export const StackPage = Html.component({
   model: Model,
   message: Message,
 }).make({
-  init: () => ({
-    files: [],
-    slug: "image-resize",
-    values: defaultValues(getTool("image-resize")),
-    text: "",
-    running: false,
-    retrying: false,
-    items: [],
-    zipUrl: null,
-    zipName: null,
-    error: null,
-    notice: null,
-    recipeName: "",
-    recipeNotice: null,
-    runId: 0,
-  }),
+  init: ($) =>
+    $.set({
+      files: [],
+      slug: "image-resize",
+      values: defaultValues(getTool("image-resize")),
+      text: "",
+      recipes: [],
+      recipeId: "",
+      running: false,
+      retrying: false,
+      items: [],
+      zipUrl: null,
+      zipName: null,
+      error: null,
+      notice: null,
+      recipeName: "",
+      recipeNotice: null,
+      runId: 0,
+    }).run(RecipeList.make({}).pipe(Command.map((recipes) => Message.RecipesLoaded({ recipes })))),
   update: ($, message) => {
     const tool = getTool($.model.slug)
     switch (message._tag) {
@@ -276,12 +297,30 @@ export const StackPage = Html.component({
         return {
           ...$.model,
           slug: message.slug,
+          recipeId: "",
           values: defaultValues(next),
           items: [],
           zipUrl: null,
           zipName: null,
           notice: null,
           error: null,
+        }
+      }
+      case "RecipesLoaded":
+        return { ...$.model, recipes: [...message.recipes] }
+      case "RecipeChanged": {
+        if ($.model.running) return $.model
+        const recipe = $.model.recipes.find((candidate) => candidate.id === message.id)
+        return {
+          ...$.model,
+          recipeId: recipe === undefined ? "" : message.id,
+          slug: recipe?.steps[0]?.toolSlug ?? $.model.slug,
+          items: [],
+          zipUrl: null,
+          zipName: null,
+          notice: null,
+          error: null,
+          recipeNotice: null,
         }
       }
       case "FieldChanged":
@@ -514,16 +553,25 @@ export const StackPage = Html.component({
             recipeNotice: null,
           }
         }
+        const selected = selectedRecipeOf($.model)
+        const steps: Array<RecipeStep> =
+          selected === undefined || selected.steps.length === 0
+            ? [
+                {
+                  id: crypto.randomUUID(),
+                  toolSlug: $.model.slug,
+                  options: { ...$.model.values },
+                },
+              ]
+            : selected.steps.map((step) => ({
+                id: crypto.randomUUID(),
+                toolSlug: step.toolSlug,
+                options: { ...step.options },
+              }))
         const recipe: Recipe = {
           id: crypto.randomUUID(),
           name,
-          steps: [
-            {
-              id: crypto.randomUUID(),
-              toolSlug: $.model.slug,
-              options: { ...$.model.values },
-            },
-          ],
+          steps,
           createdAt: Date.now(),
         }
         return $.run(
@@ -542,6 +590,16 @@ export const StackPage = Html.component({
   },
   view: (h, model) => {
     const tool = getTool(model.slug)
+    const selectedRecipe = selectedRecipeOf(model)
+    const recipeUsesText =
+      selectedRecipe?.steps.some((step) => {
+        const stepTool = getTool(step.toolSlug)
+        return stepTool !== undefined && inputModeUsesText(stepTool.inputMode)
+      }) ?? false
+    const usesSharedText =
+      selectedRecipe === undefined
+        ? tool !== undefined && inputModeUsesText(tool.inputMode)
+        : recipeUsesText
     const totalSize = model.files.reduce((total, file) => total + file.size, 0)
     const failed = model.items.filter((item) => item.status === "failed").length
     const finished = model.items.filter(isFinished).length
@@ -611,27 +669,69 @@ export const StackPage = Html.component({
               ),
           h.div.class("index-card").children(
             h.p.class("card-kicker").children("The recipe"),
-            h.label.attr("for", "stack-tool").children("Tool"),
+            h.label.attr("for", "stack-recipe").children("Stack recipe"),
             h.select
-              .id("stack-tool")
+              .id("stack-recipe")
               .class("field-input")
               .attr("disabled", model.running ? "" : undefined)
-              .attr("data-testid", "stack-tool")
-              .value(model.slug)
-              .on("change", ({ value }) => Message.ToolChanged({ slug: value }))
+              .attr("data-testid", "stack-recipe-select")
+              .value(model.recipeId)
+              .on("change", ({ value }) => Message.RecipeChanged({ id: value }))
               .children(
-                ...FILE_TOOLS.map((candidate) =>
+                h.option.attr("value", "").children("One tool"),
+                ...model.recipes.map((recipe) =>
                   h.option
-                    .key(candidate.slug)
-                    .attr("value", candidate.slug)
-                    .children(candidate.name),
+                    .key(recipe.id)
+                    .attr("value", recipe.id)
+                    .children(
+                      `${recipe.name} (${recipe.steps.length} ${recipe.steps.length === 1 ? "step" : "steps"})`,
+                    ),
                 ),
               ),
-            tool === undefined ? null : h.p.class("field-hint").children(tool.description),
-            ...(tool?.fields ?? []).map((field) =>
-              Field(h, field, model.values[field.id] ?? field.defaultValue ?? "", model.running),
-            ),
-            tool !== undefined && inputModeUsesText(tool.inputMode)
+            ...(selectedRecipe === undefined
+              ? [
+                  h.label.attr("for", "stack-tool").children("Tool"),
+                  h.select
+                    .id("stack-tool")
+                    .class("field-input")
+                    .attr("disabled", model.running ? "" : undefined)
+                    .attr("data-testid", "stack-tool")
+                    .value(model.slug)
+                    .on("change", ({ value }) => Message.ToolChanged({ slug: value }))
+                    .children(
+                      ...FILE_TOOLS.map((candidate) =>
+                        h.option
+                          .key(candidate.slug)
+                          .attr("value", candidate.slug)
+                          .children(candidate.name),
+                      ),
+                    ),
+                  tool === undefined ? null : h.p.class("field-hint").children(tool.description),
+                  ...(tool?.fields ?? []).map((field) =>
+                    Field(
+                      h,
+                      field,
+                      model.values[field.id] ?? field.defaultValue ?? "",
+                      model.running,
+                    ),
+                  ),
+                ]
+              : [
+                  h.p.class("field-hint").children(
+                    `Runs ${selectedRecipe.steps.length} ${selectedRecipe.steps.length === 1 ? "step" : "steps"} on every file, in order.`,
+                  ),
+                  h.ul.class("staged-list stack-recipe-steps").children(
+                    ...selectedRecipe.steps.map((step, index) =>
+                      h.li.key(step.id).children(
+                        h.span.children(
+                          `${index + 1}. ${getTool(step.toolSlug)?.name ?? step.toolSlug}`,
+                        ),
+                        h.span.class("muted").children(`${Object.keys(step.options).length} options`),
+                      ),
+                    ),
+                  ),
+                ]),
+            usesSharedText
               ? h.div.children(
                   h.label.attr("for", "stack-text").children("Shared text"),
                   h.textarea
@@ -673,7 +773,7 @@ export const StackPage = Html.component({
                 h.p
                   .class("field-hint")
                   .children(
-                    "Saves the selected tool and its current settings. Files stay out of the recipe.",
+                    "Saves the selected recipe, or the selected tool and its settings. Files stay out of the recipe.",
                   ),
               ),
               Button(h, { onPress: Message.SaveRecipe() })

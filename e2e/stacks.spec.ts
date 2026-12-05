@@ -68,6 +68,31 @@ test("a stack saves the selected tool as a recipe that survives a reload", async
   await expect(page.locator(".recipe-link", { hasText: name })).toBeVisible()
 })
 
+test("a saved recipe runs every step on every stacked file", async ({ page }) => {
+  await page.goto("/stacks")
+  await page.getByTestId("stack-file-input").setInputFiles([
+    { name: "recipe-one.svg", mimeType: "image/svg+xml", buffer: svg("#E4572E", 200, 120) },
+    { name: "recipe-two.svg", mimeType: "image/svg+xml", buffer: svg("#2A9D8F", 200, 120) },
+  ])
+  await page
+    .getByTestId("stack-recipe-select")
+    .selectOption({ label: "Publish-ready screenshot (3 steps)" })
+  await expect(page.locator(".stack-recipe-steps li")).toHaveCount(3)
+  await expect(page.locator(".stack-recipe-steps")).toContainText("Snapshot Resize")
+  await expect(page.locator(".stack-recipe-steps")).toContainText("Snapshot Squeeze")
+
+  await page.getByTestId("run-stack").click()
+  await expect(page.getByTestId("stack-zip")).toBeVisible({ timeout: 60_000 })
+  await expect(page.locator(".stack-status.status-done")).toHaveCount(2)
+
+  const download = page.waitForEvent("download")
+  await page.getByTestId("stack-zip").click()
+  const archive = await zipText(await download)
+  expect(archive).toContain("recipe-one")
+  expect(archive).toContain("recipe-two")
+  expect(archive).toContain(".webp")
+})
+
 test("a corrupt file fails alone, retries, and clears without losing the good output", async ({
   page,
 }) => {
