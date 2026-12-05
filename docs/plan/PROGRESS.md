@@ -420,3 +420,162 @@ Dev and preview servers started for the spike were stopped. The pre-existing
 dev server on :5173 was not touched. **Deferred:** the worker pool, executor
 routing, progress/cancel events and `worker.format: "es"` belong to Phase 5.
 No runtime dependency was added.
+
+### 0.5 Stack storage spike: OPFS write paths
+
+- **Date:** 2026-12-06. **Gate:** tree clean at HEAD `74ae351`
+  (`docs(plan): record Phase 0.4 worker host spike`).
+- **Environment:** mise Node `24.22.3`, pnpm `12.26.0`, Vite `8.4.1`,
+  Playwright `1.65.2`, Linux x64 (Playwright used its `ubuntu24.04-x64`
+  fallback build), 22 CPUs, 30 GiB RAM. Playwright Chromium build `1255`
+  reported version `159.0.8154.6`; Playwright Firefox build `1572` reported
+  `159.0` and was installed with
+  `mise exec -- pnpm exec playwright install firefox`. The stock Firefox on the
+  host is `161.0.1`, but Playwright cannot drive it. **Safari is unknown:** it
+  is macOS-only and this host is Linux x64; `which safari` found nothing.
+  Playwright WebKit was not substituted for Safari.
+
+#### What the spike did
+
+A temporary dev-only page (`apps/web/public/dev/opfs-spike.html`, served by
+`vite dev` at `http://127.0.0.1:4174/dev/opfs-spike.html`) with a module worker
+and helpers under `apps/web/src/dev/`. It was not in the app router,
+`entry-client.ts`, the prerender list or the sitemap. The app's dev HTML
+handler does not serve arbitrary root `.html` files (`/index.html` and
+`/dev/opfs-spike.html` returned 404), so the page lived in `public/`.
+
+Both paths wrote 50 real binary files, `file-00.bin` through `file-49.bin`, to
+OPFS `stacks/spike/`, 4 MiB each (4,194,304 bytes; 209,715,200 bytes total).
+Each file has a 16-byte header (magic, index, length, seed) and a deterministic
+pseudo-random payload; readback compares every payload word, not a sample.
+
+- **Main thread:** `getDirectoryHandle("stacks", { create: true })` then
+  `getFileHandle(name, { create: true })`, `createWritable()`, `write(blob)`,
+  `close()` per file — the same sequence as `deskStore.ts`.
+- **Worker:** a module worker created with
+  `new Worker(new URL("./opfsSpike.worker.ts", import.meta.url), { type: "module" })`;
+  per file `createSyncAccessHandle()`, a looped `write(bytes, { at })`,
+  `truncate`, `flush`, `close`; readback with `getSize()` and a looped `read`.
+- Each path reset `stacks/spike/` before writing and deleted it afterwards.
+  The page recorded written/read/verified counts, every entry name, per-file
+  timings, short writes/reads, `storage.estimate()` before and after,
+  main-thread `longtask` totals and a cleanup proof. The Playwright spec also
+  checked requests, console/page errors, `securitypolicyviolation`, and read
+  OPFS back independently after the page reported done.
+
+#### Command and timings
+
+```sh
+mise exec -- pnpm exec playwright install firefox   # one-time tool install
+OPFS_SPIKE_OUT=/tmp mise exec -- pnpm exec playwright test -c playwright.opfs-spike.config.ts
+```
+
+The temporary config started:
+
+```sh
+mise exec -- pnpm --filter @liteutils/web exec vite --port 4174 --host 127.0.0.1 --bypass-lock
+```
+
+Two complete runs were made; each passed 2/2 browsers in 9.0 s and 9.4 s.
+Numbers are run 2, with run 1 in parentheses. **Write** is the sum of the 50
+per-file timed sections (open handle through close); **write loop** includes
+fixture and Blob preparation. **Read+verify** is the whole readback loop;
+verification-only totals are noted below. **Delete** removes `stacks/spike/`.
+Times are wall-clock `performance.now()` on the page (main path) and in the
+worker (worker path).
+
+| Browser                 | Write path                      | Write (ms)      | Write loop (ms)     | Read+verify (ms) | Delete (ms) | Median file write / read, run 2 (ms) |
+| ----------------------- | ------------------------------- | --------------- | ------------------- | ---------------- | ----------- | ------------------------------------ |
+| Chromium `159.0.8154.6` | main `createWritable`           | 956.37 (951.53) | 1,178.70 (1,196.44) | 390.38 (377.31)  | 15.9 (21.2) | 18.37 / 5.29                         |
+| Chromium                | worker `createSyncAccessHandle` | 864.58 (850.18) | 973.50 (958.29)     | 456.81 (486.17)  | 30.8 (28.2) | 16.64 / 7.53                         |
+| Firefox `159.0`         | main `createWritable`           | 370.52 (361.82) | 565.00 (552.42)     | 502.54 (492.28)  | 24.8 (30.9) | 6.88 / 8.12                          |
+| Firefox                 | worker `createSyncAccessHandle` | 281.60 (210.40) | 368.46 (291.08)     | 284.40 (301.68)  | 31.7 (30.6) | 5.60 / 3.96                          |
+
+Verification-only totals (run 2, main/worker): Chromium 90.73 / 75.49 ms;
+Firefox 88.42 / 75.68 ms. Throughput from the write subtotal: Chromium
+209–210 MiB/s main, 231–235 MiB/s worker; Firefox 540–553 MiB/s main,
+710–951 MiB/s worker. Read-only throughput: Chromium 668–691 MiB/s main,
+504–525 MiB/s worker; Firefox 484–503 MiB/s main, 937–961 MiB/s worker.
+
+#### Integrity and cleanup proof
+
+- Every run, both paths, both browsers: **50 files written, 50 read, 50
+  verified**, `mismatches=[]`; `entriesAfterWrite` was exactly
+  `file-00.bin`…`file-49.bin`; total bytes `209,715,200`.
+- The worker's looped sync calls observed zero short writes and zero short
+  reads. The async `createWritable`/`getFile` APIs do not expose a byte count,
+  so their `partial*` fields are 0 by definition. The loops stay mandatory in
+  `stackStore` because the sync API returns byte counts.
+- `spikeExistsBeforeDelete=true`, `spikeExistsAfterDelete=false` and
+  `stacksEntriesAfterDelete=[]` for each path and in the final cleanup. An
+  independent `page.evaluate` after the run found the `stacks` parent present
+  with **zero entries** (the empty parent remained; `stacks/spike/` and all 50
+  files were gone).
+- No failed requests, console errors, page errors or
+  `securitypolicyviolation` events. Every request was same-origin
+  (`crossOrigin=[]`). The dev server has no CSP meta by design (`localOnlyCsp`
+  skips `vite dev`), so `cspMeta=null`; `vite.config.ts` was not changed and
+  still has `connect-src 'none'`. Phase 0.4 already proved the module worker
+  under the production CSP.
+- `secureContext=true` and `crossOriginIsolated=true` in both browsers on
+  `http://127.0.0.1:4174` (loopback is a trustworthy origin). OPFS requires a
+  secure context: production must stay HTTPS; plain HTTP to a non-loopback
+  host or `file://` will not work.
+- Support flags: `navigator.storage.getDirectory` true; main
+  `createWritable` true; main `createSyncAccessHandle` **false** in both
+  browsers (worker-only); worker `createWritable` true and
+  `createSyncAccessHandle` true in both.
+- Quota: Chromium `10,737,418,240` bytes, usage 0 before and 158 bytes after.
+  Firefox `1,661,290,086` bytes (~1.55 GiB), usage 0 before and 491,520 bytes
+  after deletion in both paths. `estimate().usage` is approximate and did not
+  return to zero in Firefox; do not use it as the only cleanup check.
+  Firefox's quota was only ~1.55 GiB in this profile, so Phase 6's preflight
+  must handle small quotas and offer the in-memory stack.
+- Chromium exposed `longtask`: zero tasks over 50 ms during either path.
+  Firefox does not support `longtask`, so that is unknown.
+
+#### Decision for `stackStore`
+
+Use the **worker `createSyncAccessHandle` path** for stack input and output
+writes, behind a feature check, with `createWritable` as the fallback and
+IndexedDB Blobs / in-memory as the last resort. It was faster for writes in
+both browsers (Chromium ~10–11%, Firefox ~24–42% across the two runs) and it
+keeps the storage work off the main thread; it also fits the Phase 5 worker
+pool, since the job worker that owns an item can write its output directly.
+The sync handle is worker-only and exclusive: open it in the worker, loop
+`write`/`read` until the byte count is satisfied, `truncate`, `flush`, `close`,
+and never hold one while another handle reads the same file. For delivery reads, use `getFile()` in a worker (it yields and feeds the
+streaming ZIP / Blob APIs); the main-thread `getFile()` read was faster than the
+worker's sync read in Chromium (289–299 ms vs 381–397 ms), while the worker's
+sync read was faster than the main-thread `getFile()` read in Firefox
+(208–213 ms vs 397–414 ms), so there is no single read win and the delivery API
+can decide. The fallback matters because Safari is unverified;
+REARCHITECTURE §10 already requires IndexedDB Blobs if neither OPFS path works.
+
+#### Final-state verification
+
+Deleted before the commit: the dev page, all six `apps/web/src/dev/` helpers,
+`e2e/opfs-spike.spec.ts` and `playwright.opfs-spike.config.ts`. The tree then
+contained only this section.
+
+```sh
+TURBO_FORCE=true mise exec -- pnpm check
+# 12/12 tasks, 0 cached; 48 tests passed (5 machines, 43 web)
+# lint, the XState guard and typecheck passed
+
+mise exec -- pnpm build
+# exit 0; 41 JS chunks, 320 HTML pages; audit passed
+# entry assets/index-B3aZw9bv.js 13.1 KB gzip (budget 20 KB)
+# largest assets/es-2R1mB6im.js 170.8 KB gzip
+
+mise exec -- pnpm e2e
+# 324 passed (4.9m), 0 failed or skipped
+```
+
+The build matches the 0.4 final state, so the spike left no bundle traces. No
+runtime dependency was added; `package.json` and `pnpm-lock.yaml` are
+unchanged. Playwright Firefox is a tool-cache install (`~/.cache/ms-playwright`),
+not a repo dependency.
+
+**Deferred:** Safari; a separate OPFS run under the production CSP (0.4 covers
+the worker/CSP); `stackStore` and Phase 6, which were not implemented.
