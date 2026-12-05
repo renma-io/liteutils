@@ -2,7 +2,7 @@ import { Schema } from "effect"
 import { gunzipSync, gzipSync } from "fflate"
 import { getTool } from "@liteutils/tools-catalog"
 
-export const RecipeStepKind = Schema.Literals(["tool", "output"])
+export const RecipeStepKind = Schema.Literals(["tool", "transform", "output"])
 
 export const RecipeStep = Schema.Struct({
   id: Schema.String,

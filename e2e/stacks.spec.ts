@@ -99,13 +99,16 @@ test("a stack recipe output step names its per-file text file", async ({ page })
   await page.getByRole("button", { name: "New" }).click()
   await page.getByTestId("recipe-name").fill(name)
   await page.getByLabel("Step 1 tool").selectOption("word-count")
+  await page.getByTestId("add-transform-step").click()
+  await page.getByTestId("recipe-transform-operation-1").selectOption("uppercase")
   await page.getByTestId("add-output-step").click()
-  await page.getByTestId("recipe-output-name-1").fill("stack-counts.txt")
+  await page.getByTestId("recipe-output-name-2").fill("stack-counts.txt")
   await page.getByTestId("save-recipe").click()
   await expect(page.locator(".recipe-link", { hasText: name })).toBeVisible()
 
   await page.goto("/stacks")
-  await page.getByTestId("stack-recipe-select").selectOption({ label: `${name} (2 steps)` })
+  await page.getByTestId("stack-recipe-select").selectOption({ label: `${name} (3 steps)` })
+  await expect(page.locator(".stack-recipe-steps")).toContainText("Transform · Uppercase")
   await page.getByTestId("stack-file-input").setInputFiles([
     { name: "first.txt", mimeType: "text/plain", buffer: Buffer.from("first file") },
     { name: "second.txt", mimeType: "text/plain", buffer: Buffer.from("second file") },

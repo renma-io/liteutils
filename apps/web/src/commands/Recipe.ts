@@ -17,6 +17,7 @@ import {
   outputFileFor,
   saveRecipe,
 } from "../recipeStore.ts"
+import { applyTransform, transformLabel } from "../recipeTransforms.ts"
 
 const RecipeLog = Schema.Struct({
   toolName: Schema.String,
@@ -50,8 +51,13 @@ const readableFailure = (cause: Cause.Cause<ToolError>): string => {
   return line ?? "The step failed without a message."
 }
 
-const stepName = (step: RecipeStep): string =>
-  step.kind === "output" ? "Output file" : (getTool(step.toolSlug)?.name ?? step.toolSlug)
+const stepName = (step: RecipeStep): string => {
+  if (step.kind === "output") return "Output file"
+  if (step.kind === "transform") {
+    return `Transform · ${transformLabel(step.options["operation"] ?? "trim")}`
+  }
+  return getTool(step.toolSlug)?.name ?? step.toolSlug
+}
 
 const runStep = (
   workspace: FileWorkspaceApi | undefined,
@@ -66,6 +72,15 @@ const runStep = (
     if (step.kind === "output") {
       const artifact = artifactOf(outputFileFor(step, text))
       return { ok: true, name, text, artifacts: [artifact], message: "" }
+    }
+    if (step.kind === "transform") {
+      return {
+        ok: true,
+        name,
+        text: applyTransform(step.options, text),
+        artifacts: [],
+        message: "",
+      }
     }
     const tool = getTool(step.toolSlug)
     if (tool === undefined) {

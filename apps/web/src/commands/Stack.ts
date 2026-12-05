@@ -11,6 +11,7 @@ import {
   type ToolExecutorApi,
 } from "@liteutils/services"
 import { RecipeStep, outputFileFor } from "../recipeStore.ts"
+import { applyTransform } from "../recipeTransforms.ts"
 
 /**
  * One file in a stack run. `artifacts` keeps the serializable metadata for the
@@ -77,6 +78,8 @@ const pathPart = (value: string): string =>
   value.trim().length === 0 ? "file" : value.replaceAll("/", "-").replaceAll("\\", "-")
 
 const isOutputStep = (step: RecipeStep): boolean => (step.kind ?? "tool") === "output"
+const isTransformStep = (step: RecipeStep): boolean => (step.kind ?? "tool") === "transform"
+const isToolStep = (step: RecipeStep): boolean => !isOutputStep(step) && !isTransformStep(step)
 
 /**
  * Turn finished stack outputs into one downloadable ZIP. This only reads the
@@ -161,9 +164,7 @@ const runStack = (args: StackArgs, workspace: FileWorkspaceApi, executor: ToolEx
       return failureResult("Choose a file tool or a saved recipe first.", args.ids[0] ?? "")
     }
     if (chain !== null) {
-      const missing = chain.find(
-        (step) => !isOutputStep(step) && getTool(step.toolSlug) === undefined,
-      )
+      const missing = chain.find((step) => isToolStep(step) && getTool(step.toolSlug) === undefined)
       if (missing !== undefined) {
         return failureResult(
           `The recipe includes an unknown tool: ${missing.toolSlug}.`,
@@ -243,7 +244,13 @@ const runStack = (args: StackArgs, workspace: FileWorkspaceApi, executor: ToolEx
             result = yield* runStep(args.slug, "The tool", currentFiles, currentText, args.values)
           } else {
             for (const [stepIndex, step] of chain.entries()) {
-              if (isOutputStep(step)) {
+              if (isTransformStep(step)) {
+                result = {
+                  text: applyTransform(step.options, currentText),
+                  artifacts: [],
+                  outputNames: [],
+                }
+              } else if (isOutputStep(step)) {
                 const artifact = artifactOf(outputFileFor(step, currentText))
                 result = {
                   text: currentText,

@@ -24,6 +24,12 @@ import {
   parseRecipeJson,
   sharedRecipeFromHash,
 } from "../recipeStore.ts"
+import {
+  TRANSFORM_OPERATIONS,
+  defaultTransformOptions,
+  isTransformOperation,
+  type TransformOperation,
+} from "../recipeTransforms.ts"
 
 const RecipeLogSchema = Schema.Struct({
   toolName: Schema.String,
@@ -66,9 +72,14 @@ const Message = UiSchema.TaggedEnum({
   NameChanged: { name: Schema.String },
   TextChanged: { text: Schema.String },
   StepToolChanged: { index: Schema.Finite, slug: Schema.String },
-  StepKindChanged: { index: Schema.Finite, kind: Schema.Literals(["tool", "output"]) },
+  StepKindChanged: {
+    index: Schema.Finite,
+    kind: Schema.Literals(["tool", "transform", "output"]),
+  },
+  StepTransformOperationChanged: { index: Schema.Finite, operation: Schema.String },
   StepOptionChanged: { index: Schema.Finite, id: Schema.String, value: Schema.String },
   AddStep: {},
+  AddTransformStep: {},
   AddOutputStep: {},
   RemoveStep: { index: Schema.Finite },
   MoveStep: { index: Schema.Finite, direction: Schema.Literals(["up", "down"]) },
@@ -135,6 +146,13 @@ const outputStep = (): RecipeStep => ({
   kind: "output",
   toolSlug: "",
   options: { filename: "output.txt" },
+})
+
+const transformStep = (operation: TransformOperation = "trim"): RecipeStep => ({
+  id: crypto.randomUUID(),
+  kind: "transform",
+  toolSlug: "",
+  options: { ...defaultTransformOptions(operation) },
 })
 
 const TOOLS = TOOL_MANIFESTS
@@ -411,8 +429,29 @@ export const RecipePage = Html.component({
                 options: { filename: step.options["filename"] ?? "output.txt" },
               }
             }
+            if (message.kind === "transform") {
+              const operation = step.options["operation"] ?? ""
+              return {
+                ...transformStep(isTransformOperation(operation) ? operation : "trim"),
+                id: step.id,
+              }
+            }
             return { ...defaults("json-format"), id: step.id }
           }),
+        }
+      case "StepTransformOperationChanged":
+        return {
+          ...$.model,
+          steps: $.model.steps.map((step, index) =>
+            index === message.index && isTransformOperation(message.operation)
+              ? {
+                  ...step,
+                  kind: "transform",
+                  toolSlug: "",
+                  options: { ...defaultTransformOptions(message.operation) },
+                }
+              : step,
+          ),
         }
       case "StepOptionChanged":
         return {
@@ -425,6 +464,8 @@ export const RecipePage = Html.component({
         }
       case "AddStep":
         return { ...$.model, steps: [...$.model.steps, defaults("json-format")] }
+      case "AddTransformStep":
+        return { ...$.model, steps: [...$.model.steps, transformStep()] }
       case "AddOutputStep":
         return { ...$.model, steps: [...$.model.steps, outputStep()] }
       case "RemoveStep":
@@ -459,6 +500,7 @@ export const RecipePage = Html.component({
         }
         const usesFiles = $.model.steps.some((step) => {
           if ((step.kind ?? "tool") === "output") return false
+          if ((step.kind ?? "tool") === "transform") return false
           const tool = getTool(step.toolSlug)
           return tool !== undefined && inputModeUsesFiles(tool.inputMode)
         })
@@ -679,6 +721,7 @@ export const RecipePage = Html.component({
     const failed = model.logs.some((log) => log.status === "failed")
     const usesFiles = model.steps.some((step) => {
       if ((step.kind ?? "tool") === "output") return false
+      if ((step.kind ?? "tool") === "transform") return false
       const tool = getTool(step.toolSlug)
       return tool !== undefined && inputModeUsesFiles(tool.inputMode)
     })
@@ -748,6 +791,11 @@ export const RecipePage = Html.component({
               ...model.steps.map((step, index) => {
                 const tool = getTool(step.toolSlug)
                 const isOutput = (step.kind ?? "tool") === "output"
+                const isTransform = (step.kind ?? "tool") === "transform"
+                const rawOperation = step.options["operation"] ?? "trim"
+                const operation: TransformOperation = isTransformOperation(rawOperation)
+                  ? rawOperation
+                  : "trim"
                 return h.div
                   .class("recipe-step")
                   .key(step.id)
@@ -767,11 +815,17 @@ export const RecipePage = Html.component({
                           .on("change", ({ value }) =>
                             Message.StepKindChanged({
                               index,
-                              kind: value === "output" ? "output" : "tool",
+                              kind:
+                                value === "output"
+                                  ? "output"
+                                  : value === "transform"
+                                    ? "transform"
+                                    : "tool",
                             }),
                           )
                           .children(
                             h.option.attr("value", "tool").children("Tool"),
+                            h.option.attr("value", "transform").children("Transform"),
                             h.option.attr("value", "output").children("Output file"),
                           ),
                       ),
@@ -800,38 +854,110 @@ export const RecipePage = Html.component({
                                 ),
                             ),
                           ]
-                        : [
-                            h.select
-                              .class("field-input")
-                              .attr("aria-label", `Step ${index + 1} tool`)
-                              .value(step.toolSlug)
-                              .on("change", ({ value }) =>
-                                Message.StepToolChanged({ index, slug: value }),
-                              )
-                              .children(
-                                ...TOOLS.map((candidate) =>
-                                  h.option
-                                    .key(candidate.slug)
-                                    .attr("value", candidate.slug)
-                                    .children(candidate.name),
-                                ),
-                              ),
-                            h.p.class("field-hint").children(tool?.description ?? ""),
-                            tool === undefined
-                              ? null
-                              : h.div
-                                  .class("step-options")
+                        : isTransform
+                          ? [
+                              h.div.class("index-field").children(
+                                h.label
+                                  .attr("for", `recipe-transform-operation-${index}`)
+                                  .children("Operation"),
+                                h.select
+                                  .id(`recipe-transform-operation-${index}`)
+                                  .class("field-input field-select")
+                                  .attr("data-testid", `recipe-transform-operation-${index}`)
+                                  .value(operation)
+                                  .on("change", ({ value }) =>
+                                    Message.StepTransformOperationChanged({
+                                      index,
+                                      operation: value,
+                                    }),
+                                  )
                                   .children(
-                                    ...tool.fields.map((field) =>
-                                      StepOption(
-                                        h,
-                                        index,
-                                        field,
-                                        step.options[field.id] ?? field.defaultValue ?? "",
-                                      ),
+                                    ...TRANSFORM_OPERATIONS.map((candidate) =>
+                                      h.option
+                                        .key(candidate.id)
+                                        .attr("value", candidate.id)
+                                        .children(candidate.label),
                                     ),
                                   ),
-                          ]),
+                                h.p
+                                  .class("field-hint")
+                                  .children(
+                                    TRANSFORM_OPERATIONS.find(
+                                      (candidate) => candidate.id === operation,
+                                    )?.description ?? "",
+                                  ),
+                              ),
+                              ...(operation === "replace"
+                                ? [
+                                    h.div.class("index-field").children(
+                                      h.label
+                                        .attr("for", `recipe-transform-find-${index}`)
+                                        .children("Find"),
+                                      h.input
+                                        .id(`recipe-transform-find-${index}`)
+                                        .class("field-input")
+                                        .attr("data-testid", `recipe-transform-find-${index}`)
+                                        .value(step.options["find"] ?? "")
+                                        .on("input", ({ value }) =>
+                                          Message.StepOptionChanged({
+                                            index,
+                                            id: "find",
+                                            value,
+                                          }),
+                                        ),
+                                    ),
+                                    h.div.class("index-field").children(
+                                      h.label
+                                        .attr("for", `recipe-transform-replace-${index}`)
+                                        .children("Replace with"),
+                                      h.input
+                                        .id(`recipe-transform-replace-${index}`)
+                                        .class("field-input")
+                                        .attr("data-testid", `recipe-transform-replace-${index}`)
+                                        .value(step.options["replace"] ?? "")
+                                        .on("input", ({ value }) =>
+                                          Message.StepOptionChanged({
+                                            index,
+                                            id: "replace",
+                                            value,
+                                          }),
+                                        ),
+                                    ),
+                                  ]
+                                : []),
+                            ]
+                          : [
+                              h.select
+                                .class("field-input")
+                                .attr("aria-label", `Step ${index + 1} tool`)
+                                .value(step.toolSlug)
+                                .on("change", ({ value }) =>
+                                  Message.StepToolChanged({ index, slug: value }),
+                                )
+                                .children(
+                                  ...TOOLS.map((candidate) =>
+                                    h.option
+                                      .key(candidate.slug)
+                                      .attr("value", candidate.slug)
+                                      .children(candidate.name),
+                                  ),
+                                ),
+                              h.p.class("field-hint").children(tool?.description ?? ""),
+                              tool === undefined
+                                ? null
+                                : h.div
+                                    .class("step-options")
+                                    .children(
+                                      ...tool.fields.map((field) =>
+                                        StepOption(
+                                          h,
+                                          index,
+                                          field,
+                                          step.options[field.id] ?? field.defaultValue ?? "",
+                                        ),
+                                      ),
+                                    ),
+                            ]),
                     ),
                     h.div.class("step-actions").children(
                       Button(h, { onPress: Message.MoveStep({ index, direction: "up" }) })
@@ -853,6 +979,10 @@ export const RecipePage = Html.component({
                 Button(h, { onPress: Message.AddStep() })
                   .class("secondary-button")
                   .children("Add a step"),
+                Button(h, { onPress: Message.AddTransformStep() })
+                  .class("secondary-button")
+                  .attr("data-testid", "add-transform-step")
+                  .children("Add a transform"),
                 Button(h, { onPress: Message.AddOutputStep() })
                   .class("secondary-button")
                   .attr("data-testid", "add-output-step")
@@ -963,7 +1093,14 @@ export const RecipePage = Html.component({
                     const toolName =
                       (step.kind ?? "tool") === "output"
                         ? "Output file"
-                        : (getTool(step.toolSlug)?.name ?? step.toolSlug)
+                        : (step.kind ?? "tool") === "transform"
+                          ? `Transform · ${
+                              TRANSFORM_OPERATIONS.find(
+                                (candidate) =>
+                                  candidate.id === (step.options["operation"] ?? "trim"),
+                              )?.label ?? "Transform"
+                            }`
+                          : (getTool(step.toolSlug)?.name ?? step.toolSlug)
                     return h.li
                       .key(`${step.id}-${index}`)
                       .class(`log-${status}`)

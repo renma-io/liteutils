@@ -5,6 +5,14 @@ const svg = (color: string, width = 120, height = 80) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="${color}"/></svg>`,
   )
 
+const downloadText = async (download: import("@playwright/test").Download): Promise<string> => {
+  const stream = await download.createReadStream()
+  if (stream === null) throw new Error("The download did not expose a stream.")
+  const chunks: Array<Buffer> = []
+  for await (const chunk of stream) chunks.push(chunk as Buffer)
+  return Buffer.concat(chunks).toString("utf8")
+}
+
 test("a step option changes the recipe result", async ({ page }) => {
   await page.goto("/recipes")
   await page.getByRole("button", { name: /Clean dataset/ }).click()
@@ -88,6 +96,54 @@ test("an output step saves the chain text under a chosen name", async ({ page })
   await page.getByRole("button", { name: /Counts recipe/ }).click()
   await expect(page.getByTestId("recipe-step-kind-1")).toHaveValue("output")
   await expect(page.getByTestId("recipe-output-name-1")).toHaveValue("counts.txt")
+})
+
+test("transform steps run, save, and survive a share link", async ({ page }) => {
+  await page.goto("/recipes")
+  await page.getByRole("button", { name: "New" }).click()
+  await page.getByRole("button", { name: "Remove" }).first().click()
+
+  await page.getByTestId("add-transform-step").click()
+  await page.getByTestId("recipe-transform-operation-0").selectOption("replace")
+  await page.getByTestId("recipe-transform-find-0").fill("cat")
+  await page.getByTestId("recipe-transform-replace-0").fill("dog")
+
+  await page.getByTestId("add-transform-step").click()
+  await page.getByTestId("recipe-transform-operation-1").selectOption("uppercase")
+
+  await page.getByTestId("add-output-step").click()
+  await page.getByTestId("recipe-output-name-2").fill("story.txt")
+  await page.getByTestId("recipe-input").fill("The cat sat.")
+
+  await page.getByTestId("run-recipe").click()
+  await expect(page.locator(".recipe-log .log-done")).toHaveCount(3, { timeout: 60_000 })
+  await expect(page.getByTestId("recipe-result")).toHaveText("THE DOG SAT.")
+  await expect(page.locator(".recipe-log")).toContainText("Transform · Find and replace")
+  await expect(page.locator(".recipe-log")).toContainText("Transform · Uppercase")
+
+  const download = page.waitForEvent("download")
+  await page.getByTestId("recipe-output").click()
+  expect(await downloadText(await download)).toBe("THE DOG SAT.")
+
+  await page.getByTestId("recipe-name").fill("Transform story")
+  await page.getByTestId("save-recipe").click()
+  await page.reload()
+  await page.getByRole("button", { name: /Transform story/ }).click()
+  await expect(page.getByTestId("recipe-step-kind-0")).toHaveValue("transform")
+  await expect(page.getByTestId("recipe-transform-operation-0")).toHaveValue("replace")
+  await expect(page.getByTestId("recipe-transform-find-0")).toHaveValue("cat")
+  await expect(page.getByTestId("recipe-step-kind-1")).toHaveValue("transform")
+  await expect(page.getByTestId("recipe-transform-operation-1")).toHaveValue("uppercase")
+
+  await page.getByTestId("share-recipe").click()
+  await page.getByTestId("confirm-share").click()
+  const link = await page.getByTestId("share-url").inputValue()
+  await page.goto(link)
+  await expect(page.getByTestId("recipe-name")).toHaveValue("Transform story")
+  await expect(page.getByTestId("recipe-step-kind-0")).toHaveValue("transform")
+  await expect(page.getByTestId("recipe-transform-operation-0")).toHaveValue("replace")
+  await expect(page.getByTestId("recipe-transform-find-0")).toHaveValue("cat")
+  await expect(page.getByTestId("recipe-step-kind-2")).toHaveValue("output")
 })
 
 test("the Publish-ready screenshot starter runs a staged SVG", async ({ page }) => {

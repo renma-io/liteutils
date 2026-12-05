@@ -540,6 +540,9 @@ const ToolPageFrameView = Html.component({
     const recipeCandidates = model.recipes.filter((recipe) => {
       if (!recipe.steps.some((step) => step.toolSlug === h.props.slug)) return false
       return recipe.steps.every((step) => {
+        if ((step.kind ?? "tool") === "transform" || (step.kind ?? "tool") === "output") {
+          return true
+        }
         const stepTool = getTool(step.toolSlug)
         return stepTool !== undefined && !inputModeUsesFiles(stepTool.inputMode)
       })

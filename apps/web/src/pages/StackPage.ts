@@ -13,6 +13,7 @@ import { RecipeList, RecipeSave } from "../commands/Recipe.ts"
 import { StackItemSchema, StackRun, buildStackZip } from "../commands/Stack.ts"
 import { StageFiles } from "../commands/StageFiles.ts"
 import { Recipe, RecipeStep } from "../recipeStore.ts"
+import { transformLabel } from "../recipeTransforms.ts"
 
 const StackStatus = Schema.Literals(["queued", "running", "done", "failed", "skipped"])
 type StackStatus = typeof StackStatus.Type
@@ -739,7 +740,9 @@ export const StackPage = Html.component({
                               `${index + 1}. ${
                                 (step.kind ?? "tool") === "output"
                                   ? `Output ${step.options["filename"] ?? "output.txt"}`
-                                  : (getTool(step.toolSlug)?.name ?? step.toolSlug)
+                                  : (step.kind ?? "tool") === "transform"
+                                    ? `Transform · ${transformLabel(step.options["operation"] ?? "trim")}`
+                                    : (getTool(step.toolSlug)?.name ?? step.toolSlug)
                               }`,
                             ),
                             h.span
