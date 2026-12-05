@@ -2,7 +2,7 @@ import { ByteSize, Schema } from "effect"
 import { Command, Component, Head, Router, UiSchema } from "effect/ui"
 import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html"
 import { Button, FileDrop, VirtualGrid } from "effect/ui/kit"
-import { CATEGORY_LABELS, TOOL_TIMEOUT_MS } from "@liteutils/domain"
+import { LEGACY_DRAWER_LABELS, TOOL_TIMEOUT_MS } from "@liteutils/domain"
 import {
   CATEGORIES,
   getCategory,
@@ -638,7 +638,7 @@ const ToolPage = (
         h.a
           .class("text-ink-3 no-underline hover:text-ink hover:underline")
           .attr("href", categoryHref(tool.primaryCategory))
-          .children(CATEGORY_LABELS[tool.primaryCategory]),
+          .children(LEGACY_DRAWER_LABELS[tool.primaryCategory]),
         h.span.attr("aria-hidden", "true").children(" / "),
         h.span.children(tool.name),
       ),
@@ -657,7 +657,7 @@ const ToolPage = (
                   .class(
                     "badge rounded-md border border-hairline bg-card-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-3",
                   )
-                  .children(CATEGORY_LABELS[tool.primaryCategory]),
+                  .children(LEGACY_DRAWER_LABELS[tool.primaryCategory]),
                 h.span
                   .class(
                     "badge rounded-md border border-hairline bg-card-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-3",
@@ -803,7 +803,7 @@ const CommandPalette = (h: Html.H<Message>, model: Model) => {
                       h.span.class("font-semibold").children(tool.name),
                       h.span
                         .class("font-mono text-[10px] uppercase text-ink-3")
-                        .children(CATEGORY_LABELS[tool.primaryCategory]),
+                        .children(LEGACY_DRAWER_LABELS[tool.primaryCategory]),
                       h.span
                         .class("col-span-full text-xs text-ink-3")
                         .children(tool.description),

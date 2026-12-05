@@ -1,4 +1,4 @@
-import type { CategoryId } from "@liteutils/domain"
+import type { LegacyDrawerId } from "@liteutils/domain"
 import { TOOL_MANIFESTS } from "./index.ts"
 import type { ToolModule } from "./index.ts"
 
@@ -12,7 +12,7 @@ export type ToolModuleLoader = () => Promise<ToolModuleChunk>
  * One lazy chunk per drawer, not one chunk per tool. Vite emits twelve
  * well-sized files instead of 144 HTTP waterfalls.
  */
-const loadersByCategory: Readonly<Record<CategoryId, ToolModuleLoader>> = {
+const loadersByCategory: Readonly<Record<LegacyDrawerId, ToolModuleLoader>> = {
   paperwork: () => import("./impl/pdf.ts"),
   snapshots: () => import("./impl/image.ts"),
   motion: () => import("./impl/media.ts"),

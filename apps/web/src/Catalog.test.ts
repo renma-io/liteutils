@@ -1,7 +1,14 @@
 // oxlint-disable effecttsgo/strict-effect-provide -- test file is a declared entry point
 import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { inputModeUsesFiles, inputModeUsesText } from "@liteutils/domain"
+import {
+  CATEGORIES as TAXONOMY,
+  CATEGORY_IDS,
+  LEGACY_CATEGORY_MAP,
+  LEGACY_DRAWER_IDS,
+  inputModeUsesFiles,
+  inputModeUsesText,
+} from "@liteutils/domain"
 import {
   CATEGORIES,
   TOOL_MANIFESTS,
@@ -10,6 +17,72 @@ import {
   toolsByCategory,
 } from "@liteutils/tools-catalog"
 import { TOOL_LOADERS, loadToolModule } from "@liteutils/tools-catalog/loaders"
+
+describe("category taxonomy", () => {
+  it.effect("defines the fourteen ADR 0005 categories in order", () =>
+    Effect.sync(() => {
+      assert.deepEqual(
+        TAXONOMY.map((category) => category.id),
+        [...CATEGORY_IDS],
+      )
+      assert.deepEqual(
+        TAXONOMY.map((category) => category.order),
+        CATEGORY_IDS.map((_, index) => index + 1),
+      )
+      assert.equal(new Set(CATEGORY_IDS).size, CATEGORY_IDS.length)
+
+      for (const category of TAXONOMY) {
+        for (const value of [
+          category.name,
+          category.tagline,
+          category.description,
+          category.accent,
+          category.icon,
+        ]) {
+          assert.isTrue(value.trim().length > 0, `${category.id} has an empty field`)
+        }
+      }
+    }),
+  )
+
+  it.effect("maps every legacy drawer exactly once", () =>
+    Effect.sync(() => {
+      const owner = new Map<string, string>()
+      for (const category of TAXONOMY) {
+        for (const drawer of category.legacyIds) {
+          assert.isFalse(
+            owner.has(drawer),
+            `${drawer} appears in more than one category's legacyIds`,
+          )
+          owner.set(drawer, category.id)
+        }
+      }
+
+      assert.deepEqual([...owner.keys()].toSorted(), [...LEGACY_DRAWER_IDS].toSorted())
+      assert.deepEqual(
+        Object.keys(LEGACY_CATEGORY_MAP).toSorted(),
+        [...LEGACY_DRAWER_IDS].toSorted(),
+      )
+      for (const drawer of LEGACY_DRAWER_IDS) {
+        assert.equal(
+          owner.get(drawer),
+          LEGACY_CATEGORY_MAP[drawer],
+          `${drawer} legacyIds and LEGACY_CATEGORY_MAP disagree`,
+        )
+      }
+
+      for (const drawer of CATEGORIES) {
+        const category = TAXONOMY.find(
+          (candidate) => candidate.id === LEGACY_CATEGORY_MAP[drawer.id],
+        )
+        assert.isDefined(category, `${drawer.id} has no replacement category`)
+        if (category === undefined) continue
+        assert.equal(category.accent, drawer.accent, `${drawer.id} changed accent`)
+        assert.equal(category.tagline, drawer.tagline, `${drawer.id} changed tagline`)
+      }
+    }),
+  )
+})
 
 describe("catalog integrity", () => {
   it.effect("ships 144 tools across 12 drawers, twelve per drawer", () =>

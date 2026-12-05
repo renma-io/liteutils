@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import type {
-  CategoryId,
+  LegacyDrawerId,
   ToolError,
   ToolManifest,
   ToolRunInput,
@@ -28,26 +28,31 @@ const validateCatalog = (catalog: Catalog): void => {
 
 validateCatalog(CATALOG)
 
+/**
+ * Legacy drawer metadata decoded from `catalog.json`. These ids are
+ * `LegacyDrawerId`s, not the ADR 0005 categories; Phase 2.4 replaces this
+ * surface with the generated index.
+ */
 export const CATEGORIES = CATALOG.categories
 export const TOOL_MANIFESTS = CATALOG.tools
 
 export const CATEGORY_BY_ID = new Map(CATEGORIES.map((category) => [category.id, category]))
 export const TOOL_BY_SLUG = new Map(TOOL_MANIFESTS.map((tool) => [tool.slug, tool]))
 
-export const ALL_CATEGORY_SLUGS: ReadonlyArray<CategoryId> = CATEGORIES.map(
+export const ALL_CATEGORY_SLUGS: ReadonlyArray<LegacyDrawerId> = CATEGORIES.map(
   (category) => category.id,
 )
 export const ALL_TOOL_SLUGS: ReadonlyArray<string> = TOOL_MANIFESTS.map((tool) => tool.slug)
 
-export const categoryHref = (category: CategoryId): string => `/category/${category}`
+export const categoryHref = (category: LegacyDrawerId): string => `/category/${category}`
 export const toolHref = (slug: string): string => `/tools/${slug}`
 
-export const getCategory = (id: CategoryId): Catalog["categories"][number] | undefined =>
+export const getCategory = (id: LegacyDrawerId): Catalog["categories"][number] | undefined =>
   CATEGORY_BY_ID.get(id)
 
 export const getTool = (slug: string): ToolManifest | undefined => TOOL_BY_SLUG.get(slug)
 
-export const toolsByCategory = (category: CategoryId): ReadonlyArray<ToolManifest> =>
+export const toolsByCategory = (category: LegacyDrawerId): ReadonlyArray<ToolManifest> =>
   TOOL_MANIFESTS.filter((tool) => tool.categories.includes(category))
 
 export const relatedTools = (slug: string): ReadonlyArray<ToolManifest> => {
@@ -96,7 +101,7 @@ export const searchTools = (query: string, limit = 20): ReadonlyArray<ToolManife
     .slice(0, limit)
 }
 
-export type { CategoryId, FileArtifact, ToolManifest } from "@liteutils/domain"
+export type { CategoryId, FileArtifact, LegacyDrawerId, ToolManifest } from "@liteutils/domain"
 
 export interface ToolModule {
   readonly slug: string

@@ -907,3 +907,80 @@ offline, PWA, recipes, stacks, tools and workspace.
 - **Commit:** `docs(plan): record Phase 1 sign-off`. This record is part of
   that commit; the final hash is reported in the Phase 1 sign-off handoff
   because a commit cannot embed its own hash.
+
+## Phase 2: Generated catalog (single source of truth)
+
+### 2.1 Category taxonomy (ADR 0005)
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `3f531ec`
+  (`docs(plan): record Phase 1 sign-off`); Phase 1.3 was complete and Phase 2.2
+  had not started.
+- **What landed:** `packages/domain/src/categories.ts` now owns the ADR 0005
+  taxonomy:
+  - `CATEGORY_IDS` and `CategoryId` name the 14 public categories in display
+    order: images, pdf, media, developer, data, text, design, utilities,
+    business, social, security, files, kitchen, health.
+  - `CATEGORIES` is a typed, ordered array. Every entry has `id`, `name`,
+    `tagline`, `description`, `accent`, `icon`, `order` and `legacyIds`, and
+    the `Category` schema validates that shape.
+  - `LEGACY_DRAWER_IDS` / `LegacyDrawerId` replace the old `CATEGORY_IDS` /
+    `CategoryId`. The 12 pre-ADR-0005 drawer ids are now: paperwork, snapshots,
+    motion, code, words, studio, ledger, desk, signal, everyday, kitchen,
+    body.
+  - `LEGACY_CATEGORY_MAP` is now the old-drawer → new-category map
+    (`paperwork → pdf`, `snapshots → images`, `motion → media`,
+    `code → developer`, `words → text`, `studio → design`,
+    `ledger → business`, `desk → files`, `signal → security`,
+    `everyday → utilities`, `kitchen → kitchen`, `body → health`).
+  - `CATEGORY_LABELS` covers the new ids; `LEGACY_DRAWER_LABELS` keeps the
+    drawer vocabulary separate for the still-live legacy pages. Accents and
+    taglines are inherited from the mapped drawers, including the shared
+    `#C98262` accent of Everyday/Body → Utilities/Health. Data and Social are
+    new categories with no legacy drawer ids.
+- **Legacy boundary:** `ToolManifest.primaryCategory` / `categories` and the
+  decoded `Catalog.categories[].id` now use `LegacyDrawerId`, so the frozen
+  `catalog.json` still decodes without mixing drawers into the new taxonomy.
+  `@liteutils/tools-catalog` keeps its public names (`CATEGORIES`,
+  `getCategory`, `toolsByCategory`, `categoryHref`, `ALL_CATEGORY_SLUGS`) but
+  types them as drawer ids for now. `loaders.ts` keys its chunks by
+  `LegacyDrawerId`. The web routes still accept the 12 drawer ids so existing
+  `/category/<drawer>` pages and prerender paths keep working until Phase 2.4
+  re-points the catalog; `App.ts` uses `LEGACY_DRAWER_LABELS` rather than
+  mixing the two label sets.
+- **Tests:** `apps/web/src/Catalog.test.ts` gained two taxonomy invariants:
+  the 14 categories match `CATEGORY_IDS` in `order`, are unique, and have
+  non-empty copy; every legacy drawer appears exactly once across all
+  `legacyIds`, `LEGACY_CATEGORY_MAP` agrees with that ownership, and each
+  mapped category kept its drawer accent and tagline. The toolkit preset tests
+  use the new `developer` category instead of the retired drawer id `code`.
+- **Verification (mise Node 24.22.3, pnpm 12.26.0):**
+
+  ```sh
+  TURBO_FORCE=true pnpm typecheck
+  # 12/12 typecheck tasks successful, 0 cached, 2.594 s, exit 0
+
+  TURBO_FORCE=true pnpm check
+  # typecheck 12/12; lint 0 errors with the existing baseline warnings only
+  # (54 warning lines, none in the changed files); XState/Effect guard passed;
+  # toolkit boundary guard passed (8 toolkit files, 0 meta files)
+  # tests 14/14 tasks, 0 cached, 4.65 s:
+  #   85 toolkit + 5 machines + 45 web = 135 passed, 0 failed
+  # web Catalog.test.ts: 10/10 passed (2 new taxonomy tests)
+  # exit 0
+  ```
+
+  A focused `pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts`
+  also passed 10/10 in 4.57 s. Prettier checked the changed domain,
+  tools-catalog, routes and test files clean; `App.ts` retains its existing
+  pre-Phase-2 formatting outside the four touched lines. `pnpm build` and
+  `pnpm e2e` were not run because Phase 2.1's Done-when is the typecheck and
+  the phase-level build/e2e gate belongs to the Phase 2 sign-off.
+
+- **Deferred:** Phase 2.2 (`packages/tools`) was not started. The legacy
+  `catalog.json`, generator, `loaders.ts` chunks and drawer URLs stay in place
+  until Phase 2.4/Phase 9. `_redirects` still serves the old drawer redirects;
+  updating them for the new category ids is Phase 2.4 work.
+- **Runtime dependencies:** none added, removed or upgraded.
+- **Commit:** `refactor(domain): add the ADR 0005 category taxonomy`. This
+  record is part of that commit; the final hash is reported in the Phase 2.1
+  handoff because a commit cannot embed its own hash.

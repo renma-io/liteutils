@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { CategoryId } from "./categories.ts"
+import { LegacyDrawerId } from "./categories.ts"
 import { FileArtifact } from "./artifact.ts"
 
 export const ENGINE_IDS = [
@@ -129,8 +129,8 @@ export type ToolSampleKind = typeof ToolSampleKind.Type
  *
  * `primaryCategory` controls breadcrumbs and the canonical drawer card;
  * `categories` controls every drawer page and search facet the tool appears
- * in. Keeping both prevents a tool from changing its canonical URL when a
- * secondary drawer is added.
+ * in. Both stay on `LegacyDrawerId` because this manifest decodes the frozen
+ * pre-ADR-0005 `catalog.json`; new definitions use `CategoryId` in toolkit.
  */
 export const ToolManifest = Schema.Struct({
   slug: Schema.String,
@@ -139,8 +139,8 @@ export const ToolManifest = Schema.Struct({
   example: Schema.String,
   faq: ToolFaq,
   exampleInput: Schema.Record(Schema.String, Schema.Unknown),
-  primaryCategory: CategoryId,
-  categories: Schema.NonEmptyArray(CategoryId),
+  primaryCategory: LegacyDrawerId,
+  categories: Schema.NonEmptyArray(LegacyDrawerId),
   keywords: Schema.Array(Schema.String),
   acceptMimes: Schema.Array(Schema.String),
   acceptExtensions: Schema.Array(Schema.String),
@@ -160,7 +160,7 @@ export type ToolManifest = typeof ToolManifest.Type
 export const Catalog = Schema.Struct({
   categories: Schema.Array(
     Schema.Struct({
-      id: CategoryId,
+      id: LegacyDrawerId,
       name: Schema.String,
       tagline: Schema.String,
       description: Schema.String,
