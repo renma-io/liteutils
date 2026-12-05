@@ -654,3 +654,67 @@ the worker/CSP); `stackStore` and Phase 6, which were not implemented.
   record is part of that commit.
 - **Deferred:** none. Phase 1.2 (the unit tests) is next and was intentionally
   not started.
+
+### 1.2 Toolkit unit tests
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `2a0f518`
+  (`feat(toolkit): implement the Phase 1 toolkit contracts`); Phase 1.1 was
+  complete.
+- **What landed:** `packages/toolkit/test/` with four Vitest files and 85 tests.
+  No `packages/toolkit/src` changes were needed: the tests exposed no contract
+  bugs.
+  - `fields.test.ts` (42 tests): builders for all seven field types; decoding
+    of every type; explicit empty input, `NaN`, infinities, out-of-range
+    numbers (both bounds and boundary values), unknown/empty choices, bad and
+    non-string colors, invalid/impossible dates, list defaults, non-array
+    lists, invalid rows and nested issue paths; issue fallbacks and one issue
+    per bad field; `ValuesOf` inference for every type and list rows with
+    `expectTypeOf`, including the return type of `decodeValues`.
+  - `blocks.test.ts` (15 tests): every `B.*` constructor (`metric`, `stats`,
+    `table`, `chart`, `code`, `text`, `diff`, `json`, `swatches`, `list`,
+    `svg`, `html`, `file`, `notice`), including the tuple/object overloads and
+    the constructor inventory.
+  - `toText.test.ts` (17 tests): one or more assertions for every one of the 14
+    block kinds, `primaryText` precedence, block joining, empty renderings and
+    an empty result.
+  - `testing.test.ts` (11 tests): `runPresetDefaults` applies field defaults,
+    then preset defaults, then locked values; it passes one context per preset
+    (slug, injected clock, locale, random), resolves `"today"` and
+    date-and-time fields, and throws for undecodable defaults and for an error
+    notice (info/warn notices pass). `computeWith` merges partial values over
+    field defaults, resolves dates, uses the first preset slug, forwards test
+    options and throws on invalid values.
+- **Test harness:** added `"test": "vitest run"` and the catalog `vitest`
+  devDependency to `packages/toolkit/package.json`, and `test/**/*.ts` to its
+  `tsconfig.json` so the `expectTypeOf` assertions are checked by
+  `pnpm typecheck`. No Vitest config file was needed; the default includes pick
+  up `test/*.test.ts`. The lockfile gained the toolkit importer entry, and pnpm
+  consolidated the existing Vitest peer variants; no dependency version
+  changed.
+- **Verification (mise Node 24.22.3, pnpm 12.26.0):**
+
+  ```sh
+  mise exec -- pnpm --filter @liteutils/toolkit test
+  # 4 test files, 85 tests passed (fields 42 · blocks 15 · toText 17 ·
+  # testing 11), 296 ms
+
+  mise exec -- pnpm install --frozen-lockfile
+  # lockfile up to date; supply-chain policies passed
+
+  mise exec -- pnpm check
+  # typecheck 12/12; lint 0 errors (the existing warnings only, none from the
+  # new tests); XState/Effect guard passed; tests 85 toolkit + 5 machines +
+  # 43 web = 133 passed; 14/14 tasks, 11.2 s
+
+  mise exec -- pnpm exec prettier --check packages/toolkit/package.json \
+    packages/toolkit/tsconfig.json 'packages/toolkit/test/*.ts'
+  # all matched files use Prettier code style
+  ```
+
+- **Commit:** `test(toolkit): add Phase 1.2 unit tests`. This record is part of
+  that commit; the final commit hash is reported in the Phase 1.2 handoff
+  because a commit cannot embed its own hash.
+- **Deferred:** direct `format.ts` tests and job/workspace definition tests.
+  Neither is in the Phase 1.2 checklist; the compute suite covers
+  `defineMeta` / `defineCompute` indirectly, and later implementation tests
+  exercise `fmt` and `defineJob` / `defineWorkspace`.

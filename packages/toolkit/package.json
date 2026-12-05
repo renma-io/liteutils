@@ -8,13 +8,15 @@
     "./testing": "./src/testing.ts"
   },
   "scripts": {
-    "typecheck": "effect-tsgo tsrs -p tsconfig.json --noEmit"
+    "typecheck": "effect-tsgo tsrs -p tsconfig.json --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@liteutils/domain": "workspace:*"
   },
   "devDependencies": {
     "@effect/tsgo": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }
