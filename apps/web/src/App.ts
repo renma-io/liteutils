@@ -1,5 +1,5 @@
 import { ByteSize, Schema } from "effect"
-import { Command, Component, Head, UiSchema } from "effect/ui"
+import { Command, Component, Head, Router, UiSchema } from "effect/ui"
 import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html"
 import { Button, FileDrop, VirtualGrid } from "effect/ui/kit"
 import { CATEGORY_LABELS, TOOL_TIMEOUT_MS } from "@liteutils/domain"
@@ -65,6 +65,7 @@ const StagedFile = Schema.Struct({
 })
 
 const Model = Schema.Struct({
+  route: AppRoute,
   paletteOpen: Schema.Boolean,
   paletteQuery: Schema.String,
   pwaOnline: Schema.Boolean,
@@ -76,6 +77,7 @@ const Model = Schema.Struct({
 type Model = typeof Model.Type
 
 const Message = UiSchema.TaggedEnum({
+  ChangedRoute: { route: AppRoute },
   ToggledPalette: {},
   ClosedPalette: {},
   PaletteQueryChanged: { query: Schema.String },
@@ -628,7 +630,8 @@ export const App = Html.component({
   model: Model,
   message: Message,
 }).make({
-  init: () => ({
+  init: ($) => ({
+    route: $.props.route,
     paletteOpen: false,
     paletteQuery: "",
     pwaOnline: true,
@@ -640,6 +643,8 @@ export const App = Html.component({
   update: ($, message) => {
     const model = $.model
     switch (message._tag) {
+      case "ChangedRoute":
+        return { ...model, route: message.route }
       case "ToggledPalette":
         return {
           ...model,
@@ -686,14 +691,14 @@ export const App = Html.component({
     }
   },
   head: ($) => [
-    Head.title(titleOf($.props.route)),
-    HtmlHead.meta({ name: "description", content: descriptionOf($.props.route) }),
-    HtmlHead.meta({ property: "og:title", content: titleOf($.props.route) }),
-    HtmlHead.meta({ property: "og:description", content: descriptionOf($.props.route) }),
+    Head.title(titleOf($.model.route)),
+    HtmlHead.meta({ name: "description", content: descriptionOf($.model.route) }),
+    HtmlHead.meta({ property: "og:title", content: titleOf($.model.route) }),
+    HtmlHead.meta({ property: "og:description", content: descriptionOf($.model.route) }),
     HtmlHead.meta({ property: "og:type", content: "website" }),
     HtmlHead.link({
       rel: "canonical",
-      href: `https://liteutils.site${pathOf($.props.route)}`,
+      href: `https://liteutils.site${pathOf($.model.route)}`,
     }),
     HtmlHead.jsonLd({
       "@context": "https://schema.org",
@@ -704,7 +709,8 @@ export const App = Html.component({
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     }),
   ],
-  subscriptions: () => [
+  subscriptions: ({ model }) => [
+    Router.subscription(AppRoute, model.route, (route) => Message.ChangedRoute({ route })),
     HtmlSubscription.shortcuts([
       {
         key: "k",
@@ -722,7 +728,7 @@ export const App = Html.component({
     ),
   ],
   view: (h, model) => {
-    const route = h.props.route
+    const route = model.route
     const page =
       route._tag === "Home"
         ? HomeDirectory(h)

@@ -39,6 +39,19 @@ test("home presents the desk and all twelve drawers", async ({ page }) => {
   await expect(page).toHaveTitle(/Liteutils/)
 })
 
+test("in-app navigation updates the URL, page, and title", async ({ page }) => {
+  await page.goto("/")
+  await page.locator(".drawer-card").first().click()
+
+  await expect(page).toHaveURL(/\/category\/paperwork\/?$/)
+  await expect(page.locator("h1")).toHaveText("Paperwork")
+  await expect(page).toHaveTitle(/Paperwork tools/)
+
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator("h1")).toContainText("Put it on the desk")
+})
+
 test("every drawer page lists exactly twelve working tools", async ({ page }) => {
   for (const category of catalog.categories) {
     await test.step(category.name, async () => {

@@ -2,7 +2,8 @@
 // oxlint-disable effecttsgo/strict-effect-provide -- each test is an application entry point
 import { assert, describe, it } from "@effect/vitest"
 import { Effect, Layer } from "effect"
-import { HtmlLocator, HtmlScene, Ssr } from "effect/ui/html/testing"
+import { Router } from "effect/ui"
+import { HtmlLocator, HtmlPlay, HtmlScene, Ssr } from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
 import { PrerenderStatic } from "@liteutils/services"
 import { App, preloadRoute } from "./App.ts"
@@ -61,6 +62,9 @@ const TestLive = Layer.mergeAll(
   RecipeRun.layer,
 ).pipe(Layer.provideMerge(Layer.merge(PrerenderStatic, PwaLifecycleStatic)))
 
+const routerAt = (route: typeof AppRoute.Type) =>
+  Router.memory({ routes: AppRoute, url: AppRoute.print(route) })
+
 const keydown = {
   key: "k",
   code: "KeyK",
@@ -94,12 +98,31 @@ describe("App", () => {
     }).pipe(Effect.provide(TestLive), Effect.scoped),
   )
 
+  it.effect("renders the page for a route the Router navigates to", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(App, Router.props(AppRoute))
+
+      yield* Router.Router.use((router) =>
+        router.navigate(AppRoute.Category.href({ params: { category: "paperwork" } })),
+      )
+
+      yield* play.expect(HtmlLocator.role("heading", { name: "Paperwork" })).toExist()
+      assert.strictEqual(play.root.head().title, "Paperwork tools — Liteutils")
+    }).pipe(
+      Effect.provide(Layer.mergeAll(TestLive, TestHost.layer(), routerAt(AppRoute.Home()))),
+      Effect.scoped,
+    ),
+  )
+
   it.effect("prerendered home markup hydrates without a mismatch", () =>
     Effect.gen(function* () {
       const rendered = yield* Ssr.ssr(App, { route: AppRoute.Home() }, { static: true })
       assert.isTrue(rendered.html.includes("Liteutils"))
       assert.isTrue(rendered.adopted.length > 0)
-    }).pipe(Effect.provide(Layer.merge(TestLive, TestHost.layer())), Effect.scoped),
+    }).pipe(
+      Effect.provide(Layer.mergeAll(TestLive, TestHost.layer(), routerAt(AppRoute.Home()))),
+      Effect.scoped,
+    ),
   )
 
   it.effect("a tool page mounts its own pipeline workbench", () =>
@@ -116,7 +139,16 @@ describe("App", () => {
       assert.isTrue(rendered.html.includes("Run locally"))
       assert.isTrue(rendered.html.includes("tool-text-input"))
       assert.isFalse(rendered.html.includes("No files staged"))
-    }).pipe(Effect.provide(Layer.merge(TestLive, TestHost.layer())), Effect.scoped),
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          TestLive,
+          TestHost.layer(),
+          routerAt(AppRoute.Tool({ params: { slug: "json-format" } })),
+        ),
+      ),
+      Effect.scoped,
+    ),
   )
 
   it.effect("a file tool renders the file workspace without a text editor", () =>
@@ -132,6 +164,15 @@ describe("App", () => {
       assert.isTrue(rendered.html.includes("Paperwork"))
       assert.isTrue(rendered.html.includes("No files staged"))
       assert.isFalse(rendered.html.includes("tool-text-input"))
-    }).pipe(Effect.provide(Layer.merge(TestLive, TestHost.layer())), Effect.scoped),
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          TestLive,
+          TestHost.layer(),
+          routerAt(AppRoute.Tool({ params: { slug: "pdf-merge" } })),
+        ),
+      ),
+      Effect.scoped,
+    ),
   )
 })
