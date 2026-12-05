@@ -46,6 +46,7 @@ export const ICON_NAMES = [
   "replace",
   "clock",
   "banknote",
+  "trending-up",
   "calculator",
   "scale",
   "ruler",

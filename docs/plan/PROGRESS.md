@@ -984,3 +984,113 @@ offline, PWA, recipes, stacks, tools and workspace.
 - **Commit:** `refactor(domain): add the ADR 0005 category taxonomy`. This
   record is part of that commit; the final hash is reported in the Phase 2.1
   handoff because a commit cannot embed its own hash.
+
+### 2.2 `@liteutils/tools` and the compound-interest reference implementation
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `f9931be`
+  (`refactor(domain): add the ADR 0005 category taxonomy`); Phase 2.1 was
+  complete and Phase 2.3 had not started.
+- **What landed:** the new `packages/tools` workspace package and exactly one
+  real implementation, `compound-interest`, from CONTRACTS §8:
+  - **Package shape:** `package.json` names `@liteutils/tools`, is private and
+    ESM, and exposes only the two CONTRACTS §1 paths:
+    `"./*/meta": "./src/*/meta.ts"` and `"./*": "./src/*/index.ts"`. The
+    package depends on `@liteutils/toolkit` only (workspace link); its
+    dev dependencies are the existing catalog versions of `@effect/tsgo`,
+    `typescript` and `vitest`. `tsconfig.json` extends `tsconfig.base.json` and
+    includes `src/**/*.ts` (tests included). Root `package.json` gained
+    `@liteutils/tools: workspace:*` in `devDependencies` so the Phase 2.3
+    generator can resolve the package from a plain Node script, exactly as the
+    Phase 0.3 spike did for the toolkit.
+  - **Implementation:** `src/compound-interest/meta.ts` declares kind
+    `compute`, layout `form`, the §8 fields (`principal`, `rate`, `years`,
+    `compounding`, `deposit`, `depositEvery`) with the contract defaults,
+    bounds, steps, units, prefixes and choice options, and the single
+    `compound-interest` preset. Copy is the contract's original copy: the
+    description, `business` category, `utilities` also-in, five keywords,
+    featured flag, example and inflation FAQ. No `legacySlugs`; this is a new
+    implementation, so there are no legacy options or migration (version 1).
+  - **Chain shape:** the implementation has no primary text field, so its
+    input port is `none`; it returns a currency `primaryText`, so `meta.output`
+    is `"text"` rather than the §8 example's omission. Under CONTRACTS §11.1
+    that is what makes the calculator a chainable first step (`in: none`,
+    `out: text`); leaving `output` unset would derive `out: none`.
+  - **Icon:** §8 names `trending-up`, which the Phase 1 icon vocabulary did not
+    yet contain. Added the `trending-up` name to
+    `packages/toolkit/src/icons.ts` and its 24×24 stroke path to
+    `apps/web/src/Icon.ts`; the `satisfies Record<IconName, …>` check keeps the
+    two lists in lockstep.
+  - **Computation:** `src/compound-interest/index.ts` uses
+    `defineCompute(meta, { compute })`, the §8 period table (`yearly` 1,
+    `quarterly` 4, `monthly` 12, `daily` 365) and the contract's end-of-period
+    deposit formula. It returns, in order: the balance `metric` (first block /
+    answer), a `stats` block (paid in, interest earned, effective annual rate),
+    a stacked-bar `chart` ("Where the balance comes from") and the year-by-year
+    `table` with CSV name. `primaryText` is the formatted final balance; no
+    inputs are echoed as results.
+  - **Tests:** `src/compound-interest/compound-interest.test.ts` has 9 cases:
+    `runPresetDefaults` for the preset; the exact annual known value
+    `$1,628.89`; the exact quarterly known value `$1,218.40`; the default
+    monthly-deposit run `$144,572.72` with `$58,000.00` paid in and
+    `$86,572.72` interest; yearly-deposit equivalence; chart/table structure
+    and values; the zero boundary (0 principal, 0 rate, 0 deposit) returning
+    `$0.00` with no notice; the exact contract fields/defaults; and the preset
+    copy/chain assertions (description 20-120 chars, at least 3 keywords and
+    one FAQ, `output: "text"`, no `chain: false`).
+- **Verification (mise Node 24.22.3, pnpm 12.26.0):**
+
+  ```sh
+  mise exec -- pnpm --filter @liteutils/tools test
+  # 1 test file, 9 tests passed, 289-321 ms
+  ```
+
+  A plain-Node export smoke (type stripping, no loader) resolved both package
+  subpaths and ran the reference case:
+
+  ```sh
+  mise exec -- node --input-type=module -e '…'
+  # {"sameMeta":true,"id":"compound-interest","kind":"compute",
+  #  "output":"text","presets":["compound-interest"]}
+  # known value: $1,628.89; first block: metric
+  ```
+
+  ```sh
+  TURBO_FORCE=true mise exec -- pnpm check
+  # typecheck 13/13 packages successful, 0 cached
+  # lint 0 errors (the existing warnings only); XState/Effect guard passed;
+  # toolkit boundary guard passed (8 toolkit files, 1 meta file)
+  # tests 15/15 tasks, 0 cached: 85 toolkit + 9 tools + 5 machines + 45 web
+  # = 144 passed, 0 failed; 13.01 s, exit 0
+  ```
+
+  ```sh
+  mise exec -- node scripts/check-toolkit-boundaries.mjs
+  # toolkit boundary guard passed (8 toolkit files, 1 meta files)
+  ```
+
+  ```sh
+  TURBO_FORCE=true mise exec -- pnpm build
+  # exit 0; audit passed; 41 JS chunks, 320 HTML pages
+  # entry assets/index-Dk8HycG5.js 13.1 KB gzip (budget 20 KB)
+  # largest assets/es-2R1mB6im.js 170.8 KB gzip
+  # PWA 68 precache entries; no @liteutils/tools code in the bundle
+  ```
+
+  Prettier was run on every changed JSON/TS file; the tree then contained only
+  this package, the two icon files, the root dependency and the lockfile
+  importer.
+
+- **Runtime dependencies:** none added or upgraded. `@liteutils/tools` is not
+  imported by `apps/web` yet; the lockfile only gains the root workspace link
+  and the new package importer with the existing catalog dev versions.
+- **Commit:** `feat(tools): add the compound-interest implementation`. This
+  record is part of that commit; the final hash is reported in the Phase 2.2
+  handoff because a commit cannot embed its own hash.
+- **Deferred:** Phase 2.3 (the catalog generator, `legacy-names.ts`, generated
+  `index.json`/`registry.ts`, and `pnpm catalog`/`catalog:check`) was not
+  started, so there is no generated `io` to inspect, no implementation chunk
+  size to audit and no catalog validation yet. Phase 2.4 (re-pointing
+  `@liteutils/tools-catalog`, `LegacyHost` and the web routes) and the Phase 2
+  build/e2e sign-off remain outstanding. `compound-interest` has no
+  `legacyOptions` because it replaces no legacy tool; no runtime dependency was
+  added.

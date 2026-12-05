@@ -1,0 +1,22 @@
+{
+  "name": "@liteutils/tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*/meta": "./src/*/meta.ts",
+    "./*": "./src/*/index.ts"
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@liteutils/toolkit": "workspace:*"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

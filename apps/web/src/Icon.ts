@@ -78,6 +78,7 @@ const ICONS = {
   replace: ["M4 7h11", "m12 4 3 3-3 3", "M20 17H9", "m12 14-3 3 3 3"],
   clock: [circle(12, 12, 9), "M12 7v5l3 2"],
   banknote: ["M3 6h18v12H3z", circle(12, 12, 2.5), "M6 9h1", "M17 15h1"],
+  "trending-up": ["M3 17l6-6 4 4 8-8", "M15 7h6v6"],
   calculator: ["M6 3h12v18H6z", "M9 7h6", "M9 12h2", "M13 12h2", "M9 16h2", "M13 16h2"],
   scale: ["M12 4v16", "M6 20h12", "M4 7h16", "m4 7-2 5h4z", "m20 7-2 5h4z"],
   ruler: ["m4 14 10-10 6 6-10 10z", "m7 11 2 2", "m10 8 2 2", "m13 5 2 2"],
