@@ -14,6 +14,8 @@ import {
   DeskPin,
   DeskRename,
   DeskSave,
+  DeskSaveArtifacts,
+  DeskStageFile,
 } from "../commands/Desk.ts"
 import { StackRun } from "../commands/Stack.ts"
 import { RecipeDelete, RecipeList, RecipeRun, RecipeSave } from "../commands/Recipe.ts"
@@ -77,6 +79,8 @@ const ShellCommands = Layer.mergeAll(
   DeskPin.layer,
   DeskClear.layer,
   DeskDownload.layer,
+  DeskStageFile.layer,
+  DeskSaveArtifacts.layer,
   matcherLayer,
   PwaLifecycleLive,
   executorLayer,

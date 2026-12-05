@@ -17,6 +17,12 @@ import { getTool, relatedTools, toolHref } from "@liteutils/tools-catalog"
 import { subscribeSnapshots } from "@liteutils/ui-bridge"
 import { CopyText } from "./commands/CopyText.ts"
 import { StageSample } from "./commands/StageSample.ts"
+import {
+  DeskList,
+  DeskSaveArtifacts,
+  DeskStageFile,
+} from "./commands/Desk.ts"
+import { DeskEntry } from "./deskStore.ts"
 import { ToolPipeline, ToolPipelineDispatch } from "./layers/ToolPipelineActor.ts"
 
 const StagedFile = Schema.Struct({
@@ -47,6 +53,9 @@ const Model = Schema.Struct({
   resultText: Schema.String,
   error: Schema.NullOr(Schema.String),
   copied: Schema.Boolean,
+  deskEntries: Schema.Array(DeskEntry),
+  deskBusy: Schema.Boolean,
+  deskNotice: Schema.NullOr(Schema.String),
 })
 type Model = typeof Model.Type
 
@@ -63,6 +72,18 @@ const Message = UiSchema.TaggedEnum({
     ),
     error: Schema.NullOr(Schema.String),
   },
+  DeskLoaded: { entries: Schema.Array(DeskEntry) },
+  DeskStage: { id: Schema.String },
+  DeskStaged: {
+    file: Schema.NullOr(
+      Schema.Struct({ id: Schema.String, name: Schema.String, size: Schema.Finite }),
+    ),
+    error: Schema.NullOr(Schema.String),
+  },
+  SaveToDesk: {},
+  DeskSaved: { entries: Schema.Array(DeskEntry), note: Schema.String },
+  DeskSaveFailed: { message: Schema.String },
+  DismissDeskNotice: {},
   Copied: {},
   CopyRequested: {},
   PipelineChanged: {
@@ -262,7 +283,7 @@ const ToolPageFrameView = Html.component({
 }).make({
   init: ($) => {
     const tool = getTool($.props.slug)
-    return {
+    return $.set({
       text: "",
       values: tool === undefined ? {} : valuesOf(tool),
       stagedExtra: [],
@@ -273,7 +294,10 @@ const ToolPageFrameView = Html.component({
       resultText: "",
       error: null,
       copied: false,
-    }
+      deskEntries: [],
+      deskBusy: false,
+      deskNotice: null,
+    }).run(DeskList.make({}).pipe(Command.map((entries) => Message.DeskLoaded({ entries }))))
   },
   update: ($, message) => {
     const tool = getTool($.props.slug)
@@ -346,6 +370,63 @@ const ToolPageFrameView = Html.component({
             message.file === null ? $.model.stagedExtra : [...$.model.stagedExtra, message.file],
           error: message.error,
         }
+      case "DeskLoaded":
+        return { ...$.model, deskEntries: [...message.entries] }
+      case "DeskStage":
+        return $.set({ ...$.model, deskBusy: true, deskNotice: null }).run(
+          DeskStageFile.make({ id: message.id }).pipe(
+            Command.map((result) =>
+              Message.DeskStaged({ file: result.file, error: result.error }),
+            ),
+          ),
+        )
+      case "DeskStaged":
+        return {
+          ...$.model,
+          stagedExtra:
+            message.file === null ? $.model.stagedExtra : [...$.model.stagedExtra, message.file],
+          deskBusy: false,
+          deskNotice:
+            message.error ??
+            (message.file === null ? null : `Staged “${message.file.name}” from the Desk.`),
+        }
+      case "SaveToDesk": {
+        if (tool === undefined) return $.model
+        const hasOutput = $.model.outputs.length > 0 || $.model.resultText.trim().length > 0
+        if (!hasOutput) return $.model
+        return $.set({ ...$.model, deskBusy: true, deskNotice: null }).run(
+          DeskSaveArtifacts.make({
+            artifacts: $.model.outputs,
+            text: $.model.resultText,
+            name: tool.name,
+          }).pipe(
+            Command.map((entries) =>
+              entries.length === 0
+                ? Message.DeskSaveFailed({ message: "The result has no bytes to save." })
+                : Message.DeskSaved({
+                    entries: [...entries],
+                    note: `Saved ${entries.length} ${entries.length === 1 ? "file" : "files"} to the Desk.`,
+                  }),
+            ),
+          ),
+        )
+      }
+      case "DeskSaved": {
+        const byId = new Map($.model.deskEntries.map((entry) => [entry.id, entry]))
+        for (const entry of message.entries) byId.set(entry.id, entry)
+        return {
+          ...$.model,
+          deskEntries: [...byId.values()].toSorted(
+            (a, b) => Number(b.pinned) - Number(a.pinned) || b.savedAt - a.savedAt,
+          ),
+          deskBusy: false,
+          deskNotice: message.note,
+        }
+      }
+      case "DeskSaveFailed":
+        return { ...$.model, deskBusy: false, deskNotice: message.message }
+      case "DismissDeskNotice":
+        return { ...$.model, deskNotice: null }
       case "Copied":
         return { ...$.model, copied: true }
       case "CopyRequested":
@@ -486,6 +567,32 @@ const ToolPageFrameView = Html.component({
                             ),
                         ),
                       ),
+                h.div.class("desk-shelf").attr("data-testid", "desk-shelf").children(
+                  h.div.class("result-head").children(
+                    h.h3.children("From the Desk"),
+                    h.a.class("text-link").attr("href", "/desk").children("Open the Desk"),
+                  ),
+                  model.deskEntries.length === 0
+                    ? h.p
+                        .class("muted")
+                        .children(
+                          "The Desk is empty. Put a file there once and every tool can borrow it.",
+                        )
+                    : h.ul.class("desk-shelf-list").children(
+                        ...model.deskEntries.slice(0, 6).map((entry) =>
+                          h.li.key(entry.id).children(
+                            h.span.class("desk-shelf-name").children(entry.name),
+                            Button(h, {
+                              props: { disabled: model.deskBusy },
+                              onPress: Message.DeskStage({ id: entry.id }),
+                            })
+                              .class("secondary-button small-button")
+                              .attr("data-testid", "stage-desk-file")
+                              .children("Stage"),
+                          ),
+                        ),
+                      ),
+                ),
               ]
             : []),
           !usesFiles && !usesText
@@ -498,14 +605,36 @@ const ToolPageFrameView = Html.component({
         h.div.class("chain-panel").children(
           h.div.class("result-head").children(
             h.h3.children("Result"),
-            hasCopyableResult
-              ? h.button
-                  .class("secondary-button copy-button")
-                  .attr("type", "button")
-                  .on("click", Message.CopyRequested())
-                  .children(model.copied ? "Copied" : "Copy")
-              : null,
+            h.div.class("result-actions").children(
+              model.outputs.length > 0 || hasCopyableResult
+                ? Button(h, {
+                    props: { disabled: running || model.deskBusy },
+                    onPress: Message.SaveToDesk(),
+                  })
+                    .class("secondary-button")
+                    .attr("data-testid", "save-to-desk")
+                    .children(model.deskBusy ? "Saving…" : "Save to Desk")
+                : null,
+              hasCopyableResult
+                ? h.button
+                    .class("secondary-button copy-button")
+                    .attr("type", "button")
+                    .on("click", Message.CopyRequested())
+                    .children(model.copied ? "Copied" : "Copy")
+                : null,
+            ),
           ),
+          model.deskNotice === null
+            ? null
+            : h.p.class("desk-notice").attr("role", "status").attr("data-testid", "desk-notice").children(
+                model.deskNotice,
+                " ",
+                h.button
+                  .class("link-button")
+                  .attr("type", "button")
+                  .on("click", Message.DismissDeskNotice())
+                  .children("Dismiss"),
+              ),
           hasCopyableResult
             ? h.pre.class("receipt result-receipt").attr("data-testid", "tool-result").children(model.resultText)
             : model.outputs.length === 0

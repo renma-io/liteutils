@@ -1,4 +1,16 @@
+import { existsSync } from "node:fs"
 import { defineConfig, devices } from "@playwright/test"
+
+// Some sandboxes keep extra Chromium libraries outside the default loader
+// path. Opt in with PLAYWRIGHT_CHROMIUM_LIBS; CI images with Playwright's own
+// dependencies do not need this.
+const extraChromiumLibs = process.env["PLAYWRIGHT_CHROMIUM_LIBS"]
+if (extraChromiumLibs !== undefined && existsSync(extraChromiumLibs)) {
+  process.env["LD_LIBRARY_PATH"] =
+    process.env["LD_LIBRARY_PATH"] === undefined
+      ? extraChromiumLibs
+      : `${extraChromiumLibs}:${process.env["LD_LIBRARY_PATH"]}`
+}
 
 export default defineConfig({
   testDir: "./e2e",
@@ -35,7 +47,7 @@ export default defineConfig({
   ],
   webServer: {
     command:
-      "pnpm build && pnpm --filter @liteutils/web exec vite preview --port 4173 --host 127.0.0.1",
+      "pnpm --filter @liteutils/web build && pnpm --filter @liteutils/web exec vite preview --port 4173 --host 127.0.0.1",
     url: "http://127.0.0.1:4173",
     reuseExistingServer: true,
     timeout: 300_000,

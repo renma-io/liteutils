@@ -1057,6 +1057,61 @@ a:hover {
   font-size: 0.72rem;
 }
 
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.desk-shelf {
+  margin-top: 1rem;
+  padding: 0.8rem;
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--paper-2) 70%, transparent);
+}
+
+.desk-shelf-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desk-shelf-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px dotted var(--line);
+  font-size: 0.8rem;
+}
+
+.desk-shelf-list li:last-child {
+  border-bottom: 0;
+}
+
+.desk-shelf-name {
+  overflow-wrap: anywhere;
+}
+
+.desk-notice {
+  margin: 0.6rem 0;
+  padding: 0.5rem 0.65rem;
+  border-left: 3px solid var(--tomato);
+  background: color-mix(in srgb, var(--tomato) 8%, transparent);
+  font-size: 0.78rem;
+}
+
+.text-link {
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .receipt {
   margin: 0.6rem 0 1rem;
   padding: 0.8rem;

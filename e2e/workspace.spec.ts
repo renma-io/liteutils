@@ -29,6 +29,32 @@ test("the Desk keeps a file across a reload and clears locally", async ({ page }
   await expect(page.locator(".desk-card")).toHaveCount(0)
 })
 
+test("a Desk file stages into a tool and the output comes back", async ({ page }) => {
+  await page.goto("/desk")
+  await page.getByTestId("desk-file-input").setInputFiles({
+    name: "shelf-paper.svg",
+    mimeType: "image/svg+xml",
+    buffer: png("#264653"),
+  })
+  await expect(page.locator(".desk-card")).toContainText("shelf-paper.svg")
+
+  await page.goto("/tools/image-resize")
+  const shelfItem = page.locator(".desk-shelf-list li", { hasText: "shelf-paper.svg" })
+  await expect(shelfItem).toBeVisible()
+  await shelfItem.getByRole("button", { name: "Stage" }).click()
+  await expect(page.locator(".staged-list")).toContainText("shelf-paper.svg")
+  await expect(page.getByTestId("desk-notice")).toContainText("Staged")
+
+  await page.getByTestId("run-tool").click()
+  await expect(page.getByTestId("save-to-desk")).toBeVisible({ timeout: 60_000 })
+  await page.getByTestId("save-to-desk").click()
+  await expect(page.getByTestId("desk-notice")).toContainText("Saved 1 file to the Desk")
+
+  await page.goto("/desk")
+  await expect(page.locator(".desk-card")).toHaveCount(2)
+  await expect(page.locator(".desk-list")).toContainText("shelf-paper-800x")
+})
+
 test("a stack processes two images and downloads one ZIP", async ({ page }) => {
   await page.goto("/stacks")
   await page.getByTestId("stack-file-input").setInputFiles([
