@@ -1,6 +1,17 @@
 import { expect, test } from "@playwright/test"
+import { CATEGORIES } from "@liteutils/domain"
 import { readFileSync } from "node:fs"
 import path from "node:path"
+
+interface IndexEntry {
+  slug: string
+  name: string
+  description: string
+  category: string
+  alsoIn: string[]
+  kind: string
+  impl: string
+}
 
 interface Manifest {
   slug: string
@@ -22,15 +33,19 @@ interface Catalog {
 
 test.use({ serviceWorkers: "block" })
 
-const catalog: Catalog = JSON.parse(
+const index: IndexEntry[] = JSON.parse(
+  readFileSync(path.resolve("packages/tools-catalog/src/generated/index.json"), "utf8"),
+)
+const legacy: Catalog = JSON.parse(
   readFileSync(path.resolve("packages/tools-catalog/src/catalog.json"), "utf8"),
 )
+const legacyBySlug = new Map(legacy.tools.map((tool) => [tool.slug, tool]))
 
-test("home presents the desk and all twelve drawers", async ({ page }) => {
+test("home presents the desk and every ADR 0005 category", async ({ page }) => {
   const response = await page.goto("/")
   expect(response?.status()).toBe(200)
   await expect(page.locator("h1")).toContainText("Put it on the desk")
-  await expect(page.locator(".drawer-card")).toHaveCount(12)
+  await expect(page.locator(".drawer-card")).toHaveCount(CATEGORIES.length)
   await expect(page.locator(".privacy-stamp").first()).toContainText("0 REQUESTS")
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute(
     "content",
@@ -43,22 +58,25 @@ test("in-app navigation updates the URL, page, and title", async ({ page }) => {
   await page.goto("/")
   await page.locator(".drawer-card").first().click()
 
-  await expect(page).toHaveURL(/\/category\/paperwork\/?$/)
-  await expect(page.locator("h1")).toHaveText("Paperwork")
-  await expect(page).toHaveTitle(/Paperwork tools/)
+  await expect(page).toHaveURL(/\/category\/images\/?$/)
+  await expect(page.locator("h1")).toHaveText("Images")
+  await expect(page).toHaveTitle(/Images tools/)
 
   await page.goBack()
   await expect(page).toHaveURL(/\/$/)
   await expect(page.locator("h1")).toContainText("Put it on the desk")
 })
 
-test("every drawer page lists exactly twelve working tools", async ({ page }) => {
-  for (const category of catalog.categories) {
+test("every category page lists exactly the tools in the generated index", async ({ page }) => {
+  for (const category of CATEGORIES) {
     await test.step(category.name, async () => {
+      const count = index.filter(
+        (entry) => entry.category === category.id || entry.alsoIn.includes(category.id),
+      ).length
       const response = await page.goto(`/category/${category.id}`)
       expect(response?.status()).toBe(200)
       await expect(page.locator("h1")).toHaveText(category.name)
-      await expect(page.locator(".tool-card:not(.is-empty)")).toHaveCount(12)
+      await expect(page.locator(".tool-card:not(.is-empty)")).toHaveCount(count)
       const text = await page.locator("body").innerText()
       expect(text).not.toContain("coming soon")
       expect(text).not.toContain("not implemented")
@@ -66,28 +84,60 @@ test("every drawer page lists exactly twelve working tools", async ({ page }) =>
   }
 })
 
-for (const tool of catalog.tools) {
-  test(`${tool.primaryCategory} / ${tool.slug} renders the full contract`, async ({ page }) => {
-    const response = await page.goto(`/tools/${tool.slug}`)
+for (const entry of index) {
+  test(`${entry.category} / ${entry.slug} renders the full contract`, async ({ page }) => {
+    const response = await page.goto(`/tools/${entry.slug}`)
     expect(response?.status()).toBe(200)
-    await expect(page.locator("h1")).toHaveText(tool.name)
+    await expect(page.locator("h1")).toHaveText(entry.name)
     await expect(page.locator(".tool-workbench")).toBeVisible()
     await expect(page.getByTestId("run-tool")).toBeVisible()
-    await expect(page.locator(".example-block")).toContainText(tool.example)
-    await expect(page.getByTestId("use-example")).toBeVisible()
-    await expect(page.locator(".faq-item summary")).toHaveText(tool.faq.question)
-    await expect(page.locator(".faq-item p")).toHaveText(tool.faq.answer)
+
+    const manifest = legacyBySlug.get(entry.slug)
+    if (manifest !== undefined) {
+      await expect(page.locator(".example-block")).toContainText(manifest.example)
+      await expect(page.getByTestId("use-example")).toBeVisible()
+      await expect(page.locator(".faq-item summary")).toHaveText(manifest.faq.question)
+      await expect(page.locator(".faq-item p")).toHaveText(manifest.faq.answer)
+    }
+
     await expect(page.locator(".tool-stamp").first()).toContainText("LOCAL")
     await expect(page.locator(".tool-stamp").first()).toContainText("0 REQUESTS")
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
-      `https://liteutils.site/tools/${tool.slug}`,
+      `https://liteutils.site/tools/${entry.slug}`,
     )
     const body = await page.locator("body").innerText()
     expect(body).not.toContain("coming soon")
     expect(body).not.toContain("not implemented")
   })
 }
+
+test("legacy category URLs are 301 redirects from the generated file", () => {
+  const lines = readFileSync(path.resolve("apps/web/public/_redirects"), "utf8").trim().split("\n")
+  const redirects = new Map(
+    lines.map((line) => {
+      const [from, to, status] = line.split(" ")
+      expect(status).toBe("301")
+      return [from, to] as const
+    }),
+  )
+
+  for (const category of CATEGORIES) {
+    for (const drawer of category.legacyIds) {
+      if (drawer === category.id) {
+        expect(redirects.has(`/category/${drawer}`)).toBe(false)
+      } else {
+        expect(redirects.get(`/category/${drawer}`)).toBe(`/category/${category.id}`)
+      }
+    }
+    expect(redirects.has(`/category/${category.id}`)).toBe(false)
+  }
+  expect(redirects.get("/category/image")).toBe("/category/images")
+  expect(redirects.get("/category/video")).toBe("/category/media")
+  expect(redirects.get("/category/audio")).toBe("/category/media")
+  expect(redirects.get("/category/student")).toBe("/category/text")
+  expect(redirects.get("/category/crypto")).toBe("/category/security")
+})
 
 test("404 and workspace routes render in the stationery language", async ({ page }) => {
   await page.goto("/404")

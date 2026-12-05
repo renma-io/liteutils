@@ -2,19 +2,20 @@ import { readdir, readFile, stat } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import path from "node:path"
 import { gzipSync } from "node:zlib"
+import { CATEGORIES } from "../packages/domain/src/categories.ts"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
-const catalogPath = path.join(root, "packages/tools-catalog/src/catalog.json")
+const indexPath = path.join(root, "packages/tools-catalog/src/generated/index.json")
 const dist = path.join(root, "apps/web/dist")
-const catalog = JSON.parse(await readFile(catalogPath, "utf8"))
+const index = JSON.parse(await readFile(indexPath, "utf8"))
 
 const expected = [
   path.join(dist, "index.html"),
   path.join(dist, "desk", "index.html"),
   path.join(dist, "stacks", "index.html"),
   path.join(dist, "recipes", "index.html"),
-  ...catalog.categories.map((category) => path.join(dist, "category", category.id, "index.html")),
-  ...catalog.tools.map((tool) => path.join(dist, "tools", tool.slug, "index.html")),
+  ...CATEGORIES.map((category) => path.join(dist, "category", category.id, "index.html")),
+  ...index.map((tool) => path.join(dist, "tools", tool.slug, "index.html")),
   path.join(dist, "404.html"),
 ]
 

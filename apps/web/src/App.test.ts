@@ -91,7 +91,7 @@ describe("App", () => {
         .type(HtmlLocator.role("searchbox"), "json")
         .expect(HtmlLocator.role("searchbox"))
         .toHaveValue("json")
-        .expect(Locator.text("JSON Tidy"))
+        .expect(Locator.text("JSON Formatter"))
         .toExist()
 
       assert.isTrue(true)
@@ -103,11 +103,11 @@ describe("App", () => {
       const play = yield* HtmlPlay.make(App, Router.props(AppRoute))
 
       yield* Router.Router.use((router) =>
-        router.navigate(AppRoute.Category.href({ params: { category: "paperwork" } })),
+        router.navigate(AppRoute.Category.href({ params: { category: "images" } })),
       )
 
-      yield* play.expect(HtmlLocator.role("heading", { name: "Paperwork" })).toExist()
-      assert.strictEqual(play.root.head().title, "Paperwork tools — Liteutils")
+      yield* play.expect(HtmlLocator.role("heading", { name: "Images" })).toExist()
+      assert.strictEqual(play.root.head().title, "Images tools — Liteutils")
     }).pipe(
       Effect.provide(Layer.mergeAll(TestLive, TestHost.layer(), routerAt(AppRoute.Home()))),
       Effect.scoped,
@@ -161,7 +161,7 @@ describe("App", () => {
       )
       assert.isTrue(rendered.html.includes("tool-workbench"))
       assert.isTrue(rendered.html.includes("File pipeline"))
-      assert.isTrue(rendered.html.includes("Paperwork"))
+      assert.isTrue(rendered.html.includes("PDF"))
       assert.isTrue(rendered.html.includes("Drop files anywhere on this page"))
       assert.isFalse(rendered.html.includes("tool-text-input"))
     }).pipe(

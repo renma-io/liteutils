@@ -2,14 +2,15 @@ import { ByteSize, Schema } from "effect"
 import { Command, Component, Head, Router, UiSchema } from "effect/ui"
 import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html"
 import { Button, FileDrop, VirtualGrid } from "effect/ui/kit"
-import { LEGACY_DRAWER_LABELS, TOOL_TIMEOUT_MS } from "@liteutils/domain"
+import { TOOL_TIMEOUT_MS } from "@liteutils/domain"
 import {
   CATEGORIES,
   getCategory,
   getTool,
   searchTools,
+  TOOL_MANIFESTS,
   toolsByCategory,
-  type ToolManifest,
+  type CatalogTool,
 } from "@liteutils/tools-catalog"
 import { categoryHref, toolHref } from "@liteutils/tools-catalog"
 import { subscribeSnapshots } from "@liteutils/ui-bridge"
@@ -102,12 +103,12 @@ const pathOf = (route: typeof AppRoute.Type): string => AppRoute.print(route)
 const titleOf = (route: typeof AppRoute.Type): string => {
   switch (route._tag) {
     case "Home":
-      return "Liteutils — the local-first desk of 144 small tools"
+      return `Liteutils — the local-first desk of ${TOOL_MANIFESTS.length} small tools`
     case "Category":
-      return `${getCategory(route.params.category)?.name ?? "Drawer"} tools — Liteutils`
+      return `${getCategory(route.params.category)?.name ?? "Category"} tools — Liteutils`
     case "Tool": {
       const tool = getTool(route.params.slug)
-      return tool?.seoTitle ?? "Tool not found — Liteutils"
+      return tool === undefined ? "Tool not found — Liteutils" : `${tool.name} — Liteutils`
     }
     case "Desk":
       return "The Desk — local file shelf — Liteutils"
@@ -125,14 +126,14 @@ const titleOf = (route: typeof AppRoute.Type): string => {
 const descriptionOf = (route: typeof AppRoute.Type): string => {
   switch (route._tag) {
     case "Home":
-      return "144 local-first tools across twelve drawers, from PDFs and images to recipes, recipes, and everyday math. Nothing is uploaded."
+      return `${TOOL_MANIFESTS.length} local-first tools across ${CATEGORIES.length} categories, from PDFs and images to recipes, text, and everyday math. Nothing is uploaded.`
     case "Category": {
       const category = getCategory(route.params.category)
       return category?.description ?? "Private browser tools by Liteutils."
     }
     case "Tool": {
       const tool = getTool(route.params.slug)
-      return tool?.seoDescription ?? "This tool does not exist."
+      return tool?.description ?? "This tool does not exist."
     }
     case "Desk":
       return "A local shelf for files that survives tool switches and reloads. Nothing is uploaded."
@@ -170,7 +171,7 @@ const Header = (h: Html.H<Message>, model: Model) => {
           "shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-medium text-accent no-underline transition-colors hover:bg-accent-soft",
         )
         .attr("href", "/#drawers")
-        .children("All drawers"),
+        .children("All categories"),
     )
 
   const utilityNav = h.nav
@@ -204,9 +205,7 @@ const Header = (h: Html.H<Message>, model: Model) => {
       )
       .attr("title", "Every file stays in this tab.")
       .children(
-        h.span
-          .class("size-1.5 rounded-full")
-          .class(online ? "bg-ok" : "bg-warn"),
+        h.span.class("size-1.5 rounded-full").class(online ? "bg-ok" : "bg-warn"),
         h.span.children(label),
       )
 
@@ -214,7 +213,9 @@ const Header = (h: Html.H<Message>, model: Model) => {
     .class("sticky top-0 z-40 border-b border-hairline bg-canvas/85 backdrop-blur-md")
     .children(
       h.div
-        .class("mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6")
+        .class(
+          "mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6",
+        )
         .children(
           h.a
             .class("inline-flex shrink-0 items-center gap-2 text-ink no-underline")
@@ -229,89 +230,91 @@ const Header = (h: Html.H<Message>, model: Model) => {
             ),
           nav,
           utilityNav,
-          h.div.class("ml-auto flex items-center gap-2").children(
-            h.button
-              .class(
-                "inline-flex h-8 items-center gap-2 rounded-lg border border-hairline bg-card px-2.5 text-sm text-ink-3 transition-colors hover:bg-surface hover:text-ink",
-              )
-              .attr("type", "button")
-              .attr("aria-label", "Search tools ⌘K")
-              .on("click", Message.ToggledPalette())
-              .children(
-                h.span.class("hidden sm:inline").children("Search"),
-                h.kbd
-                  .class(
-                    "rounded border border-hairline bg-surface px-1.5 py-0.5 font-mono text-[11px]",
-                  )
-                  .attr("aria-hidden", "true")
-                  .children("⌘K"),
-              ),
-            ...(model.installAvailable
-              ? [
-                  h.button
+          h.div
+            .class("ml-auto flex items-center gap-2")
+            .children(
+              h.button
+                .class(
+                  "inline-flex h-8 items-center gap-2 rounded-lg border border-hairline bg-card px-2.5 text-sm text-ink-3 transition-colors hover:bg-surface hover:text-ink",
+                )
+                .attr("type", "button")
+                .attr("aria-label", "Search tools ⌘K")
+                .on("click", Message.ToggledPalette())
+                .children(
+                  h.span.class("hidden sm:inline").children("Search"),
+                  h.kbd
+                    .class(
+                      "rounded border border-hairline bg-surface px-1.5 py-0.5 font-mono text-[11px]",
+                    )
+                    .attr("aria-hidden", "true")
+                    .children("⌘K"),
+                ),
+              ...(model.installAvailable
+                ? [
+                    h.button
+                      .class(
+                        "inline-flex h-8 items-center gap-2 rounded-lg border border-hairline bg-card px-2.5 text-xs text-ink-2 transition-colors hover:bg-surface",
+                      )
+                      .attr("type", "button")
+                      .attr("data-install-app", "")
+                      .attr("aria-label", "Install app")
+                      .attr(
+                        "title",
+                        "Install Liteutils for offline use. Files stay on this device.",
+                      )
+                      .children(
+                        h.span.class("size-1.5 rounded-full bg-ok"),
+                        h.span.children("Install app"),
+                      ),
+                  ]
+                : []),
+              model.updateReady
+                ? h.button
                     .class(
                       "inline-flex h-8 items-center gap-2 rounded-lg border border-hairline bg-card px-2.5 text-xs text-ink-2 transition-colors hover:bg-surface",
                     )
                     .attr("type", "button")
-                    .attr("data-install-app", "")
-                    .attr("aria-label", "Install app")
-                    .attr(
-                      "title",
-                      "Install Liteutils for offline use. Files stay on this device.",
-                    )
+                    .attr("data-update-app", "")
+                    .attr("aria-label", "Update available. Reload to apply the update.")
+                    .attr("title", "Reload to apply the update. Desk files stay on this device.")
                     .children(
                       h.span.class("size-1.5 rounded-full bg-ok"),
-                      h.span.children("Install app"),
-                    ),
-                ]
-              : []),
-            model.updateReady
-              ? h.button
-                  .class(
-                    "inline-flex h-8 items-center gap-2 rounded-lg border border-hairline bg-card px-2.5 text-xs text-ink-2 transition-colors hover:bg-surface",
-                  )
-                  .attr("type", "button")
-                  .attr("data-update-app", "")
-                  .attr("aria-label", "Update available. Reload to apply the update.")
-                  .attr("title", "Reload to apply the update. Desk files stay on this device.")
-                  .children(
-                    h.span.class("size-1.5 rounded-full bg-ok"),
-                    h.span.children("Update available · reload"),
-                  )
-              : statusPill(
-                  model.pwaOnline,
-                  model.pwaOnline ? "Offline-ready · 0 bytes uploaded" : "Offline · local only",
-                ),
-            ...(model.updateReady
-              ? [
-                  h.button
-                    .class(
-                      "inline-flex h-8 items-center rounded-lg border border-hairline bg-card px-2.5 text-xs text-ink-3 transition-colors hover:bg-surface hover:text-ink",
+                      h.span.children("Update available · reload"),
                     )
-                    .attr("type", "button")
-                    .attr("data-dismiss-update", "")
-                    .attr("aria-label", "Dismiss update notification")
-                    .children("Dismiss"),
-                ]
-              : []),
-            h.button
-              .class(
-                "grid size-8 place-items-center rounded-lg border border-hairline bg-card text-sm text-ink-2 transition-colors hover:bg-surface hover:text-ink",
-              )
-              .attr("type", "button")
-              .attr("data-theme-toggle", "")
-              .attr("aria-label", "Switch theme")
-              .children(
-                h.span.class("dark:hidden").children("☀"),
-                h.span.class("hidden dark:inline").children("☾"),
-              ),
-          ),
+                : statusPill(
+                    model.pwaOnline,
+                    model.pwaOnline ? "Offline-ready · 0 bytes uploaded" : "Offline · local only",
+                  ),
+              ...(model.updateReady
+                ? [
+                    h.button
+                      .class(
+                        "inline-flex h-8 items-center rounded-lg border border-hairline bg-card px-2.5 text-xs text-ink-3 transition-colors hover:bg-surface hover:text-ink",
+                      )
+                      .attr("type", "button")
+                      .attr("data-dismiss-update", "")
+                      .attr("aria-label", "Dismiss update notification")
+                      .children("Dismiss"),
+                  ]
+                : []),
+              h.button
+                .class(
+                  "grid size-8 place-items-center rounded-lg border border-hairline bg-card text-sm text-ink-2 transition-colors hover:bg-surface hover:text-ink",
+                )
+                .attr("type", "button")
+                .attr("data-theme-toggle", "")
+                .attr("aria-label", "Switch theme")
+                .children(
+                  h.span.class("dark:hidden").children("☀"),
+                  h.span.class("hidden dark:inline").children("☾"),
+                ),
+            ),
         ),
     )
 }
 
-const ToolCard = (h: Html.H<Message>, tool: ToolManifest) => {
-  const accent = getCategory(tool.primaryCategory)?.accent
+const ToolCard = (h: Html.H<Message>, tool: CatalogTool) => {
+  const accent = getCategory(tool.category)?.accent
   return h.a
     .key(tool.slug)
     .class(
@@ -336,7 +339,7 @@ const ToolCard = (h: Html.H<Message>, tool: ToolManifest) => {
     )
 }
 
-const ToolGrid = (h: Html.H<Message>, tools: ReadonlyArray<ToolManifest>) => {
+const ToolGrid = (h: Html.H<Message>, tools: ReadonlyArray<CatalogTool>) => {
   const columns = 3
   const rows = Math.max(1, Math.ceil(tools.length / columns))
   return VirtualGrid(h, {
@@ -373,10 +376,7 @@ const ToolGrid = (h: Html.H<Message>, tools: ReadonlyArray<ToolManifest>) => {
   })
 }
 
-const PrivacyStamp = (
-  h: Html.H<Message>,
-  options: { detail: string; className?: string },
-) =>
+const PrivacyStamp = (h: Html.H<Message>, options: { detail: string; className?: string }) =>
   h.details
     .class(
       `privacy-stamp flex max-w-full flex-col rounded-[var(--radius-field)] border border-hairline bg-card p-1 ${options.className ?? ""}`,
@@ -395,8 +395,7 @@ const PrivacyStamp = (
         .children(options.detail),
     )
 
-const drawerIcon = (category: (typeof CATEGORIES)[number]): IconName =>
-  category.icon as IconName
+const drawerIcon = (category: (typeof CATEGORIES)[number]): IconName => category.icon
 
 const HomeDirectory = (h: Html.H<Message>) =>
   h.div.class("page home-page").children(
@@ -407,10 +406,8 @@ const HomeDirectory = (h: Html.H<Message>) =>
       .children(
         h.div.class("flex max-w-[780px] flex-col gap-5").children(
           h.p
-            .class(
-              "m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3",
-            )
-            .children("A local-first desk · twelve drawers · no uploads"),
+            .class("m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3")
+            .children(`A local-first desk · ${CATEGORIES.length} categories · no uploads`),
           h.h1
             .class(
               "max-w-[16ch] text-4xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-6xl",
@@ -424,53 +421,67 @@ const HomeDirectory = (h: Html.H<Message>) =>
           h.p
             .class("max-w-[62ch] text-base leading-relaxed text-ink-2 sm:text-lg")
             .children(
-              "A warm little workbench for the small jobs: merge a PDF, trim a clip, settle a recipe, check a hash. Every byte stays on your device, and the drawers open offline.",
+              "A warm little workbench for the small jobs: merge a PDF, trim a clip, settle a recipe, check a hash. Every byte stays on your device, and the categories open offline.",
             ),
-          h.div
-            .class("flex flex-col gap-2 sm:flex-row sm:items-center")
-            .children(
-              h.button
-                .class(
-                  "flex h-11 w-full max-w-md items-center gap-2 rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm text-ink-3 transition-colors hover:border-hairline-2 hover:text-ink",
-                )
-                .attr("type", "button")
-                .on("click", Message.ToggledPalette())
-                .children(
-                  Icon(h, "search"),
-                  h.span.class("flex-1 text-left").children("Search 144 tools"),
-                  h.kbd
-                    .class(
-                      "rounded border border-hairline bg-surface px-1.5 py-0.5 font-mono text-[11px]",
-                    )
-                    .attr("aria-hidden", "true")
-                    .children("⌘K"),
-                ),
-              h.a
-                .class(
-                  "inline-flex h-11 shrink-0 items-center justify-center rounded-[var(--radius-field)] border border-hairline bg-card px-4 text-sm font-semibold text-ink no-underline transition-colors hover:border-hairline-2 hover:bg-surface",
-                )
-                .attr("href", "#drawers")
-                .children("Browse the drawers"),
-            ),
+          h.div.class("flex flex-col gap-2 sm:flex-row sm:items-center").children(
+            h.button
+              .class(
+                "flex h-11 w-full max-w-md items-center gap-2 rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm text-ink-3 transition-colors hover:border-hairline-2 hover:text-ink",
+              )
+              .attr("type", "button")
+              .on("click", Message.ToggledPalette())
+              .children(
+                Icon(h, "search"),
+                h.span.class("flex-1 text-left").children(`Search ${TOOL_MANIFESTS.length} tools`),
+                h.kbd
+                  .class(
+                    "rounded border border-hairline bg-surface px-1.5 py-0.5 font-mono text-[11px]",
+                  )
+                  .attr("aria-hidden", "true")
+                  .children("⌘K"),
+              ),
+            h.a
+              .class(
+                "inline-flex h-11 shrink-0 items-center justify-center rounded-[var(--radius-field)] border border-hairline bg-card px-4 text-sm font-semibold text-ink no-underline transition-colors hover:border-hairline-2 hover:bg-surface",
+              )
+              .attr("href", "#drawers")
+              .children("Browse the categories"),
+          ),
           h.dl
             .class("flex flex-wrap gap-x-8 gap-y-3 border-t border-hairline pt-4")
             .children(
-              h.div.class("flex flex-col-reverse gap-0.5").children(
-                h.dt.class("text-xl font-semibold leading-none tracking-tight text-ink").children("144"),
-                h.dd.class("m-0 text-[11px] text-ink-3").children("tools on the desk"),
-              ),
-              h.div.class("flex flex-col-reverse gap-0.5").children(
-                h.dt.class("text-xl font-semibold leading-none tracking-tight text-ink").children("12"),
-                h.dd.class("m-0 text-[11px] text-ink-3").children("drawers"),
-              ),
-              h.div.class("flex flex-col-reverse gap-0.5").children(
-                h.dt.class("text-xl font-semibold leading-none tracking-tight text-ink").children("0"),
-                h.dd.class("m-0 text-[11px] text-ink-3").children("bytes uploaded"),
-              ),
-              h.div.class("flex flex-col-reverse gap-0.5").children(
-                h.dt.class("text-xl font-semibold leading-none tracking-tight text-ink").children("158"),
-                h.dd.class("m-0 text-[11px] text-ink-3").children("pages that work offline"),
-              ),
+              h.div
+                .class("flex flex-col-reverse gap-0.5")
+                .children(
+                  h.dt
+                    .class("text-xl font-semibold leading-none tracking-tight text-ink")
+                    .children(String(TOOL_MANIFESTS.length)),
+                  h.dd.class("m-0 text-[11px] text-ink-3").children("tools on the desk"),
+                ),
+              h.div
+                .class("flex flex-col-reverse gap-0.5")
+                .children(
+                  h.dt
+                    .class("text-xl font-semibold leading-none tracking-tight text-ink")
+                    .children(String(CATEGORIES.length)),
+                  h.dd.class("m-0 text-[11px] text-ink-3").children("categories"),
+                ),
+              h.div
+                .class("flex flex-col-reverse gap-0.5")
+                .children(
+                  h.dt
+                    .class("text-xl font-semibold leading-none tracking-tight text-ink")
+                    .children("0"),
+                  h.dd.class("m-0 text-[11px] text-ink-3").children("bytes uploaded"),
+                ),
+              h.div
+                .class("flex flex-col-reverse gap-0.5")
+                .children(
+                  h.dt
+                    .class("text-xl font-semibold leading-none tracking-tight text-ink")
+                    .children("158"),
+                  h.dd.class("m-0 text-[11px] text-ink-3").children("pages that work offline"),
+                ),
             ),
         ),
         PrivacyStamp(h, {
@@ -479,11 +490,9 @@ const HomeDirectory = (h: Html.H<Message>) =>
         }).attr("data-testid", "requests-stamp"),
       ),
     h.nav
-      .class(
-        "flex gap-2 overflow-x-auto border-b border-hairline py-4 [scrollbar-width:none]",
-      )
+      .class("flex gap-2 overflow-x-auto border-b border-hairline py-4 [scrollbar-width:none]")
       .id("drawers")
-      .attr("aria-label", "Jump to a drawer")
+      .attr("aria-label", "Jump to a category")
       .children(
         ...CATEGORIES.map((category) =>
           h.a
@@ -504,37 +513,37 @@ const HomeDirectory = (h: Html.H<Message>) =>
         .class("scroll-mt-24 border-b border-hairline py-10")
         .attr("data-drawer", category.id)
         .children(
-          h.div
-            .class("mb-5 flex flex-wrap items-center justify-between gap-3")
-            .children(
-              h.div.class("flex items-center gap-3").children(
-                h.span
-                  .class("grid size-11 shrink-0 place-items-center rounded-[var(--radius-field)] border")
-                  .style({
-                    color: category.accent,
-                    background: `${category.accent}14`,
-                    borderColor: `${category.accent}33`,
-                  })
-                  .children(Icon(h, drawerIcon(category), "size-5")),
-                h.div.class("min-w-0").children(
+          h.div.class("mb-5 flex flex-wrap items-center justify-between gap-3").children(
+            h.div.class("flex items-center gap-3").children(
+              h.span
+                .class(
+                  "grid size-11 shrink-0 place-items-center rounded-[var(--radius-field)] border",
+                )
+                .style({
+                  color: category.accent,
+                  background: `${category.accent}14`,
+                  borderColor: `${category.accent}33`,
+                })
+                .children(Icon(h, drawerIcon(category), "size-5")),
+              h.div
+                .class("min-w-0")
+                .children(
                   h.h2
                     .class("text-xl font-semibold tracking-tight text-ink sm:text-2xl")
                     .children(category.name),
                   h.p.class("m-0 text-sm text-ink-3").children(category.tagline),
                 ),
-              ),
-              h.div.class("flex items-center gap-3").children(
-                h.span
-                  .class("font-mono text-xs text-ink-3")
-                  .children(`${tools.length} tools`),
-                h.a
-                  .class(
-                    "drawer-card inline-flex items-center gap-1 rounded-full border border-hairline bg-card px-3 py-1.5 text-xs font-medium text-accent no-underline transition-colors hover:border-hairline-2 hover:bg-surface",
-                  )
-                  .attr("href", categoryHref(category.id))
-                  .children("Open drawer", Icon(h, "arrow-right", "size-3.5")),
-              ),
             ),
+            h.div.class("flex items-center gap-3").children(
+              h.span.class("font-mono text-xs text-ink-3").children(`${tools.length} tools`),
+              h.a
+                .class(
+                  "drawer-card inline-flex items-center gap-1 rounded-full border border-hairline bg-card px-3 py-1.5 text-xs font-medium text-accent no-underline transition-colors hover:border-hairline-2 hover:bg-surface",
+                )
+                .attr("href", categoryHref(category.id))
+                .children("Open category", Icon(h, "arrow-right", "size-3.5")),
+            ),
+          ),
           h.div
             .class("grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4")
             .children(...tools.map((tool) => ToolCard(h, tool))),
@@ -555,18 +564,20 @@ const HomeDirectory = (h: Html.H<Message>) =>
             .class("text-2xl font-semibold tracking-tight text-ink")
             .children("Nothing leaves this tab."),
         ),
-        h.div.class("proof-notes flex flex-col gap-2").children(
-          h.p
-            .class("m-0 text-sm leading-relaxed text-ink-2")
-            .children(
-              "Tool pages ship with a local-only network rule. The result appears in the same tab, because there is no upload endpoint to call.",
-            ),
-          h.p
-            .class("m-0 text-sm leading-relaxed text-ink-2")
-            .children(
-              "Install the desk once and the shell, drawers, and used tools keep working on a plane, a train, or a bad hotel Wi-Fi.",
-            ),
-        ),
+        h.div
+          .class("proof-notes flex flex-col gap-2")
+          .children(
+            h.p
+              .class("m-0 text-sm leading-relaxed text-ink-2")
+              .children(
+                "Tool pages ship with a local-only network rule. The result appears in the same tab, because there is no upload endpoint to call.",
+              ),
+            h.p
+              .class("m-0 text-sm leading-relaxed text-ink-2")
+              .children(
+                "Install the desk once and the shell, categories, and used tools keep working on a plane, a train, or a bad hotel Wi-Fi.",
+              ),
+          ),
         PrivacyStamp(h, {
           detail:
             "connect-src 'none'. No uploads, no analytics, no third-party fonts. The page proves it by staying inside this tab, even with the network switched off.",
@@ -590,7 +601,7 @@ const CategoryPage = (
           .attr("href", "/")
           .children("Home"),
         h.span.attr("aria-hidden", "true").children(" / "),
-        h.span.children(category?.name ?? "Drawer"),
+        h.span.children(category?.name ?? "Category"),
       ),
     h.header
       .class("flex flex-col gap-2 border-b border-hairline pb-8")
@@ -598,7 +609,7 @@ const CategoryPage = (
       .children(
         h.p
           .class("m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3")
-          .children("Drawer"),
+          .children("Category"),
         h.h1
           .class("text-4xl font-semibold tracking-tight text-ink sm:text-5xl")
           .children(category?.name ?? "Tools"),
@@ -606,9 +617,9 @@ const CategoryPage = (
           .class("m-0 font-mono text-xs uppercase tracking-[0.04em]")
           .style(category === undefined ? {} : { color: category.accent })
           .children(category?.tagline ?? ""),
-        h.p.class("max-w-[70ch] text-base leading-relaxed text-ink-2").children(
-          category?.description ?? "",
-        ),
+        h.p
+          .class("max-w-[70ch] text-base leading-relaxed text-ink-2")
+          .children(category?.description ?? ""),
         h.p
           .class("m-0 mt-2 font-mono text-xs text-ink-3")
           .children(`${tools.length} tools · every one runs in this tab`),
@@ -637,8 +648,8 @@ const ToolPage = (
         h.span.attr("aria-hidden", "true").children(" / "),
         h.a
           .class("text-ink-3 no-underline hover:text-ink hover:underline")
-          .attr("href", categoryHref(tool.primaryCategory))
-          .children(LEGACY_DRAWER_LABELS[tool.primaryCategory]),
+          .attr("href", categoryHref(tool.category))
+          .children(getCategory(tool.category)?.name ?? tool.category),
         h.span.attr("aria-hidden", "true").children(" / "),
         h.span.children(tool.name),
       ),
@@ -657,12 +668,12 @@ const ToolPage = (
                   .class(
                     "badge rounded-md border border-hairline bg-card-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-3",
                   )
-                  .children(LEGACY_DRAWER_LABELS[tool.primaryCategory]),
+                  .children(getCategory(tool.category)?.name ?? tool.category),
                 h.span
                   .class(
                     "badge rounded-md border border-hairline bg-card-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-3",
                   )
-                  .children(tool.engineId),
+                  .children(tool.kind),
                 h.span
                   .class(
                     "badge rounded-md border border-hairline bg-card-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-3",
@@ -706,7 +717,9 @@ const ToolPage = (
     h.section
       .class("mt-6 border-t border-hairline pt-4")
       .children(
-        h.h2.class("mb-3 text-xl font-semibold tracking-tight text-ink").children("A question people ask"),
+        h.h2
+          .class("mb-3 text-xl font-semibold tracking-tight text-ink")
+          .children("A question people ask"),
         h.details
           .class("faq-item rounded-[var(--radius-field)] border border-hairline bg-card")
           .children(
@@ -719,10 +732,14 @@ const ToolPage = (
     h.section
       .class("mt-6 border-t border-hairline pt-4")
       .children(
-        h.h2.class("mb-3 text-xl font-semibold tracking-tight text-ink").children("Why this stays private"),
-        h.p.class("max-w-[80ch] text-sm leading-relaxed text-ink-2").children(
-          "The browser loads the tool chunk once, then every operation runs in this tab. There is no upload endpoint to misconfigure, and the page ships with a local-only network rule.",
-        ),
+        h.h2
+          .class("mb-3 text-xl font-semibold tracking-tight text-ink")
+          .children("Why this stays private"),
+        h.p
+          .class("max-w-[80ch] text-sm leading-relaxed text-ink-2")
+          .children(
+            "The browser loads the tool chunk once, then every operation runs in this tab. There is no upload endpoint to misconfigure, and the page ships with a local-only network rule.",
+          ),
         h.p
           .class("max-w-[80ch] text-sm leading-relaxed text-ink-3")
           .children(
@@ -763,56 +780,50 @@ const CommandPalette = (h: Html.H<Message>, model: Model) => {
     .on("cancel", Message.ClosedPalette())
     .children(
       h.div.class("p-2.5").children(
-        h.div
-          .class("flex items-center gap-2 border-b border-hairline p-1")
-          .children(
-            h.span.class("font-mono text-ink-3").children("⌘"),
-            h.input
-              .class(
-                "min-h-11 flex-1 border-0 bg-transparent text-base font-medium text-ink outline-none placeholder:text-ink-4",
-              )
-              .attr("type", "search")
-              .attr("aria-label", "Search tools")
-              .attr("placeholder", "Search PDF, image, JSON, hash…")
-              .attr("autofocus", "")
-              .value(model.paletteQuery)
-              .on("input", ({ value }) => Message.PaletteQueryChanged({ query: value })),
-            h.button
-              .class(
-                "min-h-8 rounded-md border border-hairline bg-card-2 px-2 font-mono text-xs text-ink-3 transition-colors hover:bg-surface",
-              )
-              .attr("type", "button")
-              .attr("aria-label", "Close search")
-              .on("click", Message.ClosedPalette())
-              .children("Esc"),
-          ),
-        h.ul
-          .class("my-1.5 max-h-[min(52vh,420px)] list-none overflow-auto p-0")
-          .children(
-            ...results.map((tool) =>
-              h.li
-                .key(tool.slug)
+        h.div.class("flex items-center gap-2 border-b border-hairline p-1").children(
+          h.span.class("font-mono text-ink-3").children("⌘"),
+          h.input
+            .class(
+              "min-h-11 flex-1 border-0 bg-transparent text-base font-medium text-ink outline-none placeholder:text-ink-4",
+            )
+            .attr("type", "search")
+            .attr("aria-label", "Search tools")
+            .attr("placeholder", "Search PDF, image, JSON, hash…")
+            .attr("autofocus", "")
+            .value(model.paletteQuery)
+            .on("input", ({ value }) => Message.PaletteQueryChanged({ query: value })),
+          h.button
+            .class(
+              "min-h-8 rounded-md border border-hairline bg-card-2 px-2 font-mono text-xs text-ink-3 transition-colors hover:bg-surface",
+            )
+            .attr("type", "button")
+            .attr("aria-label", "Close search")
+            .on("click", Message.ClosedPalette())
+            .children("Esc"),
+        ),
+        h.ul.class("my-1.5 max-h-[min(52vh,420px)] list-none overflow-auto p-0").children(
+          ...results.map((tool) =>
+            h.li.key(tool.slug).children(
+              h.a
+                .class(
+                  "grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 rounded-md px-2.5 py-2 text-ink no-underline hover:bg-card-2",
+                )
+                .attr("href", toolHref(tool.slug))
+                .on("click", Message.ClosedPalette())
                 .children(
-                  h.a
-                    .class(
-                      "grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 rounded-md px-2.5 py-2 text-ink no-underline hover:bg-card-2",
-                    )
-                    .attr("href", toolHref(tool.slug))
-                    .on("click", Message.ClosedPalette())
-                    .children(
-                      h.span.class("font-semibold").children(tool.name),
-                      h.span
-                        .class("font-mono text-[10px] uppercase text-ink-3")
-                        .children(LEGACY_DRAWER_LABELS[tool.primaryCategory]),
-                      h.span
-                        .class("col-span-full text-xs text-ink-3")
-                        .children(tool.description),
-                    ),
+                  h.span.class("font-semibold").children(tool.name),
+                  h.span
+                    .class("font-mono text-[10px] uppercase text-ink-3")
+                    .children(getCategory(tool.category)?.name ?? tool.category),
+                  h.span.class("col-span-full text-xs text-ink-3").children(tool.description),
                 ),
             ),
           ),
+        ),
         results.length === 0
-          ? h.p.class("mx-1.5 my-1 font-mono text-xs text-ink-3").children("No tool matches that search yet.")
+          ? h.p
+              .class("mx-1.5 my-1 font-mono text-xs text-ink-3")
+              .children("No tool matches that search yet.")
           : h.p
               .class("mx-1.5 my-1 font-mono text-xs text-ink-3")
               .children("Enter opens · Esc closes · results come from the eager metadata index"),

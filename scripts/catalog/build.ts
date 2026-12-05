@@ -6,6 +6,9 @@
  *
  *   packages/tools-catalog/src/generated/index.json
  *   packages/tools-catalog/src/generated/registry.ts
+ *   apps/web/public/_redirects
+ *   apps/web/public/sitemap.xml
+ *   apps/web/public/robots.txt
  *
  * Run with `pnpm run catalog` (`pnpm catalog` is pnpm 12's own command);
  * `pnpm run catalog:check` regenerates into a temporary directory and fails
@@ -13,9 +16,8 @@
  * both this script and the workspace `.ts` files (Phase 0.3), so no loader or
  * `vite-node` is needed.
  *
- * Generated files are never hand-edited. Static files (sitemap and
- * `_redirects`) and built-in recipes join the generator in Phases 2.4 and 6.8;
- * until then this script owns only the two generated catalog files.
+ * Generated files are never hand-edited. Static files are derived from the
+ * same generated index; built-in recipes join them in Phase 6.8.
  */
 import { existsSync } from "node:fs"
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
@@ -42,32 +44,14 @@ import {
   type TextFormat,
 } from "@liteutils/toolkit"
 import { LEGACY_NAMES } from "./legacy-names.ts"
+import { LEGACY_TOOL_ALIASES, staticFilesFor as renderStaticFiles } from "./static.ts"
+import type { IndexEntry } from "../../packages/tools-catalog/src/types.ts"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const toolsRoot = path.join(root, "packages/tools/src")
 const generatedDir = path.join(root, "packages/tools-catalog/src/generated")
+const publicDir = path.join(root, "apps/web/public")
 const legacyCatalogPath = path.join(root, "packages/tools-catalog/src/catalog.json")
-
-/**
- * The eager index record for one tool page (CONTRACTS §7). `io` is derived in
- * Phase 4.4 together with the flow ports; the key stays in the shape now so
- * consumers can rely on it and the planner never has to guess before then.
- */
-export interface IndexEntry {
-  readonly slug: string
-  readonly name: string
-  readonly description: string
-  readonly category: CategoryId
-  readonly alsoIn: ReadonlyArray<CategoryId>
-  readonly keywords: ReadonlyArray<string>
-  readonly icon: IconName
-  readonly kind: Kind | "legacy" | "recipe"
-  readonly impl: string
-  readonly accepts: ReadonlyArray<AcceptToken>
-  readonly featured: boolean
-  readonly io: null
-  readonly steps?: ReadonlyArray<string>
-}
 
 export interface CatalogSummary {
   readonly pages: number
@@ -778,6 +762,9 @@ export const buildEntries = ({
     if (slugs.has(entry.slug)) fail(`generated index has duplicate slug "${entry.slug}".`)
     slugs.add(entry.slug)
   }
+  for (const [from, to] of redirects) {
+    if (!slugs.has(to)) fail(`legacySlug redirect "${from}" points at missing slug "${to}".`)
+  }
 
   return {
     entries,
@@ -839,7 +826,14 @@ const readLegacyCatalog = async (): Promise<LegacyCatalog> => {
 export const buildCatalog = async (): Promise<BuildResult> => {
   const implementations = await readImplementations()
   const legacyCatalog = await readLegacyCatalog()
-  return buildEntries({ implementations, legacyCatalog, legacyNames: LEGACY_NAMES })
+  const result = buildEntries({ implementations, legacyCatalog, legacyNames: LEGACY_NAMES })
+  const slugs = new Set(result.entries.map((entry) => entry.slug))
+  for (const [alias, target] of Object.entries(LEGACY_TOOL_ALIASES)) {
+    if (!slugs.has(target)) {
+      fail(`legacy tool redirect "${alias}" points at missing slug "${target}".`)
+    }
+  }
+  return result
 }
 
 const GENERATED_FILES = ["index.json", "registry.ts"] as const
@@ -887,6 +881,10 @@ const filesFor = async (result: BuildResult): Promise<ReadonlyMap<string, string
     ["registry.ts", await renderRegistry(result.registry)],
   ])
 
+/** Static files belong to the catalog generator and are checked with it. */
+export const staticFilesFor = (result: BuildResult): ReadonlyMap<string, string> =>
+  renderStaticFiles(result.entries, result.redirects)
+
 const writeGenerated = async (
   directory: string,
   files: ReadonlyMap<string, string>,
@@ -903,6 +901,13 @@ const writeGenerated = async (
     const content = files.get(file)
     if (content === undefined) fail(`generator did not produce ${file}.`)
     await writeFile(path.join(directory, file), content)
+  }
+}
+
+const writeStatic = async (files: ReadonlyMap<string, string>): Promise<void> => {
+  await mkdir(publicDir, { recursive: true })
+  for (const [file, content] of files) {
+    await writeFile(path.join(publicDir, file), content)
   }
 }
 
@@ -932,6 +937,20 @@ const checkGenerated = async (files: ReadonlyMap<string, string>): Promise<void>
   }
 }
 
+const checkStatic = async (files: ReadonlyMap<string, string>): Promise<void> => {
+  const stale: Array<string> = []
+  for (const [file, expected] of files) {
+    const actual = await readFile(path.join(publicDir, file), "utf8").catch(() => undefined)
+    if (actual !== expected) stale.push(file)
+  }
+  if (stale.length > 0) {
+    fail(
+      `generated catalog is stale: ${[...new Set(stale)].toSorted().join(", ")}. ` +
+        "Run `pnpm run catalog` and commit the generated files.",
+    )
+  }
+}
+
 const summaryLine = (summary: CatalogSummary): string =>
   `pages ${summary.pages} · implementations ${summary.implementations} · legacy ${summary.legacy}`
 
@@ -939,10 +958,13 @@ const main = async (): Promise<void> => {
   const check = process.argv.includes("--check")
   const result = await buildCatalog()
   const files = await filesFor(result)
+  const staticFiles = staticFilesFor(result)
   if (check) {
     await checkGenerated(files)
+    await checkStatic(staticFiles)
   } else {
     await writeGenerated(generatedDir, files)
+    await writeStatic(staticFiles)
   }
   console.log(summaryLine(result.summary))
 }

@@ -10,9 +10,12 @@ import {
   inputModeUsesText,
 } from "@liteutils/domain"
 import {
+  CATALOG,
   CATEGORIES,
   TOOL_MANIFESTS,
+  getLegacyManifest,
   getTool,
+  loadToolDefinition,
   searchTools,
   toolsByCategory,
 } from "@liteutils/tools-catalog"
@@ -71,7 +74,7 @@ describe("category taxonomy", () => {
         )
       }
 
-      for (const drawer of CATEGORIES) {
+      for (const drawer of CATALOG.categories) {
         const category = TAXONOMY.find(
           (candidate) => candidate.id === LEGACY_CATEGORY_MAP[drawer.id],
         )
@@ -85,18 +88,57 @@ describe("category taxonomy", () => {
 })
 
 describe("catalog integrity", () => {
-  it.effect("ships 144 tools across 12 drawers, twelve per drawer", () =>
+  it.effect("builds the generated index across the ADR 0005 categories", () =>
     Effect.sync(() => {
-      assert.equal(CATEGORIES.length, 12)
+      assert.equal(CATEGORIES.length, 14)
       assert.equal(TOOL_MANIFESTS.length, 144)
 
-      for (const category of CATEGORIES) {
-        assert.equal(
-          toolsByCategory(category.id).length,
-          12,
-          `${category.id} should have exactly 12 tools`,
+      const categoryIds = new Set(CATEGORIES.map((category) => category.id))
+      for (const tool of TOOL_MANIFESTS) {
+        assert.isTrue(categoryIds.has(tool.category), `${tool.slug} has an unknown category`)
+        for (const alsoIn of tool.alsoIn) {
+          assert.isTrue(categoryIds.has(alsoIn), `${tool.slug} alsoIn has an unknown category`)
+        }
+        assert.isTrue(
+          tool.kind === "legacy" ||
+            tool.kind === "compute" ||
+            tool.kind === "job" ||
+            tool.kind === "workspace" ||
+            tool.kind === "recipe",
+          `${tool.slug} has an unknown kind`,
         )
+        assert.isTrue(tool.impl.length > 0, `${tool.slug} has no implementation id`)
       }
+
+      const compound = getTool("compound-interest")
+      assert.equal(compound?.kind, "compute")
+      assert.equal(compound?.impl, "compound-interest")
+      assert.equal(compound?.category, "business")
+    }),
+  )
+
+  it.effect("keeps the full legacy manifest behind the generated entry", () =>
+    Effect.sync(() => {
+      const manifest = getLegacyManifest("pdf-merge")
+      assert.isDefined(manifest)
+      if (manifest === undefined) return
+      assert.equal(manifest.primaryCategory, "paperwork")
+      assert.isTrue(manifest.fields.length > 0)
+      assert.equal(manifest.inputMode, "files")
+      assert.equal(manifest.sample, "pdf")
+      assert.equal(getTool("pdf-merge")?.kind, "legacy")
+    }),
+  )
+
+  it.effect("loads a new entry through the generated registry", () =>
+    Effect.gen(function* () {
+      const definition = yield* Effect.promise(() => loadToolDefinition("compound-interest"))
+      assert.isDefined(definition)
+      assert.equal(typeof definition, "object")
+      if (typeof definition !== "object" || definition === null) return
+      assert.equal("compute" in definition, true)
+      assert.equal("meta" in definition, true)
+      assert.isUndefined(yield* Effect.promise(() => loadToolDefinition("pdf-merge")))
     }),
   )
 
@@ -156,6 +198,7 @@ describe("catalog integrity", () => {
 
   it.effect("keeps primaryCategory inside categories and every slug unique", () =>
     Effect.sync(() => {
+      const drawerIds = new Set(LEGACY_DRAWER_IDS)
       const categoryIds = new Set(CATEGORIES.map((category) => category.id))
       const slugs = new Set<string>()
 
@@ -169,38 +212,39 @@ describe("catalog integrity", () => {
           `${tool.slug} primaryCategory is not in categories`,
         )
         assert.isTrue(
-          categoryIds.has(tool.primaryCategory),
-          `${tool.slug} references an unknown primary category`,
+          drawerIds.has(tool.primaryCategory),
+          `${tool.slug} references an unknown legacy drawer`,
         )
         for (const category of tool.categories) {
-          assert.isTrue(categoryIds.has(category), `${tool.slug} references ${category}`)
+          assert.isTrue(drawerIds.has(category), `${tool.slug} references ${category}`)
         }
+        assert.isTrue(categoryIds.has(tool.category), `${tool.slug} has an unknown category`)
 
         assert.isTrue(tool.capabilities.length > 0, `${tool.slug} has no capability flags`)
-        assert.isTrue(TOOL_LOADERS[tool.slug] !== undefined, `${tool.slug} has no lazy loader`)
+        if (tool.kind === "legacy") {
+          assert.isTrue(TOOL_LOADERS[tool.slug] !== undefined, `${tool.slug} has no lazy loader`)
+        }
       }
     }),
   )
 
-  it.effect("gives every category at least one tool", () =>
+  it.effect("lists a tool in every generated category it belongs to", () =>
     Effect.sync(() => {
-      for (const category of CATEGORIES) {
-        assert.isTrue(
-          toolsByCategory(category.id).length > 0,
-          `${category.id} has no tools in the curated catalog`,
-        )
-      }
+      assert.isTrue(toolsByCategory("business").some((tool) => tool.slug === "compound-interest"))
+      assert.isTrue(toolsByCategory("utilities").some((tool) => tool.slug === "compound-interest"))
+      assert.isTrue(toolsByCategory("security").some((tool) => tool.slug === "password-generator"))
     }),
   )
 
-  it.effect("keeps every tool in exactly one primary drawer at launch", () =>
+  it.effect("keeps every legacy tool in exactly one primary drawer", () =>
     Effect.sync(() => {
       for (const tool of TOOL_MANIFESTS) {
+        if (tool.kind !== "legacy") continue
         assert.equal(tool.categories.length, 1, `${tool.slug} is cross-listed`)
         assert.equal(tool.categories[0], tool.primaryCategory)
       }
-      assert.isTrue(toolsByCategory("signal").some((tool) => tool.slug === "password-generator"))
-      assert.isTrue(searchTools("signal").some((tool) => tool.slug === "password-generator"))
+      assert.isTrue(toolsByCategory("security").some((tool) => tool.slug === "password-generator"))
+      assert.isTrue(searchTools("password").some((tool) => tool.slug === "password-generator"))
     }),
   )
 

@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import { Route } from "effect/ui"
-import { LEGACY_DRAWER_IDS } from "@liteutils/domain"
+import { CATEGORY_IDS } from "@liteutils/domain"
 import {
   ALL_CATEGORY_SLUGS,
   ALL_TOOL_SLUGS,
@@ -8,9 +8,9 @@ import {
   toolHref,
 } from "@liteutils/tools-catalog"
 
-// The drawer URLs stay live until Phase 2.4 re-points the catalog at the
-// generated index and answers these paths with the new category redirects.
-const CategoryParam = Schema.Literals(LEGACY_DRAWER_IDS)
+// ADR 0005 category URLs. The old drawer ids are 301 redirects in the
+// generated `apps/web/public/_redirects`.
+const CategoryParam = Schema.Literals(CATEGORY_IDS)
 
 /**
  * Trailing slashes are deliberate: HtmlServerVite writes `<path>.html`, or

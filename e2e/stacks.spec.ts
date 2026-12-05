@@ -78,8 +78,8 @@ test("a saved recipe runs every step on every stacked file", async ({ page }) =>
     .getByTestId("stack-recipe-select")
     .selectOption({ label: "Publish-ready screenshot (3 steps)" })
   await expect(page.locator(".stack-recipe-steps li")).toHaveCount(3)
-  await expect(page.locator(".stack-recipe-steps")).toContainText("Snapshot Resize")
-  await expect(page.locator(".stack-recipe-steps")).toContainText("Snapshot Squeeze")
+  await expect(page.locator(".stack-recipe-steps")).toContainText("Image Resizer")
+  await expect(page.locator(".stack-recipe-steps")).toContainText("Image Compressor")
 
   await page.getByTestId("run-stack").click()
   await expect(page.getByTestId("stack-zip")).toBeVisible({ timeout: 60_000 })

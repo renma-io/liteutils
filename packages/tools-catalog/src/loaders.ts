@@ -1,5 +1,5 @@
 import type { LegacyDrawerId } from "@liteutils/domain"
-import { TOOL_MANIFESTS } from "./index.ts"
+import { LEGACY_MANIFESTS } from "./index.ts"
 import type { ToolModule } from "./index.ts"
 
 export interface ToolModuleChunk {
@@ -28,7 +28,7 @@ const loadersByCategory: Readonly<Record<LegacyDrawerId, ToolModuleLoader>> = {
 }
 
 export const TOOL_LOADERS: Readonly<Record<string, ToolModuleLoader>> = Object.fromEntries(
-  TOOL_MANIFESTS.map((tool) => [tool.slug, loadersByCategory[tool.primaryCategory]]),
+  LEGACY_MANIFESTS.map((tool) => [tool.slug, loadersByCategory[tool.primaryCategory]]),
 )
 
 const moduleCache = new WeakMap<ToolModuleLoader, Promise<ToolModuleChunk>>()

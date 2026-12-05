@@ -1248,3 +1248,112 @@ offline, PWA, recipes, stacks, tools and workspace.
 - **Commit:** `feat(catalog): generate the catalog index and registry`. This
   record is part of that commit; the final hash is reported in the Phase 2.3
   handoff because a commit cannot embed its own hash.
+
+### 2.4 Re-point the catalog, routes and static generation at the generated index
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `ca1c90c`
+  (`feat(catalog): generate the catalog index and registry`); Phase 2.3 was
+  complete and Phase 2.5 had not started.
+- **What landed:**
+  - `@liteutils/tools-catalog` now treats
+    `src/generated/index.json` as the eager catalog. `TOOL_INDEX` and the
+    public `TOOL_MANIFESTS` / `getTool` / `getToolBySlug` lookups return
+    `IndexEntry` data with `kind` and `impl`; `CatalogTool` keeps the frozen
+    `ToolManifest` fields beside those index fields so the unchanged
+    `ToolPageFrame`, recipe editor and stack page continue to compile while the
+    two hosts coexist.
+  - `CATEGORIES`, `getCategory`, `toolsByCategory`, `searchTools`,
+    `relatedTools`, `categoryHref`, `ALL_CATEGORY_SLUGS` and `ALL_TOOL_SLUGS`
+    now use the ADR 0005 taxonomy and the generated entries. `toolsByCategory`
+    includes `alsoIn`, and `searchTools` searches the generated keywords.
+  - `getLegacyManifest(slug)` reads the frozen `catalog.json` and returns the
+    complete old `ToolManifest` (fields, input mode, sample, FAQ, example and
+    related slugs). `LEGACY_MANIFESTS` exposes the same set.
+  - Legacy chunks stay on the untouched `loaders.ts` mapping (now sourced from
+    the frozen manifests only). New definitions load through
+    `generated/registry.ts`: `TOOL_REGISTRY`, `ImplementationId`,
+    `loadImplementation(id)` and `loadToolDefinition(slug)` are exported; the
+    registry test loads `compound-interest` and confirms a legacy slug does not
+    use it.
+  - `apps/web/src/routes.ts` validates `/category/:category` against
+    `CATEGORY_IDS` from `@liteutils/domain`; home, category, tool, palette and
+    breadcrumb copy use the new category labels and plain tool names. The
+    untouched `ToolPageFrame` still renders every legacy page.
+  - `scripts/catalog/build.ts` now owns `_redirects`, `sitemap.xml` and
+    `robots.txt` as well as the generated catalog. `pnpm catalog:check`
+    compares all three static files, not just `generated/`. The
+    `scripts/generate-static.mjs` wrapper and `scripts/finalize-static.mjs` /
+    `scripts/audit-build.mjs` read the generated index and the ADR 0005
+    categories, so no build step reads the old catalog for routes.
+- **Required generated mappings:** `_redirects` is generated from the domain
+  taxonomy and two explicit compatibility maps.
+  - 11 legacy drawer redirects, for example
+    `/category/paperwork /category/pdf 301` and
+    `/category/desk /category/files 301`. `kitchen` is both a legacy drawer
+    and a current category, so it is served directly rather than redirected to
+    itself.
+  - 5 pre-taxonomy category aliases: `image → images`, `video → media`,
+    `audio → media`, `student → text`, `crypto → security`.
+  - 3 tool aliases that the frozen generator owned:
+    `audio-convert → audio-converter`,
+    `color-contrast → contrast-checker`, `qr-code → qr-generator`.
+  - The sitemap and `robots.txt` list the 14 current category URLs and all 144
+    generated tool URLs (163 prerender paths including `/`, Desk, Stacks,
+    Recipes and `/404`). `sitemap.xml` and `robots.txt` remain gitignored
+    generated files; `_redirects` is tracked.
+- **Verification (mise Node 24.22.3, pnpm 12.26.0):**
+
+  ```sh
+  pnpm run catalog
+  # pages 144 · implementations 1 · legacy 143
+  pnpm run catalog:check
+  # pages 144 · implementations 1 · legacy 143
+  pnpm catalog:static
+  # [liteutils] wrote 3 static files for 163 prerender paths (144 tools, 14 categories)
+  ```
+
+  ```sh
+  pnpm check
+  # typecheck 13/13 successful; lint 0 errors (existing warnings only);
+  # XState/Effect and toolkit boundary guards passed
+  # tests: 85 toolkit + 9 tools + 5 machines + 47 web = 146, plus 11 catalog = 157
+  ```
+
+  ```sh
+  pnpm build
+  # audit passed: 41 JS chunks, 324 HTML pages
+  # entry assets/index-CuINBAu_.js 13.2 KB gzip (budget 20 KB)
+  # largest assets/es-2R1mB6im.js 171.3 KB gzip
+  # [liteutils] finalized 161 nested route(s) as index.html
+  ```
+
+  ```sh
+  pnpm e2e
+  # 325 passed (4.9m), 0 failed or skipped
+  ```
+
+  The e2e category spec now reads the generated index and the ADR 0005
+  category list, checks every category page against its indexed card count,
+  asserts every generated tool page and canonical URL, and verifies the
+  generated `_redirects` lines are 301s for every legacy drawer and alias.
+  `stacks.spec.ts` now expects the plain names `Image Resizer` and
+  `Image Compressor`. No spec still requests an old `/category/<drawer>` URL
+  as a page.
+
+- **Files intentionally untouched:** `ToolPageFrame.ts`, `toolResult.ts`,
+  `toolUi.ts`, `toolIcons.ts`, `scripts/generate-catalog.mjs`,
+  `scripts/catalog-data/`, `packages/tools-catalog/src/impl/` and the frozen
+  `catalog.json`.
+- **Runtime dependencies:** none added, removed or upgraded. The only new
+  workspace link is `@liteutils/tools-catalog` → `@liteutils/toolkit` for
+  erased `IndexEntry` types; `pnpm-lock.yaml` gains that importer link. No CDN
+  or network call was introduced.
+- **Deferred:** the legacy workbench still renders `compound-interest` until
+  the compute host lands in Phase 4.3; the generated registry already exposes
+  its definition. `LegacyHost` itself and the per-kind host split are Phase 3.2
+  work. Built-in recipe index entries remain Phase 6.8, and `io` derivation is
+  Phase 4.4. Phase 2.5 (property invariants and removing the remaining count
+  copy) is next.
+- **Commit:** `refactor(web): re-point the catalog at the generated index`.
+  This record is part of that commit; the final hash is reported in the Phase
+  2.4 handoff because a commit cannot embed its own hash.

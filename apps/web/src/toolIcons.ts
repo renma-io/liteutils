@@ -1,5 +1,4 @@
-import type { ToolManifest } from "@liteutils/domain"
-import { getCategory } from "@liteutils/tools-catalog"
+import type { CatalogTool } from "@liteutils/tools-catalog"
 import type { IconName } from "./Icon.ts"
 
 /**
@@ -177,10 +176,6 @@ const TOOL_ICONS: Readonly<Record<string, IconName>> = {
   "waist-to-height": "ruler",
 }
 
-const categoryIcon = (tool: ToolManifest): IconName => {
-  const icon = getCategory(tool.primaryCategory)?.icon
-  return icon === undefined ? "file" : (icon as IconName)
-}
+const categoryIcon = (tool: CatalogTool): IconName => tool.icon
 
-export const toolIcon = (tool: ToolManifest): IconName =>
-  TOOL_ICONS[tool.slug] ?? categoryIcon(tool)
+export const toolIcon = (tool: CatalogTool): IconName => TOOL_ICONS[tool.slug] ?? categoryIcon(tool)
