@@ -1,0 +1,564 @@
+slug,name,category,also_in,sources,proposed_kind,proposed_impl,jk_preset,accepts,multiple_files,liteutils_slug,status
+add-caption,Add Caption to Image,images,social,bb+jk,job,image-caption,"{ mode: ""caption"" }",image,,,new
+add-days,Add / Subtract Days,utilities,,bb+jk,compute,date-difference,"{ mode: ""add"" }",,,,new
+add-text-to-image,Add Text to Image,images,,bb+jk,job,image-caption,"{ mode: ""text"" }",image,,,new
+age-calculator,Age Calculator,utilities,,bb,compute,age-calculator,,,,age-calculator,exists
+amount-in-words,Amount in Words (Cheque Writer),utilities,business,bb+jk,compute,number-tools,"{ mode: ""words"", style: ""cheque"" }",,,,new
+app-icon-generator,App Icon Generator,images,developer,bb+jk,job,favicon-generator,"{ mode: ""app"" }",image svg,,,new
+area-converter,Area Converter,utilities,,bb,compute,unit-converter,,,,,new
+ascii-converter,Text ⇄ ASCII Codes,developer,,bb+jk,compute,encoding-converter,"{ codec: ""decimal"", dir: ""encode"" }",text,,,new
+ascii-table,ASCII Table,developer,,bb+jk,compute,reference,"{ set: ""ascii"" }",,,,new
+aspect-ratio,Aspect Ratio Calculator,design,design,bb+jk,compute,aspect-ratio,,,,,new
+audio-converter,Audio to WAV Converter,media,,bb+jk,job,audio-tools,"{ op: ""convert"" }",audio video,,audio-converter,exists
+audio-fade,Audio Fade In / Out,media,,bb+jk,job,audio-trimmer,,audio,,,new
+audio-inspector,Audio Inspector,media,,bb+jk,job,audio-inspector,,audio,,,new
+audio-joiner,Audio Joiner,media,,bb+jk,job,audio-joiner,,audio,yes,,new
+audio-pitch,Pitch Shifter,media,,bb+jk,job,audio-tools,"{ op: ""pitch"" }",audio video,,,new
+audio-spectrogram,Audio Spectrogram,media,,bb+jk,job,audio-spectrogram,,audio,,,new
+audio-speed,Change Audio Speed,media,,bb+jk,job,audio-tools,"{ op: ""speed"" }",audio video,,,new
+audio-tempo,Change Tempo (Keep Pitch),media,,bb+jk,job,audio-tools,"{ op: ""tempo"" }",audio video,,,new
+audio-trimmer,Audio Trimmer,media,,bb+jk,workspace,audio-trimmer,,audio,,audio-trimmer,exists
+audio-volume,Change Audio Volume,media,,bb+jk,job,audio-trimmer,,audio,,,new
+audio-waveform,Waveform Viewer,media,,bb+jk,job,audio-inspector,"{ focus: ""waveform"" }",audio,,audio-waveform,exists
+average-calculator,Average Calculator,utilities,,bb,compute,average-calculator,,,,,new
+avif-to-jpg,AVIF to JPG,images,,bb+jk,job,image-convert,"{ format: ""image/jpeg"" }",image,yes,,new
+avif-to-png,AVIF to PNG,images,,bb+jk,job,image-convert,"{ format: ""image/png"" }",image,yes,,new
+axios-generator,Axios Code Generator,developer,,bb+jk,compute,http-client,"{ tab: ""code"", target: ""axios"" }",,,,new
+background-generator,Background Generator,images,images,bb+jk,job,pattern-generator,"{ kind: ""mesh"" }",,,,new
+barcode-generator,Barcode Generator,utilities,business,bb+jk,compute,barcode-generator,,,,,new
+base32-encoder,Base32 Encode / Decode,developer,,bb+jk,compute,encoding-converter,"{ codec: ""base32"", dir: ""encode"" }",text,,,new
+base64,Base64 Encoder,developer,security,bb+jk,job,base64,"{ dir: ""encode"" }",any,,base64,exists
+base64-decode,Base64 Decoder,developer,,bb+jk,compute,base64,"{ dir: ""decode"" }",text,,,new
+batch-compress,Batch Compressor,images,,bb+jk,job,batch-images,"{ op: ""compress"" }",image,yes,,new
+batch-convert,Batch Converter,images,,bb+jk,job,batch-images,"{ op: ""convert"" }",image,yes,,new
+batch-crop,Batch Crop to Ratio,images,,bb+jk,job,image-transform,"{ focus: ""crop"" }",image,yes,,new
+batch-images,Batch Image Processor,images,images,bb+jk,job,batch-images,,image,yes,batch-images,exists
+batch-rename,Batch Rename,files,,bb+jk,job,batch-rename,,any,yes,batch-rename,exists
+batch-resize,Batch Resize,images,,bb+jk,job,batch-images,"{ op: ""resize"" }",image,yes,,new
+batch-rotate,Batch Rotate,images,,bb+jk,job,image-transform,"{ focus: ""rotate"" }",image,yes,,new
+bill-generator,Simple Bill Generator,business,,bb,compute,bill-generator,,,,,new
+binary-converter,Text ⇄ Binary,developer,,bb+jk,compute,encoding-converter,"{ codec: ""binary"", dir: ""encode"" }",text,,,new
+binaural-beats,Binaural Beats,media,,bb+jk,job,tone-generator,"{ mode: ""binaural"" }",,,,new
+blur-image,Blur Image,images,,jk,job,image-effects,"{ effect: ""blur"" }",image,,,new
+bmi-calculator,BMI Calculator,utilities,,bb,compute,bmi-calculator,,,,bmi-calculator,exists
+bmp-to-png,BMP to PNG,images,,bb+jk,job,image-convert,"{ format: ""image/png"" }",image,yes,,new
+bold-text-generator,Bold Text Generator,text,social,bb+jk,compute,fancy-text,"{ style: ""bold"" }",,,,new
+border-radius,Border Radius,design,,bb+jk,compute,css-shadow,"{ tab: ""radius"" }",,,border-radius,exists
+break-even-calculator,Break-even Calculator,business,,bb,compute,break-even-calculator,,,,,new
+browser-info,Browser Info,developer,,bb+jk,compute,browser-info,,,,,new
+browser-mockup,Browser Mockup,images,,bb+jk,job,screenshot-studio,"{ frame: ""browser"" }",image,,,new
+bubble-text,Bubble Text,text,social,bb+jk,compute,fancy-text,"{ style: ""circled"" }",,,,new
+bytes-converter,Bytes Converter,utilities,,bb,compute,bytes-converter,,,,,new
+cagr-calculator,CAGR Calculator,utilities,,bb+jk,compute,cagr-calculator,,,,,new
+calorie-calculator,Calorie Calculator (TDEE),utilities,,bb,compute,calorie-calculator,,,,,new
+caption-formatter,Caption Formatter,social,,bb+jk,compute,social-text,"{ mode: ""caption"" }",text,,,new
+case-converter,Case Converter,text,,bb+jk,compute,case-converter,,text,,case-converter,exists
+character-counter,Character Counter,text,,bb+jk,compute,text-analyzer,"{ focus: ""characters"" }",text,,,new
+chmod-calculator,chmod Calculator,developer,,bb+jk,compute,chmod-calculator,,,,,new
+cidr-splitter,Subnet Splitter,developer,,bb+jk,compute,network-tools,"{ mode: ""split"" }",,,,new
+circle-crop,Circle Crop,images,,bb+jk,job,image-transform,"{ focus: ""crop"", shape: ""circle"" }",image,,,new
+clamp-generator,CSS clamp() Generator,developer,developer,bb+jk,compute,clamp-generator,,,,,new
+code-point-converter,Text ⇄ Unicode Code Points,developer,,bb+jk,compute,encoding-converter,"{ codec: ""codepoints"", dir: ""encode"" }",text,,,new
+code-to-image,Code to Image,developer,design social,bb+jk,compute,code-to-image,,text,,,new
+color-blindness-simulator,Color Blindness Simulator,images,images,bb+jk,job,color-blindness-simulator,,image,,color-blindness-simulator,exists
+color-extractor,Color Extractor,images,design,bb+jk,job,color-extractor,,image,,,new
+color-tools,Color Picker,developer,developer,bb+jk,compute,color-tools,,,,color-tools,exists
+colorize-image,Colorize Image,images,,jk,job,image-effects,"{ effect: ""colorize"" }",image,,,new
+commission-calculator,Commission Calculator,business,,bb,compute,commission-calculator,,,,,new
+compound-interest,Compound Interest,utilities,,bb+jk,compute,compound-interest,,,,compound-interest,exists
+contact-sheet,Contact Sheet,images,files,bb+jk,job,contact-sheet,,image,yes,,new
+contrast-checker,Contrast Checker,developer,developer,bb+jk,compute,contrast-checker,,,,contrast-checker,exists
+conventional-commit,Conventional Commit Builder,developer,,bb+jk,compute,git-tools,"{ mode: ""commit"" }",,,,new
+conversion-rate,Conversion Rate Calculator,business,,bb,compute,conversion-rate,,,,,new
+countdown-timer,Countdown,utilities,,bb+jk,compute,date-tools,"{ mode: ""countdown"" }",,,,new
+cpc-calculator,CPC Calculator,business,,bb,compute,cpc-calculator,,,,,new
+cpm-calculator,CPM Calculator,business,,bb,compute,cpm-calculator,,,,,new
+credit-note,Credit Note,business,,bb,compute,credit-note,,,,,new
+cron-helper,Cron Expression Helper,developer,,bb+jk,compute,cron-helper,,,,,new
+css-blob-generator,CSS Blob Generator,design,,bb+jk,compute,css-generator,"{ generator: ""blob"" }",,,,new
+css-button-generator,CSS Button Generator,design,,bb+jk,compute,css-generator,"{ generator: ""button"" }",,,,new
+css-formatter,CSS Formatter,developer,design,bb+jk,compute,code-format,"{ lang: ""css"", op: ""format"" }",,,,new
+css-minifier,CSS Minifier,developer,,bb+jk,compute,code-format,"{ lang: ""css"", op: ""minify"" }",,,,new
+css-noise-generator,CSS Noise Generator,design,,bb+jk,compute,css-generator,"{ generator: ""noise"" }",,,,new
+css-pattern-generator,CSS Pattern Generator,images,images,bb+jk,job,pattern-generator,"{ kind: ""stripes"" }",,,css-pattern-generator,exists
+css-playground,CSS Playground,developer,design,bb+jk,compute,code-playground,"{ focus: ""css"" }",,,,new
+css-shadow,Shadow Generator,design,,bb+jk,compute,css-shadow,"{ tab: ""shadow"" }",,,css-shadow,exists
+csv-analyzer,CSV Analyzer,data,,bb+jk,compute,csv-studio,"{ tab: ""columns"" }",csv,,,new
+csv-chart,CSV Charts,data,,bb+jk,compute,csv-studio,"{ tab: ""chart"" }",csv,,,new
+csv-cleaner,CSV Cleaner,data,,bb+jk,compute,csv-studio,"{ tab: ""table"", focus: ""clean"" }",csv,,csv-cleaner,exists
+csv-delimiter-converter,CSV Delimiter Converter,data,,bb+jk,compute,csv-convert,"{ mode: ""convert"" }",csv,,,new
+csv-duplicates,Duplicate Row Finder,data,,bb+jk,compute,csv-studio,"{ tab: ""table"", focus: ""clean"" }",csv,,,new
+csv-formatter,CSV Formatter,data,,bb+jk,compute,csv-convert,"{ mode: ""convert"" }",csv,,,new
+csv-merge-columns,Column Merger,data,,bb+jk,compute,csv-studio,"{ tab: ""table"", focus: ""clean"" }",csv,,,new
+csv-missing,Missing Value Analyzer,data,,bb+jk,compute,csv-studio,"{ tab: ""columns"" }",csv,,,new
+csv-sort-filter,Sort & Filter Data,data,,bb+jk,compute,csv-studio,"{ tab: ""table"" }",csv,,,new
+csv-split-column,Column Splitter,data,,bb+jk,compute,csv-studio,"{ tab: ""table"", focus: ""clean"" }",csv,,,new
+csv-studio,CSV Studio,data,,bb+jk,workspace,csv-studio,,csv,,,new
+csv-to-json,CSV to JSON,data,,bb+jk,compute,json-csv,"{ direction: ""csv-to-json"" }",csv,,csv-to-json,exists
+csv-to-sql,CSV to SQL INSERT,data,data,bb+jk,compute,sql-tools,"{ mode: ""insert"", from: ""csv"" }",csv,,,new
+csv-to-tsv,CSV to TSV,data,,bb+jk,compute,csv-convert,"{ mode: ""convert"", to: ""tsv"" }",csv,,,new
+csv-validator,CSV Validator,data,,bb+jk,compute,csv-convert,"{ mode: ""validate"" }",csv,,,new
+ctr-calculator,CTR Calculator,business,,bb,compute,ctr-calculator,,,,,new
+curl-converter,cURL Converter,developer,,bb+jk,compute,http-client,"{ tab: ""code"", mode: ""import"" }",,,,new
+curl-generator,cURL Generator,developer,,bb+jk,compute,http-client,"{ tab: ""code"", target: ""curl"" }",,,,new
+cursive-text-generator,Cursive Text Generator,text,social,bb+jk,compute,fancy-text,"{ style: ""script"" }",,,,new
+date-difference,Date Difference,utilities,,bb+jk,compute,date-difference,,,,date-difference,exists
+decrypt-file,Decrypt File,files,files,bb+jk,job,encryptor,"{ tab: ""file"", dir: ""decrypt"" }",any,,decrypt-file,exists
+decrypt-text,Decrypt Text,text,text,bb+jk,compute,encryptor,"{ tab: ""text"", dir: ""decrypt"" }",text,,decrypt-text,exists
+dice-roller,Dice Roller & Coin Flip,utilities,,bb+jk,compute,random-generator,"{ mode: ""dice"" }",,,,new
+diff-checker,Diff Checker,developer,,bb+jk,compute,diff-checker,,text json markdown sql csv,yes,,new
+discount-calculator,Discount Calculator,utilities,,bb+jk,compute,discount-calculator,,,,,new
+docx-to-pdf,Word to PDF,pdf,,bb+jk,job,office-to-pdf,"{ kind: ""docx"" }",,,,new
+dpi-calculator,DPI & Print Size,design,design,bb+jk,compute,dpi-calculator,,,,,new
+dtmf-generator,DTMF Tone Generator,media,,bb+jk,job,tone-generator,"{ mode: ""dtmf"" }",,,,new
+duotone-generator,Duotone Effect,images,,jk,job,image-effects,"{ effect: ""duotone"" }",image,,,new
+duplicate-files,Duplicate File Finder,files,,bb+jk,job,duplicate-files,,any,yes,duplicate-files,exists
+duplicate-word-finder,Duplicate Word Finder,text,,bb+jk,compute,text-repeats,"{ mode: ""words"" }",text,,,new
+duration-calculator,Duration Calculator,utilities,,bb+jk,compute,date-tools,"{ mode: ""duration"" }",,,,new
+ean-barcode,EAN-13 Barcode,utilities,,bb+jk,compute,barcode-generator,"{ format: ""ean13"" }",,,,new
+edge-detection,Edge Detection,images,,jk,job,image-effects,"{ effect: ""edges"" }",image,,,new
+electricity-cost-calculator,Electricity Cost Calculator,utilities,,bb,compute,electricity-cost-calculator,,,,,new
+emboss-image,Emboss Effect,images,,jk,job,image-effects,"{ effect: ""emboss"" }",image,,,new
+emi-calculator,EMI Calculator,utilities,,bb+jk,compute,loan-calculator,"{ label: ""EMI"" }",,,,new
+encrypt-file,Encrypt File,files,files,bb+jk,job,encryptor,"{ tab: ""file"", dir: ""encrypt"" }",any,,encrypt-file,exists
+encrypt-text,Encrypt Text,text,text,bb+jk,compute,encryptor,"{ tab: ""text"", dir: ""encrypt"" }",text,,encrypt-text,exists
+exif-remover,EXIF Remover,security,,bb+jk,job,image-metadata,{ strip: !0 },image,yes,exif-remover,exists
+exif-viewer,EXIF Viewer,security,,bb+jk,job,image-metadata,,image,,exif-viewer,exists
+expense-report,Expense Report,business,,bb,compute,expense-report,,,,,new
+exponent-calculator,Exponent & Root Calculator,utilities,,bb,compute,exponent-calculator,,,,,new
+extract-audio,Extract Audio from Video,media,,bb+jk,job,audio-trimmer,"{ source: ""video"" }",video,,extract-audio,exists
+extract-emails,Extract Emails,text,,bb,compute,extract-emails,,,,,new
+extract-hashtags,Extract Hashtags,text,,bb,compute,extract-hashtags,,,,,new
+extract-mentions,Extract Mentions,text,,bb,compute,extract-mentions,,,,,new
+extract-numbers,Extract Numbers,text,,bb,compute,extract-numbers,,,,,new
+extract-phone-numbers,Extract Phone Numbers,text,,bb,compute,extract-phone-numbers,,,,,new
+extract-urls,Extract URLs,text,,bb,compute,extract-urls,,,,,new
+factorial-calculator,Factorial Calculator,utilities,,bb,compute,factorial-calculator,,,,,new
+fancy-text-generator,Fancy Text Generator,text,social,bb+jk,compute,fancy-text,,text,,,new
+fancy-to-plain-text,Fancy Text to Plain Text,text,,bb+jk,compute,fancy-text,"{ dir: ""plain"" }",text,,,new
+favicon-generator,Favicon Generator,images,design developer,bb+jk,job,favicon-generator,,image svg,,favicon-generator,exists
+fetch-generator,fetch() Code Generator,developer,,bb+jk,compute,http-client,"{ tab: ""code"", target: ""fetch"" }",,,,new
+file-compare,File Compare,files,,bb+jk,job,file-compare,,any,yes,file-compare,exists
+file-hash,File Hash / Checksum,developer,files developer,bb+jk,job,hash-generator,"{ tab: ""file"" }",any,,file-hash,exists
+file-inspector,File Inspector,files,security,bb+jk,job,file-inspector,,any,,file-inspector,exists
+file-size-analyzer,File Size Analyzer,files,,bb+jk,job,file-size-analyzer,,any,yes,,new
+file-type-detector,File Type Detector,files,,bb+jk,job,file-inspector,"{ focus: ""type"" }",any,,file-type-detector,exists
+film-grain,Film Grain,images,,jk,job,image-effects,"{ effect: ""grain"" }",image,,,new
+find-replace,Find & Replace,text,,bb+jk,compute,find-replace,,text,,find-replace,exists
+folder-inspector,Folder Overview,files,,bb+jk,job,file-size-analyzer,"{ view: ""types"" }",any,yes,folder-inspector,exists
+font-inspector,Font Preview,design,,bb+jk,job,font-inspector,,font,,,new
+font-pairing,Font Pairing,design,,bb+jk,compute,font-pairing,,,,,new
+fraction-calculator,Fraction Calculator,utilities,,bb,compute,fraction-calculator,,,,,new
+freelance-rate-calculator,Freelance Rate Calculator,utilities,,bb,compute,freelance-rate-calculator,,,,,new
+frequency-sweep,Frequency Sweep,media,,bb+jk,job,tone-generator,"{ mode: ""sweep"" }",,,,new
+fuel-cost-calculator,Fuel Cost Calculator,utilities,,bb,compute,fuel-cost-calculator,,,,,new
+gamma-correction,Gamma Correction,images,,jk,job,image-effects,"{ effect: ""gamma"" }",image,,,new
+gcd-lcm,GCD & LCM Calculator,utilities,,bb,compute,gcd-lcm,,,,,new
+gif-frames,GIF Frame Extractor,images,images,bb+jk,job,gif-frames,,image,,gif-frames,exists
+gif-maker,GIF Maker,images,media,bb+jk,job,gif-maker,,image,yes,,new
+gif-maker-media,Images to GIF,media,,bb+jk,job,gif-maker,,image,yes,,new
+gif-to-png,GIF to PNG,images,,bb+jk,job,image-convert,"{ format: ""image/png"" }",image,yes,,new
+git-branch-name,Git Branch Name Generator,developer,,bb+jk,compute,git-tools,"{ mode: ""branch"" }",,,,new
+git-commands,Git Command Reference,developer,,bb+jk,compute,reference,"{ set: ""git"" }",,,,new
+github-url-parser,GitHub URL Parser,developer,,bb+jk,compute,git-tools,"{ mode: ""github"" }",,,,new
+gitignore-generator,Gitignore Generator,developer,,bb+jk,compute,git-tools,"{ mode: ""gitignore"" }",,,,new
+glassmorphism-generator,Glassmorphism Generator,design,,bb+jk,compute,css-generator,"{ generator: ""glassmorphism"" }",,,,new
+golden-ratio,Golden Ratio Calculator,developer,,bb,compute,golden-ratio,,,,,new
+gradient-generator,Gradient Generator,design,,bb+jk,compute,gradient-generator,,,,gradient-generator,exists
+grayscale-image,Grayscale Image,images,,jk,job,image-effects,"{ effect: ""grayscale"" }",image,,,new
+green-screen-remover,Green Screen Remover,images,,bb+jk,job,background-remover,"{ mode: ""chroma"" }",image,,,new
+grid-calculator,8px Grid Calculator,developer,,bb,compute,grid-calculator,,,,,new
+halftone-generator,Halftone Generator,images,,jk,job,image-effects,"{ effect: ""halftone"" }",image,,,new
+hash-generator,Hash Generator,developer,security,bb+jk,job,hash-generator,,any,,,new
+hashtag-formatter,Hashtag Formatter,social,,bb+jk,compute,social-text,"{ mode: ""hashtags"" }",,,,new
+hex-decoder,Hex Decoder,developer,,bb+jk,compute,encoding-converter,"{ codec: ""hex"", dir: ""decode"" }",text,,,new
+hex-encoder,Hex Encoder,developer,,bb+jk,compute,encoding-converter,"{ codec: ""hex"", dir: ""encode"" }",text,,,new
+hex-viewer,Hex Viewer,developer,developer,bb+jk,job,formula-calculator,{ formula: t },any,,hex-viewer,exists
+html-decode,HTML Decoder,developer,,bb+jk,compute,html-entities,"{ dir: ""decode"" }",text html,,,new
+html-entities,HTML Encoder,developer,,bb+jk,compute,html-entities,"{ dir: ""encode"" }",text html,,,new
+html-formatter,HTML Formatter,developer,,bb+jk,compute,code-format,"{ lang: ""html"", op: ""format"" }",html,,,new
+html-minifier,HTML Minifier,developer,,bb+jk,compute,code-format,"{ lang: ""html"", op: ""minify"" }",html,,,new
+html-playground,HTML / CSS / JS Playground,developer,,bb+jk,compute,code-playground,"{ focus: ""html"" }",,,,new
+html-to-markdown,HTML to Markdown,text,,bb+jk,compute,markdown-tools,"{ mode: ""from-html"" }",html,,,new
+html-to-pdf,HTML to PDF,pdf,developer,bb+jk,compute,text-to-pdf,"{ source: ""html"" }",html,,,new
+http-client,HTTP Client,developer,,bb+jk,compute,http-client,,,,,new
+http-headers-reference,HTTP Headers Reference,developer,,bb+jk,compute,reference,"{ set: ""http-headers"" }",,,,new
+http-status,HTTP Status Codes,developer,,bb+jk,compute,http-status,,,,,new
+httpie-generator,HTTPie Command Generator,developer,,bb+jk,compute,http-client,"{ tab: ""code"", target: ""httpie"" }",,,,new
+hue-shift,Hue Shift,images,,jk,job,image-effects,"{ effect: ""hue-saturation"" }",image,,,new
+image-border,Add Border & Frame,images,,bb+jk,job,image-transform,"{ focus: ""frame"" }",image,yes,,new
+image-color-blindness,Color Blindness Check (Image),images,,bb+jk,job,color-blindness-simulator,,image,,,new
+image-combine,Image Combiner,images,,bb+jk,job,image-combine,,image,yes,,new
+image-compare,Image Compare,images,,bb+jk,job,image-compare,,image,yes,image-compare,exists
+image-compress,Image Compressor,images,,bb+jk,job,image-compress,,image,,image-compress,exists
+image-convert,Image Converter,images,,bb+jk,job,image-convert,,image svg,yes,image-convert,exists
+image-crop,Image Cropper,images,,bb+jk,workspace,photo-editor,"{ mode: ""crop"" }",image,,image-crop,exists
+image-dimensions,Image Dimensions,images,,bb+jk,job,image-metadata,"{ focus: ""dimensions"" }",image,,,new
+image-effects,Image Effects,images,,bb+jk,job,image-effects,,image,,,new
+image-filters,Image Filters,images,,bb+jk,job,photo-editor,"{ mode: ""filters"" }",image,,,new
+image-flip,Image Flipper,images,,bb+jk,job,image-transform,"{ focus: ""rotate"", flip: ""h"" }",image,,,new
+image-metadata,Image Metadata,images,security,bb+jk,job,image-metadata,,image,,,new
+image-optimizer,Image Optimizer,images,,bb+jk,job,image-compress,"{ format: ""image/webp"", quality: 80, maxSide: 2560 }",image,,,new
+image-palette,Palette from Image,images,design,bb+jk,job,color-extractor,{ count: 6 },image,,image-palette,exists
+image-pixelate,Pixelate,images,,bb+jk,job,image-redact,"{ tool: ""pixelate"" }",image,,,new
+image-redact,Blur & Redact,images,security,bb+jk,workspace,image-redact,,image,,,new
+image-resize,Image Resizer,images,,bb+jk,job,image-resize,,image,,image-resize,exists
+image-rotate,Image Rotator,images,,bb+jk,job,photo-editor,"{ mode: ""crop"" }",image,,image-rotate,exists
+image-split,Image Splitter,images,,bb+jk,job,image-split,,image,,,new
+image-to-ascii,Image to ASCII Art,images,text,bb+jk,job,image-ascii,,image,,,new
+image-to-base64,Image to Base64,images,developer,bb+jk,job,base64,"{ tab: ""file"" }",image,,image-to-base64,exists
+image-to-ico,Image to ICO,images,,bb+jk,job,favicon-generator,"{ mode: ""ico"" }",image svg,,,new
+image-transform,"Rotate, Flip & Crop (Batch)",images,,bb+jk,job,image-transform,"{ focus: ""rotate"" }",image,yes,,new
+image-viewer,Image Viewer,images,,bb+jk,job,image-viewer,,image,yes,,new
+image-watermark,Image Watermark,images,,bb+jk,job,image-watermark,,image,yes,image-watermark,exists
+images-to-pdf,Images to PDF,images,images,bb+jk,job,images-to-pdf,,image,yes,images-to-pdf,exists
+inflation-calculator,Inflation Calculator,utilities,,bb,compute,inflation-calculator,,,,,new
+instagram-post-image,Instagram Post (1080×1080),social,,bb,job,social-image-maker,,,,,new
+instagram-story-image,Instagram Story (1080×1920),social,,bb,job,social-image-maker,,,,,new
+invert-image,Invert Colors,images,,jk,job,image-effects,"{ effect: ""invert"" }",image,,,new
+invoice-generator,Invoice Generator,business,,bb,compute,invoice-generator,,,,invoice-generator,exists
+invoice-hours,Timesheet to Invoice,business,,bb+jk,job,document-generator,"{ kind: ""invoice"", hourly: !0 }",image,,,new
+ip-converter,IP Address Converter,developer,,bb+jk,compute,network-tools,"{ mode: ""convert"" }",,,,new
+ip-range-to-cidr,IP Range to CIDR,developer,,bb+jk,compute,network-tools,"{ mode: ""range"" }",,,,new
+ipv6-calculator,IPv6 Calculator,developer,,bb+jk,compute,network-tools,"{ mode: ""ipv6"" }",,,,new
+iso-8601-formatter,ISO 8601 Formatter,utilities,,bb+jk,compute,date-tools,"{ mode: ""iso"" }",,,,new
+italic-text-generator,Italic Text Generator,text,social,bb+jk,compute,fancy-text,"{ style: ""italic"" }",,,,new
+javascript-playground,JavaScript Playground,developer,,bb+jk,compute,code-playground,"{ focus: ""js"" }",,,,new
+jpg-to-png,JPG to PNG,images,,bb+jk,job,image-convert,"{ format: ""image/png"" }",image,yes,,new
+jpg-to-webp,JPG to WebP,images,,bb+jk,job,image-convert,"{ format: ""image/webp"" }",image,yes,,new
+json-diff,JSON Diff,data,developer,bb+jk,compute,diff-checker,"{ mode: ""json"" }",json,yes,,new
+json-escape,JSON Escape,data,data,bb+jk,compute,json-transform,"{ op: ""escape"" }",json,,,new
+json-flatten,JSON Flatten,data,data,bb+jk,compute,json-transform,"{ op: ""flatten"" }",json,,,new
+json-formatter,JSON Formatter,data,developer,bb+jk,compute,json-studio,"{ view: ""raw"" }",json,,json-format,exists-renamed
+json-minifier,JSON Minifier,data,data,bb+jk,compute,json-transform,"{ op: ""minify"" }",json,,,new
+json-path,JSONPath Tester,data,data,bb+jk,compute,json-transform,"{ op: ""path"" }",json,,,new
+json-schema,JSON Schema Generator,data,developer,bb+jk,compute,json-studio,"{ view: ""schema"" }",json,,,new
+json-sort-keys,JSON Sort Keys,data,data,bb+jk,compute,json-transform,"{ op: ""sort"" }",json,,,new
+json-studio,JSON Studio,data,developer,bb+jk,compute,json-studio,,json,,,new
+json-to-csv,JSON to CSV,data,,bb+jk,compute,json-csv,"{ direction: ""json-to-csv"" }",json,,json-to-csv,exists
+json-to-sql,JSON to SQL INSERT,data,data,bb+jk,compute,sql-tools,"{ mode: ""insert"", from: ""json"" }",json,,,new
+json-to-typescript,JSON to TypeScript,data,data,bb+jk,compute,json-transform,"{ op: ""typescript"" }",json,,,new
+json-unescape,JSON Unescape,data,data,bb+jk,compute,json-transform,"{ op: ""unescape"" }",json,,,new
+json-unflatten,JSON Unflatten,data,data,bb+jk,compute,json-transform,"{ op: ""unflatten"" }",json,,,new
+json-validator,JSON Validator,data,developer,bb+jk,compute,json-studio,"{ view: ""raw"" }",json,,,new
+json-viewer,JSON Viewer,data,developer,bb+jk,compute,json-studio,"{ view: ""tree"" }",json,,,new
+jwt-decoder,JWT Decoder,developer,security,bb+jk,compute,jwt-decoder,,,,jwt-decoder,exists
+jwt-generator,JWT Generator / Signer,developer,security,bb+jk,compute,jwt-generator,,,,,new
+jwt-inspect,Token Inspector,security,,bb+jk,compute,jwt-decoder,,,,jwt-inspect,exists
+key-pair-generator,Key Pair Generator,developer,developer,bb+jk,compute,key-generator,,,,,new
+keyboard-tester,Keyboard Inspector,developer,,bb+jk,compute,keyboard-tester,,,,,new
+laptop-mockup,Laptop Mockup,images,,bb+jk,job,screenshot-studio,"{ frame: ""laptop"" }",image,,,new
+length-converter,Length Converter,utilities,,bb,compute,unit-converter,,,,,new
+line-break-formatter,Line Break Formatter,social,,bb+jk,compute,social-text,"{ mode: ""caption"" }",,,,new
+line-counter,Line Counter,text,,bb+jk,compute,text-analyzer,,text,,,new
+line-numbers,Line Numbers,text,,bb+jk,compute,line-numbers,,text,,,new
+linkedin-banner-image,LinkedIn Banner (1584×396),social,,bb,job,social-image-maker,,,,,new
+linkedin-post-image,LinkedIn Post (1200×627),social,,bb,job,social-image-maker,,,,,new
+loan-calculator,Loan Calculator,utilities,,bb+jk,compute,loan-calculator,,,,loan-calculator,exists
+logarithm-calculator,Logarithm Calculator,utilities,,bb,compute,logarithm-calculator,,,,,new
+lorem-ipsum,Lorem Ipsum,text,design,bb+jk,compute,lorem-ipsum,,,,lorem-ipsum,exists
+macos-window-frame,macOS Window Frame,images,,bb+jk,job,screenshot-studio,"{ frame: ""macos"" }",image,,,new
+markdown-diff,Markdown Diff,text,,bb+jk,compute,diff-checker,,markdown text,,,new
+markdown-editor,Markdown Editor,text,,bb+jk,compute,markdown-editor,,markdown text,,,new
+markdown-formatter,Markdown Formatter,text,,bb+jk,compute,markdown-tools,"{ mode: ""format"" }",markdown,,,new
+markdown-link-extractor,Markdown Link Extractor,text,,bb+jk,compute,markdown-tools,"{ mode: ""links"" }",markdown,,,new
+markdown-preview,Markdown Preview,text,,bb+jk,compute,markdown-editor,"{ layout: ""preview"" }",markdown,,markdown-preview,exists
+markdown-to-html,Markdown to HTML,text,,bb+jk,compute,markdown-tools,"{ mode: ""to-html"" }",markdown,,markdown-to-html,exists
+markdown-to-pdf,Markdown to PDF,pdf,text,bb+jk,compute,text-to-pdf,"{ source: ""markdown"" }",markdown,,,new
+markdown-toc,Markdown TOC Generator,text,,bb+jk,compute,markdown-tools,"{ mode: ""toc"" }",markdown,,,new
+markup-calculator,Markup Calculator,business,,bb,compute,markup-calculator,,,,,new
+meme-generator,Meme Generator,images,social,bb+jk,workspace,image-caption,"{ mode: ""meme"" }",image,,,new
+mesh-gradient-generator,Mesh Gradient Generator,images,images,bb+jk,job,pattern-generator,"{ kind: ""mesh"" }",,,,new
+metronome,Metronome,utilities,utilities,bb+jk,compute,tone-generator,"{ mode: ""metronome"" }",,,,new
+mime-lookup,MIME Type Lookup,developer,files,bb+jk,compute,mime-lookup,,,,,new
+mock-csv,Mock CSV Generator,data,data,bb+jk,compute,mock-data,"{ format: ""csv"" }",,,,new
+mock-data-generator,Mock Data Generator,data,data,bb+jk,compute,mock-data,,,,,new
+mock-json,Mock JSON Generator,developer,,bb+jk,compute,mock-data,"{ format: ""json"" }",,,,new
+modulo-calculator,Modulo Calculator,utilities,,bb,compute,modulo-calculator,,,,,new
+morse-code,Morse Code Translator,developer,,bb+jk,compute,encoding-converter,"{ codec: ""morse"", dir: ""encode"" }",text,,,new
+mortgage-calculator,Mortgage Calculator,utilities,business,bb+jk,compute,loan-calculator,,,,,new
+mute-video,Remove Audio from Video,media,,bb+jk,job,video-editor,"{ focus: ""trim"" }",video,,mute-video,exists
+nanoid-generator,Nano ID Generator,developer,,bb+jk,compute,uuid-generator,"{ kind: ""nanoid"" }",,,,new
+neo-brutalism-generator,Neo-Brutalism Generator,design,,bb+jk,compute,css-generator,"{ generator: ""neo-brutalism"" }",,,,new
+neumorphism-generator,Neumorphism Generator,design,,bb+jk,compute,css-generator,"{ generator: ""neumorphism"" }",,,,new
+noise-generator,White / Pink / Brown Noise,utilities,utilities,bb+jk,compute,tone-generator,"{ mode: ""noise"" }",,,,new
+noise-texture-generator,Noise Texture Generator,images,images,bb+jk,job,pattern-generator,"{ kind: ""noise"" }",,,,new
+normalize-audio,Normalize Audio,media,,bb+jk,job,audio-tools,"{ op: ""normalize"" }",audio video,,normalize-audio,exists
+number-base-converter,Number Base Converter,developer,developer,bb+jk,compute,number-tools,"{ mode: ""base"" }",,,number-base-converter,exists
+number-to-words,Number to Words,utilities,,bb+jk,compute,number-tools,"{ mode: ""words"", style: ""standard"" }",,,,new
+octal-converter,Text ⇄ Octal,developer,,bb+jk,compute,encoding-converter,"{ codec: ""octal"", dir: ""encode"" }",text,,,new
+og-image-maker,Open Graph Image (1200×630),developer,,bb,job,social-image-maker,,,,,new
+pace-calculator,Running Pace Calculator,utilities,,bb,compute,pace-calculator,,,,pace-calculator,exists
+packing-slip,Packing Slip,business,,bb,compute,packing-slip,,,,,new
+palette-generator,Palette Generator,design,,bb+jk,compute,color-tools,"{ tab: ""harmony"" }",,,palette-generator,exists
+paragraph-counter,Paragraph Counter,text,,bb+jk,compute,text-analyzer,,text,,,new
+passphrase-generator,Passphrase Generator,security,,bb+jk,compute,password-generator,"{ mode: ""passphrase"" }",,,passphrase-generator,exists
+password-generator,Password Generator,security,,bb+jk,compute,password-generator,"{ mode: ""password"" }",,,password-generator,exists
+pattern-generator,Pattern Generator,images,images,bb+jk,job,pattern-generator,"{ kind: ""dots"" }",,,,new
+pdf-add-date,Add Date to PDF,pdf,,bb+jk,job,pdf-stamp,"{ mode: ""date"" }",pdf,,,new
+pdf-annotate,PDF Annotator,pdf,,bb,workspace,pdf-annotate,,,,,new
+pdf-attachments,PDF Attachment Extractor,pdf,,bb+jk,job,pdf-structure,"{ tab: ""attachments"" }",pdf,,,new
+pdf-bates,Bates Numbering,pdf,,bb+jk,job,pdf-stamp,"{ mode: ""bates"" }",pdf,,,new
+pdf-booklet,PDF Booklet Maker,pdf,,bb+jk,job,pdf-layout,"{ mode: ""booklet"" }",pdf,,,new
+pdf-change-password,Change PDF Password,pdf,security,bb+jk,job,pdf-password,"{ mode: ""change"" }",pdf,,,new
+pdf-color-space,PDF Color Space Inspector,pdf,,bb+jk,job,pdf-structure,"{ tab: ""images"" }",pdf,,,new
+pdf-compare,Compare PDFs,pdf,,bb+jk,job,pdf-compare,,pdf,yes,pdf-compare,exists
+pdf-compress,Compress PDF,pdf,,bb+jk,job,pdf-compress,,pdf,,pdf-compress,exists
+pdf-crop,Crop PDF,pdf,,bb+jk,workspace,pdf-layout,"{ mode: ""crop"" }",pdf,,,new
+pdf-delete-blank,Remove Pages by Range,pdf,,bb+jk,job,pdf-split,"{ mode: ""remove"" }",pdf,,,new
+pdf-delete-pages,Delete Pages,pdf,,bb,job,pdf-delete-pages,,,,,new
+pdf-duplicate,Duplicate Pages,pdf,,bb,job,pdf-duplicate,,,,,new
+pdf-editor,PDF Editor,pdf,,bb+jk,workspace,pdf-editor,,pdf,yes,,new
+pdf-extract,Extract Pages,pdf,,bb+jk,job,pdf-split,"{ mode: ""extract"" }",pdf,,,new
+pdf-extract-odd-even,Extract Odd or Even Pages,pdf,,bb+jk,job,pdf-split,"{ mode: ""extract"" }",pdf,,,new
+pdf-flatten,Flatten PDF Form,pdf,,bb+jk,job,pdf-flatten,,pdf,,pdf-flatten,exists
+pdf-fonts,PDF Font Inspector,pdf,,bb+jk,job,pdf-structure,"{ tab: ""fonts"" }",pdf,,,new
+pdf-header-footer,PDF Header & Footer,pdf,,bb+jk,job,pdf-stamp,"{ mode: ""header-footer"" }",pdf,,,new
+pdf-images,Extract PDF Images,images,images,bb+jk,job,pdf-images,,pdf,,,new
+pdf-inspector,PDF Metadata,pdf,,bb+jk,job,pdf-inspector,,pdf,,,new
+pdf-interleave,Merge Front & Back Scans,pdf,,bb+jk,job,pdf-layout,"{ mode: ""alternate"" }",pdf,yes,,new
+pdf-margins,Add Margins to PDF,pdf,,bb+jk,job,pdf-layout,"{ mode: ""margins"" }",pdf,,,new
+pdf-merge,Merge PDF,pdf,,bb+jk,job,pdf-merge,,pdf,yes,pdf-merge,exists
+pdf-n-up,N-up PDF (Pages per Sheet),pdf,,bb+jk,job,pdf-layout,"{ mode: ""nup"" }",pdf,,,new
+pdf-organizer,Page Organizer,pdf,,bb,workspace,pdf-organizer,,,,pdf-organizer,exists
+pdf-page-counter,PDF Page Counter,pdf,,bb+jk,job,pdf-structure,"{ tab: ""overview"" }",pdf,,,new
+pdf-page-dimensions,PDF Page Size & Orientation,pdf,,bb+jk,job,pdf-structure,"{ tab: ""pages"" }",pdf,,,new
+pdf-page-numbers,Add Page Numbers,pdf,,bb+jk,job,pdf-page-numbers,,pdf,,pdf-page-numbers,exists
+pdf-presentation,PDF Presentation Mode,pdf,,bb+jk,job,pdf-present,,pdf,,,new
+pdf-protect,Protect PDF,pdf,security,bb+jk,job,pdf-password,"{ mode: ""protect"" }",pdf,,,new
+pdf-redact,Redact PDF (secure),pdf,security,bb+jk,workspace,pdf-redact,,pdf,,pdf-redact,exists
+pdf-remove-metadata,Remove PDF Metadata,pdf,security,bb+jk,job,pdf-inspector,"{ view: ""strip"" }",pdf,,,new
+pdf-reorder,Reorder Pages,pdf,,bb,workspace,pdf-reorder,,,,,new
+pdf-resize,Resize PDF Pages,pdf,,bb+jk,job,pdf-layout,"{ mode: ""resize"" }",pdf,,,new
+pdf-restrict,Restrict PDF Permissions,pdf,security,bb+jk,job,pdf-password,"{ mode: ""restrict"" }",pdf,,,new
+pdf-reverse,Reverse Pages,pdf,,bb,job,pdf-reverse,,,,,new
+pdf-rotate,Rotate Pages,pdf,,bb,job,pdf-rotate,,,,,new
+pdf-screenshot,PDF Screenshot,pdf,,bb+jk,job,pdf-viewer,{ capture: !0 },pdf,,,new
+pdf-sign,Sign PDF,pdf,,bb,workspace,pdf-sign,,,,pdf-sign,exists
+pdf-size-analyzer,PDF Size Analyzer,pdf,,bb+jk,job,pdf-inspector,"{ view: ""size"" }",pdf,,,new
+pdf-split,Split PDF,pdf,,bb+jk,job,pdf-split,,pdf,,pdf-split,exists
+pdf-structure,PDF Structure Inspector,pdf,,bb+jk,job,pdf-structure,,pdf,,,new
+pdf-studio,PDF Studio,pdf,,bb+jk,workspace,pdf-studio,,pdf,yes,,new
+pdf-to-html,PDF to HTML,pdf,,bb+jk,job,pdf-text-stats,"{ mode: ""html"" }",pdf,,,new
+pdf-to-images,PDF to Images,images,images,bb+jk,job,pdf-to-images,,pdf,,pdf-to-images,exists
+pdf-to-jpg,PDF to JPG,pdf,,bb+jk,job,pdf-to-images,"{ format: ""image/jpeg"" }",pdf,,,new
+pdf-to-png,PDF to PNG,pdf,,bb+jk,job,pdf-to-images,"{ format: ""image/png"" }",pdf,,,new
+pdf-to-text,PDF to Text,pdf,text,bb+jk,job,pdf-to-text,,pdf,,,new
+pdf-to-webp,PDF to WebP,pdf,,bb+jk,job,pdf-to-images,"{ format: ""image/webp"" }",pdf,,,new
+pdf-unlock,Unlock PDF,pdf,security,bb+jk,job,pdf-password,"{ mode: ""unlock"" }",pdf,,,new
+pdf-version,PDF Version Checker,pdf,,bb+jk,job,pdf-structure,"{ tab: ""overview"" }",pdf,,,new
+pdf-viewer,PDF Viewer,pdf,,bb+jk,job,pdf-viewer,,pdf,,,new
+pdf-watermark,Add Watermark,pdf,,bb+jk,job,pdf-watermark,,pdf,,pdf-watermark,exists
+pdf-word-counter,PDF Word Counter,pdf,,bb+jk,job,pdf-text-stats,"{ mode: ""stats"" }",pdf,,word-count,exists-renamed
+percentage-calculator,Percentage Calculator,utilities,,bb+jk,compute,percentage-calculator,,,,percentage-calculator,exists
+percentage-change,Percentage Change,utilities,,bb+jk,compute,percentage-calculator,"{ focus: ""change"" }",,,,new
+percentile-calculator,Percentile Calculator,data,developer,bb+jk,compute,statistics-calculator,{ case: o },text,,,new
+phone-mockup,Phone Mockup,images,,bb+jk,job,screenshot-studio,"{ frame: ""phone"" }",image,,,new
+photo-editor,Photo Editor,images,,bb+jk,workspace,photo-editor,,image,,,new
+photo-to-sketch,Photo to Pencil Sketch,images,,jk,job,image-effects,"{ effect: ""sketch"" }",image,,,new
+pin-generator,PIN Generator,security,,bb+jk,compute,password-generator,"{ mode: ""random"", alphabet: ""digits"" }",,,,new
+pixel-art-maker,Pixelate Image,images,,jk,job,image-effects,"{ effect: ""pixelate"" }",image,,,new
+placeholder-image,Placeholder Image Generator,images,developer design,bb+jk,job,placeholder-image,,,,,new
+png-to-jpg,PNG to JPG,images,,bb+jk,job,image-convert,"{ format: ""image/jpeg"" }",image,yes,,new
+png-to-webp,PNG to WebP,images,,bb+jk,job,image-convert,"{ format: ""image/webp"" }",image,yes,,new
+pomodoro-timer,Pomodoro Timer,utilities,,bb+jk,compute,timer,"{ mode: ""pomodoro"" }",,,,new
+posterize-image,Posterize Image,images,,jk,job,image-effects,"{ effect: ""posterize"" }",image,,,new
+pptx-to-pdf,PowerPoint to PDF,pdf,,bb+jk,job,office-to-pdf,"{ kind: ""pptx"" }",,,,new
+prime-checker,Prime Number Checker,utilities,,bb,compute,prime-checker,,,,,new
+profile-picture-maker,Profile Picture Maker,social,,bb,compute,profile-picture-maker,,,,,new
+profit-margin,Profit Margin Calculator,business,,bb,compute,profit-margin,,,,profit-margin,exists
+proforma-invoice,Proforma Invoice,business,,bb,compute,proforma-invoice,,,,,new
+proportion-calculator,Proportion Calculator,utilities,,bb+jk,compute,ratio-calculator,,,,,new
+purchase-order,Purchase Order Generator,business,,bb,compute,purchase-order,,,,,new
+px-to-rem,px ⇄ rem / em Converter,developer,,bb,compute,px-to-rem,,,,px-to-rem,exists
+qr-generator,QR Code Generator,utilities,business social,bb+jk,compute,qr-generator,,,,qr-generator,exists
+qr-scanner,QR Code Scanner,utilities,,bb+jk,job,qr-scanner,,image,,qr-scanner,exists
+quadratic-solver,Quadratic Equation Solver,utilities,,bb,compute,quadratic-solver,,,,,new
+query-string-builder,Query String Builder,developer,,bb+jk,compute,url-tools,"{ mode: ""query"" }",,,,new
+query-string-parser,Query String Parser,developer,,bb+jk,compute,url-tools,"{ mode: ""parse"" }",,,,new
+quote-generator,Quote / Estimate Generator,business,,bb,compute,quote-generator,,,,quote-generator,exists
+random-base64,Random Base64 / Key Generator,security,,bb+jk,compute,password-generator,"{ mode: ""secret"" }",,,,new
+random-color,Random Color Generator,utilities,,bb+jk,compute,random-generator,"{ mode: ""color"" }",,,,new
+random-hex,Random Hex Generator,security,,bb+jk,compute,password-generator,"{ mode: ""random"", alphabet: ""hex"" }",,,,new
+random-name,Random Name Generator,utilities,,bb+jk,compute,random-generator,"{ mode: ""name"" }",,,,new
+random-number,Random Number Generator,utilities,,bb+jk,compute,random-generator,"{ mode: ""number"" }",,,,new
+random-picker,Random Picker,utilities,,bb+jk,compute,random-generator,"{ mode: ""picker"" }",,,random-picker,exists
+random-string,Random String Generator,developer,developer,bb+jk,compute,password-generator,"{ mode: ""random"" }",,,,new
+ratio-calculator,Ratio Calculator,utilities,,bb+jk,compute,ratio-calculator,,,,,new
+reading-time,Reading Time,text,social,bb+jk,compute,text-analyzer,"{ focus: ""time"" }",text,,reading-time,exists
+receipt-generator,Receipt Generator,business,,bb,compute,receipt-generator,,,,receipt-generator,exists
+regex-escape,Regex Escape,developer,,bb+jk,compute,regex-tools,"{ mode: ""escape"" }",,,,new
+regex-library,Regex Patterns,developer,,bb+jk,compute,regex-tester,{ library: !0 },,,,new
+regex-match-extractor,Regex Match Extractor,developer,,bb+jk,compute,regex-tools,"{ mode: ""extract"" }",,,,new
+regex-splitter,Regex Splitter,developer,,bb+jk,compute,regex-tools,"{ mode: ""split"" }",,,,new
+regex-tester,Regex Tester,developer,,bb+jk,compute,regex-tester,,text,,regex-tester,exists
+relative-time,Relative Time,utilities,,bb+jk,compute,date-tools,"{ mode: ""relative"" }",,,,new
+remove-background,Remove Solid Background,images,,bb+jk,job,background-remover,"{ mode: ""flood"" }",image,,remove-background,exists
+remove-duplicate-lines,Remove Duplicate Lines,text,,bb,compute,remove-duplicate-lines,,,,remove-duplicate-lines,exists
+remove-empty-lines,Remove Empty Lines,text,,bb,compute,remove-empty-lines,,,,,new
+remove-extra-spaces,Remove Extra Spaces,text,,bb,compute,remove-extra-spaces,,,,,new
+remove-metadata,Remove Metadata,images,security,bb+jk,job,image-metadata,{ strip: !0 },image,yes,,new
+remove-silence,Remove Silence,media,,bb+jk,job,audio-tools,"{ op: ""silence"" }",audio video,,,new
+remove-white-background,Remove White Background,images,,bb+jk,job,background-remover,"{ mode: ""global"", color: ""#ffffff"" }",image,,,new
+repeated-phrase-finder,Repeated Phrase Finder,text,,bb+jk,compute,text-repeats,"{ mode: ""phrases"" }",text,,,new
+resolution-calculator,Resolution Calculator,utilities,,bb+jk,compute,dpi-calculator,"{ mode: ""resolution"" }",,,,new
+responsive-font-calculator,Responsive Font Calculator,design,,bb+jk,compute,clamp-generator,,,,,new
+revenue-calculator,Revenue Calculator,business,,bb,compute,revenue-calculator,,,,,new
+reverse-audio,Reverse Audio,media,,bb+jk,job,audio-tools,"{ op: ""reverse"" }",audio video,,,new
+reverse-lines,Reverse Lines,text,,bb,compute,reverse-lines,,,,,new
+roas-calculator,ROAS Calculator,business,,bb,compute,roas-calculator,,,,,new
+roi-calculator,ROI Calculator,utilities,,bb,compute,roi-calculator,,,,roi-calculator,exists
+roman-numerals,Roman Numeral Converter,utilities,,bb+jk,compute,number-tools,"{ mode: ""roman"" }",,,,new
+rot13,ROT13,developer,,bb+jk,compute,encoding-converter,"{ codec: ""rot13"", dir: ""encode"" }",text,,,new
+rounded-corners,Rounded Corners,images,,bb+jk,job,image-transform,"{ focus: ""round"" }",image,yes,,new
+rsa-key-generator,RSA Key Generator,developer,developer,bb+jk,compute,key-generator,"{ alg: ""rsa-3072"", view: ""pem"" }",,,,new
+rule-of-72,Rule of 72,utilities,,bb,compute,rule-of-72,,,,,new
+salary-calculator,Hourly ↔ Annual Salary,utilities,,bb,compute,salary-calculator,,,,salary-converter,exists-renamed
+savings-goal,Savings Goal Calculator,utilities,,bb,compute,savings-goal,,,,savings-goal,exists
+scientific-calculator,Scientific Calculator,utilities,business,bb+jk,compute,scientific-calculator,,,,,new
+scientific-calculator-pro,Scientific Calculator Pro,utilities,,bb+jk,compute,scientific-calculator-pro,,,,,new
+screen-recorder,Screen Recorder,media,,bb+jk,workspace,recorder,"{ mode: ""screen"" }",,,,new
+screenshot-stitch-horizontal,Stitch Images (Side by Side),images,,bb+jk,job,image-combine,"{ direction: ""horizontal"" }",image,yes,,new
+screenshot-stitch-vertical,Stitch Screenshots (Vertical),images,,bb+jk,job,image-combine,"{ direction: ""vertical"" }",image,yes,,new
+screenshot-studio,Screenshot Studio,images,,bb+jk,workspace,screenshot-studio,,image,,screenshot-studio,exists
+secret-generator,Secret Key Generator,developer,developer,bb+jk,compute,password-generator,"{ mode: ""secret"" }",,,,new
+semver-calculator,SemVer Calculator,developer,,bb+jk,compute,git-tools,"{ mode: ""semver"" }",,,,new
+semver-parser,SemVer Parser,developer,,bb+jk,compute,git-tools,"{ mode: ""semver"" }",,,,new
+sentence-counter,Sentence Counter,text,,bb+jk,compute,text-analyzer,,text,,,new
+sepia-filter,Sepia Filter,images,,jk,job,image-effects,"{ effect: ""sepia"" }",image,,,new
+sharpen-image,Sharpen Image,images,,jk,job,image-effects,"{ effect: ""sharpen"" }",image,,,new
+shuffle-lines,Shuffle Lines,text,,bb,compute,shuffle-lines,,,,,new
+signature-extractor,Signature Extractor,images,business,bb+jk,job,background-remover,"{ mode: ""global"" }",image,,,new
+simple-interest,Simple Interest,utilities,,bb,compute,simple-interest,,,,,new
+sip-calculator,SIP Calculator,utilities,,bb,compute,sip-calculator,,,,,new
+slug-generator,Slug Generator,developer,developer,bb+jk,compute,slug-generator,,text,,slug-generator,exists
+small-caps-text,Small Caps Text,text,social,bb+jk,compute,fancy-text,"{ style: ""small-caps"" }",,,,new
+smart-quotes,Smart Quotes to Straight,text,,bb,compute,smart-quotes,,,,,new
+social-character-counter,Social Character Counter,social,,bb+jk,compute,social-text,"{ mode: ""counter"" }",text,,,new
+social-image-maker,Social Image Maker,social,,bb,job,social-image-maker,,,,,new
+social-image-resizer,Social Image Resizer,social,,bb,compute,social-image-resizer,,,,,new
+solarize-image,Solarize,images,,jk,job,image-effects,"{ effect: ""solarize"" }",image,,,new
+sort-lines,Sort Lines,text,,bb,compute,sort-lines,,,,sort-lines,exists
+spacing-calculator,Spacing Calculator,design,,bb+jk,compute,spacing-calculator,,,,,new
+speed-converter,Speed Converter,utilities,,bb,compute,unit-converter,,,,,new
+split-bill,Split Bill Calculator,utilities,,bb+jk,compute,tip-calculator,,,,,new
+sprite-sheet-generator,Sprite Sheet Generator,images,developer design,bb+jk,job,sprite-sheet,,image,yes,,new
+sql-formatter,SQL Formatter,developer,,bb+jk,compute,sql-formatter,,sql,,sql-formatter,exists
+sql-in-clause,SQL IN Clause Generator,developer,,bb+jk,compute,sql-tools,"{ mode: ""in"" }",,,,new
+sql-insert-generator,SQL INSERT Generator,developer,,bb+jk,compute,sql-tools,"{ mode: ""insert"" }",,,,new
+sql-minifier,SQL Minifier,developer,,bb+jk,compute,sql-formatter,"{ mode: ""minify"" }",sql,,,new
+ssh-key-generator,SSH Key Generator,developer,developer,bb+jk,compute,key-generator,"{ alg: ""ed25519"", view: ""ssh"" }",,,,new
+standard-deviation,Standard Deviation Calculator,data,,bb+jk,compute,statistics-calculator,,,,,new
+statistics-calculator,Statistics Calculator,data,utilities,bb+jk,compute,statistics-calculator,,text,,,new
+stereo-to-mono,Stereo ↔ Mono,media,,bb+jk,job,audio-tools,"{ op: ""channels"" }",audio video,,,new
+stopwatch,Stopwatch,utilities,,bb+jk,compute,timer,"{ mode: ""stopwatch"" }",,,,new
+strikethrough-text,Strikethrough Text,text,social,bb+jk,compute,fancy-text,"{ style: ""strikethrough"" }",,,,new
+strip-html-tags,Strip HTML Tags,text,,bb,compute,strip-html-tags,,,,,new
+subnet-calculator,Subnet / CIDR Calculator,developer,,bb+jk,compute,network-tools,"{ mode: ""subnet"" }",,,,new
+svg-inspector,SVG Inspector,design,,bb+jk,job,svg-tools,"{ focus: ""inspect"" }",svg,,,new
+svg-optimizer,SVG Optimizer,design,,bb+jk,job,svg-tools,"{ view: ""code"" }",svg,,svg-optimizer,exists
+svg-to-png,SVG to PNG,images,images,bb+jk,job,svg-tools,"{ focus: ""export"" }",svg,,svg-to-png,exists
+svg-tools,SVG Viewer,design,,bb+jk,job,svg-tools,,svg,,,new
+temperature-converter,Temperature Converter,utilities,,bb,compute,unit-converter,,,,oven-temperature-converter,exists-renamed
+text-analyzer,Text Analyzer,text,,bb+jk,compute,text-analyzer,,text markdown,,,new
+text-cleaner,Text Cleaner,text,,bb+jk,compute,text-cleaner,,text csv markdown,,text-cleaner,exists
+text-diff,Text Diff,text,,bb+jk,compute,diff-checker,"{ mode: ""text"" }",text,yes,text-diff,exists
+text-favicon,Letter / Emoji Favicon,images,design,bb+jk,job,favicon-generator,"{ source: ""text"" }",,,,new
+text-redactor,Text Redactor,text,text,bb+jk,compute,text-redactor,,text,,text-redactor,exists
+text-shadow-generator,Text Shadow Generator,design,,bb+jk,compute,css-generator,"{ generator: ""text-shadow"" }",,,,new
+text-to-pdf,Text to PDF,pdf,text,bb+jk,compute,text-to-pdf,"{ source: ""text"" }",text,,,new
+thread-splitter,Thread Splitter,social,,bb+jk,compute,thread-splitter,,text,,,new
+threshold-image,Black & White Threshold,images,,jk,job,image-effects,"{ effect: ""threshold"" }",image,,,new
+time-calculator,Time Calculator,utilities,,bb+jk,compute,time-calculator,,,,,new
+timer,Countdown Timer,utilities,,bb+jk,compute,timer,"{ mode: ""timer"" }",,,,new
+timestamp-converter,Timestamp Converter,developer,utilities,bb+jk,compute,timestamp-converter,,,,,new
+timezone-converter,Time Zone Converter,utilities,,bb+jk,compute,timezone-converter,,,,timezone-converter,exists
+tip-calculator,Tip Calculator,utilities,,bb+jk,compute,tip-calculator,,,,,new
+tone-generator,Tone Generator,utilities,utilities,bb+jk,compute,tone-generator,"{ mode: ""tone"" }",,,,new
+totp-generator,2FA Code Generator (TOTP),developer,developer,bb+jk,compute,totp-generator,,,,totp-generator,exists
+trim-whitespace,Trim Whitespace,text,,bb,compute,trim-whitespace,,,,,new
+tsv-to-csv,TSV to CSV,data,,bb+jk,compute,csv-convert,"{ mode: ""convert"", from: ""tsv"", to: ""csv"" }",csv text,,,new
+type-scale,Type Scale,design,,bb+jk,compute,type-scale,,,,type-scale,exists
+unicode-converter,Unicode Escape Converter,developer,,bb+jk,compute,encoding-converter,"{ codec: ""unicode-escape"", dir: ""encode"" }",text,,,new
+unicode-inspector,Unicode Character Inspector,developer,text,bb+jk,compute,encoding-converter,"{ mode: ""inspect"" }",text,,,new
+unit-converter,Unit Converter,utilities,,bb+jk,compute,unit-converter,,,,unit-converter,exists
+unit-price,Unit Price Comparison,utilities,,bb,compute,unit-price,,,,unit-price,exists
+unix-timestamp,Unix Timestamp,developer,developer,bb+jk,compute,timestamp-converter,{ now: !0 },,,,new
+upc-barcode,UPC-A Barcode,utilities,,bb+jk,compute,barcode-generator,"{ format: ""upca"" }",,,,new
+upside-down-text,Upside Down Text,text,social,bb+jk,compute,fancy-text,"{ style: ""upside-down"" }",,,,new
+url-cleaner,URL Cleaner,developer,security social,bb+jk,compute,url-tools,"{ mode: ""clean"" }",,,,new
+url-decoder,URL Decoder,developer,,bb+jk,compute,url-encoder,"{ dir: ""decode"" }",text,,url-decoder,exists
+url-encoder,URL Encoder,developer,,bb+jk,compute,url-encoder,"{ dir: ""encode"" }",text,,url-encoder,exists
+url-parser,URL Parser,developer,,bb+jk,compute,url-tools,"{ mode: ""parse"" }",text,,,new
+user-agent,User-Agent Inspector,developer,,bb+jk,compute,user-agent,,,,,new
+utm-builder,UTM Link Builder,developer,business social,bb+jk,compute,url-tools,"{ mode: ""utm"" }",,,,new
+utm-cleaner,UTM Cleaner,developer,,bb+jk,compute,url-tools,"{ mode: ""clean"" }",,,,new
+uuid-generator,UUID Generator,developer,security,bb+jk,compute,uuid-generator,,,,uuid-generator,exists
+vat-calculator,VAT / GST / Sales Tax,utilities,,bb,compute,vat-calculator,,,,vat-calculator,exists
+vcard-qr,Contact QR Code (vCard),utilities,business,bb+jk,compute,qr-generator,"{ kind: ""vcard"" }",,,,new
+video-compress,Compress Video,media,,bb+jk,job,video-editor,"{ focus: ""compress"" }",video,,,new
+video-converter,Video Converter (WebM / MP4),media,,bb+jk,job,video-editor,"{ focus: ""convert"" }",video,,video-converter,exists
+video-crop,Crop Video,media,,bb+jk,workspace,video-editor,"{ focus: ""crop"" }",video,,,new
+video-frames,Video Frame Extractor,media,,bb+jk,job,video-frames,,video,,,new
+video-inspector,Video Metadata,media,,bb+jk,job,video-frames,"{ focus: ""info"" }",video,,,new
+video-resize,Resize Video,media,,bb+jk,job,video-editor,"{ focus: ""compress"" }",video,,video-resize,exists
+video-rotate,Rotate / Flip Video,media,,bb+jk,job,video-editor,"{ focus: ""rotate"" }",video,,,new
+video-speed,Change Video Speed,media,,bb+jk,job,video-editor,"{ focus: ""speed"" }",video,,,new
+video-thumbnails,Video Thumbnails,media,,bb+jk,job,video-frames,"{ focus: ""sheet"" }",video,,,new
+video-to-gif,Video to GIF,media,,bb+jk,job,video-to-gif,,video,,video-to-gif,exists
+video-trim,Trim Video,media,,bb+jk,workspace,video-editor,"{ focus: ""trim"" }",video,,video-trim,exists
+viewport-calculator,Viewport Unit Calculator,developer,,bb,compute,viewport-calculator,,,,,new
+vignette-effect,Vignette,images,,jk,job,image-effects,"{ effect: ""vignette"" }",image,,,new
+voice-recorder,Voice Recorder,media,,bb+jk,workspace,recorder,"{ mode: ""voice"" }",,,voice-recorder,exists
+volume-converter,Volume Converter,utilities,,bb,compute,unit-converter,,,,,new
+webcam-photo,Webcam Photo,images,images,bb+jk,job,recorder,"{ mode: ""photo"" }",,,,new
+webcam-recorder,Webcam Recorder,media,,bb+jk,workspace,recorder,"{ mode: ""webcam"" }",,,,new
+webp-to-jpg,WebP to JPG,images,,bb+jk,job,image-convert,"{ format: ""image/jpeg"" }",image,yes,,new
+webp-to-png,WebP to PNG,images,,bb+jk,job,image-convert,"{ format: ""image/png"" }",image,yes,,new
+week-number,Week Number,utilities,,bb+jk,compute,date-tools,"{ mode: ""week"" }",,,,new
+weight-converter,Weight Converter,utilities,,bb,compute,unit-converter,,,,,new
+weighted-average,Weighted Average,utilities,,bb,compute,weighted-average,,,,,new
+whitespace-visualizer,Whitespace Visualizer,developer,developer,bb+jk,compute,whitespace-visualizer,,text,,,new
+wifi-qr,Wi-Fi QR Code,utilities,,bb+jk,compute,qr-generator,"{ kind: ""wifi"" }",,,,new
+windows-window-frame,Windows Window Frame,images,,bb+jk,job,screenshot-studio,"{ frame: ""windows"" }",image,,,new
+word-counter,Word Counter,text,,bb+jk,compute,text-analyzer,"{ focus: ""words"" }",text,,,new
+working-days,Working Days Calculator,utilities,,bb+jk,compute,date-tools,"{ mode: ""workdays"" }",,,,new
+world-clock,World Clock,utilities,,bb+jk,compute,timezone-converter,,,,,new
+x-header-image,X / Twitter Header (1500×500),social,,bb,job,social-image-maker,,,,,new
+x-post-image,X / Twitter Post Image (1600×900),social,,bb,job,social-image-maker,,,,,new
+xml-formatter,XML Formatter,developer,,bb+jk,compute,xml-formatter,,xml,,,new
+xml-validator,XML Validator,developer,,bb+jk,compute,xml-formatter,"{ mode: ""validate"" }",xml,,,new
+yaml-formatter,YAML Formatter,developer,,bb+jk,compute,yaml-formatter,,yaml,,,new
+yaml-json,YAML ⇄ JSON,data,data,bb+jk,compute,yaml-formatter,"{ mode: ""to-json"" }",yaml json,,,new
+youtube-banner-image,YouTube Banner (2560×1440),social,,bb,job,social-image-maker,,,,,new
+youtube-thumbnail-image,YouTube Thumbnail (1280×720),social,,bb,job,social-image-maker,,,,,new
+zip-browser,Archive Browser,files,,bb+jk,job,zip-tool,"{ tab: ""extract"" }",zip,,zip-browser,exists
+zip-create,ZIP Creator,files,,bb+jk,job,zip-tool,"{ tab: ""create"" }",any,yes,zip-create,exists
+zip-tool,ZIP Extractor,files,,bb+jk,job,zip-tool,"{ tab: ""extract"" }",zip,yes,zip-tool,exists
+hash-generate,Fingerprint,developer,,liteutils,job,hash-generate,,,,hash-generate,liteutils-only
+flashcards,Study Cards,text,,liteutils,compute,flashcards,,,,flashcards,liteutils-only
+tip-split,Bill Split,business,,liteutils,compute,tip-split,,,,tip-split,liteutils-only
+roman-numeral-converter,Roman Sheet,utilities,,liteutils,compute,roman-numeral-converter,,,,roman-numeral-converter,liteutils-only
+fuel-economy-converter,Fuel Sheet,utilities,,liteutils,compute,fuel-economy-converter,,,,fuel-economy-converter,liteutils-only
+typography-converter,Type Sheet,utilities,,liteutils,compute,typography-converter,,,,typography-converter,liteutils-only
+recipe-scaler,Recipe Multiplier,kitchen,,liteutils,compute,recipe-scaler,,,,recipe-scaler,liteutils-only
+baking-pan-converter,Pan Match,kitchen,,liteutils,compute,baking-pan-converter,,,,baking-pan-converter,liteutils-only
+ingredient-converter,Cup to Gram,kitchen,,liteutils,compute,ingredient-converter,,,,ingredient-converter,liteutils-only
+coffee-ratio,Coffee Ratio,kitchen,,liteutils,compute,coffee-ratio,,,,coffee-ratio,liteutils-only
+sourdough-hydration,Starter Math,kitchen,,liteutils,compute,sourdough-hydration,,,,sourdough-hydration,liteutils-only
+pizza-dough,Dough Math,kitchen,,liteutils,compute,pizza-dough,,,,pizza-dough,liteutils-only
+brine-calculator,Brine Math,kitchen,,liteutils,compute,brine-calculator,,,,brine-calculator,liteutils-only
+cooking-time,Cook Timer,kitchen,,liteutils,compute,cooking-time,,,,cooking-time,liteutils-only
+serving-planner,Serving Planner,kitchen,,liteutils,compute,serving-planner,,,,serving-planner,liteutils-only
+grocery-scaler,Grocery Scale,kitchen,,liteutils,compute,grocery-scaler,,,,grocery-scaler,liteutils-only
+butter-converter,Butter Stick,kitchen,,liteutils,compute,butter-converter,,,,butter-converter,liteutils-only
+tdee-calculator,Daily Burn,health,,liteutils,compute,tdee-calculator,,,,tdee-calculator,liteutils-only
+macro-calculator,Macro Split,health,,liteutils,compute,macro-calculator,,,,macro-calculator,liteutils-only
+body-fat-calculator,Body Fat,health,,liteutils,compute,body-fat-calculator,,,,body-fat-calculator,liteutils-only
+one-rep-max,Lift Max,health,,liteutils,compute,one-rep-max,,,,one-rep-max,liteutils-only
+sleep-calculator,Sleep Cycles,health,,liteutils,compute,sleep-calculator,,,,sleep-calculator,liteutils-only
+heart-rate-zones,Heart Zones,health,,liteutils,compute,heart-rate-zones,,,,heart-rate-zones,liteutils-only
+pregnancy-due-date,Due Date,health,,liteutils,compute,pregnancy-due-date,,,,pregnancy-due-date,liteutils-only
+water-intake,Water Goal,health,,liteutils,compute,water-intake,,,,water-intake,liteutils-only
+step-stride,Step Stride,health,,liteutils,compute,step-stride,,,,step-stride,liteutils-only
+waist-to-height,Waist Ratio,health,,liteutils,compute,waist-to-height,,,,waist-to-height,liteutils-only
