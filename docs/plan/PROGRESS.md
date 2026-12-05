@@ -820,3 +820,90 @@ the worker/CSP); `stackStore` and Phase 6, which were not implemented.
   parser so it stays dependency-free; it masks comments, strings, template
   text and regex bodies before matching identifiers and imports. Phase 2 can
   extend the same script if more `meta.ts` rules appear.
+
+### Phase 1 sign-off
+
+- **Date:** 2026-12-06. **Gate:** tree clean at HEAD `9bfd5d5`
+  (`build(toolkit): enforce package boundaries`); Phase 1.1-1.3 complete,
+  Phase 2 not started.
+- **Rule applied:** REARCHITECTURE §1.4: `pnpm check` before the commit, plus
+  `pnpm build` (with `scripts/audit-build.mjs`) and the full `pnpm e2e` before
+  phase sign-off. Every command ran under mise's pinned toolchain:
+  mise `2026.12.3`, Node `v24.22.3`, pnpm `12.26.0`, Vite `8.4.1`, Playwright
+  `1.65.2`. `TURBO_FORCE=true` was used for `check` and `build` so neither came
+  from the Turbo cache.
+
+#### Uncached check
+
+```sh
+TURBO_FORCE=true mise exec -- pnpm check
+```
+
+Observed (12,022 ms wall clock, exit 0):
+
+```text
+typecheck: 12 successful, 12 total; 0 cached; 2.503 s
+lint: 0 errors (the existing warnings only); XState/Effect guard passed;
+      toolkit boundary guard passed (8 toolkit files, 0 meta files)
+test: 14 successful, 14 total; 0 cached; 4.986 s
+      85 toolkit tests (4 files), 5 machines tests (3 files), 43 web tests
+      (9 files) = 133 passed, 0 failed or skipped
+```
+
+#### Build and bundle audit
+
+```sh
+TURBO_FORCE=true mise exec -- pnpm build
+```
+
+Observed (4,739 ms wall clock, exit 0):
+
+```text
+generate-static: 161 prerender paths (144 tools, 12 categories)
+vite client: 764 modules, built in 808 ms; PWA 68 precache entries (2382.53 KiB)
+vite ssr: 584 modules, built in 270 ms
+finalize: 159 nested routes written as index.html
+audit: 41 JS chunks and 320 HTML pages audited for local-only resources
+audit: largest chunk assets/es-2R1mB6im.js at 170.8 KB gzip
+audit: entry assets/index-B3aZw9bv.js at 13.1 KB gzip (budget 20 KB)
+audit: static export audit passed
+```
+
+The entry and largest chunk names and sizes are unchanged from the Phase 0.5
+final state, so the toolkit added no runtime bundle weight. The entry remains
+well inside the 20 KB gzip budget and the audit found no external resources.
+
+#### Full end-to-end suite
+
+```sh
+mise exec -- pnpm e2e
+```
+
+Playwright rebuilt the production output itself, ran its local audit, served
+`http://127.0.0.1:4173` and ran the complete Chromium suite with one worker and
+no retries:
+
+```text
+[WebServer] audited 41 JS chunks and 320 HTML pages ...
+[WebServer] largest chunk assets/es-2R1mB6im.js at 170.8 KB gzip
+[WebServer] entry assets/index-B3aZw9bv.js at 13.1 KB gzip (budget 20 KB)
+[WebServer] static export audit passed
+Running 324 tests using 1 worker
+324 passed (4.8m)
+```
+
+Wall clock was 289,213 ms (4.8 minutes), exit 0. All 324 tests passed; none
+failed or skipped. The suite covered catalog, desk, file tools, live tools,
+offline, PWA, recipes, stacks, tools and workspace.
+
+#### Outcome
+
+- **Phase 1 sign-off passed.** No regression was found; no check was weakened
+  and no source change was needed. The tree was clean before and after the runs.
+- **Deferred:** Phase 2 (generated catalog) was not started. The Phase 1.2
+  deferred items stand (direct `format.ts` tests and job/workspace definition
+  tests); later implementation tests cover them. The pre-existing lint warnings
+  remain warnings, not errors. No runtime dependency was added.
+- **Commit:** `docs(plan): record Phase 1 sign-off`. This record is part of
+  that commit; the final hash is reported in the Phase 1 sign-off handoff
+  because a commit cannot embed its own hash.
