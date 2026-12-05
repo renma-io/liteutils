@@ -134,11 +134,11 @@ describe("App", () => {
         { static: true },
       )
       assert.isTrue(rendered.html.includes("tool-workbench"))
-      assert.isTrue(rendered.html.includes("native engine"))
+      assert.isTrue(rendered.html.includes("runs in your browser"))
       assert.isTrue(rendered.html.includes("Text transform"))
       assert.isTrue(rendered.html.includes("Run locally"))
       assert.isTrue(rendered.html.includes("tool-text-input"))
-      assert.isFalse(rendered.html.includes("No files staged"))
+      assert.isFalse(rendered.html.includes("No files yet"))
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
@@ -162,7 +162,7 @@ describe("App", () => {
       assert.isTrue(rendered.html.includes("tool-workbench"))
       assert.isTrue(rendered.html.includes("File pipeline"))
       assert.isTrue(rendered.html.includes("Paperwork"))
-      assert.isTrue(rendered.html.includes("No files staged"))
+      assert.isTrue(rendered.html.includes("No files yet"))
       assert.isFalse(rendered.html.includes("tool-text-input"))
     }).pipe(
       Effect.provide(

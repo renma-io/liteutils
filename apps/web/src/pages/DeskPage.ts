@@ -302,271 +302,379 @@ export const DeskPage = Html.component({
     const deskIds = new Set(model.entries.map((entry) => entry.id))
     const hasHistory = model.history.files.length > 0 || model.history.tools.length > 0
 
-    const page = h.div.class("page desk-page").children(
-      h.header
-        .class("page-hero")
-        .children(
-          h.p.class("eyebrow").children("The Desk"),
-          h.h1.children("Files that stay put."),
-          h.p
-            .class("tool-lede")
-            .children(
-              "Drop a file here and it survives a tool switch, a reload, and a flight. The shelf lives in your browser's local storage, not on a server.",
-            ),
-        ),
-      h.section.class("desk-toolbar").children(
-        h.label.class("file-button primary-button").children(
-          h.span.children("Put files on the Desk"),
-          h.input
-            .attr("type", "file")
-            .attr("multiple", "")
-            .attr("data-testid", "desk-file-input")
-            .class("sr-only")
-            .on("change", ({ files }) => Message.FilesPicked({ files: [...files] })),
-        ),
-        h.p.class("muted").children("Read locally · stored in IndexedDB + OPFS · never uploaded"),
-      ),
-      h.p
-        .class("desk-drop-hint muted")
-        .children("Drop files anywhere on this page to put them on the Desk."),
-      h.section
-        .class("desk-usage")
-        .children(
-          h.div
-            .class("usage-head")
-            .children(
-              h.span.children(`${formatBytes(used)} of ${formatBytes(DESK_QUOTA_BYTES)}`),
-              h.span.children(
-                `${model.entries.length} ${model.entries.length === 1 ? "file" : "files"}`,
+    const eyebrowClass =
+      "m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3"
+    const smallButton =
+      "inline-flex h-9 items-center justify-center rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm font-medium text-ink-2 transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+
+    const page = h.div
+      .class(
+        "page desk-page flex flex-col gap-0 data-[drag-over]:outline-2 data-[drag-over]:outline-dashed data-[drag-over]:outline-accent data-[drag-over]:outline-offset-4",
+      )
+      .children(
+        h.header
+          .class("flex flex-col gap-2 border-b border-hairline pb-6")
+          .children(
+            h.p.class(eyebrowClass).children("The Desk"),
+            h.h1
+              .class("text-3xl font-semibold tracking-tight text-ink sm:text-4xl")
+              .children("Files that stay put."),
+            h.p
+              .class("max-w-[64ch] text-base leading-relaxed text-ink-2")
+              .children(
+                "Drop a file here and it survives a tool switch, a reload, and a flight. The shelf lives in your browser's local storage, not on a server.",
               ),
-            ),
-          h.div
-            .class("progress-track")
-            .children(h.div.class("progress-fill").attr("style", `width:${percent}%`)),
-          h.div
-            .class("usage-actions")
-            .children(
-              Button(h, { onPress: Message.Evict() })
-                .class("secondary-button small-button")
-                .attr("data-testid", "desk-evict")
-                .children("Make room"),
-              h.span.class("muted").children("Evicts the oldest unpinned files only."),
-            ),
-          percent >= 80
-            ? h.p
-                .class("muted")
-                .children("The Desk is 80% full. Clear older files before a big drop.")
-            : null,
-        ),
-      model.busy ? h.p.class("muted").children("Working on the local shelf…") : null,
-      model.error === null ? null : h.p.class("tool-error").children(model.error),
-      model.notice === null
-        ? null
-        : h.p
-            .class("desk-status-note")
-            .attr("role", "status")
-            .attr("data-testid", "desk-status")
-            .children(model.notice),
-      model.entries.length === 0
-        ? h.div
-            .class("empty-state")
-            .children(
-              h.p.class("eyebrow").children("Nothing on the desk yet"),
-              h.p.children("Put a PDF, image, CSV, or archive here to start."),
-            )
-        : h.ul.class("desk-list").children(
-            ...model.entries.map((entry) =>
-              h.li
-                .class("desk-card")
-                .key(entry.id)
-                .draggable({
-                  "text/plain": entry.id,
-                  "application/x-liteutils-desk-id": entry.id,
-                })
-                .children(
-                  h.div.class("desk-card-main").children(
-                    h.div.children(
-                      h.span.class("desk-file-name").children(entry.name),
-                      h.span
-                        .class("desk-file-meta")
-                        .children(
-                          `${formatBytes(entry.size)} · ${entry.mime} · ${formatTime(entry.savedAt)}`,
-                        ),
-                    ),
-                    model.renamingId === entry.id
-                      ? h.div.class("rename-row").children(
-                          h.input
-                            .class("field-input")
-                            .attr("aria-label", "New file name")
-                            .value(model.renameValue)
-                            .on("input", ({ value }) => Message.RenameChanged({ value })),
-                          Button(h, { onPress: Message.RenameCommit({ id: entry.id }) })
-                            .class("secondary-button")
-                            .children("Save name"),
-                          Button(h, { onPress: Message.RenameCancel() })
-                            .class("secondary-button")
-                            .children("Cancel"),
-                        )
-                      : h.div.class("desk-actions").children(
-                          Button(h, { onPress: Message.Preview({ id: entry.id }) })
-                            .class("secondary-button")
-                            .attr("data-testid", `desk-preview-button-${entry.id}`)
-                            .children("Preview"),
-                          Button(h, { onPress: Message.Download({ id: entry.id }) })
-                            .class("secondary-button")
-                            .children("Download"),
-                          Button(h, {
-                            onPress: Message.RenameStart({ id: entry.id, name: entry.name }),
-                          })
-                            .class("secondary-button")
-                            .children("Rename"),
-                          Button(h, {
-                            onPress: Message.Pin({ id: entry.id, pinned: !entry.pinned }),
-                          })
-                            .class("secondary-button")
-                            .children(entry.pinned ? "Unpin" : "Pin"),
-                          Button(h, { onPress: Message.Delete({ id: entry.id }) })
-                            .class("secondary-button danger-button")
-                            .children("Remove"),
-                        ),
-                  ),
-                  entry.pinned ? h.span.class("pin-stamp").children("PINNED") : null,
-                ),
-            ),
           ),
-      model.preview === null
-        ? null
-        : h.section
-            .class("desk-preview")
-            .attr("data-testid", "desk-preview")
-            .children(
-              h.div
-                .class("preview-head")
-                .children(
-                  h.div.children(
-                    h.p.class("eyebrow").children("Preview"),
-                    h.h2.children(previewName),
-                  ),
-                  Button(h, { onPress: Message.PreviewClose() })
-                    .class("secondary-button")
-                    .children("Close preview"),
+        h.section
+          .class("flex flex-wrap items-center gap-4 border-b border-hairline py-4")
+          .children(
+            h.label
+              .class(
+                "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-field)] bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-2",
+              )
+              .children(
+                h.span.children("Put files on the Desk"),
+                h.input
+                  .attr("type", "file")
+                  .attr("multiple", "")
+                  .attr("data-testid", "desk-file-input")
+                  .class("sr-only")
+                  .on("change", ({ files }) => Message.FilesPicked({ files: [...files] })),
+              ),
+            h.p
+              .class("m-0 text-sm text-ink-3")
+              .children("Read locally · stored in IndexedDB + OPFS · never uploaded"),
+          ),
+        h.p
+          .class(
+            "desk-drop-hint mt-2 rounded-[var(--radius-field)] border border-dashed border-hairline bg-card-2 px-3 py-2 text-sm text-ink-3",
+          )
+          .children("Drop files anywhere on this page to put them on the Desk."),
+        h.section
+          .class("max-w-[560px] py-4")
+          .children(
+            h.div
+              .class("mb-1.5 flex justify-between gap-4 font-mono text-xs text-ink-3")
+              .children(
+                h.span.children(`${formatBytes(used)} of ${formatBytes(DESK_QUOTA_BYTES)}`),
+                h.span.children(
+                  `${model.entries.length} ${model.entries.length === 1 ? "file" : "files"}`,
                 ),
-              model.preview.error !== null
-                ? h.p.class("tool-error").children(model.preview.error)
-                : model.preview.kind === "image" && model.preview.url !== null
-                  ? h.img
-                      .class("desk-preview-image")
-                      .attr("src", model.preview.url)
-                      .attr("alt", previewName)
-                  : model.preview.kind === "pdf" && model.preview.url !== null
-                    ? h.iframe
-                        .class("desk-preview-pdf")
-                        .attr("src", model.preview.url)
-                        .attr("title", previewName)
-                    : model.preview.kind === "text"
-                      ? h.pre.class("desk-preview-text").children(model.preview.text ?? "")
-                      : h.div
-                          .class("desk-preview-other")
-                          .children(
-                            h.p.children("This file type previews as a download."),
-                            model.preview.url === null
-                              ? null
-                              : h.a
-                                  .class("secondary-button")
-                                  .attr("href", model.preview.url)
-                                  .attr("download", previewName)
-                                  .children("Download preview"),
-                          ),
-            ),
-      model.entries.length === 0
-        ? null
-        : h.div
-            .class("desk-footer")
-            .children(
-              model.clearArmed
-                ? h.div
-                    .class("clear-confirm")
-                    .children(
-                      h.p.children("Clear the whole shelf? This removes every local copy."),
-                      Button(h, { onPress: Message.ClearCommit() })
-                        .class("primary-button")
-                        .children("Yes, clear the Desk"),
-                      Button(h, { onPress: Message.ClearCancel() })
-                        .class("secondary-button")
-                        .children("Keep my files"),
+              ),
+            h.div
+              .class("h-1.5 overflow-hidden rounded-full bg-surface-2")
+              .children(
+                h.div
+                  .class("h-full rounded-full bg-accent")
+                  .attr("style", `width:${percent}%`),
+              ),
+            h.div
+              .class("mt-2 flex flex-wrap items-center gap-2")
+              .children(
+                Button(h, { onPress: Message.Evict() })
+                  .class(smallButton)
+                  .attr("data-testid", "desk-evict")
+                  .children("Make room"),
+                h.span
+                  .class("font-mono text-xs text-ink-3")
+                  .children("Evicts the oldest unpinned files only."),
+              ),
+            percent >= 80
+              ? h.p
+                  .class("m-0 mt-2 text-sm text-ink-3")
+                  .children("The Desk is 80% full. Clear older files before a big drop.")
+              : null,
+          ),
+        model.busy ? h.p.class("m-0 text-sm text-ink-3").children("Working on the local shelf…") : null,
+        model.error === null
+          ? null
+          : h.p
+              .class(
+                "m-0 rounded-[var(--radius-field)] border border-bad/40 bg-bad/5 px-4 py-3 text-sm text-ink-2",
+              )
+              .attr("role", "alert")
+              .children(model.error),
+        model.notice === null
+          ? null
+          : h.p
+              .class(
+                "m-0 rounded-[var(--radius-field)] border border-ok/30 bg-ok/5 px-3 py-2 text-sm text-ink-2",
+              )
+              .attr("role", "status")
+              .attr("data-testid", "desk-status")
+              .children(model.notice),
+        model.entries.length === 0
+          ? h.div
+              .class(
+                "empty-state rounded-[var(--radius-card)] border border-dashed border-hairline bg-card-2 px-6 py-10 text-center",
+              )
+              .children(
+                h.p.class(eyebrowClass).children("Nothing on the desk yet"),
+                h.p
+                  .class("m-0 text-sm text-ink-3")
+                  .children("Put a PDF, image, CSV, or archive here to start."),
+              )
+          : h.ul
+              .class("desk-list my-4 grid list-none gap-3 p-0")
+              .children(
+                ...model.entries.map((entry) =>
+                  h.li
+                    .class(
+                      "desk-card relative flex cursor-grab flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-hairline bg-card p-4 shadow-card active:cursor-grabbing sm:flex-row sm:p-5",
                     )
-                : Button(h, { onPress: Message.ClearArmed() })
-                    .class("secondary-button")
-                    .children("Clear the Desk"),
-            ),
-      h.section
-        .class("desk-history")
-        .attr("data-testid", "desk-history")
-        .children(
-          h.div.class("history-head").children(
-            h.div.children(
-              h.p.class("eyebrow").children("Recently on the desk"),
-              h.h2.children("Your local trail"),
-            ),
-            Button(h, {
-              onPress: Message.ClearHistory(),
-              props: { disabled: !hasHistory },
-            })
-              .class("secondary-button small-button")
-              .attr("data-testid", "clear-history")
-              .children("Clear history"),
-          ),
-          h.div.class("history-columns").children(
-            h.div.class("history-column").children(
-              h.h3.children("Recent files"),
-              model.history.files.length === 0
-                ? h.p
-                    .class("muted")
-                    .children("Files you save, preview, or download will appear here.")
-                : h.ul.class("history-list").children(
-                    ...model.history.files.map((file) =>
-                      h.li
-                        .class("history-item")
-                        .key(file.id)
-                        .children(
-                          deskIds.has(file.id)
-                            ? Button(h, { onPress: Message.Preview({ id: file.id }) })
-                                .class("link-button history-file-link")
-                                .children(file.name)
-                            : h.span.class("history-file-name").children(file.name),
+                    .key(entry.id)
+                    .draggable({
+                      "text/plain": entry.id,
+                      "application/x-liteutils-desk-id": entry.id,
+                    })
+                    .children(
+                      h.div.class("desk-card-main grid min-w-0 gap-2").children(
+                        h.div.children(
                           h.span
-                            .class("history-meta")
+                            .class("desk-file-name block break-words font-semibold text-ink")
+                            .children(entry.name),
+                          h.span
+                            .class("desk-file-meta block font-mono text-xs text-ink-3")
                             .children(
-                              deskIds.has(file.id)
-                                ? formatRelative(file.at)
-                                : `${formatRelative(file.at)} · no longer on the Desk`,
+                              `${formatBytes(entry.size)} · ${entry.mime} · ${formatTime(entry.savedAt)}`,
                             ),
                         ),
+                        model.renamingId === entry.id
+                          ? h.div.class("rename-row flex flex-wrap gap-2").children(
+                              h.input
+                                .class(
+                                  "h-10 min-w-0 flex-1 rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 sm:min-w-[14rem]",
+                                )
+                                .attr("aria-label", "New file name")
+                                .value(model.renameValue)
+                                .on("input", ({ value }) => Message.RenameChanged({ value })),
+                              Button(h, { onPress: Message.RenameCommit({ id: entry.id }) })
+                                .class(smallButton)
+                                .children("Save name"),
+                              Button(h, { onPress: Message.RenameCancel() })
+                                .class(smallButton)
+                                .children("Cancel"),
+                            )
+                          : h.div.class("desk-actions flex flex-wrap gap-2").children(
+                              Button(h, { onPress: Message.Preview({ id: entry.id }) })
+                                .class(smallButton)
+                                .attr("data-testid", `desk-preview-button-${entry.id}`)
+                                .children("Preview"),
+                              Button(h, { onPress: Message.Download({ id: entry.id }) })
+                                .class(smallButton)
+                                .children("Download"),
+                              Button(h, {
+                                onPress: Message.RenameStart({
+                                  id: entry.id,
+                                  name: entry.name,
+                                }),
+                              })
+                                .class(smallButton)
+                                .children("Rename"),
+                              Button(h, {
+                                onPress: Message.Pin({ id: entry.id, pinned: !entry.pinned }),
+                              })
+                                .class(smallButton)
+                                .children(entry.pinned ? "Unpin" : "Pin"),
+                              Button(h, { onPress: Message.Delete({ id: entry.id }) })
+                                .class(`${smallButton} text-bad hover:bg-bad/5`)
+                                .children("Remove"),
+                            ),
+                      ),
+                      entry.pinned
+                        ? h.span
+                            .class(
+                              "pin-stamp absolute right-4 top-4 font-mono text-[10px] uppercase tracking-[0.1em] text-ink-3",
+                            )
+                            .children("PINNED")
+                        : null,
                     ),
-                  ),
-            ),
-            h.div.class("history-column").children(
-              h.h3.children("Recent tools"),
-              model.history.tools.length === 0
-                ? h.p.class("muted").children("Tools you visit will appear here.")
-                : h.ul.class("history-list").children(
-                    ...model.history.tools.map((tool) =>
-                      h.li
-                        .class("history-item")
-                        .key(tool.slug)
-                        .children(
-                          h.a
-                            .class("history-tool-link")
-                            .attr("href", `/tools/${tool.slug}`)
-                            .children(tool.name),
-                          h.span.class("history-meta").children(formatRelative(tool.at)),
-                        ),
+                ),
+              ),
+        model.preview === null
+          ? null
+          : h.section
+              .class(
+                "desk-preview mt-4 rounded-[var(--radius-card)] border border-hairline bg-card p-5 shadow-card",
+              )
+              .attr("data-testid", "desk-preview")
+              .children(
+                h.div
+                  .class("preview-head mb-4 flex flex-wrap items-start justify-between gap-3")
+                  .children(
+                    h.div.class("min-w-0").children(
+                      h.p.class(eyebrowClass).children("Preview"),
+                      h.h2
+                        .class("break-words text-xl font-semibold tracking-tight text-ink")
+                        .children(previewName),
                     ),
+                    Button(h, { onPress: Message.PreviewClose() })
+                      .class(smallButton)
+                      .children("Close preview"),
                   ),
+                model.preview.error !== null
+                  ? h.p
+                      .class(
+                        "m-0 rounded-[var(--radius-field)] border border-bad/40 bg-bad/5 px-4 py-3 text-sm text-ink-2",
+                      )
+                      .attr("role", "alert")
+                      .children(model.preview.error)
+                  : model.preview.kind === "image" && model.preview.url !== null
+                    ? h.img
+                        .class(
+                          "desk-preview-image mx-auto block max-h-[28rem] max-w-full rounded-[var(--radius-field)] border border-hairline bg-canvas-2",
+                        )
+                        .attr("src", model.preview.url)
+                        .attr("alt", previewName)
+                    : model.preview.kind === "pdf" && model.preview.url !== null
+                      ? h.iframe
+                          .class(
+                            "desk-preview-pdf h-[32rem] w-full rounded-[var(--radius-field)] border border-hairline bg-canvas-2",
+                          )
+                          .attr("src", model.preview.url)
+                          .attr("title", previewName)
+                      : model.preview.kind === "text"
+                        ? h.pre
+                            .class(
+                              "desk-preview-text max-h-96 overflow-auto rounded-[var(--radius-field)] border border-hairline bg-card-2 p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words",
+                            )
+                            .children(model.preview.text ?? "")
+                        : h.div
+                            .class("desk-preview-other grid justify-items-start gap-3")
+                            .children(
+                              h.p
+                                .class("m-0 text-sm text-ink-3")
+                                .children("This file type previews as a download."),
+                              model.preview.url === null
+                                ? null
+                                : h.a
+                                    .class(smallButton)
+                                    .attr("href", model.preview.url)
+                                    .attr("download", previewName)
+                                    .children("Download preview"),
+                            ),
+              ),
+        model.entries.length === 0
+          ? null
+          : h.div
+              .class("desk-footer mt-5 border-t border-dashed border-hairline pt-4")
+              .children(
+                model.clearArmed
+                  ? h.div
+                      .class("clear-confirm flex flex-wrap items-center gap-3")
+                      .children(
+                        h.p
+                          .class("m-0 basis-full text-sm text-ink-3")
+                          .children("Clear the whole shelf? This removes every local copy."),
+                        Button(h, { onPress: Message.ClearCommit() })
+                          .class(
+                            "inline-flex h-10 items-center justify-center rounded-[var(--radius-field)] border border-transparent bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-2",
+                          )
+                          .children("Yes, clear the Desk"),
+                        Button(h, { onPress: Message.ClearCancel() })
+                          .class(smallButton)
+                          .children("Keep my files"),
+                      )
+                  : Button(h, { onPress: Message.ClearArmed() })
+                      .class(smallButton)
+                      .children("Clear the Desk"),
+              ),
+        h.section
+          .class("desk-history mt-8 border-t border-hairline pt-5")
+          .attr("data-testid", "desk-history")
+          .children(
+            h.div
+              .class("history-head mb-4 flex flex-wrap items-start justify-between gap-3")
+              .children(
+                h.div.children(
+                  h.p.class(eyebrowClass).children("Recently on the desk"),
+                  h.h2
+                    .class("text-2xl font-semibold tracking-tight text-ink")
+                    .children("Your local trail"),
+                ),
+                Button(h, {
+                  onPress: Message.ClearHistory(),
+                  props: { disabled: !hasHistory },
+                })
+                  .class(smallButton)
+                  .attr("data-testid", "clear-history")
+                  .children("Clear history"),
+              ),
+            h.div.class("history-columns grid gap-5 md:grid-cols-2").children(
+              h.div.class("history-column").children(
+                h.h3
+                  .class(
+                    "mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3",
+                  )
+                  .children("Recent files"),
+                model.history.files.length === 0
+                  ? h.p
+                      .class("m-0 text-sm text-ink-3")
+                      .children("Files you save, preview, or download will appear here.")
+                  : h.ul.class("history-list m-0 list-none p-0").children(
+                      ...model.history.files.map((file) =>
+                        h.li
+                          .class(
+                            "history-item flex items-baseline justify-between gap-3 border-b border-dotted border-hairline py-1.5 last:border-b-0",
+                          )
+                          .key(file.id)
+                          .children(
+                            deskIds.has(file.id)
+                              ? Button(h, { onPress: Message.Preview({ id: file.id }) })
+                                  .class(
+                                    "history-file-link min-h-0 border-0 bg-transparent p-0 text-left text-sm text-ink-2 underline underline-offset-2 hover:text-ink",
+                                  )
+                                  .children(file.name)
+                              : h.span
+                                  .class("history-file-name break-words text-sm text-ink")
+                                  .children(file.name),
+                            h.span
+                              .class(
+                                "history-meta shrink-0 text-right font-mono text-[10px] text-ink-3",
+                              )
+                              .children(
+                                deskIds.has(file.id)
+                                  ? formatRelative(file.at)
+                                  : `${formatRelative(file.at)} · no longer on the Desk`,
+                              ),
+                          ),
+                      ),
+                    ),
+              ),
+              h.div.class("history-column").children(
+                h.h3
+                  .class(
+                    "mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3",
+                  )
+                  .children("Recent tools"),
+                model.history.tools.length === 0
+                  ? h.p.class("m-0 text-sm text-ink-3").children("Tools you visit will appear here.")
+                  : h.ul.class("history-list m-0 list-none p-0").children(
+                      ...model.history.tools.map((tool) =>
+                        h.li
+                          .class(
+                            "history-item flex items-baseline justify-between gap-3 border-b border-dotted border-hairline py-1.5 last:border-b-0",
+                          )
+                          .key(tool.slug)
+                          .children(
+                            h.a
+                              .class(
+                                "history-tool-link text-sm text-ink underline decoration-hairline underline-offset-2 hover:decoration-ink-3",
+                              )
+                              .attr("href", `/tools/${tool.slug}`)
+                              .children(tool.name),
+                            h.span
+                              .class(
+                                "history-meta shrink-0 text-right font-mono text-[10px] text-ink-3",
+                              )
+                              .children(formatRelative(tool.at)),
+                          ),
+                      ),
+                    ),
+              ),
             ),
           ),
-        ),
-    )
+      )
 
     return FileDrop(h, {
       props: {

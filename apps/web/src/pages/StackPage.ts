@@ -103,6 +103,12 @@ const formatBytes = (bytes: number): string =>
     ? `${(bytes / 1024).toFixed(0)} KB`
     : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 
+const fieldClass =
+  "h-10 w-full rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
+const smallButton =
+  "inline-flex h-9 items-center justify-center rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm font-medium text-ink-2 transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+const hintClass = "m-0 text-xs leading-relaxed text-ink-3"
+
 const isFinished = (row: StackRow): boolean =>
   row.status === "done" || row.status === "failed" || row.status === "skipped"
 
@@ -184,14 +190,14 @@ const Field = (h: Html.H<Message>, field: ToolField, value: string, disabled: bo
   const id = `stack-field-${field.id}`
   const onInput = (next: string) => Message.FieldChanged({ id: field.id, value: next })
   return h.div
-    .class("index-field")
+    .class("index-field flex flex-col gap-1.5")
     .key(field.id)
     .children(
-      h.label.attr("for", id).children(field.label),
+      h.label.class("text-sm font-medium text-ink").attr("for", id).children(field.label),
       field.type === "select"
         ? h.select
             .id(id)
-            .class("field-input")
+            .class(fieldClass)
             .value(value)
             .attr("disabled", disabled ? "" : undefined)
             .on("change", ({ value: next }) => onInput(next))
@@ -203,7 +209,7 @@ const Field = (h: Html.H<Message>, field: ToolField, value: string, disabled: bo
         : field.type === "checkbox"
           ? h.input
               .id(id)
-              .class("field-checkbox")
+              .class("size-5 accent-accent")
               .attr("type", "checkbox")
               .attr("disabled", disabled ? "" : undefined)
               .checked(value === "true")
@@ -211,7 +217,7 @@ const Field = (h: Html.H<Message>, field: ToolField, value: string, disabled: bo
           : field.type === "range"
             ? h.input
                 .id(id)
-                .class("field-input")
+                .class(fieldClass)
                 .attr("type", "range")
                 .attr("disabled", disabled ? "" : undefined)
                 .attr("min", field.min === undefined ? undefined : String(field.min))
@@ -221,7 +227,7 @@ const Field = (h: Html.H<Message>, field: ToolField, value: string, disabled: bo
                 .on("input", ({ value: next }) => onInput(next))
             : h.input
                 .id(id)
-                .class("field-input")
+                .class(fieldClass)
                 .attr("type", field.type === "number" ? "number" : "text")
                 .attr("disabled", disabled ? "" : undefined)
                 .attr("min", field.min === undefined ? undefined : String(field.min))
@@ -229,7 +235,7 @@ const Field = (h: Html.H<Message>, field: ToolField, value: string, disabled: bo
                 .attr("step", field.step === undefined ? undefined : String(field.step))
                 .value(value)
                 .on("input", ({ value: next }) => onInput(next)),
-      field.hint === undefined ? null : h.p.class("field-hint").children(field.hint),
+      field.hint === undefined ? null : h.p.class(hintClass).children(field.hint),
     )
 }
 
@@ -614,93 +620,132 @@ export const StackPageView = Html.component({
       (item) => item.status === "failed" || item.status === "skipped",
     ).length
     const percent = model.items.length === 0 ? 0 : Math.round((finished / model.items.length) * 100)
+    const eyebrowClass =
+      "m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3"
     return h.div.class("page stack-page").children(
       h.header
-        .class("page-hero")
+        .class("flex flex-col gap-2 border-b border-hairline pb-6")
         .children(
-          h.p.class("eyebrow").children("Stacks"),
-          h.h1.children("Many files. One quiet queue."),
+          h.p.class(eyebrowClass).children("Stacks"),
+          h.h1
+            .class("text-3xl font-semibold tracking-tight text-ink sm:text-4xl")
+            .children("Many files. One quiet queue."),
           h.p
-            .class("tool-lede")
+            .class("max-w-[64ch] text-base leading-relaxed text-ink-2")
             .children(
               "Drop a pile of files, pick one local tool, and download a ZIP. A bad file fails alone; the rest of the stack keeps going.",
             ),
         ),
-      h.div.class("stack-layout").children(
-        h.section.class("stack-setup").children(
-          h.label.class("file-button primary-button").children(
-            h.span.children(model.running ? "The stack is running" : "Add files to the stack"),
-            h.input
-              .attr("type", "file")
-              .attr("multiple", "")
-              .attr("disabled", model.running ? "" : undefined)
-              .attr("data-testid", "stack-file-input")
-              .class("sr-only")
-              .on("change", ({ files }) => Message.FilesPicked({ files: [...files] })),
-          ),
-          model.files.length === 0
-            ? h.p
-                .class("muted")
-                .children("No files queued yet. PNG, JPEG, PDF, ZIP, and text all work.")
-            : h.div.children(
-                h.div.class("stack-summary").children(
-                  h.span.children(`${model.files.length} files`),
-                  h.span.children(formatBytes(totalSize)),
-                  Button(h, {
-                    onPress: Message.ClearFiles(),
-                    props: { disabled: model.running },
-                  })
-                    .class("secondary-button small-button")
-                    .children("Clear queue"),
-                ),
-                h.p
-                  .class("field-hint")
-                  .attr("data-testid", "stack-estimate")
-                  .children(
-                    `${model.files.length} total · ${formatBytes(totalSize)} · ${model.files.length} expected ${model.files.length === 1 ? "output" : "outputs"} (one per file)`,
+      h.div
+        .class(
+          "stack-layout grid gap-4 pt-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]",
+        )
+        .children(
+          h.section
+            .class(
+              "stack-setup rounded-[var(--radius-card)] border border-hairline bg-card p-5 shadow-card",
+            )
+            .children(
+              h.label
+                .class(
+                  "inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-[var(--radius-field)] bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-2",
+                )
+                .children(
+                  h.span.children(
+                    model.running ? "The stack is running" : "Add files to the stack",
                   ),
-                h.ul.class("staged-list").children(
-                  ...model.files.map((file) =>
-                    h.li.key(file.id).children(
-                      h.span.children(file.name),
-                      h.span.class("muted").children(formatBytes(file.size)),
-                      h.button
-                        .class("link-button")
-                        .attr("type", "button")
-                        .attr("disabled", model.running ? "" : undefined)
-                        .on("click", Message.RemoveFile({ id: file.id }))
-                        .children("Remove"),
-                    ),
-                  ),
+                  h.input
+                    .attr("type", "file")
+                    .attr("multiple", "")
+                    .attr("disabled", model.running ? "" : undefined)
+                    .attr("data-testid", "stack-file-input")
+                    .class("sr-only")
+                    .on("change", ({ files }) => Message.FilesPicked({ files: [...files] })),
                 ),
-              ),
-          h.div.class("index-card").children(
-            h.p.class("card-kicker").children("The recipe"),
-            h.label.attr("for", "stack-recipe").children("Stack recipe"),
-            h.select
-              .id("stack-recipe")
-              .class("field-input")
-              .attr("disabled", model.running ? "" : undefined)
-              .attr("data-testid", "stack-recipe-select")
-              .value(model.recipeId)
-              .on("change", ({ value }) => Message.RecipeChanged({ id: value }))
-              .children(
-                h.option.attr("value", "").children("One tool"),
-                ...model.recipes.map((recipe) =>
-                  h.option
-                    .key(recipe.id)
-                    .attr("value", recipe.id)
+              model.files.length === 0
+                ? h.p
+                    .class("m-0 mt-3 text-sm text-ink-3")
+                    .children("No files queued yet. PNG, JPEG, PDF, ZIP, and text all work.")
+                : h.div.children(
+                    h.div
+                      .class("stack-summary mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-3")
+                      .children(
+                        h.span.children(`${model.files.length} files`),
+                        h.span.children(formatBytes(totalSize)),
+                        Button(h, {
+                          onPress: Message.ClearFiles(),
+                          props: { disabled: model.running },
+                        })
+                          .class(smallButton)
+                          .children("Clear queue"),
+                      ),
+                    h.p
+                      .class(`${hintClass} mt-1`)
+                      .attr("data-testid", "stack-estimate")
+                      .children(
+                        `${model.files.length} total · ${formatBytes(totalSize)} · ${model.files.length} expected ${model.files.length === 1 ? "output" : "outputs"} (one per file)`,
+                      ),
+                    h.ul
+                      .class("m-0 mt-2 flex list-none flex-col gap-1.5 p-0")
+                      .children(
+                        ...model.files.map((file) =>
+                          h.li
+                            .key(file.id)
+                            .class(
+                              "flex items-center justify-between gap-3 rounded-[var(--radius-field)] border border-hairline bg-card-2 px-3 py-2 text-sm",
+                            )
+                            .children(
+                              h.span.class("min-w-0 truncate").children(file.name),
+                              h.span
+                                .class("shrink-0 font-mono text-xs text-ink-3")
+                                .children(formatBytes(file.size)),
+                              h.button
+                                .class(
+                                  "shrink-0 text-xs font-medium text-ink-3 underline underline-offset-2 transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-50",
+                                )
+                                .attr("type", "button")
+                                .attr("disabled", model.running ? "" : undefined)
+                                .on("click", Message.RemoveFile({ id: file.id }))
+                                .children("Remove"),
+                            ),
+                        ),
+                      ),
+                  ),
+              h.div
+                .class(
+                  "mt-4 flex flex-col gap-3 rounded-[var(--radius-field)] border border-hairline bg-card-2 p-4",
+                )
+                .children(
+                  h.p
+                    .class(
+                      "m-0 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-3",
+                    )
+                    .children("The recipe"),
+                  h.label.class("text-sm font-medium text-ink").attr("for", "stack-recipe").children("Stack recipe"),
+                  h.select
+                    .id("stack-recipe")
+                    .class(fieldClass)
+                    .attr("disabled", model.running ? "" : undefined)
+                    .attr("data-testid", "stack-recipe-select")
+                    .value(model.recipeId)
+                    .on("change", ({ value }) => Message.RecipeChanged({ id: value }))
                     .children(
-                      `${recipe.name} (${recipe.steps.length} ${recipe.steps.length === 1 ? "step" : "steps"})`,
+                      h.option.attr("value", "").children("One tool"),
+                      ...model.recipes.map((recipe) =>
+                        h.option
+                          .key(recipe.id)
+                          .attr("value", recipe.id)
+                          .children(
+                            `${recipe.name} (${recipe.steps.length} ${recipe.steps.length === 1 ? "step" : "steps"})`,
+                          ),
+                      ),
                     ),
-                ),
-              ),
             ...(selectedRecipe === undefined
               ? [
-                  h.label.attr("for", "stack-tool").children("Tool"),
+                  h.label.class("text-sm font-medium text-ink").attr("for", "stack-tool").children("Tool"),
                   h.select
                     .id("stack-tool")
-                    .class("field-input")
+                    .class(fieldClass)
                     .attr("disabled", model.running ? "" : undefined)
                     .attr("data-testid", "stack-tool")
                     .value(model.slug)
@@ -713,7 +758,9 @@ export const StackPageView = Html.component({
                           .children(candidate.name),
                       ),
                     ),
-                  tool === undefined ? null : h.p.class("field-hint").children(tool.description),
+                  tool === undefined
+                    ? null
+                    : h.p.class(hintClass).children(tool.description),
                   ...(tool?.fields ?? []).map((field) =>
                     Field(
                       h,
@@ -725,18 +772,23 @@ export const StackPageView = Html.component({
                 ]
               : [
                   h.p
-                    .class("field-hint")
+                    .class(hintClass)
                     .children(
                       `Runs ${selectedRecipe.steps.length} ${selectedRecipe.steps.length === 1 ? "step" : "steps"} on every file, in order.`,
                     ),
                   h.ul
-                    .class("staged-list stack-recipe-steps")
+                    .class(
+                      "stack-recipe-steps m-0 mt-1 flex list-none flex-col gap-1.5 p-0",
+                    )
                     .children(
                       ...selectedRecipe.steps.map((step, index) =>
                         h.li
                           .key(step.id)
+                          .class(
+                            "flex items-center justify-between gap-3 rounded-[var(--radius-field)] border border-hairline bg-card-2 px-3 py-2 text-sm",
+                          )
                           .children(
-                            h.span.children(
+                            h.span.class("min-w-0 truncate").children(
                               `${index + 1}. ${
                                 (step.kind ?? "tool") === "output"
                                   ? `Output ${step.options["filename"] ?? "output.txt"}`
@@ -746,181 +798,243 @@ export const StackPageView = Html.component({
                               }`,
                             ),
                             h.span
-                              .class("muted")
+                              .class("shrink-0 font-mono text-xs text-ink-3")
                               .children(`${Object.keys(step.options).length} options`),
                           ),
                       ),
                     ),
                 ]),
             usesSharedText
-              ? h.div.children(
-                  h.label.attr("for", "stack-text").children("Shared text"),
+              ? h.div.class("flex flex-col gap-1.5").children(
+                  h.label.class("text-sm font-medium text-ink").attr("for", "stack-text").children("Shared text"),
                   h.textarea
                     .id("stack-text")
-                    .class("tool-text-input")
+                    .class(
+                      "min-h-[120px] w-full resize-y rounded-[var(--radius-field)] border border-hairline bg-card px-3 py-2 font-mono text-sm leading-relaxed text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-50",
+                    )
                     .attr("disabled", model.running ? "" : undefined)
                     .value(model.text)
                     .on("input", ({ value }) => Message.TextChanged({ text: value })),
                 )
               : null,
-            h.div.class("recipe-buttons").children(
+            h.div.class("mt-3 flex flex-wrap gap-2").children(
               Button(h, {
                 onPress: Message.Run(),
                 props: { disabled: model.running },
               })
-                .class("primary-button run-stack")
+                .class(
+                  "inline-flex h-10 flex-1 items-center justify-center rounded-[var(--radius-field)] border border-transparent bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50",
+                )
                 .attr("data-testid", "run-stack")
                 .children(model.running ? "Running the stack…" : "Run the stack"),
               Button(h, {
                 onPress: Message.Cancel(),
                 props: { disabled: !model.running },
               })
-                .class("secondary-button small-button")
+                .class(smallButton)
                 .attr("data-testid", "cancel-stack")
                 .children("Cancel"),
             ),
-            model.error === null ? null : h.p.class("tool-error").children(model.error),
-            h.div.class("stack-note").children(
-              h.label.attr("for", "stack-recipe-name").children("Save this stack as a recipe"),
-              h.div.class("index-field").children(
-                h.input
-                  .id("stack-recipe-name")
-                  .class("field-input")
-                  .attr("type", "text")
-                  .attr("data-testid", "stack-recipe-name")
-                  .attr("placeholder", "Recipe name")
-                  .value(model.recipeName)
-                  .on("input", ({ value }) => Message.RecipeNameChanged({ name: value })),
-                h.p
-                  .class("field-hint")
-                  .children(
-                    "Saves the selected recipe, or the selected tool and its settings. Files stay out of the recipe.",
-                  ),
-              ),
-              Button(h, { onPress: Message.SaveRecipe() })
-                .class("secondary-button small-button")
-                .attr("data-testid", "save-stack-recipe")
-                .children("Save as recipe"),
-              model.recipeNotice === null
-                ? null
-                : h.p
-                    .class("recipe-note")
-                    .attr("data-testid", "stack-recipe-notice")
+            model.error === null
+              ? null
+              : h.p
+                  .class(
+                    "tool-error m-0 mt-3 rounded-[var(--radius-field)] border border-bad/40 bg-bad/5 px-3 py-2 text-sm text-ink-2",
+                  )
+                  .attr("role", "alert")
+                  .children(model.error),
+            h.div
+              .class("mt-4 border-t border-dashed border-hairline pt-3")
+              .children(
+                h.label
+                  .class("text-sm font-medium text-ink")
+                  .attr("for", "stack-recipe-name")
+                  .children("Save this stack as a recipe"),
+                h.div.class("mt-2 flex flex-col gap-1.5").children(
+                  h.input
+                    .id("stack-recipe-name")
+                    .class(fieldClass)
+                    .attr("type", "text")
+                    .attr("data-testid", "stack-recipe-name")
+                    .attr("placeholder", "Recipe name")
+                    .value(model.recipeName)
+                    .on("input", ({ value }) => Message.RecipeNameChanged({ name: value })),
+                  h.p
+                    .class(hintClass)
                     .children(
-                      model.recipeNotice,
-                      " ",
-                      h.a
-                        .class("link-button")
-                        .attr("href", "/recipes")
-                        .attr("data-testid", "stack-recipe-link")
-                        .children("Open recipes"),
+                      "Saves the selected recipe, or the selected tool and its settings. Files stay out of the recipe.",
                     ),
-            ),
+                ),
+                Button(h, { onPress: Message.SaveRecipe() })
+                  .class(`${smallButton} mt-2`)
+                  .attr("data-testid", "save-stack-recipe")
+                  .children("Save as recipe"),
+                model.recipeNotice === null
+                  ? null
+                  : h.p
+                      .class("mt-2 text-sm text-ink-3")
+                      .attr("data-testid", "stack-recipe-notice")
+                      .children(
+                        model.recipeNotice,
+                        " ",
+                        h.a
+                          .class(
+                            "font-medium text-accent underline underline-offset-2 hover:text-accent-2",
+                          )
+                          .attr("href", "/recipes")
+                          .attr("data-testid", "stack-recipe-link")
+                          .children("Open recipes"),
+                      ),
+              ),
           ),
         ),
-        h.section.class("stack-results").children(
-          h.div
-            .class("result-head")
-            .children(
-              h.h3.children("Receipt"),
-              model.items.length > 0
-                ? h.span.class("muted").children(`${finished}/${model.items.length} finished`)
-                : null,
-            ),
-          model.items.length === 0
-            ? null
-            : h.div
-                .class("stack-running")
-                .children(
+        h.section
+          .class(
+            "stack-results rounded-[var(--radius-card)] border border-hairline bg-card p-5 shadow-card",
+          )
+          .children(
+            h.div
+              .class("flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3")
+              .children(
+                h.h3.class("text-base font-semibold text-ink").children("Receipt"),
+                model.items.length > 0
+                  ? h.span
+                      .class("font-mono text-xs text-ink-3")
+                      .children(`${finished}/${model.items.length} finished`)
+                  : null,
+              ),
+            model.items.length === 0
+              ? null
+              : h.div.class("mt-3 flex flex-col gap-2").children(
                   h.div
-                    .class("progress-track")
-                    .children(h.div.class("progress-fill").attr("style", `width:${percent}%`)),
+                    .class("h-1.5 overflow-hidden rounded-full bg-surface-2")
+                    .children(
+                      h.div
+                        .class("h-full rounded-full bg-accent")
+                        .attr("style", `width:${percent}%`),
+                    ),
                   h.p
-                    .class("muted")
+                    .class("m-0 text-xs leading-relaxed text-ink-3")
                     .children(
                       model.running
                         ? `${percent}% complete. Running one file at a time; files never leave this tab.`
                         : `${percent}% complete.`,
                     ),
                 ),
-          model.notice === null
-            ? null
-            : h.div
-                .class("stack-note")
-                .attr("data-testid", "stack-notice")
-                .children(h.p.children(model.notice)),
-          model.items.length === 0 && !model.running
-            ? h.p.class("muted").children("Per-file status and the ZIP link appear here.")
-            : null,
-          model.items.length === 0
-            ? null
-            : h.ul.class("stack-status-list").children(
-                ...model.items.map((item) =>
-                  h.li
-                    .key(item.fileId)
-                    .class(`stack-status status-${item.status}`)
-                    .children(
-                      h.span.class("status-mark").children(statusLabel(item.status)),
-                      h.div.children(
-                        h.strong.children(item.name),
-                        h.span.class("muted").children(item.detail),
-                        item.outputNames.length === 0
-                          ? null
-                          : h.span.class("muted").children(item.outputNames.join(" · ")),
-                      ),
-                      isFinished(item)
-                        ? h.button
-                            .class("link-button")
-                            .attr("type", "button")
-                            .attr("data-testid", `remove-result-${item.fileId}`)
-                            .on("click", Message.RemoveResult({ fileId: item.fileId }))
-                            .children("Remove")
-                        : null,
-                    ),
-                ),
-              ),
-          finished > 0 || retryable > 0
-            ? h.div.class("recipe-buttons").children(
-                retryable > 0
-                  ? Button(h, {
-                      onPress: Message.RetryFailed(),
-                      props: { disabled: model.running },
-                    })
-                      .class("secondary-button small-button")
-                      .attr("data-testid", "retry-failed")
-                      .children(
-                        `Retry ${retryable} failed or skipped ${retryable === 1 ? "file" : "files"}`,
+            model.notice === null
+              ? null
+              : h.div
+                  .class(
+                    "mt-3 rounded-[var(--radius-field)] border border-hairline bg-card-2 px-3 py-2 text-sm text-ink-2",
+                  )
+                  .attr("data-testid", "stack-notice")
+                  .children(h.p.class("m-0").children(model.notice)),
+            model.items.length === 0 && !model.running
+              ? h.p
+                  .class("m-0 mt-3 text-sm text-ink-3")
+                  .children("Per-file status and the ZIP link appear here.")
+              : null,
+            model.items.length === 0
+              ? null
+              : h.ul.class("m-0 mt-3 flex list-none flex-col p-0").children(
+                  ...model.items.map((item) =>
+                    h.li
+                      .key(item.fileId)
+                      .class(
+                        `stack-status status-${item.status} flex items-start gap-3 border-b border-dotted border-hairline py-2.5 last:border-b-0`,
                       )
-                  : null,
-                finished > 0
-                  ? Button(h, { onPress: Message.ClearCompleted() })
-                      .class("secondary-button small-button")
-                      .attr("data-testid", "clear-completed")
-                      .children("Clear completed")
-                  : null,
-              )
-            : null,
-          model.zipUrl === null
-            ? null
-            : h.div.class("zip-result").children(
-                h.p.children("The stack is ready. One ZIP, every finished file."),
-                h.a
-                  .class("primary-button")
-                  .attr("href", model.zipUrl)
-                  .attr("download", model.zipName ?? "stack.zip")
-                  .attr("data-testid", "stack-zip")
-                  .children("Download the ZIP"),
-              ),
-          failed > 0
-            ? h.div
-                .class("stack-note")
-                .children(
-                  h.p.children(
-                    `${failed} ${failed === 1 ? "file failed" : "files failed"}. The successful files are still in the ZIP.`,
+                      .children(
+                        h.span
+                          .class(
+                            `status-mark shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] ${
+                              item.status === "failed" || item.status === "skipped"
+                                ? "text-bad"
+                                : item.status === "running"
+                                  ? "text-accent"
+                                  : item.status === "queued"
+                                    ? "text-ink-3"
+                                    : "text-ok"
+                            }`,
+                          )
+                          .children(statusLabel(item.status)),
+                        h.div.class("grid min-w-0 gap-0.5").children(
+                          h.strong.class("break-words font-medium text-ink").children(item.name),
+                          h.span
+                            .class("break-words text-xs text-ink-3")
+                            .children(item.detail),
+                          item.outputNames.length === 0
+                            ? null
+                            : h.span
+                                .class("break-words text-xs text-ink-3")
+                                .children(item.outputNames.join(" · ")),
+                        ),
+                        isFinished(item)
+                          ? h.button
+                              .class(
+                                "shrink-0 text-xs font-medium text-ink-3 underline underline-offset-2 transition-colors hover:text-ink",
+                              )
+                              .attr("type", "button")
+                              .attr("data-testid", `remove-result-${item.fileId}`)
+                              .on("click", Message.RemoveResult({ fileId: item.fileId }))
+                              .children("Remove")
+                          : null,
+                      ),
                   ),
+                ),
+            finished > 0 || retryable > 0
+              ? h.div.class("mt-3 flex flex-wrap gap-2").children(
+                  retryable > 0
+                    ? Button(h, {
+                        onPress: Message.RetryFailed(),
+                        props: { disabled: model.running },
+                      })
+                        .class(smallButton)
+                        .attr("data-testid", "retry-failed")
+                        .children(
+                          `Retry ${retryable} failed or skipped ${retryable === 1 ? "file" : "files"}`,
+                        )
+                    : null,
+                  finished > 0
+                    ? Button(h, { onPress: Message.ClearCompleted() })
+                        .class(smallButton)
+                        .attr("data-testid", "clear-completed")
+                        .children("Clear completed")
+                    : null,
                 )
-            : null,
-        ),
+              : null,
+            model.zipUrl === null
+              ? null
+              : h.div
+                  .class(
+                    "mt-4 rounded-[var(--radius-field)] border border-ok/30 bg-ok/5 p-4",
+                  )
+                  .children(
+                    h.p
+                      .class("m-0 text-sm text-ink-2")
+                      .children("The stack is ready. One ZIP, every finished file."),
+                    h.a
+                      .class(
+                        "mt-3 inline-flex h-10 items-center justify-center rounded-[var(--radius-field)] bg-accent px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-accent-2",
+                      )
+                      .attr("href", model.zipUrl)
+                      .attr("download", model.zipName ?? "stack.zip")
+                      .attr("data-testid", "stack-zip")
+                      .children("Download the ZIP"),
+                  ),
+            failed > 0
+              ? h.div
+                  .class(
+                    "mt-3 rounded-[var(--radius-field)] border border-bad/30 bg-bad/5 px-3 py-2",
+                  )
+                  .children(
+                    h.p
+                      .class("m-0 text-sm text-ink-2")
+                      .children(
+                        `${failed} ${failed === 1 ? "file failed" : "files failed"}. The successful files are still in the ZIP.`,
+                      ),
+                  )
+              : null,
+          ),
       ),
     )
   },

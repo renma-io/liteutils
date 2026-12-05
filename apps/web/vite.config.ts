@@ -1,5 +1,6 @@
 import { defineConfig } from "vite"
 import { plugin as htmlServer } from "effect/ui/html/HtmlServerVite"
+import tailwindcss from "@tailwindcss/vite"
 import { VitePWA } from "vite-plugin-pwa"
 
 const isolationHeaders = {
@@ -41,6 +42,7 @@ const localOnlyCsp = {
 
 export default defineConfig({
   plugins: [
+    tailwindcss(),
     htmlServer({
       entry: "/src/entry-server.ts",
     }),
@@ -52,8 +54,8 @@ export default defineConfig({
         name: "Liteutils",
         short_name: "Liteutils",
         description: "Private browser tools. No uploads.",
-        theme_color: "#F4F0E8",
-        background_color: "#F4F0E8",
+        theme_color: "#F5F4F2",
+        background_color: "#F5F4F2",
         display: "standalone",
         start_url: "/",
         icons: [

@@ -117,6 +117,20 @@ document.addEventListener("click", (event) => {
   const target = event.target
   if (!(target instanceof Element)) return
 
+  if (target.closest("[data-theme-toggle]") !== null) {
+    event.preventDefault()
+    const root = document.documentElement
+    const next = root.dataset.theme === "dark" ? "light" : "dark"
+    root.dataset.theme = next
+    try {
+      localStorage.setItem("liteutils-theme", next)
+    } catch {
+      // Storage can be unavailable (private mode, embedded views). The theme
+      // still applies for this page; it just will not persist.
+    }
+    return
+  }
+
   if (target.closest("[data-update-app]") !== null) {
     event.preventDefault()
     void activateUpdate()

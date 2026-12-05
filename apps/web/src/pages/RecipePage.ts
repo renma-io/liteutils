@@ -266,6 +266,13 @@ const formatBytes = (bytes: number): string =>
     ? `${(bytes / 1024).toFixed(0)} KB`
     : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 
+const fieldClass =
+  "h-10 w-full rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
+const smallButton =
+  "inline-flex h-9 items-center justify-center rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm font-medium text-ink-2 transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+const hintClass = "m-0 text-xs leading-relaxed text-ink-3"
+const cardClass = "rounded-[var(--radius-card)] border border-hairline bg-card p-5 shadow-card"
+
 const StepOption = (h: Html.H<Message>, index: number, field: ToolField, value: string) => {
   const id = `recipe-step-${index}-${field.id}`
   const testId = `step-${index}-option-${field.id}`
@@ -273,7 +280,7 @@ const StepOption = (h: Html.H<Message>, index: number, field: ToolField, value: 
   const base = () =>
     h.input
       .id(id)
-      .class("field-input")
+      .class(fieldClass)
       .attr("data-testid", testId)
       .attr("aria-describedby", field.hint === undefined ? undefined : `${id}-hint`)
       .value(value)
@@ -284,7 +291,9 @@ const StepOption = (h: Html.H<Message>, index: number, field: ToolField, value: 
       case "textarea":
         return h.textarea
           .id(id)
-          .class("field-input field-textarea")
+          .class(
+            "min-h-[92px] w-full resize-y rounded-[var(--radius-field)] border border-hairline bg-card px-3 py-2 font-mono text-sm leading-relaxed text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25",
+          )
           .attr("data-testid", testId)
           .attr("placeholder", field.placeholder)
           .value(value)
@@ -306,7 +315,9 @@ const StepOption = (h: Html.H<Message>, index: number, field: ToolField, value: 
       case "color":
         return h.input
           .id(id)
-          .class("field-color")
+          .class(
+            "h-10 w-full rounded-[var(--radius-field)] border border-hairline bg-card p-1",
+          )
           .attr("data-testid", testId)
           .attr("type", "color")
           .value(value)
@@ -314,7 +325,7 @@ const StepOption = (h: Html.H<Message>, index: number, field: ToolField, value: 
       case "checkbox":
         return h.input
           .id(id)
-          .class("field-checkbox")
+          .class("size-5 accent-accent")
           .attr("data-testid", testId)
           .attr("type", "checkbox")
           .checked(value === "true")
@@ -322,7 +333,7 @@ const StepOption = (h: Html.H<Message>, index: number, field: ToolField, value: 
       case "select":
         return h.select
           .id(id)
-          .class("field-input field-select")
+          .class(fieldClass)
           .attr("data-testid", testId)
           .value(value)
           .on("change", ({ value: next }) => onInput(next))
@@ -337,19 +348,22 @@ const StepOption = (h: Html.H<Message>, index: number, field: ToolField, value: 
   })()
 
   return h.div
-    .class(`index-field field-${field.type}`)
+    .class("flex flex-col gap-1.5")
     .key(field.id)
     .children(
       h.label
+        .class("flex items-center justify-between gap-2 text-sm font-medium text-ink")
         .attr("for", id)
         .children(
-          h.span.class("field-label").children(field.label),
-          field.unit === undefined ? null : h.span.class("field-unit").children(field.unit),
+          h.span.children(field.label),
+          field.unit === undefined
+            ? null
+            : h.span.class("font-mono text-xs font-normal text-ink-3").children(field.unit),
         ),
       control,
       field.hint === undefined
         ? null
-        : h.p.class("field-hint").attr("id", `${id}-hint`).children(field.hint),
+        : h.p.class(hintClass).attr("id", `${id}-hint`).children(field.hint),
     )
 }
 
@@ -735,59 +749,77 @@ export const RecipePageView = Html.component({
         : model.failedIndex === null
           ? `${progress}% · ${completed}/${model.steps.length} steps`
           : `${progress}% · Stopped at step ${model.failedIndex + 1}`
+    const eyebrowClass =
+      "m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3"
     return h.div.class("page recipes-page").children(
       h.header
-        .class("page-hero")
+        .class("flex flex-col gap-2 border-b border-hairline pb-6")
         .children(
-          h.p.class("eyebrow").children("Recipes"),
-          h.h1.children("Chain a few tools. Keep the recipe."),
+          h.p.class(eyebrowClass).children("Recipes"),
+          h.h1
+            .class("text-3xl font-semibold tracking-tight text-ink sm:text-4xl")
+            .children("Chain a few tools. Keep the recipe."),
           h.p
-            .class("tool-lede")
+            .class("max-w-[64ch] text-base leading-relaxed text-ink-2")
             .children(
               "A recipe is an ordered list of local tools. Each step hands its text or files to the next. Save it, reload it, share the recipe — never the files.",
             ),
         ),
-      h.div.class("recipe-layout").children(
-        h.aside.class("recipe-shelf").children(
-          h.div
-            .class("result-head")
-            .children(
-              h.h3.children("Saved recipes"),
-              Button(h, { onPress: Message.NewRecipe() })
-                .class("secondary-button small-button")
-                .children("New"),
-            ),
-          h.ul.class("recipe-list").children(
-            ...model.recipes.map((recipe) =>
-              h.li.key(recipe.id).children(
-                h.button
-                  .class(`recipe-link ${recipe.id === model.selectedId ? "is-active" : ""}`)
-                  .attr("type", "button")
-                  .on("click", Message.Select({ id: recipe.id }))
-                  .children(
-                    h.span.children(recipe.name),
-                    h.span.class("muted").children(`${recipe.steps.length} steps`),
-                  ),
+      h.div
+        .class("recipe-layout grid gap-4 pt-5 lg:grid-cols-[260px_minmax(0,1fr)]")
+        .children(
+          h.aside.class(`${cardClass} self-start`).children(
+            h.div
+              .class("flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3")
+              .children(
+                h.h3.class("text-base font-semibold text-ink").children("Saved recipes"),
+                Button(h, { onPress: Message.NewRecipe() })
+                  .class(smallButton)
+                  .children("New"),
+              ),
+            h.ul.class("m-0 my-3 flex list-none flex-col gap-1 p-0").children(
+              ...model.recipes.map((recipe) =>
+                h.li.key(recipe.id).children(
+                  h.button
+                    .class(
+                      `recipe-link ${recipe.id === model.selectedId ? "is-active" : ""} flex w-full flex-col gap-0.5 rounded-[var(--radius-field)] border px-3 py-2 text-left text-sm transition-colors ${
+                        recipe.id === model.selectedId
+                          ? "border-hairline bg-card-2"
+                          : "border-transparent bg-transparent hover:border-hairline hover:bg-card-2"
+                      }`,
+                    )
+                    .attr("type", "button")
+                    .on("click", Message.Select({ id: recipe.id }))
+                    .children(
+                      h.span.class("font-medium text-ink").children(recipe.name),
+                      h.span
+                        .class("font-mono text-[10px] text-ink-3")
+                        .children(`${recipe.steps.length} steps`),
+                    ),
+                ),
               ),
             ),
+            h.p
+              .class(
+                "m-0 border-t border-dashed border-hairline pt-3 text-xs leading-relaxed text-ink-3",
+              )
+              .children(
+                "Starter recipes include text chains and file pipelines. Files stay on this device; only tool names and options travel in a share link.",
+              ),
           ),
-          h.p
-            .class("recipe-note")
-            .children(
-              "Starter recipes include text chains and file pipelines. Files stay on this device; only tool names and options travel in a share link.",
-            ),
-        ),
-        h.section.class("recipe-editor").children(
-          h.div.class("index-card").children(
-            h.p.class("card-kicker").children("Recipe"),
-            h.label.attr("for", "recipe-name").children("Name"),
-            h.input
-              .id("recipe-name")
-              .class("field-input")
-              .attr("data-testid", "recipe-name")
-              .value(model.name)
-              .on("input", ({ value }) => Message.NameChanged({ name: value })),
-            h.div.class("recipe-steps").children(
+          h.section.class("recipe-editor grid gap-4").children(
+            h.div.class(`${cardClass} flex flex-col gap-3`).children(
+              h.p
+                .class("m-0 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-3")
+                .children("Recipe"),
+              h.label.class("text-sm font-medium text-ink").attr("for", "recipe-name").children("Name"),
+              h.input
+                .id("recipe-name")
+                .class(fieldClass)
+                .attr("data-testid", "recipe-name")
+                .value(model.name)
+                .on("input", ({ value }) => Message.NameChanged({ name: value })),
+              h.div.class("recipe-steps flex flex-col gap-2.5").children(
               ...model.steps.map((step, index) => {
                 const tool = getTool(step.toolSlug)
                 const isOutput = (step.kind ?? "tool") === "output"
@@ -797,19 +829,23 @@ export const RecipePageView = Html.component({
                   ? rawOperation
                   : "trim"
                 return h.div
-                  .class("recipe-step")
+                  .class(
+                    "recipe-step flex items-start gap-3 rounded-[var(--radius-field)] border border-dashed border-hairline bg-card-2 p-3",
+                  )
                   .key(step.id)
                   .children(
-                    h.span.class("step-number").children(String(index + 1).padStart(2, "0")),
-                    h.div.class("step-body").children(
-                      h.div.class("step-kind").children(
+                    h.span
+                      .class("pt-2 font-mono text-[11px] text-ink-3")
+                      .children(String(index + 1).padStart(2, "0")),
+                    h.div.class("step-body min-w-0 flex-1").children(
+                      h.div.class("flex flex-col gap-1.5").children(
                         h.label
-                          .class("field-label")
+                          .class("flex items-center justify-between gap-2 text-sm font-medium text-ink")
                           .attr("for", `recipe-step-kind-${index}`)
                           .children("Step type"),
                         h.select
                           .id(`recipe-step-kind-${index}`)
-                          .class("field-input field-select")
+                          .class(fieldClass)
                           .attr("data-testid", `recipe-step-kind-${index}`)
                           .value(step.kind ?? "tool")
                           .on("change", ({ value }) =>
@@ -831,13 +867,14 @@ export const RecipePageView = Html.component({
                       ),
                       ...(isOutput
                         ? [
-                            h.div.class("index-field").children(
+                            h.div.class("flex flex-col gap-1.5").children(
                               h.label
+                                .class("text-sm font-medium text-ink")
                                 .attr("for", `recipe-output-name-${index}`)
                                 .children("File name"),
                               h.input
                                 .id(`recipe-output-name-${index}`)
-                                .class("field-input")
+                                .class(fieldClass)
                                 .attr("data-testid", `recipe-output-name-${index}`)
                                 .value(step.options["filename"] ?? "output.txt")
                                 .on("input", ({ value }) =>
@@ -848,7 +885,7 @@ export const RecipePageView = Html.component({
                                   }),
                                 ),
                               h.p
-                                .class("field-hint")
+                                .class(hintClass)
                                 .children(
                                   "Saves the text from the previous step as a downloadable file. The chain keeps running.",
                                 ),
@@ -856,13 +893,14 @@ export const RecipePageView = Html.component({
                           ]
                         : isTransform
                           ? [
-                              h.div.class("index-field").children(
+                              h.div.class("flex flex-col gap-1.5").children(
                                 h.label
+                                  .class("text-sm font-medium text-ink")
                                   .attr("for", `recipe-transform-operation-${index}`)
                                   .children("Operation"),
                                 h.select
                                   .id(`recipe-transform-operation-${index}`)
-                                  .class("field-input field-select")
+                                  .class(fieldClass)
                                   .attr("data-testid", `recipe-transform-operation-${index}`)
                                   .value(operation)
                                   .on("change", ({ value }) =>
@@ -880,7 +918,7 @@ export const RecipePageView = Html.component({
                                     ),
                                   ),
                                 h.p
-                                  .class("field-hint")
+                                  .class(hintClass)
                                   .children(
                                     TRANSFORM_OPERATIONS.find(
                                       (candidate) => candidate.id === operation,
@@ -889,13 +927,14 @@ export const RecipePageView = Html.component({
                               ),
                               ...(operation === "replace"
                                 ? [
-                                    h.div.class("index-field").children(
+                                    h.div.class("flex flex-col gap-1.5").children(
                                       h.label
+                                        .class("text-sm font-medium text-ink")
                                         .attr("for", `recipe-transform-find-${index}`)
                                         .children("Find"),
                                       h.input
                                         .id(`recipe-transform-find-${index}`)
-                                        .class("field-input")
+                                        .class(fieldClass)
                                         .attr("data-testid", `recipe-transform-find-${index}`)
                                         .value(step.options["find"] ?? "")
                                         .on("input", ({ value }) =>
@@ -906,13 +945,14 @@ export const RecipePageView = Html.component({
                                           }),
                                         ),
                                     ),
-                                    h.div.class("index-field").children(
+                                    h.div.class("flex flex-col gap-1.5").children(
                                       h.label
+                                        .class("text-sm font-medium text-ink")
                                         .attr("for", `recipe-transform-replace-${index}`)
                                         .children("Replace with"),
                                       h.input
                                         .id(`recipe-transform-replace-${index}`)
-                                        .class("field-input")
+                                        .class(fieldClass)
                                         .attr("data-testid", `recipe-transform-replace-${index}`)
                                         .value(step.options["replace"] ?? "")
                                         .on("input", ({ value }) =>
@@ -928,7 +968,7 @@ export const RecipePageView = Html.component({
                             ]
                           : [
                               h.select
-                                .class("field-input")
+                                .class(fieldClass)
                                 .attr("aria-label", `Step ${index + 1} tool`)
                                 .value(step.toolSlug)
                                 .on("change", ({ value }) =>
@@ -942,11 +982,13 @@ export const RecipePageView = Html.component({
                                       .children(candidate.name),
                                   ),
                                 ),
-                              h.p.class("field-hint").children(tool?.description ?? ""),
+                              h.p.class(hintClass).children(tool?.description ?? ""),
                               tool === undefined
                                 ? null
                                 : h.div
-                                    .class("step-options")
+                                    .class(
+                                      "mt-3 flex flex-col gap-2.5 border-t border-dotted border-hairline pt-3",
+                                    )
                                     .children(
                                       ...tool.fields.map((field) =>
                                         StepOption(
@@ -959,132 +1001,169 @@ export const RecipePageView = Html.component({
                                     ),
                             ]),
                     ),
-                    h.div.class("step-actions").children(
+                    h.div.class("flex shrink-0 flex-col items-end gap-1").children(
                       Button(h, { onPress: Message.MoveStep({ index, direction: "up" }) })
-                        .class("link-button")
+                        .class("text-xs text-ink-3 underline underline-offset-2 hover:text-ink")
                         .children("↑"),
                       Button(h, { onPress: Message.MoveStep({ index, direction: "down" }) })
-                        .class("link-button")
+                        .class("text-xs text-ink-3 underline underline-offset-2 hover:text-ink")
                         .children("↓"),
                       Button(h, { onPress: Message.RemoveStep({ index }) })
-                        .class("link-button")
+                        .class("text-xs text-ink-3 underline underline-offset-2 hover:text-ink")
                         .children("Remove"),
                     ),
                   )
               }),
             ),
             h.div
-              .class("recipe-step-actions")
+              .class("flex flex-wrap items-center gap-2")
               .children(
                 Button(h, { onPress: Message.AddStep() })
-                  .class("secondary-button")
+                  .class(smallButton)
                   .children("Add a step"),
                 Button(h, { onPress: Message.AddTransformStep() })
-                  .class("secondary-button")
+                  .class(smallButton)
                   .attr("data-testid", "add-transform-step")
                   .children("Add a transform"),
                 Button(h, { onPress: Message.AddOutputStep() })
-                  .class("secondary-button")
+                  .class(smallButton)
                   .attr("data-testid", "add-output-step")
                   .children("Add an output file"),
                 h.span
-                  .class("muted")
+                  .class("text-xs text-ink-3")
                   .children("Steps run top to bottom, text in → text or files out."),
               ),
             usesFiles
-              ? h.div.class("recipe-files").children(
-                  h.label.class("file-button secondary-button").children(
-                    h.span.children("Stage recipe files"),
-                    h.input
-                      .attr("type", "file")
-                      .attr("multiple", "")
-                      .attr("data-testid", "recipe-file-input")
-                      .class("sr-only")
-                      .value("")
-                      .on("change", ({ files }) => Message.FilesPicked({ files: [...files] })),
-                  ),
-                  model.stagedFiles.length === 0
-                    ? h.p
-                        .class("muted")
-                        .children(
-                          "This recipe has file steps. Stage the file it should start from.",
-                        )
-                    : h.ul.class("staged-list").children(
-                        ...model.stagedFiles.map((file) =>
-                          h.li.key(file.id).children(
-                            h.span.children(file.name),
-                            h.span.class("muted").children(formatBytes(file.size)),
-                            h.button
-                              .class("link-button")
-                              .attr("type", "button")
-                              .on("click", Message.RemoveFile({ id: file.id }))
-                              .children("Remove"),
-                          ),
-                        ),
+              ? h.div
+                  .class(
+                    "flex flex-col gap-2 rounded-[var(--radius-field)] border border-dashed border-hairline bg-card-2 p-3",
+                  )
+                  .children(
+                    h.label
+                      .class(
+                        "inline-flex h-9 cursor-pointer items-center justify-center self-start rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm font-medium text-ink-2 transition-colors hover:bg-surface",
+                      )
+                      .children(
+                        h.span.children("Stage recipe files"),
+                        h.input
+                          .attr("type", "file")
+                          .attr("multiple", "")
+                          .attr("data-testid", "recipe-file-input")
+                          .class("sr-only")
+                          .value("")
+                          .on("change", ({ files }) => Message.FilesPicked({ files: [...files] })),
                       ),
-                )
+                    model.stagedFiles.length === 0
+                      ? h.p
+                          .class(hintClass)
+                          .children(
+                            "This recipe has file steps. Stage the file it should start from.",
+                          )
+                      : h.ul
+                          .class("staged-list m-0 flex list-none flex-col gap-1.5 p-0")
+                          .children(
+                            ...model.stagedFiles.map((file) =>
+                              h.li
+                                .key(file.id)
+                                .class(
+                                  "flex items-center justify-between gap-3 rounded-[var(--radius-field)] border border-hairline bg-card px-3 py-2 text-sm",
+                                )
+                                .children(
+                                  h.span.class("min-w-0 truncate").children(file.name),
+                                  h.span
+                                    .class("shrink-0 font-mono text-xs text-ink-3")
+                                    .children(formatBytes(file.size)),
+                                  h.button
+                                    .class(
+                                      "shrink-0 text-xs font-medium text-ink-3 underline underline-offset-2 transition-colors hover:text-ink",
+                                    )
+                                    .attr("type", "button")
+                                    .on("click", Message.RemoveFile({ id: file.id }))
+                                    .children("Remove"),
+                                ),
+                            ),
+                          ),
+                  )
               : null,
-            h.label.attr("for", "recipe-input").children("Starting text"),
+            h.label
+              .class("text-sm font-medium text-ink")
+              .attr("for", "recipe-input")
+              .children("Starting text"),
             h.textarea
               .id("recipe-input")
-              .class("tool-text-input")
+              .class(
+                "min-h-[120px] w-full resize-y rounded-[var(--radius-field)] border border-hairline bg-card px-3 py-2 font-mono text-sm leading-relaxed text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25",
+              )
               .attr("data-testid", "recipe-input")
               .value(model.text)
               .on("input", ({ value }) => Message.TextChanged({ text: value })),
-            h.div.class("recipe-buttons").children(
+            h.div.class("flex flex-wrap gap-2").children(
               Button(h, {
                 props: { disabled: model.running },
                 onPress: Message.Run(),
               })
-                .class("primary-button")
+                .class(
+                  "inline-flex h-10 items-center justify-center rounded-[var(--radius-field)] border border-transparent bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50",
+                )
                 .attr("data-testid", "run-recipe")
                 .children(model.running ? "Running the chain…" : "Run the recipe"),
               Button(h, {
                 props: { disabled: !model.running },
                 onPress: Message.CancelRun(),
               })
-                .class("secondary-button")
+                .class(smallButton)
                 .attr("data-testid", "cancel-recipe")
                 .children("Cancel"),
               Button(h, { onPress: Message.Save() })
-                .class("secondary-button")
+                .class(smallButton)
                 .attr("data-testid", "save-recipe")
                 .children("Save"),
               Button(h, { onPress: Message.Duplicate() })
-                .class("secondary-button")
+                .class(smallButton)
                 .attr("data-testid", "duplicate-recipe")
                 .children("Duplicate"),
               Button(h, { onPress: Message.Delete() })
-                .class("secondary-button danger-button")
+                .class(`${smallButton} text-bad hover:bg-bad/5`)
                 .children("Delete"),
             ),
             model.failedIndex === null || model.running
               ? null
               : Button(h, { onPress: Message.Retry() })
-                  .class("secondary-button")
+                  .class(smallButton)
                   .attr("data-testid", "retry-recipe")
                   .children(`Retry step ${model.failedIndex + 1}`),
             model.error === null
               ? null
-              : h.p.class("tool-error").attr("role", "alert").children(model.error),
+              : h.p
+                  .class(
+                    "m-0 rounded-[var(--radius-field)] border border-bad/40 bg-bad/5 px-3 py-2 text-sm text-ink-2",
+                  )
+                  .attr("role", "alert")
+                  .children(model.error),
           ),
-          h.section.class("recipe-run").children(
-            h.h3.children("Run"),
+          h.section.class(`${cardClass} flex flex-col gap-3`).children(
+            h.h3.class("text-base font-semibold text-ink").children("Run"),
             h.div
-              .class("progress-row")
+              .class("flex flex-wrap items-center gap-3")
               .children(
                 h.div
-                  .class("progress-track")
-                  .children(h.div.class("progress-fill").attr("style", `width:${progress}%`)),
+                  .class("h-1.5 min-w-[8rem] flex-1 overflow-hidden rounded-full bg-surface-2")
+                  .children(
+                    h.div
+                      .class("h-full rounded-full bg-accent")
+                      .attr("style", `width:${progress}%`),
+                  ),
                 h.span
-                  .class("progress-label")
+                  .class("shrink-0 font-mono text-xs text-ink-3")
                   .attr("role", "status")
                   .attr("data-testid", "recipe-progress")
                   .children(progressLabel),
               ),
             model.steps.length === 0
-              ? h.p.class("muted").children("Step results appear here once the recipe runs.")
-              : h.ol.class("recipe-log").children(
+              ? h.p
+                  .class("m-0 text-sm text-ink-3")
+                  .children("Step results appear here once the recipe runs.")
+              : h.ol.class("recipe-log m-0 flex list-none flex-col p-0").children(
                   ...model.steps.map((step, index) => {
                     const log = model.logs[index]
                     const status =
@@ -1103,10 +1182,22 @@ export const RecipePageView = Html.component({
                           : (getTool(step.toolSlug)?.name ?? step.toolSlug)
                     return h.li
                       .key(`${step.id}-${index}`)
-                      .class(`log-${status}`)
+                      .class(
+                        `log-${status} flex items-start gap-3 border-b border-dotted border-hairline py-2 last:border-b-0`,
+                      )
                       .children(
                         h.span
-                          .class("status-mark")
+                          .class(
+                            `status-mark shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] ${
+                              status === "done"
+                                ? "text-ok"
+                                : status === "failed"
+                                  ? "text-bad"
+                                  : status === "running"
+                                    ? "text-accent"
+                                    : "text-ink-3"
+                            }`,
+                          )
                           .children(
                             status === "done"
                               ? "DONE"
@@ -1116,10 +1207,12 @@ export const RecipePageView = Html.component({
                                   ? "RUNNING"
                                   : "WAITING",
                           ),
-                        h.div.children(
-                          h.strong.children(`${index + 1}. ${toolName}`),
+                        h.div.class("grid min-w-0 gap-0.5").children(
+                          h.strong
+                            .class("break-words font-medium text-ink")
+                            .children(`${index + 1}. ${toolName}`),
                           h.span
-                            .class("muted")
+                            .class("break-words text-xs text-ink-3")
                             .children(
                               log?.detail ??
                                 (status === "running"
@@ -1134,29 +1227,40 @@ export const RecipePageView = Html.component({
                 ),
             model.result.length === 0
               ? null
-              : h.pre.class("receipt").attr("data-testid", "recipe-result").children(model.result),
+              : h.pre
+                  .class(
+                    "m-0 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-field)] border border-hairline bg-card-2 p-4 font-mono text-sm leading-relaxed text-ink",
+                  )
+                  .attr("data-testid", "recipe-result")
+                  .children(model.result),
             model.artifacts.length === 0
               ? null
               : h.div
-                  .class("recipe-outputs")
+                  .class("flex flex-col gap-2 border-t border-dashed border-hairline pt-3")
                   .children(
-                    h.h4.children("Output files"),
+                    h.h4.class("text-sm font-semibold text-ink").children("Output files"),
                     h.ul
-                      .class("output-list")
+                      .class("m-0 flex list-none flex-col gap-1 p-0")
                       .children(
                         ...model.artifacts.map((artifact) =>
                           h.li
                             .key(artifact.id)
+                            .class(
+                              "flex items-center justify-between gap-3 rounded-[var(--radius-field)] border border-hairline bg-card-2 px-3 py-2 text-sm",
+                            )
                             .children(
                               artifact.objectUrl === undefined
-                                ? h.span.children(artifact.name)
+                                ? h.span.class("min-w-0 truncate").children(artifact.name)
                                 : h.a
+                                    .class(
+                                      "min-w-0 truncate font-medium text-accent underline-offset-2 hover:underline",
+                                    )
                                     .attr("href", artifact.objectUrl)
                                     .attr("download", artifact.name)
                                     .attr("data-testid", "recipe-output")
                                     .children(artifact.name),
                               h.span
-                                .class("muted")
+                                .class("shrink-0 font-mono text-xs text-ink-3")
                                 .children(`${Math.max(1, Math.round(artifact.size / 1024))} KB`),
                             ),
                         ),
@@ -1164,104 +1268,121 @@ export const RecipePageView = Html.component({
                   ),
             failed
               ? h.p
-                  .class("muted")
+                  .class("m-0 text-xs text-ink-3")
                   .children(
                     "The failed step stopped the chain. Earlier steps and outputs were kept.",
                   )
               : null,
             model.cancelled
               ? h.p
-                  .class("muted")
+                  .class("m-0 text-xs text-ink-3")
                   .children(
                     "Cancelled after the step that was already running. Completed steps were kept.",
                   )
               : null,
           ),
-          h.section.class("recipe-portability").children(
-            h.h3.children("Move it around"),
+          h.section.class(`${cardClass} flex flex-col gap-3`).children(
+            h.h3.class("text-base font-semibold text-ink").children("Move it around"),
             h.div
-              .class("recipe-portability-actions")
+              .class("flex flex-wrap gap-2")
               .children(
                 Button(h, { onPress: Message.Export() })
-                  .class("secondary-button")
+                  .class(smallButton)
                   .children("Export JSON"),
                 Button(h, { onPress: Message.DownloadJson() })
-                  .class("secondary-button")
+                  .class(smallButton)
                   .attr("data-testid", "download-recipe-json")
                   .children("Download JSON"),
                 Button(h, { onPress: Message.Share() })
-                  .class("secondary-button")
+                  .class(smallButton)
                   .attr("data-testid", "share-recipe")
                   .children("Share…"),
               ),
             model.shareArmed
               ? h.div
-                  .class("recipe-share-warning")
+                  .class(
+                    "rounded-[var(--radius-field)] border border-warn/30 bg-warn/5 p-3 text-sm text-ink-2",
+                  )
                   .attr("data-testid", "share-warning")
                   .children(
-                    h.p.children(
-                      "A share link contains tool names and options only — never file bytes or local paths. Anyone with the link can rebuild this recipe.",
-                    ),
+                    h.p
+                      .class("m-0")
+                      .children(
+                        "A share link contains tool names and options only — never file bytes or local paths. Anyone with the link can rebuild this recipe.",
+                      ),
                     h.div
-                      .class("recipe-portability-actions")
+                      .class("mt-2 flex flex-wrap gap-2")
                       .children(
                         Button(h, { onPress: Message.ConfirmShare() })
-                          .class("primary-button")
+                          .class(
+                            "inline-flex h-9 items-center justify-center rounded-[var(--radius-field)] border border-transparent bg-accent px-3 text-sm font-semibold text-white transition-colors hover:bg-accent-2",
+                          )
                           .attr("data-testid", "confirm-share")
                           .children("Confirm share"),
                         Button(h, { onPress: Message.ShareCancel() })
-                          .class("secondary-button")
+                          .class(smallButton)
                           .children("Cancel"),
                       ),
                   )
               : null,
             model.shareUrl.length === 0
               ? null
-              : h.div.class("recipe-share-result").children(
+              : h.div.class("flex flex-col gap-2").children(
                   h.input
-                    .class("field-input")
+                    .class(`${fieldClass} font-mono text-xs`)
                     .attr("readonly", "")
                     .attr("data-testid", "share-url")
                     .attr("aria-label", "Share link")
                     .value(model.shareUrl),
                   Button(h, { onPress: Message.CopyShare() })
-                    .class("secondary-button")
+                    .class(`${smallButton} self-start`)
                     .attr("data-testid", "copy-share-link")
                     .children(model.copied ? "Copied" : "Copy link"),
                 ),
             model.exportText.length === 0
               ? null
               : h.textarea
-                  .class("tool-text-input")
+                  .class(
+                    "min-h-[120px] w-full resize-y rounded-[var(--radius-field)] border border-hairline bg-card px-3 py-2 font-mono text-xs leading-relaxed text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/25",
+                  )
                   .attr("readonly", "")
                   .attr("aria-label", "Exported recipe JSON")
                   .value(model.exportText),
-            h.label.attr("for", "recipe-import").children("Import JSON"),
+            h.label
+              .class("text-sm font-medium text-ink")
+              .attr("for", "recipe-import")
+              .children("Import JSON"),
             h.textarea
               .id("recipe-import")
-              .class("tool-text-input")
+              .class(
+                "min-h-[100px] w-full resize-y rounded-[var(--radius-field)] border border-hairline bg-card px-3 py-2 font-mono text-xs leading-relaxed text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-accent focus:ring-2 focus:ring-accent/25",
+              )
               .attr("placeholder", "Paste an exported recipe here.")
               .value(model.importText)
               .on("input", ({ value }) => Message.ImportTextChanged({ value })),
-            h.div.class("recipe-portability-actions").children(
+            h.div.class("flex flex-wrap gap-2").children(
               Button(h, { onPress: Message.Import() })
-                .class("secondary-button")
+                .class(smallButton)
                 .children("Import recipe"),
-              h.label.class("file-button secondary-button").children(
-                h.span.children("Import a JSON file"),
-                h.input
-                  .attr("type", "file")
-                  .attr("accept", ".json,application/json")
-                  .attr("data-testid", "recipe-import-file")
-                  .class("sr-only")
-                  .value("")
-                  .on("change", ({ files }) => {
-                    const file = files[0]
-                    return file === undefined
-                      ? Message.Error({ message: "Choose a recipe JSON file first." })
-                      : Message.ImportFilePicked({ file })
-                  }),
-              ),
+              h.label
+                .class(
+                  "inline-flex h-9 cursor-pointer items-center justify-center rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm font-medium text-ink-2 transition-colors hover:bg-surface",
+                )
+                .children(
+                  h.span.children("Import a JSON file"),
+                  h.input
+                    .attr("type", "file")
+                    .attr("accept", ".json,application/json")
+                    .attr("data-testid", "recipe-import-file")
+                    .class("sr-only")
+                    .value("")
+                    .on("change", ({ files }) => {
+                      const file = files[0]
+                      return file === undefined
+                        ? Message.Error({ message: "Choose a recipe JSON file first." })
+                        : Message.ImportFilePicked({ file })
+                    }),
+                ),
             ),
           ),
         ),
