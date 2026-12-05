@@ -1,4 +1,5 @@
 import { Html } from "effect/ui/html"
+import type { IconName } from "@liteutils/toolkit"
 
 /**
  * Inline SVG icon set. Every icon is drawn on a 24x24 grid with a 1.7px
@@ -80,7 +81,15 @@ const ICONS = {
   calculator: ["M6 3h12v18H6z", "M9 7h6", "M9 12h2", "M13 12h2", "M9 16h2", "M13 16h2"],
   scale: ["M12 4v16", "M6 20h12", "M4 7h16", "m4 7-2 5h4z", "m20 7-2 5h4z"],
   ruler: ["m4 14 10-10 6 6-10 10z", "m7 11 2 2", "m10 8 2 2", "m13 5 2 2"],
-  qr: ["M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h2v2h-2z", "M18 14h2v2h-2z", "M14 18h2v2h-2z", "M18 18h2v2h-2z"],
+  qr: [
+    "M4 4h6v6H4z",
+    "M14 4h6v6h-6z",
+    "M4 14h6v6H4z",
+    "M14 14h2v2h-2z",
+    "M18 14h2v2h-2z",
+    "M14 18h2v2h-2z",
+    "M18 18h2v2h-2z",
+  ],
   dice: ["M5 5h14v14H5z", circle(9, 9, 1), circle(15, 9, 1), circle(9, 15, 1), circle(15, 15, 1)],
   flame: ["M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-2 1-4 3-6 0 2 1 3 2 3 0-3 0-5 1-7z"],
   droplet: ["M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z"],
@@ -93,9 +102,9 @@ const ICONS = {
   shield: ["M12 3 20 6v6c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V6z"],
   contrast: [circle(12, 12, 9), "M12 3v18", "M12 3a9 9 0 0 1 0 18"],
   square: ["M5 5h14v14H5z", "M8 5v14"],
-} as const
+} as const satisfies Record<IconName, ReadonlyArray<string>>
 
-export type IconName = keyof typeof ICONS
+export type { IconName }
 
 export const ICON_NAMES = Object.keys(ICONS) as ReadonlyArray<IconName>
 

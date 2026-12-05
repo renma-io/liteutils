@@ -342,6 +342,9 @@ importers:
       '@liteutils/services':
         specifier: workspace:*
         version: link:../../packages/services
+      '@liteutils/toolkit':
+        specifier: workspace:*
+        version: link:../../packages/toolkit
       '@liteutils/tools-catalog':
         specifier: workspace:*
         version: link:../../packages/tools-catalog
@@ -548,6 +551,10 @@ importers:
         version: 7.0.2
 
   packages/toolkit:
+    dependencies:
+      '@liteutils/domain':
+        specifier: workspace:*
+        version: link:../domain
     devDependencies:
       '@effect/tsgo':
         specifier: 'catalog:'

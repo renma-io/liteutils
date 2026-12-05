@@ -579,3 +579,78 @@ not a repo dependency.
 
 **Deferred:** Safari; a separate OPFS run under the production CSP (0.4 covers
 the worker/CSP); `stackStore` and Phase 6, which were not implemented.
+
+## Phase 1: `@liteutils/toolkit`
+
+### 1.1 Toolkit contracts
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `1abc3f1`
+  (`docs(plan): record Phase 0.5 OPFS stack storage spike`).
+- **What landed:** `packages/toolkit` is now the real package instead of the
+  Phase 0.3 placeholder. `package.json` exports the root and `./testing`,
+  declares the workspace `@liteutils/domain` dependency (used type-only by
+  `CategoryId` / `ToolSampleKind`), and keeps the existing `typecheck` script;
+  `tsconfig.json` still extends `tsconfig.base.json`.
+  - `fields.ts`: the §3 field specs, `F` builders and `decodeValues`. Number
+    decoding reports empty/unparsable and out-of-range values; choice and CSS
+    color validation, ISO date validation and nested list decoding report
+    issues with per-field paths. Every returned value keeps the `ValuesOf<F>`
+    shape.
+  - `blocks.ts`: the §4 block union, `Result`, and constructors for every block
+    kind (`B.metric` … `B.notice`).
+  - `define.ts`: §5 meta, presets, ports vocabulary (`TextFormat`, tokens,
+    `Produces`, accepts) and §6 `ComputeDefinition` / `JobDefinition` /
+    `WorkspaceDefinition`, plus `defineMeta`, `defineCompute`, `defineJob` and
+    `defineWorkspace`. Workspace/result views are opaque types so the toolkit
+    has no UI import.
+  - `format.ts`: `fmt.number`, `fmt.currency(value, code)`, `fmt.percent`,
+    `fmt.bytes` and `fmt.duration`. `number`, `currency` and `bytes` are copies
+    from the frozen `packages/tools-catalog/src/impl/core.ts`; `duration`
+    matches the existing text helper in `impl/text.ts`. Neither legacy file was
+    edited.
+  - `toText.ts`: one plain-text rendering per block kind, with `primaryText`
+    taking precedence.
+  - `testing.ts`: `runPresetDefaults(def)` (field defaults → preset defaults →
+    locked values, decode, compute, throw on an error notice) and
+    `computeWith(def, partialValues)`; `"today"` is resolved from the injected
+    `now`.
+  - `icons.ts`: the UI-free `ICON_NAMES` / `IconName` vocabulary. `Icon.ts`
+    keeps the SVG paths and now type-checks its icon map with
+    `satisfies Record<IconName, ReadonlyArray<string>>`, so a name missing on
+    either side is a compile error.
+- **Verification (mise Node 24.22.3, pnpm 12.26.0):**
+
+  ```sh
+  mise exec -- pnpm typecheck
+  # 12/12 typecheck tasks successful, 10 cached / 2 executed, 1.753 s
+
+  mise exec -- pnpm check
+  # typecheck 12/12; lint 0 errors (pre-existing warnings plus two
+  # type-assertion warnings in decodeValues/resolveRecordDates);
+  # XState/Effect guard passed; 48 tests passed (5 machines, 43 web);
+  # 13/13 tasks, 11.0 s
+
+  mise exec -- pnpm install --frozen-lockfile
+  # lockfile up to date; only the two workspace importer links changed
+
+  mise exec -- pnpm exec prettier --check packages/toolkit/...
+  # all matched files formatted
+  ```
+
+  A temporary contract-check module (deleted before commit) verified
+  `ValuesOf` inference for every field type and list rows, `defineMeta` with all
+  three kinds, `defineCompute` / `defineJob` / `defineWorkspace`, every `B`
+  constructor, `toText`, and `fmt` under the type checker. A temporary Node
+  runtime smoke checked number/choice/color/date/list issues, valid and invalid
+  CSS colors, nested list issue paths, all `toText` block kinds and locked
+  preset defaults; it printed `toolkit runtime smoke: ok`. No Phase 1.2 test
+  files were added.
+
+- **Runtime dependencies:** none added. `@liteutils/domain` and the new
+  `apps/web` → `@liteutils/toolkit` link are workspace dependencies used only
+  through `import type`, so the browser bundle and Node runtime do not load
+  them. No CDN or network use.
+- **Commit:** `feat(toolkit): implement the Phase 1 toolkit contracts`. This
+  record is part of that commit.
+- **Deferred:** none. Phase 1.2 (the unit tests) is next and was intentionally
+  not started.

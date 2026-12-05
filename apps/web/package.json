@@ -24,6 +24,7 @@
     "@liteutils/engine-text": "workspace:*",
     "@liteutils/machines": "workspace:*",
     "@liteutils/services": "workspace:*",
+    "@liteutils/toolkit": "workspace:*",
     "@liteutils/tools-catalog": "workspace:*",
     "@liteutils/ui-bridge": "workspace:*",
     "@xstate/effect": "catalog:",
