@@ -5,7 +5,7 @@ import { Effect, Layer } from "effect"
 import { HtmlLocator, HtmlScene, Ssr } from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
 import { PrerenderStatic } from "@liteutils/services"
-import { App } from "./App.ts"
+import { App, preloadRoute } from "./App.ts"
 import { StageFiles } from "./commands/StageFiles.ts"
 import { StageSample } from "./commands/StageSample.ts"
 import { CopyText } from "./commands/CopyText.ts"
@@ -59,9 +59,7 @@ const TestLive = Layer.mergeAll(
   RecipeSave.layer,
   RecipeDelete.layer,
   RecipeRun.layer,
-).pipe(
-  Layer.provideMerge(Layer.merge(PrerenderStatic, PwaLifecycleStatic)),
-)
+).pipe(Layer.provideMerge(Layer.merge(PrerenderStatic, PwaLifecycleStatic)))
 
 const keydown = {
   key: "k",
@@ -106,6 +104,7 @@ describe("App", () => {
 
   it.effect("a tool page mounts its own pipeline workbench", () =>
     Effect.gen(function* () {
+      yield* Effect.promise(() => preloadRoute(AppRoute.Tool({ params: { slug: "json-format" } })))
       const rendered = yield* Ssr.ssr(
         App,
         { route: AppRoute.Tool({ params: { slug: "json-format" } }) },
@@ -122,6 +121,7 @@ describe("App", () => {
 
   it.effect("a file tool renders the file workspace without a text editor", () =>
     Effect.gen(function* () {
+      yield* Effect.promise(() => preloadRoute(AppRoute.Tool({ params: { slug: "pdf-merge" } })))
       const rendered = yield* Ssr.ssr(
         App,
         { route: AppRoute.Tool({ params: { slug: "pdf-merge" } }) },

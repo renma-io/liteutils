@@ -15,9 +15,11 @@ import { categoryHref, toolHref } from "@liteutils/tools-catalog"
 import { subscribeSnapshots } from "@liteutils/ui-bridge"
 import { StageFiles } from "./commands/StageFiles.ts"
 import { PwaLifecycle } from "./layers/PwaLifecycleActor.ts"
-import { ToolPageFrame } from "./ToolPageFrame.ts"
 import { AppRoute } from "./routes.ts"
 
+const ToolPageFrameLazy = Component.lazy("ToolPageFrame", () =>
+  import("./ToolPageFrame.ts").then((module) => module.ToolPageFrame),
+)
 const DeskPageLazy = Component.lazy("DeskPage", () =>
   import("./pages/DeskPage.ts").then((module) => module.DeskPage),
 )
@@ -27,6 +29,26 @@ const StackPageLazy = Component.lazy("StackPage", () =>
 const RecipePageLazy = Component.lazy("RecipePage", () =>
   import("./pages/RecipePage.ts").then((module) => module.RecipePage),
 )
+
+/**
+ * The browser entry calls this before hydrating a prerendered route, so the
+ * page module is ready before the router adopts the server's nodes. In-app
+ * navigation still uses the lazy fallback while the chunk arrives.
+ */
+export const preloadRoute = (route: typeof AppRoute.Type): Promise<void> => {
+  switch (route._tag) {
+    case "Tool":
+      return ToolPageFrameLazy.preload()
+    case "Desk":
+      return DeskPageLazy.preload()
+    case "Stacks":
+      return StackPageLazy.preload()
+    case "Recipes":
+      return RecipePageLazy.preload()
+    default:
+      return Promise.resolve()
+  }
+}
 
 const pageFallback = (h: Html.H<Message>) =>
   h.div
@@ -157,16 +179,19 @@ const Header = (h: Html.H<Message>, model: Model) => {
         h.button
           .class("search-trigger")
           .attr("type", "button")
-          .attr("aria-label", "Search tools")
+          .attr("aria-label", "Search tools ⌘K")
           .on("click", Message.ToggledPalette())
-          .children(h.span.children("Search tools"), h.kbd.children("⌘K")),
+          .children(
+            h.span.children("Search tools"),
+            h.kbd.attr("aria-hidden", "true").children("⌘K"),
+          ),
         ...(model.installAvailable
           ? [
               h.button
                 .class("status-pill pwa-action is-install")
                 .attr("type", "button")
                 .attr("data-install-app", "")
-                .attr("aria-label", "Install Liteutils app")
+                .attr("aria-label", "Install app")
                 .attr("title", "Install Liteutils for offline use. Files stay on this device.")
                 .children(h.span.class("status-dot is-online"), h.span.children("Install app")),
             ]
@@ -297,7 +322,7 @@ const HomeDirectory = (h: Html.H<Message>) =>
         .attr("data-testid", "requests-stamp")
         .children(
           h.summary
-            .attr("aria-label", "Privacy proof")
+            .attr("aria-label", "LOCAL · 0 REQUESTS · OFFLINE READY")
             .children(h.span.children("LOCAL · 0 REQUESTS · OFFLINE READY")),
           h.p
             .class("stamp-detail")
@@ -375,7 +400,7 @@ const HomeDirectory = (h: Html.H<Message>) =>
         .attr("data-testid", "proof-requests-stamp")
         .children(
           h.summary
-            .attr("aria-label", "Privacy proof")
+            .attr("aria-label", "LOCAL · 0 REQUESTS · OFFLINE READY")
             .children(h.span.children("LOCAL · 0 REQUESTS · OFFLINE READY")),
           h.p
             .class("stamp-detail")
@@ -464,7 +489,7 @@ const ToolPage = (
           .class("privacy-stamp tool-stamp")
           .children(
             h.summary
-              .attr("aria-label", "Privacy proof")
+              .attr("aria-label", "LOCAL · 0 REQUESTS · OFFLINE READY")
               .children(h.span.children("LOCAL · 0 REQUESTS · OFFLINE READY")),
             h.p
               .class("stamp-detail")
@@ -473,7 +498,7 @@ const ToolPage = (
               ),
           ),
       ),
-    ToolPageFrame(h, {
+    ToolPageFrameLazy(h, {
       key: tool.slug,
       props: {
         slug: tool.slug,
@@ -483,6 +508,7 @@ const ToolPage = (
         timeoutMs: TOOL_TIMEOUT_MS,
         staged,
       },
+      fallback: () => pageFallback(h),
     }),
     h.section
       .class("faq-block")
@@ -519,7 +545,9 @@ const NotFoundPage = (h: Html.H<Message>) =>
     )
 
 const CommandPalette = (h: Html.H<Message>, model: Model) => {
-  const results = searchTools(model.paletteQuery, 14)
+  // The closed dialog is hidden, so do not hydrate a result list nobody can
+  // see. Opening the palette renders the current query's matches.
+  const results = model.paletteOpen ? searchTools(model.paletteQuery, 14) : []
   return h.dialog
     .class("command-palette")
     .modal(model.paletteOpen)

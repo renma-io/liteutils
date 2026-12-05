@@ -52,7 +52,7 @@ test("PWA install prompt appears and hides after it is used", async ({ page }) =
 
   await expect(install).toBeVisible()
   await expect(install).toContainText("Install app")
-  await expect(install).toHaveAccessibleName(/install liteutils app/i)
+  await expect(install).toHaveAccessibleName(/install app/i)
   await expect(install).toHaveAttribute("type", "button")
 
   await install.click()

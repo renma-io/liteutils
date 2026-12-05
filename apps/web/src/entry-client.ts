@@ -5,7 +5,7 @@ import { Router, type Renderer } from "effect/ui"
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html"
 import { preloadToolModule } from "@liteutils/tools-catalog/loaders"
 import { registerSW } from "virtual:pwa-register"
-import { App } from "./App.ts"
+import { App, preloadRoute } from "./App.ts"
 import { WebLive } from "./layers/WebLive.ts"
 import { AppRoute } from "./routes.ts"
 
@@ -25,6 +25,42 @@ interface BeforeInstallPromptEvent extends Event {
 const liteutilsWindow = window as LiteutilsWindow
 let deferredInstallPrompt: BeforeInstallPromptEvent | null = null
 let updateInProgress = false
+let updateServiceWorker: (reload?: boolean) => Promise<void> = async () => {}
+
+const registerOfflineShell = (): void => {
+  updateServiceWorker = registerSW({
+    immediate: true,
+    onNeedRefresh() {
+      liteutilsWindow.__liteutilsUpdateAvailable = true
+      window.dispatchEvent(new Event("liteutils:update-available"))
+    },
+    onOfflineReady() {
+      // Registration is optional (for example in browsers without service
+      // worker support), so this is only a hint for other listeners.
+      window.dispatchEvent(new Event("liteutils:offline-ready"))
+    },
+    onRegisterError(error) {
+      console.warn("[liteutils] service worker registration failed", error)
+    },
+  })
+}
+
+// Registering the offline shell precaches every asset. Keep that work off the
+// hydration path so the page becomes interactive first; the shell is still
+// ready well before a person can go offline.
+const registerWhenIdle = (): void => {
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(registerOfflineShell, { timeout: 3000 })
+  } else {
+    window.setTimeout(registerOfflineShell, 1200)
+  }
+}
+
+if (document.readyState === "complete") {
+  registerWhenIdle()
+} else {
+  window.addEventListener("load", registerWhenIdle, { once: true })
+}
 
 // beforeinstallprompt is not in the DOM lib and may fire before the App's
 // lifecycle actor has subscribed. Mirror the state on window so
@@ -44,22 +80,6 @@ window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null
   liteutilsWindow.__liteutilsInstallAvailable = false
   window.dispatchEvent(new Event("liteutils:app-installed"))
-})
-
-const updateServiceWorker = registerSW({
-  immediate: true,
-  onNeedRefresh() {
-    liteutilsWindow.__liteutilsUpdateAvailable = true
-    window.dispatchEvent(new Event("liteutils:update-available"))
-  },
-  onOfflineReady() {
-    // Registration is optional (for example in browsers without service
-    // worker support), so this is only a hint for other listeners.
-    window.dispatchEvent(new Event("liteutils:offline-ready"))
-  },
-  onRegisterError(error) {
-    console.warn("[liteutils] service worker registration failed", error)
-  },
 })
 
 const activateUpdate = async (): Promise<void> => {
@@ -132,11 +152,20 @@ if (stateElement === null || stateElement.textContent === null) {
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion
 const state = JSON.parse(stateElement.textContent) as Renderer.State
 
-// Warm the current tool chunk before hydration so Component.lazy never flashes
-// a fallback over prerendered chrome.
+// Warm the current page chunk and tool chunk before hydration so neither lazy
+// fallback flashes over prerendered chrome. In-app navigation still loads
+// chunks on demand.
 const toolMatch = /^\/tools\/([^/]+)\/?$/.exec(window.location.pathname)
+const path = window.location.pathname
 if (toolMatch?.[1] !== undefined) {
-  await preloadToolModule(decodeURIComponent(toolMatch[1]))
+  const slug = decodeURIComponent(toolMatch[1])
+  await Promise.all([preloadToolModule(slug), preloadRoute(AppRoute.Tool({ params: { slug } }))])
+} else if (path === "/desk" || path === "/desk/") {
+  await preloadRoute(AppRoute.Desk())
+} else if (path === "/stacks" || path === "/stacks/") {
+  await preloadRoute(AppRoute.Stacks())
+} else if (path === "/recipes" || path === "/recipes/") {
+  await preloadRoute(AppRoute.Recipes())
 }
 
 const RouterLive = BrowserRouter.layer({ routes: AppRoute })

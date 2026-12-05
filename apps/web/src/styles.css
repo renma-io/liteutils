@@ -18,11 +18,13 @@
   --tomato: #e4572e;
   --marigold: #e9a23b;
   --sage: #7a9e7e;
-  --teal: #2a9d8f;
+  --teal: #1f7469;
   --lilac: #8b7bb5;
   --sky: #5b8db8;
   --clay: #b86b4b;
-  --stamp: #b23a2e;
+  --stamp: #9e2f25;
+  --button: #b33a16;
+  --button-ink: #fffaf2;
   --focus: #211d17;
   --shadow-soft: 0 1px 0 rgba(33, 29, 23, 0.06), 0 8px 22px rgba(33, 29, 23, 0.07);
   --shadow-lift: 0 2px 0 rgba(33, 29, 23, 0.08), 0 14px 32px rgba(33, 29, 23, 0.12);
@@ -50,6 +52,8 @@
     --sky: #78a6cc;
     --clay: #c98262;
     --stamp: #d05a4b;
+    --button: #e8704c;
+    --button-ink: #1c1a17;
     --focus: #f2ebdd;
     --shadow-soft: 0 1px 0 rgba(0, 0, 0, 0.35), 0 10px 26px rgba(0, 0, 0, 0.25);
     --shadow-lift: 0 2px 0 rgba(0, 0, 0, 0.4), 0 16px 38px rgba(0, 0, 0, 0.35);
@@ -74,8 +78,16 @@ body {
   min-height: 100vh;
   color: var(--ink);
   background:
-    radial-gradient(circle at 18% 8%, color-mix(in srgb, var(--paper-2) 72%, transparent), transparent 34rem),
-    radial-gradient(circle at 92% 24%, color-mix(in srgb, var(--paper-3) 45%, transparent), transparent 30rem),
+    radial-gradient(
+      circle at 18% 8%,
+      color-mix(in srgb, var(--paper-2) 72%, transparent),
+      transparent 34rem
+    ),
+    radial-gradient(
+      circle at 92% 24%,
+      color-mix(in srgb, var(--paper-3) 45%, transparent),
+      transparent 30rem
+    ),
     var(--paper);
   font-family: var(--ui);
   font-size: 16px;
@@ -483,9 +495,9 @@ button.pwa-action {
 }
 
 .primary-button {
-  border: 1.5px solid color-mix(in srgb, var(--tomato) 70%, var(--ink));
-  background: var(--tomato);
-  color: #fffaf2;
+  border: 1.5px solid color-mix(in srgb, var(--button) 70%, var(--ink));
+  background: var(--button);
+  color: var(--button-ink);
   box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink) 28%, transparent);
 }
 
@@ -595,7 +607,7 @@ button.pwa-action {
 
 .drawer-tagline {
   margin: 0.35rem 0 0.5rem;
-  color: var(--drawer-accent, var(--ink-soft));
+  color: color-mix(in srgb, var(--drawer-accent, var(--ink-soft)) 35%, var(--ink));
   font-family: var(--mono);
   font-size: 0.68rem;
   letter-spacing: 0.04em;
@@ -1202,6 +1214,15 @@ button.pwa-action {
   margin: 1.4rem 0;
   padding-top: 1rem;
   border-top: 1.5px solid var(--line);
+}
+
+/* Below-the-fold tool content skips layout and paint until it is near the
+   viewport. The SSR HTML still contains every word for crawlers and find-in-page. */
+.tool-page .chain-panel,
+.tool-page .faq-block,
+.tool-page .tool-notes {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
 }
 
 .faq-block h2,
