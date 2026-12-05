@@ -255,14 +255,18 @@ const ColorView = <Msg,>(h: Html.H<Msg>, text: string) => {
  * The result card's body: file previews first (an image result should look
  * like an image), then the text receipt through the renderers the tool's hint
  * asks for. Falls back to the full text so nothing is ever hidden.
+ *
+ * It renders host nodes only, so its requirements are `never` (the default of
+ * `View.Input`). An `unknown` here would erase the page's requirement channel
+ * and break every mount.
  */
 export const ToolResultView = <Msg,>(
   h: Html.H<Msg>,
   options: ToolResultOptions,
-): View.Input<Msg, unknown> => {
+): View.Input<Msg> => {
   const text = options.text
   const kinds = options.kinds
-  const blocks: Array<View.Input<Msg, unknown>> = []
+  const blocks: Array<View.Input<Msg>> = []
 
   if (text.trim().length > 0) {
     const stats = parseStats(text)
