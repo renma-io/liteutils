@@ -1,3 +1,4 @@
+import { Schema } from "effect"
 import { Html } from "effect/ui/html"
 import { getCategory, getTool, toolHref } from "@liteutils/tools-catalog"
 import { Icon } from "../Icon.ts"
@@ -13,7 +14,7 @@ export interface FavoritesPageProps {
  * `/favorites`: the local star list. It is a pure view over slugs from
  * `favoritesStore`; the App keeps the list fresh after a star change.
  */
-export const FavoritesPage = <Msg>(h: Html.H<Msg>, props: FavoritesPageProps) => {
+const FavoritesPageView = <Msg>(h: Html.H<Msg>, props: FavoritesPageProps) => {
   const tools = props.favorites.flatMap((slug) => {
     const tool = getTool(slug)
     return tool === undefined ? [] : [tool]
@@ -103,3 +104,18 @@ export const FavoritesPage = <Msg>(h: Html.H<Msg>, props: FavoritesPageProps) =>
             ),
     )
 }
+
+/**
+ * The page is lazy in the shell so its list rendering stays out of the entry
+ * chunk; the server still renders it complete before hydration.
+ */
+export const FavoritesPage = Html.component({
+  name: "FavoritesPage",
+  props: Schema.Struct({ favorites: Schema.Array(Schema.String) }),
+  model: Schema.Struct({}),
+  message: Schema.Never,
+}).make({
+  init: () => ({}),
+  update: ($) => $.model,
+  view: (h) => FavoritesPageView(h, { favorites: h.props.favorites }),
+})

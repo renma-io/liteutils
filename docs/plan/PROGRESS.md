@@ -2164,3 +2164,90 @@ printed nothing afterwards. No generated file was hand-edited in the commit.
 - **Commit:** `feat(web): rank catalog search`. This record is part of that
   commit; the final hash is reported in the Phase 3.4 handoff because a commit
   cannot embed its own hash.
+
+### 3.5 Home and universal drop
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `4d92747`
+  (`feat(web): rank catalog search`); Phase 3.4 was complete and Phase 4 had
+  not started.
+- **What landed:**
+  - The home page now follows UI_SPEC §2: H1 and search entry, the universal
+    drop card, twelve featured quick actions, the local Recent and Favorites
+    sections, the category grid and one privacy proof strip. The proof stamp
+    moved out of the hero, so the home page has one `requests-stamp` instead of
+    two.
+  - Universal drop is a lazy `HomeDrop` component
+    (`apps/web/src/home/HomeDrop.ts`, loaded by `home/HomeDropLazy.ts` through
+    `Component.lazy`). It supports drop, a native file picker and paste on the
+    focused card. On a pick it runs `StageFiles` (so the file is in the shared
+    workspace) and a home-local `SuggestTools` Command that calls
+    `MagicSniffer.detectMime` for each file and `ToolMatcher.suggest` with the
+    detected MIME list. The card renders up to 8 suggestion buttons; choosing
+    one emits the slug to the shell, which routes to the tool page. The staged
+    file arrives through the existing `FilesStaged` model path, and the
+    tool page's frozen workbench receives it unchanged.
+  - `home/matching.ts` replaces the old `WebLive` matcher. It maps MIME to
+    `AcceptToken`s and ranks `IndexEntry.accepts` first (concrete token matches
+    outrank `any`), falls back to the frozen legacy manifest's MIME patterns
+    for legacy rows, then to `any`. Ties break by featured, then catalog order.
+    The matcher returns slugs only; it never loads tool code.
+  - Favorites and Recent pages were converted to components and lazy-loaded;
+    `/favorites`, `/recent` and the home drop chunk are preloaded for their
+    prerendered routes in both entry points. The home page remains eager so
+    its H1, search and category grid hydrate without a fallback.
+  - `scripts/audit-build.mjs` now enforces the home HTML budget: the build
+    fails if `dist/index.html` exceeds 120 KiB, and prints its exact size.
+- **Tests:**
+  - `apps/web/src/home/matching.test.ts` adds 5 tests: a PDF includes Merge
+    PDF, image suggestions stay concrete, concrete `accepts` beats a legacy
+    MIME fallback and a wildcard, empty input returns nothing, and tied scores
+    are deterministic.
+  - `e2e/home.spec.ts` drops a synthesised PDF on `home-drop` in Chromium,
+    waits for the **Merge PDF** button, opens it, and finds `home-drop.pdf` in
+    the tool's `.staged-list`. It records every request and asserts no external
+    origin was contacted. A second test checks the choose-file trigger's
+    accessible name and idle copy.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm check
+  # typecheck 13/13; lint 0 errors (existing warning baseline only);
+  # XState/Effect and toolkit boundary guards passed; 16/16 Turbo test tasks;
+  # web 14 files / 76 tests (matching 5); catalog 12/12 passed
+  ```
+
+  ```sh
+  pnpm build
+  # exit 0; 51 JS chunks, 328 HTML pages, 167 prerender paths; audit passed
+  # entry assets/index-CREflV_x.js 59,237 B raw / 16,630 B gzip
+  #   = 16.2 KiB (budget 20 KiB, 3.8 KiB headroom)
+  # home index.html 75,308 B raw / 9,098 B gzip = 73.5 KiB (budget 120 KiB)
+  # HomeDrop chunk 5,537 B raw / 2,278 B gzip
+  # largest chunk assets/es-2R1mB6im.js 171.3 KB gzip
+  ```
+
+  ```sh
+  pnpm exec playwright test e2e/home.spec.ts
+  # 2 passed: PDF drop -> Merge PDF -> /tools/pdf-merge with home-drop.pdf
+  # staged; no external requests; choose-file trigger named
+  ```
+
+  ```sh
+  pnpm e2e
+  # 336 passed (5.4m), including the new home spec, catalog, PWA, offline,
+  # favorites/recent, shell, Desk, tools, recipes and stacks suites
+  ```
+
+- **Runtime dependencies:** none added, removed or upgraded.
+- **Observation:** lazy-loading Favorites, Recent and the HomeDrop/SuggestTools
+  chunk moved the entry from 19.9 KiB to 16.2 KiB gzip, so Phase 4 has 3.8 KiB
+  of entry headroom. Home HTML landed 46.5 KiB below its 120 KiB budget even
+  with the new personal sections and drop card. The matcher chunk stays at
+  0.68 KB gzip because it only reads the eager index.
+- **Deferred:** Phase 3 sign-off (full suite is green, but the phase record and
+  screenshots belong to the sign-off step). The home drop stages one batch at
+  a time; turning a multi-file drop into a stack is Phase 8.2 work. Phase 4 was
+  not started.
+- **Commit:** `feat(web): add home universal drop`. This record is part of
+  that commit; the final hash is reported in the Phase 3.5 handoff because a
+  commit cannot embed its own hash.

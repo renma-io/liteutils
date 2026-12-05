@@ -211,6 +211,12 @@ const path = window.location.pathname
 if (toolMatch?.[1] !== undefined) {
   const slug = decodeURIComponent(toolMatch[1])
   await Promise.all([preloadToolModule(slug), preloadRoute(AppRoute.Tool({ params: { slug } }))])
+} else if (path === "/" || path === "/index.html") {
+  await preloadRoute(AppRoute.Home())
+} else if (path === "/favorites" || path === "/favorites/") {
+  await preloadRoute(AppRoute.Favorites())
+} else if (path === "/recent" || path === "/recent/") {
+  await preloadRoute(AppRoute.Recent())
 } else if (path === "/privacy" || path === "/privacy/") {
   await preloadRoute(AppRoute.Privacy())
 } else if (path === "/desk" || path === "/desk/") {

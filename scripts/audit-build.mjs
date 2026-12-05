@@ -56,6 +56,13 @@ for (const file of javascript) {
 }
 
 const entryHtml = await readFile(path.join(dist, "index.html"), "utf8")
+const homeBytes = Buffer.byteLength(entryHtml)
+if (homeBytes > 120 * 1024) {
+  console.error(
+    `[liteutils] home HTML budget exceeded: ${(homeBytes / 1024).toFixed(1)} KB > 120 KB`,
+  )
+  process.exitCode = 1
+}
 const entryMatch = /<script\b[^>]*\bsrc\s*=\s*"([^"]+)"[^>]*>/i.exec(entryHtml)
 let entry = { file: "", gzip: 0 }
 if (entryMatch?.[1] !== undefined) {
@@ -152,6 +159,7 @@ console.log(
 console.log(
   `[liteutils] entry ${entry.file || "(none)"} at ${(entry.gzip / 1024).toFixed(1)} KB gzip (budget 20 KB)`,
 )
+console.log(`[liteutils] home index.html at ${(homeBytes / 1024).toFixed(1)} KB (budget 120 KB)`)
 
 if (missing.length === 0) {
   console.log("[liteutils] static export audit passed")

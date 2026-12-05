@@ -6,6 +6,7 @@ import { loadToolModule } from "@liteutils/tools-catalog/loaders"
 import { StageFiles } from "../commands/StageFiles.ts"
 import { StageSample } from "../commands/StageSample.ts"
 import { CopyText } from "../commands/CopyText.ts"
+import { suggestToolsForMimes } from "../home/matching.ts"
 import {
   DeskClear,
   DeskDelete,
@@ -28,27 +29,8 @@ import {
 } from "../commands/History.ts"
 import { PwaLifecycleLive } from "./PwaLifecycleActor.ts"
 
-const mimeMatches = (pattern: string, mime: string): boolean => {
-  if (pattern === "*/*") return true
-  if (pattern.endsWith("/*")) {
-    return mime.startsWith(pattern.slice(0, -1))
-  }
-  return pattern.toLowerCase() === mime.toLowerCase()
-}
-
 const matcherLayer = toolMatcherLayer((mimes) =>
-  Effect.sync(() => {
-    const ranked = TOOL_MANIFESTS.map((tool) => {
-      const score = tool.acceptMimes.reduce(
-        (total, pattern) => total + (mimes.some((mime) => mimeMatches(pattern, mime)) ? 1 : 0),
-        0,
-      )
-      return { slug: tool.slug, score }
-    })
-      .filter((entry) => entry.score > 0)
-      .toSorted((a, b) => b.score - a.score)
-    return ranked.slice(0, 6).map((entry) => entry.slug)
-  }),
+  Effect.sync(() => [...suggestToolsForMimes(TOOL_MANIFESTS, mimes)]),
 )
 
 const executorLayer = toolExecutorLayer((input) =>

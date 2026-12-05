@@ -34,7 +34,12 @@ import { AppRoute, PRERENDER_PATHS } from "./routes.ts"
 // Lazy pages must be resident before the prerender request runs, so their
 // HTML is complete rather than the loading fallback. The browser entry uses
 // the same `preloadRoute` for the route it hydrates.
-await preloadRoute(AppRoute.Privacy())
+await Promise.all([
+  preloadRoute(AppRoute.Home()),
+  preloadRoute(AppRoute.Favorites()),
+  preloadRoute(AppRoute.Recent()),
+  preloadRoute(AppRoute.Privacy()),
+])
 
 /**
  * The plugin imports this module in Node to read `prerender`, then requests

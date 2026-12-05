@@ -13,10 +13,8 @@ import { Icon } from "./Icon.ts"
 import { PwaLifecycle } from "./layers/PwaLifecycleActor.ts"
 import { AllToolsPage } from "./pages/AllToolsPage.ts"
 import { CategoryPage } from "./pages/CategoryPage.ts"
-import { FavoritesPage } from "./pages/FavoritesPage.ts"
-import { HomePage } from "./pages/HomePage.ts"
+import { HomePage, preloadHomeDrop } from "./pages/HomePage.ts"
 import { NotFoundPage } from "./pages/NotFoundPage.ts"
-import { RecentPage } from "./pages/RecentPage.ts"
 import { ToolPage } from "./pages/ToolPage.ts"
 import { AppRoute } from "./routes.ts"
 import { SearchPalette } from "./search/SearchPalette.ts"
@@ -27,6 +25,12 @@ import { Button, buttonClassName } from "./ui/index.ts"
 
 const DeskPageLazy = Component.lazy("DeskPage", () =>
   import("./pages/DeskPage.ts").then((module) => module.DeskPage),
+)
+const FavoritesPageLazy = Component.lazy("FavoritesPage", () =>
+  import("./pages/FavoritesPage.ts").then((module) => module.FavoritesPage),
+)
+const RecentPageLazy = Component.lazy("RecentPage", () =>
+  import("./pages/RecentPage.ts").then((module) => module.RecentPage),
 )
 const PrivacyPageLazy = Component.lazy("PrivacyPage", () =>
   import("./pages/PrivacyPage.ts").then((module) => module.PrivacyPage),
@@ -45,10 +49,16 @@ const RecipePageLazy = Component.lazy("RecipePage", () =>
  */
 export const preloadRoute = (route: typeof AppRoute.Type): Promise<void> => {
   switch (route._tag) {
+    case "Home":
+      return preloadHomeDrop()
     case "Tool":
       return preloadLegacyHost()
     case "Desk":
       return DeskPageLazy.preload()
+    case "Favorites":
+      return FavoritesPageLazy.preload()
+    case "Recent":
+      return RecentPageLazy.preload()
     case "Privacy":
       return PrivacyPageLazy.preload()
     case "Stacks":
@@ -109,6 +119,7 @@ const Message = UiSchema.TaggedEnum({
   FilesPicked: { files: Schema.Array(Schema.instanceOf(File)) },
   FilesStaged: { files: Schema.Array(StagedFile) },
   FilesRejected: { reason: Schema.String },
+  HomeToolChosen: { slug: Schema.String },
   DismissedToast: {},
   LocalListsLoaded: {
     favorites: Schema.Array(Schema.String),
@@ -336,6 +347,14 @@ export const App = Html.component({
         }
       case "FilesRejected":
         return { ...model, toast: message.reason }
+      case "HomeToolChosen": {
+        if (getTool(message.slug) === undefined) return model
+        return $.set({ ...model }).run(
+          Router.Push.make({
+            route: AppRoute.Tool({ params: { slug: message.slug } }),
+          }).pipe(Command.asNoop),
+        )
+      }
       case "DismissedToast":
         return { ...model, toast: null }
       case "LocalListsLoaded":
@@ -401,13 +420,26 @@ export const App = Html.component({
         const tool = route._tag === "Tool" ? getTool(route.params.slug) : undefined
         const page =
           route._tag === "Home"
-            ? HomePage(h, { onOpenSearch: Message.ToggledPalette() })
+            ? HomePage(h, {
+                onOpenSearch: Message.ToggledPalette(),
+                onToolChosen: (slug) => Message.HomeToolChosen({ slug }),
+                onFilesStaged: (files) => Message.FilesStaged({ files: [...files] }),
+                onFilesRejected: (reason) => Message.FilesRejected({ reason }),
+                favorites: model.favorites,
+                history: model.history,
+              })
             : route._tag === "AllTools"
               ? AllToolsPage(h, { onOpenSearch: Message.ToggledPalette() })
               : route._tag === "Favorites"
-                ? FavoritesPage(h, { favorites: model.favorites })
+                ? FavoritesPageLazy(h, {
+                    props: { favorites: model.favorites },
+                    fallback: () => pageFallback(h),
+                  })
                 : route._tag === "Recent"
-                  ? RecentPage(h, { history: model.history })
+                  ? RecentPageLazy(h, {
+                      props: { history: model.history },
+                      fallback: () => pageFallback(h),
+                    })
                   : route._tag === "Privacy"
                     ? PrivacyPageLazy(h, { fallback: () => pageFallback(h) })
                     : route._tag === "Category"

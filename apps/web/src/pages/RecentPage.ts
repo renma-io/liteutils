@@ -1,6 +1,7 @@
+import { Schema } from "effect"
 import { Html } from "effect/ui/html"
 import { getCategory, getTool, toolHref } from "@liteutils/tools-catalog"
-import type { HistoryState } from "../historyStore.ts"
+import { HistoryState } from "../historyStore.ts"
 import { Icon } from "../Icon.ts"
 import { toolIcon } from "../toolIcons.ts"
 import { EmptyState, PageHeader, buttonClassName, cardClassName } from "../ui/index.ts"
@@ -22,7 +23,7 @@ const formatWhen = (at: number): string =>
  * `/recent`: the local trail of tool visits and touched Desk files from
  * `historyStore`. It is a pure view; the App loads and refreshes the list.
  */
-export const RecentPage = <Msg>(h: Html.H<Msg>, props: RecentPageProps) => {
+const RecentPageView = <Msg>(h: Html.H<Msg>, props: RecentPageProps) => {
   const tools = props.history.tools.flatMap((item) => {
     const tool = getTool(item.slug)
     return tool === undefined ? [] : [{ tool, at: item.at }]
@@ -147,3 +148,18 @@ export const RecentPage = <Msg>(h: Html.H<Msg>, props: RecentPageProps) => {
           ),
     )
 }
+
+/**
+ * The page is lazy in the shell so its history rendering stays out of the
+ * entry chunk; the server still renders it complete before hydration.
+ */
+export const RecentPage = Html.component({
+  name: "RecentPage",
+  props: Schema.Struct({ history: HistoryState }),
+  model: Schema.Struct({}),
+  message: Schema.Never,
+}).make({
+  init: () => ({}),
+  update: ($) => $.model,
+  view: (h) => RecentPageView(h, { history: h.props.history }),
+})
