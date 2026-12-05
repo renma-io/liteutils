@@ -4,12 +4,19 @@ import { FileArtifact, WorkspaceFile } from "@liteutils/domain"
 import { FileWorkspace } from "@liteutils/services"
 import { artifactFile } from "@liteutils/tools-catalog/artifacts"
 import {
+  DESK_QUOTA_BYTES,
   DeskEntry,
+  DeskEvictResult,
+  DeskPreviewResult,
+  DeskSaveResult,
   clearDesk,
   deleteDeskEntry,
   downloadDeskFile,
+  evictOldestDeskEntries,
   listDesk,
+  previewDeskFile,
   readDeskFile,
+  releaseDeskPreviewUrl,
   renameDeskEntry,
   saveDeskFiles,
   setDeskPinned,
@@ -26,11 +33,19 @@ export class DeskList extends Command.Service<DeskList>()("@liteutils/web/DeskLi
 
 export class DeskSave extends Command.Service<DeskSave>()("@liteutils/web/DeskSave", {
   args: { files: Schema.Array(Schema.instanceOf(File)) },
-  success: Schema.Array(DeskEntry),
+  success: DeskSaveResult,
 }) {
   static readonly layer = DeskSave.toLayer(
     Effect.succeed(({ files }) =>
-      Effect.promise(() => saveDeskFiles(files).catch(() => [])),
+      Effect.promise(() =>
+        saveDeskFiles(files).catch(
+          (): DeskSaveResult => ({
+            entries: [],
+            evicted: 0,
+            error: "The files could not be saved to the Desk. Nothing was written.",
+          }),
+        ),
+      ),
     ),
   )
 }
@@ -73,9 +88,7 @@ export class DeskClear extends Command.Service<DeskClear>()("@liteutils/web/Desk
   success: Component.Noop,
 }) {
   static readonly layer = DeskClear.toLayer(
-    Effect.succeed(() =>
-      Effect.promise(() => clearDesk()).pipe(Effect.as(Component.noop)),
-    ),
+    Effect.succeed(() => Effect.promise(() => clearDesk()).pipe(Effect.as(Component.noop))),
   )
 }
 
@@ -86,6 +99,60 @@ export class DeskDownload extends Command.Service<DeskDownload>()("@liteutils/we
   static readonly layer = DeskDownload.toLayer(
     Effect.succeed(({ id }) =>
       Effect.promise(() => downloadDeskFile(id)).pipe(Effect.as(Component.noop)),
+    ),
+  )
+}
+
+export class DeskEvict extends Command.Service<DeskEvict>()("@liteutils/web/DeskEvict", {
+  args: { targetBytes: Schema.optional(Schema.Finite) },
+  success: DeskEvictResult,
+}) {
+  static readonly layer = DeskEvict.toLayer(
+    Effect.succeed(({ targetBytes }) =>
+      Effect.promise(() =>
+        evictOldestDeskEntries(targetBytes).catch(
+          (): DeskEvictResult => ({
+            evicted: 0,
+            freedBytes: 0,
+            error: "The oldest files could not be removed from the Desk. Nothing changed.",
+          }),
+        ),
+      ),
+    ),
+  )
+}
+
+export class DeskPreview extends Command.Service<DeskPreview>()("@liteutils/web/DeskPreview", {
+  args: { id: Schema.String },
+  success: DeskPreviewResult,
+}) {
+  static readonly layer = DeskPreview.toLayer(
+    Effect.succeed(({ id }) =>
+      Effect.promise(() =>
+        previewDeskFile(id).catch(
+          (): DeskPreviewResult => ({
+            id,
+            kind: "other",
+            url: null,
+            text: null,
+            error: "That file could not be previewed.",
+          }),
+        ),
+      ),
+    ),
+  )
+}
+
+export class DeskPreviewClose extends Command.Service<DeskPreviewClose>()(
+  "@liteutils/web/DeskPreviewClose",
+  {
+    args: { url: Schema.NullOr(Schema.String) },
+    success: Component.Noop,
+  },
+) {
+  static readonly layer = DeskPreviewClose.toLayer(
+    Effect.succeed(({ url }) =>
+      Effect.sync(() => releaseDeskPreviewUrl(url)).pipe(Effect.as(Component.noop)),
     ),
   )
 }
@@ -132,6 +199,10 @@ export class DeskStageFile extends Command.Service<DeskStageFile>()(
  * Save a tool's outputs to the Desk. Tool handlers keep the real File next to
  * the serializable artifact, so this is a local registry lookup rather than a
  * fetch. Tools that only return text still get a useful receipt file.
+ *
+ * The public success shape stays `Array<DeskEntry>` because ToolPageFrame
+ * consumes it; quota failure is reported as an empty list there. The Desk page
+ * uses `DeskSave` directly to show the eviction/error detail.
  */
 export class DeskSaveArtifacts extends Command.Service<DeskSaveArtifacts>()(
   "@liteutils/web/DeskSaveArtifacts",
@@ -157,7 +228,13 @@ export class DeskSaveArtifacts extends Command.Service<DeskSaveArtifacts>()(
         files.push(new File([`${text}\n`], `${safeName}-result.txt`, { type: "text/plain" }))
       }
       if (files.length === 0) return Effect.succeed([])
-      return Effect.promise(() => saveDeskFiles(files).catch(() => []))
+      return Effect.promise(() =>
+        saveDeskFiles(files)
+          .then((result) => (result.error === null ? result.entries : []))
+          .catch(() => []),
+      )
     }),
   )
 }
+
+export { DESK_QUOTA_BYTES }

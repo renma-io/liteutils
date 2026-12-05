@@ -31,8 +31,11 @@ const localOnlyCsp = {
   transformIndexHtml(html: string, context: { server?: unknown }) {
     if (context.server !== undefined) return html
     const policy =
-      "default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
-    return html.replace("</head>", `<meta http-equiv="Content-Security-Policy" content="${policy}" /></head>`)
+      "default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
+    return html.replace(
+      "</head>",
+      `<meta http-equiv="Content-Security-Policy" content="${policy}" /></head>`,
+    )
   },
 }
 

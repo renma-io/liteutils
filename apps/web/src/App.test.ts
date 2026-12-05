@@ -13,8 +13,11 @@ import {
   DeskClear,
   DeskDelete,
   DeskDownload,
+  DeskEvict,
   DeskList,
   DeskPin,
+  DeskPreview,
+  DeskPreviewClose,
   DeskRename,
   DeskSave,
   DeskSaveArtifacts,
@@ -22,6 +25,12 @@ import {
 } from "./commands/Desk.ts"
 import { StackRun } from "./commands/Stack.ts"
 import { RecipeDelete, RecipeList, RecipeRun, RecipeSave } from "./commands/Recipe.ts"
+import {
+  HistoryClear,
+  HistoryList,
+  HistoryRecordFile,
+  HistoryRecordTool,
+} from "./commands/History.ts"
 import { PwaLifecycleStatic } from "./layers/PwaLifecycleActor.ts"
 import { AppRoute } from "./routes.ts"
 
@@ -38,6 +47,13 @@ const TestLive = Layer.mergeAll(
   DeskDownload.layer,
   DeskStageFile.layer,
   DeskSaveArtifacts.layer,
+  DeskEvict.layer,
+  DeskPreview.layer,
+  DeskPreviewClose.layer,
+  HistoryList.layer,
+  HistoryRecordFile.layer,
+  HistoryRecordTool.layer,
+  HistoryClear.layer,
   StackRun.layer,
   RecipeList.layer,
   RecipeSave.layer,
