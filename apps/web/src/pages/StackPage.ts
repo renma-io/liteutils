@@ -1,56 +1,84 @@
 import { Command, UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { Html } from "effect/ui/html"
 import { Button } from "effect/ui/kit"
 import {
+  FileArtifact,
   inputModeUsesText,
   type ToolField,
   type ToolManifest,
 } from "@liteutils/domain"
 import { TOOL_MANIFESTS, getTool } from "@liteutils/tools-catalog"
-import { StackRun, type StackItem } from "../commands/Stack.ts"
+import { RecipeSave } from "../commands/Recipe.ts"
+import { StackItemSchema, StackRun, buildStackZip } from "../commands/Stack.ts"
 import { StageFiles } from "../commands/StageFiles.ts"
+import type { Recipe } from "../recipeStore.ts"
 
-const StackItemSchema = Schema.Struct({
+const StackStatus = Schema.Literals(["queued", "running", "done", "failed", "skipped"])
+type StackStatus = typeof StackStatus.Type
+
+const StackRow = Schema.Struct({
+  fileId: Schema.String,
   name: Schema.String,
-  status: Schema.Literals(["done", "failed"]),
+  size: Schema.Finite,
+  status: StackStatus,
   detail: Schema.String,
   outputNames: Schema.Array(Schema.String),
+  artifacts: Schema.Array(FileArtifact),
 })
+type StackRow = typeof StackRow.Type
 
 const Model = Schema.Struct({
-  files: Schema.Array(Schema.Struct({
-    id: Schema.String,
-    name: Schema.String,
-    size: Schema.Finite,
-  })),
+  files: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      name: Schema.String,
+      size: Schema.Finite,
+    }),
+  ),
   slug: Schema.String,
   values: Schema.Record(Schema.String, Schema.String),
   text: Schema.String,
   running: Schema.Boolean,
-  items: Schema.Array(StackItemSchema),
+  retrying: Schema.Boolean,
+  items: Schema.Array(StackRow),
   zipUrl: Schema.NullOr(Schema.String),
   zipName: Schema.NullOr(Schema.String),
   error: Schema.NullOr(Schema.String),
+  notice: Schema.NullOr(Schema.String),
+  recipeName: Schema.String,
+  recipeNotice: Schema.NullOr(Schema.String),
+  runId: Schema.Finite,
 })
 type Model = typeof Model.Type
 
 const Message = UiSchema.TaggedEnum({
   FilesPicked: { files: Schema.Array(Schema.instanceOf(File)) },
-  FilesStaged: { files: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String, size: Schema.Finite })) },
+  FilesStaged: {
+    files: Schema.Array(
+      Schema.Struct({ id: Schema.String, name: Schema.String, size: Schema.Finite }),
+    ),
+  },
   RemoveFile: { id: Schema.String },
   ClearFiles: {},
   ToolChanged: { slug: Schema.String },
   FieldChanged: { id: Schema.String, value: Schema.String },
   TextChanged: { text: Schema.String },
   Run: {},
-  Result: {
-    items: Schema.Array(StackItemSchema),
+  Result: { runId: Schema.Finite, item: Schema.NullOr(StackItemSchema) },
+  ZipReady: {
+    runId: Schema.Finite,
     zipUrl: Schema.NullOr(Schema.String),
     zipName: Schema.NullOr(Schema.String),
   },
-  RunFailed: { message: Schema.String },
-  Reset: {},
+  RunFailed: { runId: Schema.Finite, message: Schema.String },
+  Cancel: {},
+  RetryFailed: {},
+  RemoveResult: { fileId: Schema.String },
+  ClearCompleted: {},
+  RecipeNameChanged: { name: Schema.String },
+  SaveRecipe: {},
+  RecipeSaved: { name: Schema.String },
 })
 type Message = typeof Message.Type
 
@@ -61,55 +89,129 @@ const defaultValues = (tool: ToolManifest | undefined): Record<string, string> =
       .map((field) => [field.id, field.defaultValue ?? ""]),
   )
 
-const FILE_TOOLS = TOOL_MANIFESTS.filter((tool) => tool.inputMode === "files" || tool.inputMode === "files+text")
+const FILE_TOOLS = TOOL_MANIFESTS.filter(
+  (tool) => tool.inputMode === "files" || tool.inputMode === "files+text",
+)
 
 const formatBytes = (bytes: number): string =>
-  bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  bytes < 1024 * 1024
+    ? `${(bytes / 1024).toFixed(0)} KB`
+    : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 
-const Field = (h: Html.H<Message>, field: ToolField, value: string) => {
+const isFinished = (row: StackRow): boolean =>
+  row.status === "done" || row.status === "failed" || row.status === "skipped"
+
+const statusLabel = (status: StackStatus): string => {
+  switch (status) {
+    case "queued":
+      return "QUEUED"
+    case "running":
+      return "RUNNING"
+    case "done":
+      return "DONE"
+    case "failed":
+      return "FAILED"
+    case "skipped":
+      return "SKIPPED"
+  }
+}
+
+const runningRow = (row: StackRow): StackRow => ({
+  ...row,
+  status: "running",
+  detail: "Running now",
+})
+
+const runItemCommand = (model: Model, fileId: string, runId: number) =>
+  StackRun.make({
+    slug: model.slug,
+    ids: [fileId],
+    text: model.text,
+    values: model.values,
+  }).pipe(
+    Command.map((result): Message => {
+      const item = result.items[0]
+      return item === undefined
+        ? Message.RunFailed({ runId, message: "The tool did not report a result for this file." })
+        : Message.Result({ runId, item })
+    }),
+  )
+
+/**
+ * Building the ZIP reads artifact bytes the tools already made. It never
+ * resolves the source files or reruns the selected tool.
+ */
+const zipCommand = (model: Model, items: ReadonlyArray<StackRow>, runId: number) =>
+  Command.make("StackZip", {}, () =>
+    Effect.promise(() =>
+      buildStackZip(
+        model.slug,
+        items
+          .filter((item) => item.status === "done")
+          .map((item) => ({ name: item.name, artifacts: item.artifacts })),
+      ),
+    ).pipe(
+      Effect.map((zip) =>
+        Message.ZipReady({
+          runId,
+          zipUrl: zip?.zipUrl ?? null,
+          zipName: zip?.zipName ?? null,
+        }),
+      ),
+    ),
+  ).make({})
+
+const Field = (h: Html.H<Message>, field: ToolField, value: string, disabled: boolean) => {
   const id = `stack-field-${field.id}`
   const onInput = (next: string) => Message.FieldChanged({ id: field.id, value: next })
-  return h.div.class("index-field").key(field.id).children(
-    h.label.attr("for", id).children(field.label),
-    field.type === "select"
-      ? h.select
-          .id(id)
-          .class("field-input")
-          .value(value)
-          .on("change", ({ value: next }) => onInput(next))
-          .children(
-            ...(field.options ?? []).map((option) =>
-              h.option.key(option.value).attr("value", option.value).children(option.label),
-            ),
-          )
-      : field.type === "checkbox"
-        ? h.input
+  return h.div
+    .class("index-field")
+    .key(field.id)
+    .children(
+      h.label.attr("for", id).children(field.label),
+      field.type === "select"
+        ? h.select
             .id(id)
-            .class("field-checkbox")
-            .attr("type", "checkbox")
-            .checked(value === "true")
-            .on("change", ({ checked }) => onInput(checked ? "true" : "false"))
-        : field.type === "range"
+            .class("field-input")
+            .value(value)
+            .attr("disabled", disabled ? "" : undefined)
+            .on("change", ({ value: next }) => onInput(next))
+            .children(
+              ...(field.options ?? []).map((option) =>
+                h.option.key(option.value).attr("value", option.value).children(option.label),
+              ),
+            )
+        : field.type === "checkbox"
           ? h.input
               .id(id)
-              .class("field-input")
-              .attr("type", "range")
-              .attr("min", field.min === undefined ? undefined : String(field.min))
-              .attr("max", field.max === undefined ? undefined : String(field.max))
-              .attr("step", field.step === undefined ? undefined : String(field.step))
-              .value(value)
-              .on("input", ({ value: next }) => onInput(next))
-          : h.input
-              .id(id)
-              .class("field-input")
-              .attr("type", field.type === "number" ? "number" : "text")
-              .attr("min", field.min === undefined ? undefined : String(field.min))
-              .attr("max", field.max === undefined ? undefined : String(field.max))
-              .attr("step", field.step === undefined ? undefined : String(field.step))
-              .value(value)
-              .on("input", ({ value: next }) => onInput(next)),
-    field.hint === undefined ? null : h.p.class("field-hint").children(field.hint),
-  )
+              .class("field-checkbox")
+              .attr("type", "checkbox")
+              .attr("disabled", disabled ? "" : undefined)
+              .checked(value === "true")
+              .on("change", ({ checked }) => onInput(checked ? "true" : "false"))
+          : field.type === "range"
+            ? h.input
+                .id(id)
+                .class("field-input")
+                .attr("type", "range")
+                .attr("disabled", disabled ? "" : undefined)
+                .attr("min", field.min === undefined ? undefined : String(field.min))
+                .attr("max", field.max === undefined ? undefined : String(field.max))
+                .attr("step", field.step === undefined ? undefined : String(field.step))
+                .value(value)
+                .on("input", ({ value: next }) => onInput(next))
+            : h.input
+                .id(id)
+                .class("field-input")
+                .attr("type", field.type === "number" ? "number" : "text")
+                .attr("disabled", disabled ? "" : undefined)
+                .attr("min", field.min === undefined ? undefined : String(field.min))
+                .attr("max", field.max === undefined ? undefined : String(field.max))
+                .attr("step", field.step === undefined ? undefined : String(field.step))
+                .value(value)
+                .on("input", ({ value: next }) => onInput(next)),
+      field.hint === undefined ? null : h.p.class("field-hint").children(field.hint),
+    )
 }
 
 export const StackPage = Html.component({
@@ -124,33 +226,52 @@ export const StackPage = Html.component({
     values: defaultValues(getTool("image-resize")),
     text: "",
     running: false,
+    retrying: false,
     items: [],
     zipUrl: null,
     zipName: null,
     error: null,
+    notice: null,
+    recipeName: "",
+    recipeNotice: null,
+    runId: 0,
   }),
   update: ($, message) => {
     const tool = getTool($.model.slug)
     switch (message._tag) {
       case "FilesPicked":
+        if ($.model.running) return $.model
         return $.set({ ...$.model, error: null }).run(
           StageFiles.make({ files: [...message.files] }).pipe(
             Command.map((files) => Message.FilesStaged({ files })),
           ),
         )
       case "FilesStaged":
+        if ($.model.running) return $.model
         return {
           ...$.model,
           files: [...$.model.files, ...message.files],
           items: [],
           zipUrl: null,
           zipName: null,
+          notice: null,
         }
       case "RemoveFile":
+        if ($.model.running) return $.model
         return { ...$.model, files: $.model.files.filter((file) => file.id !== message.id) }
       case "ClearFiles":
-        return { ...$.model, files: [], items: [], zipUrl: null, zipName: null }
+        if ($.model.running) return $.model
+        return {
+          ...$.model,
+          files: [],
+          items: [],
+          zipUrl: null,
+          zipName: null,
+          notice: null,
+          error: null,
+        }
       case "ToolChanged": {
+        if ($.model.running) return $.model
         const next = getTool(message.slug)
         return {
           ...$.model,
@@ -159,44 +280,262 @@ export const StackPage = Html.component({
           items: [],
           zipUrl: null,
           zipName: null,
+          notice: null,
+          error: null,
         }
       }
       case "FieldChanged":
+        if ($.model.running) return $.model
         return { ...$.model, values: { ...$.model.values, [message.id]: message.value } }
       case "TextChanged":
+        if ($.model.running) return $.model
         return { ...$.model, text: message.text }
-      case "Run":
+      case "Run": {
+        if ($.model.running) return $.model
         if (tool === undefined || $.model.files.length === 0) {
           return { ...$.model, error: "Put at least one file on the stack first." }
         }
-        return $.set({ ...$.model, running: true, error: null, items: [], zipUrl: null }).run(
-          StackRun.make({
-            slug: $.model.slug,
-            ids: $.model.files.map((file) => file.id),
-            text: $.model.text,
-            values: $.model.values,
-          }).pipe(
-            Command.map((result) =>
-              Message.Result({
-                items: result.items,
-                zipUrl: result.zipUrl,
-                zipName: result.zipName,
-              }),
-            ),
-          ),
+        const runId = $.model.runId + 1
+        const items: Array<StackRow> = $.model.files.map((file) => ({
+          fileId: file.id,
+          name: file.name,
+          size: file.size,
+          status: "queued",
+          detail: "Waiting for its turn",
+          outputNames: [],
+          artifacts: [],
+        }))
+        const first = items[0]
+        if (first === undefined) return $.model
+        const started = items.map((item) =>
+          item.fileId === first.fileId ? runningRow(item) : item,
         )
-      case "Result":
-        return {
+        const next: Model = {
+          ...$.model,
+          runId,
+          running: true,
+          retrying: false,
+          items: started,
+          zipUrl: null,
+          zipName: null,
+          error: null,
+          notice: null,
+          recipeNotice: null,
+        }
+        return $.set(next).run(runItemCommand(next, first.fileId, runId))
+      }
+      case "Result": {
+        if (message.runId !== $.model.runId || !$.model.running) return $.model
+        if (message.item === null) {
+          return {
+            ...$.model,
+            running: false,
+            error: "The stack could not read that tool result.",
+          }
+        }
+        const item = message.item
+        const items = $.model.items.map((row) =>
+          row.fileId === item.fileId || row.status === "running"
+            ? {
+                ...row,
+                status: item.status,
+                detail: item.detail,
+                outputNames: [...item.outputNames],
+                artifacts: [...item.artifacts],
+              }
+            : row,
+        )
+        const nextRow = items.find((row) => row.status === "queued")
+        if (nextRow !== undefined) {
+          const started = items.map((row) =>
+            row.fileId === nextRow.fileId ? runningRow(row) : row,
+          )
+          return $.set({ ...$.model, items: started }).run(
+            runItemCommand($.model, nextRow.fileId, message.runId),
+          )
+        }
+
+        const done = items.filter((row) => row.status === "done").length
+        const failed = items.filter((row) => row.status === "failed").length
+        const finished = items.filter(isFinished).length
+        const summary =
+          failed > 0
+            ? `${finished}/${items.length} finished. ${failed} failed; the ZIP keeps the successful outputs.`
+            : `${finished}/${items.length} finished. The ZIP is ready.`
+        const notice = $.model.retrying ? `Retried the failed files. ${summary}` : summary
+        const next: Model = {
           ...$.model,
           running: false,
-          items: [...message.items],
+          retrying: false,
+          items,
+          notice,
+          error: null,
+          zipUrl: null,
+          zipName: null,
+        }
+        return done === 0 ? next : $.set(next).run(zipCommand(next, items, message.runId))
+      }
+      case "ZipReady":
+        if (message.runId !== $.model.runId) return $.model
+        return {
+          ...$.model,
           zipUrl: message.zipUrl,
           zipName: message.zipName,
         }
       case "RunFailed":
+        if (message.runId !== $.model.runId) return $.model
         return { ...$.model, running: false, error: message.message }
-      case "Reset":
-        return { ...$.model, items: [], zipUrl: null, zipName: null, error: null }
+      case "Cancel": {
+        if (!$.model.running) return $.model
+        const runId = $.model.runId + 1
+        const items: Array<StackRow> = $.model.items.map((row) => {
+          if (row.status === "running") {
+            return {
+              ...row,
+              status: "skipped",
+              detail: "Cancelled before this file finished.",
+              outputNames: [],
+              artifacts: [],
+            }
+          }
+          if (row.status === "queued") {
+            return {
+              ...row,
+              status: "skipped",
+              detail: "Skipped when the stack was cancelled.",
+            }
+          }
+          return row
+        })
+        const done = items.filter((row) => row.status === "done").length
+        const skipped = items.filter((row) => row.status === "skipped").length
+        const notice =
+          done > 0
+            ? `Cancelled. ${done} finished ${done === 1 ? "file is" : "files are"} still in the ZIP; ${skipped} skipped.`
+            : `Cancelled. ${skipped} ${skipped === 1 ? "file was" : "files were"} skipped; there are no finished outputs yet.`
+        const next: Model = {
+          ...$.model,
+          runId,
+          running: false,
+          items,
+          zipUrl: null,
+          zipName: null,
+          error: null,
+          notice,
+        }
+        return done > 0
+          ? $.set(next).run(Command.interrupt(StackRun), zipCommand(next, items, runId))
+          : $.set(next).run(Command.interrupt(StackRun))
+      }
+      case "RetryFailed": {
+        if ($.model.running) return $.model
+        const retryable = $.model.items.some(
+          (row) => row.status === "failed" || row.status === "skipped",
+        )
+        if (!retryable) {
+          return { ...$.model, notice: "Nothing failed or skipped, so there is nothing to retry." }
+        }
+        const runId = $.model.runId + 1
+        const items: Array<StackRow> = $.model.items.map((row) =>
+          row.status === "failed" || row.status === "skipped"
+            ? {
+                ...row,
+                status: "queued",
+                detail: "Waiting for a retry",
+                outputNames: [],
+                artifacts: [],
+              }
+            : row,
+        )
+        const first = items.find((row) => row.status === "queued")
+        if (first === undefined) return $.model
+        const started = items.map((row) => (row.fileId === first.fileId ? runningRow(row) : row))
+        const next: Model = {
+          ...$.model,
+          runId,
+          running: true,
+          retrying: true,
+          items: started,
+          zipUrl: null,
+          zipName: null,
+          error: null,
+          notice: null,
+        }
+        return $.set(next).run(runItemCommand(next, first.fileId, runId))
+      }
+      case "RemoveResult": {
+        const items = $.model.items.filter((row) => row.fileId !== message.fileId)
+        const done = items.filter((row) => row.status === "done").length
+        const next: Model = {
+          ...$.model,
+          items,
+          zipUrl: null,
+          zipName: null,
+          notice: "Removed that receipt. Other finished files keep their outputs.",
+        }
+        if ($.model.running || done === 0) return next
+        return $.set(next).run(zipCommand(next, items, $.model.runId))
+      }
+      case "ClearCompleted": {
+        const items = $.model.items.filter(
+          (row) => row.status === "queued" || row.status === "running",
+        )
+        const removed = $.model.items.length - items.length
+        if (removed === 0) {
+          return { ...$.model, notice: "No completed receipts to clear." }
+        }
+        return {
+          ...$.model,
+          items,
+          zipUrl: null,
+          zipName: null,
+          notice: `Cleared ${removed} completed ${removed === 1 ? "receipt" : "receipts"}. The queue is untouched.`,
+        }
+      }
+      case "RecipeNameChanged":
+        return {
+          ...$.model,
+          recipeName: message.name,
+          recipeNotice: null,
+        }
+      case "SaveRecipe": {
+        if ($.model.files.length === 0) {
+          return {
+            ...$.model,
+            error: "Add at least one file to the stack before saving this recipe.",
+            recipeNotice: null,
+          }
+        }
+        const name = $.model.recipeName.trim()
+        if (name.length === 0) {
+          return {
+            ...$.model,
+            error: "Give this stack recipe a name first.",
+            recipeNotice: null,
+          }
+        }
+        const recipe: Recipe = {
+          id: crypto.randomUUID(),
+          name,
+          steps: [
+            {
+              id: crypto.randomUUID(),
+              toolSlug: $.model.slug,
+              options: { ...$.model.values },
+            },
+          ],
+          createdAt: Date.now(),
+        }
+        return $.run(
+          RecipeSave.make({ recipe }).pipe(Command.map(() => Message.RecipeSaved({ name }))),
+        )
+      }
+      case "RecipeSaved":
+        return {
+          ...$.model,
+          error: null,
+          recipeNotice: `Saved “${message.name}” to your recipes.`,
+        }
       default:
         return $.model
     }
@@ -205,35 +544,56 @@ export const StackPage = Html.component({
     const tool = getTool(model.slug)
     const totalSize = model.files.reduce((total, file) => total + file.size, 0)
     const failed = model.items.filter((item) => item.status === "failed").length
+    const finished = model.items.filter(isFinished).length
+    const retryable = model.items.filter(
+      (item) => item.status === "failed" || item.status === "skipped",
+    ).length
+    const percent = model.items.length === 0 ? 0 : Math.round((finished / model.items.length) * 100)
     return h.div.class("page stack-page").children(
-      h.header.class("page-hero").children(
-        h.p.class("eyebrow").children("Stacks"),
-        h.h1.children("Many files. One quiet queue."),
-        h.p.class("tool-lede").children(
-          "Drop a pile of files, pick one local tool, and download a ZIP. A bad file fails alone; the rest of the stack keeps going.",
+      h.header
+        .class("page-hero")
+        .children(
+          h.p.class("eyebrow").children("Stacks"),
+          h.h1.children("Many files. One quiet queue."),
+          h.p
+            .class("tool-lede")
+            .children(
+              "Drop a pile of files, pick one local tool, and download a ZIP. A bad file fails alone; the rest of the stack keeps going.",
+            ),
         ),
-      ),
       h.div.class("stack-layout").children(
         h.section.class("stack-setup").children(
           h.label.class("file-button primary-button").children(
-            h.span.children("Add files to the stack"),
+            h.span.children(model.running ? "The stack is running" : "Add files to the stack"),
             h.input
               .attr("type", "file")
               .attr("multiple", "")
+              .attr("disabled", model.running ? "" : undefined)
               .attr("data-testid", "stack-file-input")
               .class("sr-only")
               .on("change", ({ files }) => Message.FilesPicked({ files: [...files] })),
           ),
           model.files.length === 0
-            ? h.p.class("muted").children("No files queued yet. PNG, JPEG, PDF, ZIP, and text all work.")
+            ? h.p
+                .class("muted")
+                .children("No files queued yet. PNG, JPEG, PDF, ZIP, and text all work.")
             : h.div.children(
                 h.div.class("stack-summary").children(
                   h.span.children(`${model.files.length} files`),
                   h.span.children(formatBytes(totalSize)),
-                  Button(h, { onPress: Message.ClearFiles() })
+                  Button(h, {
+                    onPress: Message.ClearFiles(),
+                    props: { disabled: model.running },
+                  })
                     .class("secondary-button small-button")
                     .children("Clear queue"),
                 ),
+                h.p
+                  .class("field-hint")
+                  .attr("data-testid", "stack-estimate")
+                  .children(
+                    `${model.files.length} total · ${formatBytes(totalSize)} · ${model.files.length} expected ${model.files.length === 1 ? "output" : "outputs"} (one per file)`,
+                  ),
                 h.ul.class("staged-list").children(
                   ...model.files.map((file) =>
                     h.li.key(file.id).children(
@@ -242,6 +602,7 @@ export const StackPage = Html.component({
                       h.button
                         .class("link-button")
                         .attr("type", "button")
+                        .attr("disabled", model.running ? "" : undefined)
                         .on("click", Message.RemoveFile({ id: file.id }))
                         .children("Remove"),
                     ),
@@ -254,6 +615,7 @@ export const StackPage = Html.component({
             h.select
               .id("stack-tool")
               .class("field-input")
+              .attr("disabled", model.running ? "" : undefined)
               .attr("data-testid", "stack-tool")
               .value(model.slug)
               .on("change", ({ value }) => Message.ToolChanged({ slug: value }))
@@ -265,11 +627,9 @@ export const StackPage = Html.component({
                     .children(candidate.name),
                 ),
               ),
-            tool === undefined
-              ? null
-              : h.p.class("field-hint").children(tool.description),
+            tool === undefined ? null : h.p.class("field-hint").children(tool.description),
             ...(tool?.fields ?? []).map((field) =>
-              Field(h, field, model.values[field.id] ?? field.defaultValue ?? ""),
+              Field(h, field, model.values[field.id] ?? field.defaultValue ?? "", model.running),
             ),
             tool !== undefined && inputModeUsesText(tool.inputMode)
               ? h.div.children(
@@ -277,44 +637,109 @@ export const StackPage = Html.component({
                   h.textarea
                     .id("stack-text")
                     .class("tool-text-input")
+                    .attr("disabled", model.running ? "" : undefined)
                     .value(model.text)
                     .on("input", ({ value }) => Message.TextChanged({ text: value })),
                 )
               : null,
-            Button(h, { onPress: Message.Run() })
-              .class("primary-button run-stack")
-              .attr("data-testid", "run-stack")
-              .children(model.running ? "Running the stack…" : "Run the stack"),
+            h.div.class("recipe-buttons").children(
+              Button(h, {
+                onPress: Message.Run(),
+                props: { disabled: model.running },
+              })
+                .class("primary-button run-stack")
+                .attr("data-testid", "run-stack")
+                .children(model.running ? "Running the stack…" : "Run the stack"),
+              Button(h, {
+                onPress: Message.Cancel(),
+                props: { disabled: !model.running },
+              })
+                .class("secondary-button small-button")
+                .attr("data-testid", "cancel-stack")
+                .children("Cancel"),
+            ),
             model.error === null ? null : h.p.class("tool-error").children(model.error),
+            h.div.class("stack-note").children(
+              h.label.attr("for", "stack-recipe-name").children("Save this stack as a recipe"),
+              h.div.class("index-field").children(
+                h.input
+                  .id("stack-recipe-name")
+                  .class("field-input")
+                  .attr("type", "text")
+                  .attr("data-testid", "stack-recipe-name")
+                  .attr("placeholder", "Recipe name")
+                  .value(model.recipeName)
+                  .on("input", ({ value }) => Message.RecipeNameChanged({ name: value })),
+                h.p
+                  .class("field-hint")
+                  .children(
+                    "Saves the selected tool and its current settings. Files stay out of the recipe.",
+                  ),
+              ),
+              Button(h, { onPress: Message.SaveRecipe() })
+                .class("secondary-button small-button")
+                .attr("data-testid", "save-stack-recipe")
+                .children("Save as recipe"),
+              model.recipeNotice === null
+                ? null
+                : h.p
+                    .class("recipe-note")
+                    .attr("data-testid", "stack-recipe-notice")
+                    .children(
+                      model.recipeNotice,
+                      " ",
+                      h.a
+                        .class("link-button")
+                        .attr("href", "/recipes")
+                        .attr("data-testid", "stack-recipe-link")
+                        .children("Open recipes"),
+                    ),
+            ),
           ),
         ),
         h.section.class("stack-results").children(
-          h.div.class("result-head").children(
-            h.h3.children("Receipt"),
-            model.items.length > 0
-              ? h.span.class("muted").children(
-                  `${model.items.length - failed}/${model.items.length} finished`,
-                )
-              : null,
-          ),
-          model.running
-            ? h.div.class("stack-running").children(
-                h.div.class("progress-track").children(h.div.class("progress-fill").attr("style", "width:45%")),
-                h.p.class("muted").children("Running one file at a time. Files never leave this tab."),
-              )
-            : null,
+          h.div
+            .class("result-head")
+            .children(
+              h.h3.children("Receipt"),
+              model.items.length > 0
+                ? h.span.class("muted").children(`${finished}/${model.items.length} finished`)
+                : null,
+            ),
+          model.items.length === 0
+            ? null
+            : h.div
+                .class("stack-running")
+                .children(
+                  h.div
+                    .class("progress-track")
+                    .children(h.div.class("progress-fill").attr("style", `width:${percent}%`)),
+                  h.p
+                    .class("muted")
+                    .children(
+                      model.running
+                        ? `${percent}% complete. Running one file at a time; files never leave this tab.`
+                        : `${percent}% complete.`,
+                    ),
+                ),
+          model.notice === null
+            ? null
+            : h.div
+                .class("stack-note")
+                .attr("data-testid", "stack-notice")
+                .children(h.p.children(model.notice)),
           model.items.length === 0 && !model.running
             ? h.p.class("muted").children("Per-file status and the ZIP link appear here.")
             : null,
           model.items.length === 0
             ? null
             : h.ul.class("stack-status-list").children(
-                ...model.items.map((item: StackItem, index) =>
+                ...model.items.map((item) =>
                   h.li
-                    .key(`${item.name}-${index}`)
+                    .key(item.fileId)
                     .class(`stack-status status-${item.status}`)
                     .children(
-                      h.span.class("status-mark").children(item.status === "done" ? "DONE" : "FAILED"),
+                      h.span.class("status-mark").children(statusLabel(item.status)),
                       h.div.children(
                         h.strong.children(item.name),
                         h.span.class("muted").children(item.detail),
@@ -322,9 +747,38 @@ export const StackPage = Html.component({
                           ? null
                           : h.span.class("muted").children(item.outputNames.join(" · ")),
                       ),
+                      isFinished(item)
+                        ? h.button
+                            .class("link-button")
+                            .attr("type", "button")
+                            .attr("data-testid", `remove-result-${item.fileId}`)
+                            .on("click", Message.RemoveResult({ fileId: item.fileId }))
+                            .children("Remove")
+                        : null,
                     ),
                 ),
               ),
+          finished > 0 || retryable > 0
+            ? h.div.class("recipe-buttons").children(
+                retryable > 0
+                  ? Button(h, {
+                      onPress: Message.RetryFailed(),
+                      props: { disabled: model.running },
+                    })
+                      .class("secondary-button small-button")
+                      .attr("data-testid", "retry-failed")
+                      .children(
+                        `Retry ${retryable} failed or skipped ${retryable === 1 ? "file" : "files"}`,
+                      )
+                  : null,
+                finished > 0
+                  ? Button(h, { onPress: Message.ClearCompleted() })
+                      .class("secondary-button small-button")
+                      .attr("data-testid", "clear-completed")
+                      .children("Clear completed")
+                  : null,
+              )
+            : null,
           model.zipUrl === null
             ? null
             : h.div.class("zip-result").children(
@@ -337,12 +791,13 @@ export const StackPage = Html.component({
                   .children("Download the ZIP"),
               ),
           failed > 0
-            ? h.div.class("stack-note").children(
-                h.p.children(`${failed} file${failed === 1 ? "" : "s"} failed. The good ones are still in the ZIP.`),
-                Button(h, { onPress: Message.Run() })
-                  .class("secondary-button")
-                  .children("Retry the stack"),
-              )
+            ? h.div
+                .class("stack-note")
+                .children(
+                  h.p.children(
+                    `${failed} ${failed === 1 ? "file failed" : "files failed"}. The successful files are still in the ZIP.`,
+                  ),
+                )
             : null,
         ),
       ),
