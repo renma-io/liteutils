@@ -35,6 +35,7 @@ const Model = Schema.Struct({
   paletteQuery: Schema.String,
   pwaOnline: Schema.Boolean,
   updateReady: Schema.Boolean,
+  installAvailable: Schema.Boolean,
   staged: Schema.Array(StagedFile),
   toast: Schema.NullOr(Schema.String),
 })
@@ -44,7 +45,11 @@ const Message = UiSchema.TaggedEnum({
   ToggledPalette: {},
   ClosedPalette: {},
   PaletteQueryChanged: { query: Schema.String },
-  PwaChanged: { online: Schema.Boolean, updateReady: Schema.Boolean },
+  PwaChanged: {
+    online: Schema.Boolean,
+    updateReady: Schema.Boolean,
+    installAvailable: Schema.Boolean,
+  },
   FilesPicked: { files: Schema.Array(Schema.instanceOf(File)) },
   FilesStaged: { files: Schema.Array(StagedFile) },
   FilesRejected: { reason: Schema.String },
@@ -143,19 +148,50 @@ const Header = (h: Html.H<Message>, model: Model) => {
           .attr("aria-label", "Search tools")
           .on("click", Message.ToggledPalette())
           .children(h.span.children("Search tools"), h.kbd.children("⌘K")),
-        h.div
-          .class("status-pill")
-          .attr("title", "Every file stays in this tab.")
-          .children(
-            h.span.class(`status-dot ${model.pwaOnline ? "is-online" : "is-offline"}`),
-            h.span.children(
-              model.updateReady
-                ? "Update available · reload"
-                : model.pwaOnline
-                  ? "Offline-ready · 0 bytes uploaded"
-                  : "Offline · local only",
-            ),
-          ),
+        ...(model.installAvailable
+          ? [
+              h.button
+                .class("status-pill pwa-action is-install")
+                .attr("type", "button")
+                .attr("data-install-app", "")
+                .attr("aria-label", "Install Liteutils app")
+                .attr("title", "Install Liteutils for offline use. Files stay on this device.")
+                .children(
+                  h.span.class("status-dot is-online"),
+                  h.span.children("Install app"),
+                ),
+            ]
+          : []),
+        model.updateReady
+          ? h.button
+              .class("status-pill pwa-action is-update")
+              .attr("type", "button")
+              .attr("data-update-app", "")
+              .attr("aria-label", "Update available. Reload to apply the update.")
+              .attr("title", "Reload to apply the update. Desk files stay on this device.")
+              .children(
+                h.span.class("status-dot is-online"),
+                h.span.children("Update available · reload"),
+              )
+          : h.div
+              .class("status-pill")
+              .attr("title", "Every file stays in this tab.")
+              .children(
+                h.span.class(`status-dot ${model.pwaOnline ? "is-online" : "is-offline"}`),
+                h.span.children(
+                  model.pwaOnline ? "Offline-ready · 0 bytes uploaded" : "Offline · local only",
+                ),
+              ),
+        ...(model.updateReady
+          ? [
+              h.button
+                .class("status-pill pwa-action is-dismiss")
+                .attr("type", "button")
+                .attr("data-dismiss-update", "")
+                .attr("aria-label", "Dismiss update notification")
+                .children("Dismiss"),
+            ]
+          : []),
       ),
     ),
   )
@@ -252,13 +288,18 @@ const HomeDirectory = (h: Html.H<Message>) =>
             h.div.children(h.dt.children("0"), h.dd.children("bytes uploaded")),
             h.div.children(h.dt.children("158"), h.dd.children("pages that work offline")),
           ),
-        h.aside
+        h.details
           .class("privacy-stamp hero-stamp")
-          .attr("aria-label", "Privacy proof")
+          .attr("data-testid", "requests-stamp")
           .children(
-            h.span.children("LOCAL"),
-            h.span.children("0 REQUESTS"),
-            h.span.children("OFFLINE READY"),
+            h.summary
+              .attr("aria-label", "Privacy proof")
+              .children(h.span.children("LOCAL · 0 REQUESTS · OFFLINE READY")),
+            h.p
+              .class("stamp-detail")
+              .children(
+                "connect-src 'none'. No uploads, no analytics, no third-party fonts. Every tool chunk and recipe runs in this tab, and the shell can be served from the offline cache.",
+              ),
           ),
       ),
     h.section
@@ -323,13 +364,18 @@ const HomeDirectory = (h: Html.H<Message>) =>
           "Install the desk once and the shell, drawers, and used tools keep working on a plane, a train, or a bad hotel Wi-Fi.",
         ),
       ),
-      h.aside
+      h.details
         .class("privacy-stamp")
-        .attr("aria-label", "Privacy proof")
+        .attr("data-testid", "proof-requests-stamp")
         .children(
-          h.span.children("LOCAL"),
-          h.span.children("0 REQUESTS"),
-          h.span.children("OFFLINE READY"),
+          h.summary
+            .attr("aria-label", "Privacy proof")
+            .children(h.span.children("LOCAL · 0 REQUESTS · OFFLINE READY")),
+          h.p
+            .class("stamp-detail")
+            .children(
+              "connect-src 'none'. No uploads, no analytics, no third-party fonts. The page proves it by staying inside this tab, even with the network switched off.",
+            ),
         ),
     ),
   )
@@ -555,6 +601,7 @@ export const App = Html.component({
     paletteQuery: "",
     pwaOnline: true,
     updateReady: false,
+    installAvailable: false,
     staged: [],
     toast: null,
   }),
@@ -572,7 +619,12 @@ export const App = Html.component({
       case "PaletteQueryChanged":
         return { ...model, paletteQuery: message.query }
       case "PwaChanged":
-        return { ...model, pwaOnline: message.online, updateReady: message.updateReady }
+        return {
+          ...model,
+          pwaOnline: message.online,
+          updateReady: message.updateReady,
+          installAvailable: message.installAvailable,
+        }
       case "FilesPicked":
         return $.run(
           StageFiles.make({ files: message.files }).pipe(
@@ -633,6 +685,7 @@ export const App = Html.component({
       Message.PwaChanged({
         online: snapshot.context.online,
         updateReady: snapshot.context.updateReady,
+        installAvailable: snapshot.context.installAvailable,
       }),
     ),
   ],

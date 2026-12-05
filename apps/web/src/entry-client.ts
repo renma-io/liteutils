@@ -4,9 +4,117 @@ import { Effect, Layer } from "effect"
 import { Router, type Renderer } from "effect/ui"
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html"
 import { preloadToolModule } from "@liteutils/tools-catalog/loaders"
+import { registerSW } from "virtual:pwa-register"
 import { App } from "./App.ts"
 import { WebLive } from "./layers/WebLive.ts"
 import { AppRoute } from "./routes.ts"
+
+type LiteutilsWindow = Window & {
+  __liteutilsUpdateAvailable?: boolean
+  __liteutilsInstallAvailable?: boolean
+}
+
+interface BeforeInstallPromptEvent extends Event {
+  readonly prompt: () => Promise<void>
+  readonly userChoice: Promise<{
+    readonly outcome: "accepted" | "dismissed"
+    readonly platform: string
+  }>
+}
+
+const liteutilsWindow = window as LiteutilsWindow
+let deferredInstallPrompt: BeforeInstallPromptEvent | null = null
+let updateInProgress = false
+
+// beforeinstallprompt is not in the DOM lib and may fire before the App's
+// lifecycle actor has subscribed. Mirror the state on window so
+// BrowserSignals can replay it to a late subscriber.
+window.addEventListener("beforeinstallprompt", (event) => {
+  // beforeinstallprompt is not in the DOM lib.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  const installEvent = event as BeforeInstallPromptEvent
+  if (typeof installEvent.prompt !== "function") return
+  event.preventDefault()
+  deferredInstallPrompt = installEvent
+  liteutilsWindow.__liteutilsInstallAvailable = true
+  window.dispatchEvent(new Event("liteutils:install-available"))
+})
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null
+  liteutilsWindow.__liteutilsInstallAvailable = false
+  window.dispatchEvent(new Event("liteutils:app-installed"))
+})
+
+const updateServiceWorker = registerSW({
+  immediate: true,
+  onNeedRefresh() {
+    liteutilsWindow.__liteutilsUpdateAvailable = true
+    window.dispatchEvent(new Event("liteutils:update-available"))
+  },
+  onOfflineReady() {
+    // Registration is optional (for example in browsers without service
+    // worker support), so this is only a hint for other listeners.
+    window.dispatchEvent(new Event("liteutils:offline-ready"))
+  },
+  onRegisterError(error) {
+    console.warn("[liteutils] service worker registration failed", error)
+  },
+})
+
+const activateUpdate = async (): Promise<void> => {
+  if (updateInProgress) return
+  updateInProgress = true
+  try {
+    await updateServiceWorker(true)
+  } catch (error) {
+    console.warn("[liteutils] service worker update failed", error)
+  } finally {
+    // A normal reload is enough: Desk files live in IndexedDB/OPFS and are not
+    // touched by the update path.
+    window.location.reload()
+  }
+}
+
+const installApp = async (): Promise<void> => {
+  const installEvent = deferredInstallPrompt
+  if (installEvent === null) return
+  deferredInstallPrompt = null
+  try {
+    await installEvent.prompt()
+    await installEvent.userChoice
+  } catch (error) {
+    console.warn("[liteutils] install prompt failed", error)
+  } finally {
+    // The captured event is single-use. Hide the control until the browser
+    // offers a fresh beforeinstallprompt (or appinstalled clears it for good).
+    liteutilsWindow.__liteutilsInstallAvailable = false
+    window.dispatchEvent(new Event("liteutils:app-installed"))
+  }
+}
+
+document.addEventListener("click", (event) => {
+  const target = event.target
+  if (!(target instanceof Element)) return
+
+  if (target.closest("[data-update-app]") !== null) {
+    event.preventDefault()
+    void activateUpdate()
+    return
+  }
+
+  if (target.closest("[data-dismiss-update]") !== null) {
+    event.preventDefault()
+    liteutilsWindow.__liteutilsUpdateAvailable = false
+    window.dispatchEvent(new Event("liteutils:dismiss-update"))
+    return
+  }
+
+  if (target.closest("[data-install-app]") !== null) {
+    event.preventDefault()
+    void installApp()
+  }
+})
 
 const container = document.getElementById("app")
 const stateElement = document.getElementById("state")

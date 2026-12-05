@@ -15,6 +15,7 @@ const connectivity = createEffectEventStreamLogic({
 export const PwaContext = Schema.Struct({
   online: Schema.Boolean,
   updateReady: Schema.Boolean,
+  installAvailable: Schema.Boolean,
 })
 export type PwaContext = typeof PwaContext.Type
 
@@ -27,6 +28,8 @@ export const pwaLifecycleMachine = setupEffect({
       UPDATE_AVAILABLE: Schema.Struct({}),
       UPDATE_ACTIVATED: Schema.Struct({}),
       DISMISS_UPDATE: Schema.Struct({}),
+      INSTALL_AVAILABLE: Schema.Struct({}),
+      INSTALLED: Schema.Struct({}),
     },
   },
   actors: { connectivity },
@@ -36,6 +39,7 @@ export const pwaLifecycleMachine = setupEffect({
   context: {
     online: true,
     updateReady: false,
+    installAvailable: false,
   },
   invoke: {
     src: "connectivity",
@@ -55,6 +59,12 @@ export const pwaLifecycleMachine = setupEffect({
           target: "updateReady",
           context: { updateReady: true },
         },
+        INSTALL_AVAILABLE: {
+          context: { installAvailable: true },
+        },
+        INSTALLED: {
+          context: { installAvailable: false },
+        },
       },
     },
     online: {
@@ -70,6 +80,12 @@ export const pwaLifecycleMachine = setupEffect({
         UPDATE_ACTIVATED: {
           context: { updateReady: false },
         },
+        INSTALL_AVAILABLE: {
+          context: { installAvailable: true },
+        },
+        INSTALLED: {
+          context: { installAvailable: false },
+        },
       },
     },
     offline: {
@@ -81,6 +97,12 @@ export const pwaLifecycleMachine = setupEffect({
         UPDATE_AVAILABLE: {
           target: "updateReady",
           context: { updateReady: true },
+        },
+        INSTALL_AVAILABLE: {
+          context: { installAvailable: true },
+        },
+        INSTALLED: {
+          context: { installAvailable: false },
         },
       },
     },
@@ -96,6 +118,12 @@ export const pwaLifecycleMachine = setupEffect({
         }),
         OFFLINE: {
           context: { online: false },
+        },
+        INSTALL_AVAILABLE: {
+          context: { installAvailable: true },
+        },
+        INSTALLED: {
+          context: { installAvailable: false },
         },
       },
     },

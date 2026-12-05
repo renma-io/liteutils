@@ -42,6 +42,12 @@ jobs:
       - name: Build and audit static export
         run: pnpm build
 
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: PWA, network, and offline Playwright tests
+        run: pnpm exec playwright test e2e/pwa.spec.ts e2e/workspace.spec.ts --grep "PWA|network|offline"
+
       - uses: actions/upload-artifact@v4
         with:
           name: liteutils-static
