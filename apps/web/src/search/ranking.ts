@@ -1,5 +1,5 @@
 import type { Category, CategoryId } from "@liteutils/domain"
-import { CATEGORIES, TOOL_MANIFESTS, type CatalogTool } from "@liteutils/tools-catalog"
+import { CATEGORIES, TOOL_INDEX, type IndexEntry } from "@liteutils/tools-catalog"
 
 /**
  * The small synonym table from UI_SPEC §2. The left side is what people type;
@@ -14,14 +14,45 @@ const SYNONYMS: Readonly<Record<string, ReadonlyArray<string>>> = {
   mp4: ["video"],
 }
 
-interface ToolDocument {
-  readonly tool: CatalogTool
+/**
+ * The index fields ranking reads. Keeping this a subset means the benchmark
+ * can build a synthetic catalog without inventing icons, loaders or copy.
+ */
+export type SearchEntry = Pick<
+  IndexEntry,
+  "slug" | "name" | "description" | "category" | "alsoIn" | "keywords" | "featured"
+>
+
+interface ToolDocument<Tool extends SearchEntry> {
+  readonly tool: Tool
+  readonly slug: string
   readonly name: string
   readonly nameWords: ReadonlyArray<string>
-  readonly keywords: ReadonlyArray<string>
+  readonly keywordWords: ReadonlyArray<string>
   readonly description: string
-  readonly haystack: string
+  readonly categories: ReadonlyArray<string>
 }
+
+/**
+ * One scoring tier per UI_SPEC §2 result class. Token scores add, so a
+ * multi-word query rewards pages that satisfy both words. Synonyms borrow the
+ * literal tier at 75%, and a typo always sits below a description match.
+ */
+const SCORE = {
+  exactName: 10_000,
+  namePrefix: 8_000,
+  nameWord: 7_000,
+  nameWordPrefix: 6_000,
+  keyword: 5_000,
+  keywordPrefix: 4_500,
+  keywordPart: 4_000,
+  namePart: 3_600,
+  description: 3_000,
+  category: 2_000,
+  slug: 1_500,
+  typo: 1_000,
+  synonymFactor: 0.75,
+} as const
 
 const wordsOf = (value: string): ReadonlyArray<string> =>
   value
@@ -29,118 +60,160 @@ const wordsOf = (value: string): ReadonlyArray<string> =>
     .split(/[^a-z0-9]+/)
     .filter((token) => token.length > 0)
 
-const documents: ReadonlyArray<ToolDocument> = TOOL_MANIFESTS.map((tool) => {
+/** Code-unit order, not the host locale, so ties cannot move between machines. */
+const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+
+const documentOf = <Tool extends SearchEntry>(tool: Tool): ToolDocument<Tool> => {
   const name = tool.name.toLowerCase()
-  const keywords = tool.keywords.map((keyword) => keyword.toLowerCase())
-  const description = tool.description.toLowerCase()
+  const keywordWords = tool.keywords.flatMap(wordsOf)
   return {
     tool,
+    slug: tool.slug.toLowerCase(),
     name,
     nameWords: wordsOf(tool.name),
-    keywords,
-    description,
-    haystack: [name, tool.slug, description, tool.category, ...tool.alsoIn, ...keywords].join(" "),
+    keywordWords,
+    description: tool.description.toLowerCase(),
+    categories: [tool.category, ...tool.alsoIn].map((category) => category.toLowerCase()),
   }
-})
-
-/** Bounded Levenshtein distance: enough for tokens one edit away. */
-const editDistanceAtMost = (a: string, b: string, limit: number): number => {
-  if (Math.abs(a.length - b.length) > limit) return limit + 1
-  let previous = Array.from({ length: b.length + 1 }, (_, index) => index)
-  for (let row = 1; row <= a.length; row += 1) {
-    const current = [row]
-    let rowMinimum = row
-    for (let column = 1; column <= b.length; column += 1) {
-      const cost = a[row - 1] === b[column - 1] ? 0 : 1
-      const value = Math.min(
-        (current[column - 1] ?? 0) + 1,
-        (previous[column] ?? 0) + 1,
-        (previous[column - 1] ?? 0) + cost,
-      )
-      current[column] = value
-      rowMinimum = Math.min(rowMinimum, value)
-    }
-    if (rowMinimum > limit) return limit + 1
-    previous = current
-  }
-  return previous[b.length] ?? limit + 1
 }
 
-const occurrence = (text: string, token: string): number => text.indexOf(token)
+const synonymsFor = (token: string): ReadonlyArray<string> =>
+  Object.hasOwn(SYNONYMS, token) ? (SYNONYMS[token] ?? []) : []
 
-const scoreToken = (document: ToolDocument, rawToken: string): number => {
-  const token = rawToken.toLowerCase()
-  if (token.length === 0) return 0
+/**
+ * Levenshtein distance at most one, checked in one pass. Equal-length words
+ * allow one substitution; a one-character length difference allows one
+ * insertion or deletion. Transpositions count as two edits, as Levenshtein
+ * defines them.
+ */
+const atMostOneEdit = (a: string, b: string): boolean => {
+  if (a === b) return true
+  if (Math.abs(a.length - b.length) > 1) return false
+  let index = 0
+  while (index < a.length && index < b.length && a[index] === b[index]) index += 1
 
-  if (document.name === token) return 1_200
-  if (document.name.startsWith(token)) return 1_000
-  if (document.nameWords.some((word) => word === token)) return 900
-  if (document.nameWords.some((word) => word.startsWith(token))) return 800
-  if (document.keywords.some((keyword) => keyword === token)) return 700
-  if (document.keywords.some((keyword) => keyword.startsWith(token))) return 650
-  if (document.nameWords.some((word) => occurrence(word, token) >= 0)) return 560
-  if (document.keywords.some((keyword) => occurrence(keyword, token) >= 0)) return 520
-  if (occurrence(document.description, token) >= 0) return 360
-  if (occurrence(document.haystack, token) >= 0) return 260
-
-  // Synonyms rank below the literal word, above a typo.
-  for (const synonym of SYNONYMS[token] ?? []) {
-    const synonymScore = scoreToken(document, synonym)
-    if (synonymScore > 0) return Math.round(synonymScore * 0.75)
-  }
-
-  // A single edit on a token of four characters or more.
-  if (token.length >= 4) {
-    const candidates = [...document.nameWords, ...document.keywords]
-    for (const candidate of candidates) {
-      if (candidate.length < 4) continue
-      if (editDistanceAtMost(token, candidate, 1) <= 1) return 180
+  const sameSuffix = (left: number, right: number): boolean => {
+    while (left < a.length && right < b.length && a[left] === b[right]) {
+      left += 1
+      right += 1
     }
+    return left === a.length && right === b.length
   }
+
+  if (a.length === b.length) return sameSuffix(index + 1, index + 1)
+  if (a.length > b.length) return sameSuffix(index + 1, index)
+  return sameSuffix(index, index + 1)
+}
+
+/** The literal tiers from UI_SPEC §2, without synonyms or typo matching. */
+const literalScore = <Tool extends SearchEntry>(
+  document: ToolDocument<Tool>,
+  token: string,
+): number => {
+  if (document.name === token) return SCORE.exactName
+
+  if (document.name.startsWith(token)) return SCORE.namePrefix
+
+  if (document.nameWords.some((word) => word === token)) return SCORE.nameWord
+
+  if (document.nameWords.some((word) => word.startsWith(token))) return SCORE.nameWordPrefix
+
+  if (document.keywordWords.some((word) => word === token)) return SCORE.keyword
+
+  if (document.keywordWords.some((word) => word.startsWith(token))) return SCORE.keywordPrefix
+
+  if (document.keywordWords.some((word) => word.includes(token))) return SCORE.keywordPart
+
+  if (document.name.includes(token)) return SCORE.namePart
+
+  if (document.description.includes(token)) return SCORE.description
+
+  if (document.categories.some((category) => category.includes(token))) return SCORE.category
+
+  if (document.slug.includes(token)) return SCORE.slug
 
   return 0
 }
 
-/**
- * Rank tool pages for the ⌘K palette and any future search surface.
- *
- * Each query token must match; scores add so a two-word query rewards pages
- * that satisfy both words. Exact name beats prefix beats a keyword, then the
- * description, then a one-edit typo. Featured pages break ties.
- */
-export const rankTools = (query: string, limit = 14): ReadonlyArray<CatalogTool> => {
-  const tokens = wordsOf(query)
-  if (tokens.length === 0) {
-    return [...TOOL_MANIFESTS]
-      .toSorted((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name))
-      .slice(0, limit)
+const typoScore = <Tool extends SearchEntry>(
+  document: ToolDocument<Tool>,
+  token: string,
+): number => {
+  if (token.length < 4) return 0
+  for (const word of document.nameWords) {
+    if (word.length >= 4 && atMostOneEdit(token, word)) return SCORE.typo
   }
-
-  const scored: Array<{ readonly tool: CatalogTool; readonly score: number }> = []
-  for (const document of documents) {
-    let total = 0
-    let matched = true
-    for (const token of tokens) {
-      const score = scoreToken(document, token)
-      if (score === 0) {
-        matched = false
-        break
-      }
-      total += score
-    }
-    if (matched) scored.push({ tool: document.tool, score: total })
+  for (const word of document.keywordWords) {
+    if (word.length >= 4 && atMostOneEdit(token, word)) return SCORE.typo
   }
-
-  return scored
-    .toSorted(
-      (a, b) =>
-        b.score - a.score ||
-        Number(b.tool.featured) - Number(a.tool.featured) ||
-        a.tool.name.localeCompare(b.tool.name),
-    )
-    .slice(0, limit)
-    .map((entry) => entry.tool)
+  return 0
 }
+
+const tokenScore = <Tool extends SearchEntry>(
+  document: ToolDocument<Tool>,
+  token: string,
+): number => {
+  const literal = literalScore(document, token)
+  if (literal > 0) return literal
+
+  let synonym = 0
+  for (const candidate of synonymsFor(token)) {
+    synonym = Math.max(synonym, literalScore(document, candidate))
+  }
+  if (synonym > 0) return Math.round(synonym * SCORE.synonymFactor)
+
+  return typoScore(document, token)
+}
+
+/** Featured breaks ties; name and slug then make the order total and stable. */
+const compareDocuments = <Tool extends SearchEntry>(
+  a: ToolDocument<Tool>,
+  b: ToolDocument<Tool>,
+): number =>
+  Number(b.tool.featured) - Number(a.tool.featured) ||
+  compareText(a.name, b.name) ||
+  compareText(a.slug, b.slug)
+
+/**
+ * Build a synchronous, self-contained ranker over the eager index fields.
+ * A pure factory: the same entries and query always produce the same order,
+ * and no global catalog state is read after construction.
+ */
+export const createToolSearch = <Tool extends SearchEntry>(
+  entries: ReadonlyArray<Tool>,
+): ((query: string, limit?: number) => ReadonlyArray<Tool>) => {
+  const documents = entries.map(documentOf)
+  const featured = documents.toSorted(compareDocuments)
+
+  return (query, limit = 14) => {
+    const count = Math.max(0, Math.trunc(limit))
+    const tokens = wordsOf(query)
+    if (tokens.length === 0) return featured.slice(0, count).map((document) => document.tool)
+
+    const scored: Array<{ readonly document: ToolDocument<Tool>; readonly score: number }> = []
+    for (const document of documents) {
+      let total = 0
+      let matched = true
+      for (const token of tokens) {
+        const score = tokenScore(document, token)
+        if (score === 0) {
+          matched = false
+          break
+        }
+        total += score
+      }
+      if (matched) scored.push({ document, score: total })
+    }
+
+    return scored
+      .toSorted((a, b) => b.score - a.score || compareDocuments(a.document, b.document))
+      .slice(0, count)
+      .map(({ document }) => document.tool)
+  }
+}
+
+/** The live catalog ranker used by the ⌘K palette and App search routing. */
+export const rankTools = createToolSearch(TOOL_INDEX)
 
 const scoreCategory = (category: Category, tokens: ReadonlyArray<string>): number => {
   const name = category.name.toLowerCase()
@@ -167,8 +240,13 @@ export const rankCategories = (query: string, limit = 4): ReadonlyArray<Category
     score: scoreCategory(category, tokens),
   }))
     .filter((entry) => entry.score > 0)
-    .toSorted((a, b) => b.score - a.score || a.category.name.localeCompare(b.category.name))
-    .slice(0, limit)
+    .toSorted(
+      (a, b) =>
+        b.score - a.score ||
+        compareText(a.category.name.toLowerCase(), b.category.name.toLowerCase()) ||
+        compareText(a.category.id, b.category.id),
+    )
+    .slice(0, Math.max(0, Math.trunc(limit)))
     .map((entry) => entry.category)
 }
 

@@ -2063,3 +2063,104 @@ printed nothing afterwards. No generated file was hand-edited in the commit.
 - **Commit:** `feat(web): add favorites and recent pages`. This record is part of
   that commit; the final hash is reported in the Phase 3.3 handoff because a
   commit cannot embed its own hash.
+
+### 3.4 Search ranking and synonyms
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `bef9a64`
+  (`feat(web): add favorites and recent pages`); Phase 3.3 was complete and
+  Phase 3.4 had not started.
+- **What landed:**
+  - `apps/web/src/search/ranking.ts` now exposes a pure
+    `createToolSearch(entries)` factory over `SearchEntry`, the index-field
+    subset (`slug`, `name`, `description`, `category`, `alsoIn`, `keywords`,
+    `featured`) the ranker reads. The live
+    `rankTools = createToolSearch(TOOL_INDEX)` is built once; a query only reads
+    the closure's precomputed documents, never catalog globals. The benchmark
+    can therefore build a synthetic 700-entry index without inventing icons,
+    kind, loader or copy fields.
+  - The UI_SPEC §2 tiers are explicit: exact name (10,000), name prefix
+    (8,000), exact name word (7,000), name word prefix (6,000), exact keyword
+    (5,000), keyword prefix (4,500), keyword part (4,000), name part (3,600),
+    description (3,000), category/`alsoIn` (2,000), slug (1,500) and typo
+    (1,000). Token scores add and every token must match, preserving the
+    existing "json pdf" AND behaviour.
+  - Keywords are split into words before matching, so multi-word index entries
+    such as `compound interest` still match and typo-check each word. Typo
+    tolerance is a one-pass bounded Levenshtein check for tokens of four or
+    more characters; it allows one substitution or one insertion/deletion, not
+    a two-edit or transposition match. The synonym table stays the six pairs
+    from the spec (`shrink→compress`, `join→merge`, `combine→merge`,
+    `photo→image`, `pic→image`, `mp4→video`) and is only consulted after the
+    literal token misses, at 75% of the literal tier.
+  - Ties are total and host-independent: featured first, then code-unit name,
+    then slug. The empty query returns the same featured order, and category
+    ties use name then id rather than `localeCompare`. Synonym lookup uses
+    `Object.hasOwn`, so inherited keys such as `constructor` are not iterated
+    as synonym lists.
+  - No new UI plumbing was needed: Phase 3.2 already imports this module in
+    `search/SearchPalette.ts` (12 tools plus 4 categories) and in `App.ts`
+    `paletteRoute` (the first tool/category opened by Enter). Both surfaces now
+    share the rebuilt ranker's order.
+- **Tests:** `apps/web/src/search/ranking.test.ts` has 11 tests: the original
+  real-catalog exact/prefix, keyword/description, typo, six-synonym, AND and
+  stable-empty checks, plus synthetic-factory tests for the complete
+  exact→prefix→word→keyword→description→typo order, one edit accepted versus
+  two rejected, every synonym with a literal match ahead of its synonym, ties
+  broken by featured then name/slug (repeated for determinism), empty-query
+  ties, and inherited object keys. `ranking.benchmark.test.ts` adds one
+  benchmark.
+- **Benchmark:** `apps/web/src/search/ranking.benchmark.test.ts` builds 700
+  synthetic index entries that all match the typo query `passwod`, so a sample
+  includes the full scan, the typo pass and a 700-row sort. It runs 10 warmup
+  batches, then 15 samples of 20 queries each, and asserts the **median**
+  per-query time is under the spec's strict 5 ms (a median ignores one noisy
+  scheduler sample; the median, not a relaxed threshold, is the assertion).
+  The final `pnpm check` printed:
+
+  ```text
+  [search benchmark] 700 entries: median 0.297 ms, p95 0.380 ms (budget 5 ms)
+  ```
+
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm --filter @liteutils/web test
+  # 13 files, 71 tests passed (ranking.test.ts 11, benchmark 1)
+  ```
+
+  ```sh
+  pnpm check
+  # typecheck 13/13 packages; lint 0 errors (existing warning baseline only);
+  # XState/Effect and toolkit boundary guards passed; 16/16 Turbo test tasks;
+  # web 13 files / 71 tests; catalog 12/12 passed
+  ```
+
+  ```sh
+  pnpm build
+  # exit 0; 44 JS chunks, 328 HTML pages, 167 prerender paths; audit passed
+  # entry assets/index-BGla2RaZ.js 69,403 B raw / 20,388 B gzip
+  #   = 19.9 KiB (budget 20 KiB, 92 B headroom)
+  # largest assets/es-2R1mB6im.js 171.3 KB gzip
+  ```
+
+  ```sh
+  pnpm exec playwright test e2e/shell.spec.ts -g "keyboard only"
+  # 1 passed: ⌘K opens the searchbox, "json" ranks JSON Formatter first,
+  # Enter reaches /tools/json-format
+  # (Playwright rebuilt and served on :4173; entry stayed 19.9 KB gzip)
+  ```
+
+- **Runtime dependencies:** none added, removed or upgraded.
+- **Observation:** the ranker remains eager and is about 1.3 KB minified, but
+  it moved the entry chunk from 19.8 KB (Phase 3.3) to 19.9 KiB, leaving only
+  92 B under the 20 KiB budget. The build passes, but Phase 3.5's home work
+  cannot add another search-sized module without reclaiming space. Lazy-loading
+  the eager Favorites/Recent pages (with prerender preloads) or trimming shell
+  code is the lever Phase 3.3 already identified; do that before the next entry
+  growth.
+- **Deferred:** the full `pnpm e2e` suite stays with the Phase 3 sign-off per
+  the plan. Inline filtering/virtualization on `/tools` and the home universal
+  drop remain outside this ranking step (UI_SPEC §2, Phase 3.5).
+- **Commit:** `feat(web): rank catalog search`. This record is part of that
+  commit; the final hash is reported in the Phase 3.4 handoff because a commit
+  cannot embed its own hash.
