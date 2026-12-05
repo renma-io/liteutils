@@ -1357,3 +1357,87 @@ offline, PWA, recipes, stacks, tools and workspace.
 - **Commit:** `refactor(web): re-point the catalog at the generated index`.
   This record is part of that commit; the final hash is reported in the Phase
   2.4 handoff because a commit cannot embed its own hash.
+
+### 2.5 Property invariants instead of catalog counts
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `a902e7e`
+  (`refactor(web): re-point the catalog at the generated index`); Phase 2.4 was
+  complete and Phase 2.6 had not started.
+- **What landed:**
+  - `apps/web/src/Catalog.test.ts` no longer asserts a fixed page count. The
+    old `TOOL_MANIFESTS.length === 144` check is replaced by property invariants
+    over the generated `TOOL_INDEX`:
+    - the index is non-empty and every slug is unique;
+    - every entry's primary category and every `alsoIn` category exists in the
+      ADR 0005 taxonomy, and `alsoIn` repeats neither its primary category nor
+      itself;
+    - every kind is one of `legacy`, `compute`, `job`, `workspace` or `recipe`;
+      recipes have no implementation id (per CONTRACTS §7) and declare steps,
+      while every other entry has a non-empty implementation id;
+    - every implementation-backed entry (`compute`, `job`, `workspace`) points
+      at an id in `TOOL_REGISTRY`, and every registry entry is referenced by at
+      least one page, so an orphan implementation is a test failure;
+    - every registry entry loads: its default export is an object with a `meta`
+      object, `meta.id` equals the registry id, `meta.kind` equals the kinds
+      declared by all of that implementation's index entries, and the
+      definition has the matching `compute` function, job `run`, or workspace
+      `component`;
+    - the legacy workbench loader test now runs only for `kind: "legacy"`
+      entries, because new implementations load through the generated registry.
+  - The existing complete-metadata test is kept: every page keeps a
+    description, example, FAQ, SEO text, keywords, capability flags and unique
+    field ids, and its copy matches none of the placeholder patterns. Test names
+    now use the glossary's page/entry terms.
+  - `apps/web/src/App.test.ts` asserts the prerendered home page prints
+    `Search ${TOOL_INDEX.length} tools`. `App.ts` already used
+    `TOOL_MANIFESTS.length` for the title, description, search label and home
+    stat after Phase 2.4, so there was no layout change and no hardcoded count
+    left to replace; this test locks the live index count.
+  - `scripts/catalog/build.test.ts` adds a generator property test: each
+    implementation id appears in the returned registry exactly once and every
+    non-legacy preset points at a registered implementation.
+  - `packages/tools-catalog/src/loaders.ts` describes its drawer chunks without
+    the old page count ("one HTTP request per tool"). No runtime code changed.
+  - **No `144` count assertion or user-facing copy remains.** The exact grep
+    below still matches unrelated numeric text: the frozen `toolUi.ts` comment
+    ("all 144", not UI copy), colour/maths constants in the frozen
+    `packages/tools-catalog/src/impl/` files (`0.0514459929`, `0.9144`,
+    `0.5144444444444445`, `1440`), and the compound-interest example/expected
+    values (`$144,600`, `$144,572.72`). The frozen files were left untouched per
+    the Phase 2 legacy freeze; Phase 9 deletes them.
+- **Verification (mise Node 24.22.3, pnpm 12.26.0):**
+
+  ```sh
+  mise exec -- pnpm --filter @liteutils/web exec vitest run \
+    src/Catalog.test.ts src/App.test.ts
+  # 2 test files, 18 tests passed (Catalog 13, App 5)
+
+  mise exec -- pnpm test:catalog
+  # 1 test file, 12 tests passed
+
+  mise exec -- pnpm run catalog:check
+  # pages 144 · implementations 1 · legacy 143 (generated files unchanged)
+
+  grep -rn "144" apps/web/src packages --include='*.ts'
+  # 11 matches: one frozen source comment plus numeric constants/results;
+  # no count assertions and no UI copy
+
+  TURBO_FORCE=true mise exec -- pnpm check
+  # typecheck 13/13 packages, 0 cached
+  # lint 0 errors (the existing warnings only); XState/Effect and toolkit
+  #   boundary guards passed
+  # tests 16/16 tasks, 0 cached: 85 toolkit + 9 tools + 5 machines + 48 web
+  #   = 147, then catalog 12 = 159 passed, 0 failed
+  ```
+
+  Prettier checked the four TS files and this record clean.
+
+- **Runtime dependencies:** none added, removed or upgraded.
+- **Deferred:** Phase 2.6 (`pnpm catalog:check` in CI) was not started. The
+  Phase 2 sign-off build and full e2e were not run because this step's Done-when
+  is the invariant tests and the count grep; the phase-level gates remain for
+  sign-off. The frozen `toolUi.ts` count comment disappears with the file in
+  Phase 9.
+- **Commit:** `test(catalog): replace count assertions with index invariants`.
+  This record is part of that commit; the final hash is reported in the Phase
+  2.5 handoff because a commit cannot embed its own hash.

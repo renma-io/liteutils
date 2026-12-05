@@ -10,7 +10,7 @@ export type ToolModuleLoader = () => Promise<ToolModuleChunk>
 
 /**
  * One lazy chunk per drawer, not one chunk per tool. Vite emits twelve
- * well-sized files instead of 144 HTTP waterfalls.
+ * well-sized files instead of one HTTP request per tool.
  */
 const loadersByCategory: Readonly<Record<LegacyDrawerId, ToolModuleLoader>> = {
   paperwork: () => import("./impl/pdf.ts"),

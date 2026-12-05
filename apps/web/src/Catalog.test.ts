@@ -12,7 +12,9 @@ import {
 import {
   CATALOG,
   CATEGORIES,
+  TOOL_INDEX,
   TOOL_MANIFESTS,
+  TOOL_REGISTRY,
   getLegacyManifest,
   getTool,
   loadToolDefinition,
@@ -20,6 +22,12 @@ import {
   toolsByCategory,
 } from "@liteutils/tools-catalog"
 import { TOOL_LOADERS, loadToolModule } from "@liteutils/tools-catalog/loaders"
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null
+
+const isDefinitionKind = (value: unknown): value is "compute" | "job" | "workspace" =>
+  value === "compute" || value === "job" || value === "workspace"
 
 describe("category taxonomy", () => {
   it.effect("defines the fourteen ADR 0005 categories in order", () =>
@@ -88,17 +96,28 @@ describe("category taxonomy", () => {
 })
 
 describe("catalog integrity", () => {
-  it.effect("builds the generated index across the ADR 0005 categories", () =>
+  it.effect("builds a generated index with unique slugs in known categories", () =>
     Effect.sync(() => {
-      assert.equal(CATEGORIES.length, 14)
-      assert.equal(TOOL_MANIFESTS.length, 144)
+      assert.isAtLeast(TOOL_INDEX.length, 1)
 
       const categoryIds = new Set(CATEGORIES.map((category) => category.id))
-      for (const tool of TOOL_MANIFESTS) {
+      const slugs = new Set<string>()
+      for (const tool of TOOL_INDEX) {
+        assert.isFalse(slugs.has(tool.slug), `duplicate slug: ${tool.slug}`)
+        slugs.add(tool.slug)
+
         assert.isTrue(categoryIds.has(tool.category), `${tool.slug} has an unknown category`)
-        for (const alsoIn of tool.alsoIn) {
-          assert.isTrue(categoryIds.has(alsoIn), `${tool.slug} alsoIn has an unknown category`)
+        assert.isFalse(
+          tool.alsoIn.includes(tool.category),
+          `${tool.slug} repeats its primary category in alsoIn`,
+        )
+        const alsoIn = new Set<string>()
+        for (const category of tool.alsoIn) {
+          assert.isFalse(alsoIn.has(category), `${tool.slug} repeats alsoIn ${category}`)
+          alsoIn.add(category)
+          assert.isTrue(categoryIds.has(category), `${tool.slug} alsoIn has an unknown category`)
         }
+
         assert.isTrue(
           tool.kind === "legacy" ||
             tool.kind === "compute" ||
@@ -107,13 +126,41 @@ describe("catalog integrity", () => {
             tool.kind === "recipe",
           `${tool.slug} has an unknown kind`,
         )
-        assert.isTrue(tool.impl.length > 0, `${tool.slug} has no implementation id`)
+        if (tool.kind === "recipe") {
+          assert.equal(tool.impl, "", `${tool.slug} recipe should have no implementation id`)
+          assert.isDefined(tool.steps, `${tool.slug} has no recipe steps`)
+        } else {
+          assert.isTrue(tool.impl.length > 0, `${tool.slug} has no implementation id`)
+        }
       }
 
       const compound = getTool("compound-interest")
       assert.equal(compound?.kind, "compute")
       assert.equal(compound?.impl, "compound-interest")
       assert.equal(compound?.category, "business")
+    }),
+  )
+
+  it.effect("points every implementation-backed entry at the registry", () =>
+    Effect.sync(() => {
+      const implementations = new Set<string>(Object.keys(TOOL_REGISTRY))
+      const referenced = new Set<string>()
+
+      for (const tool of TOOL_INDEX) {
+        if (tool.kind === "legacy" || tool.kind === "recipe") continue
+        assert.isTrue(
+          implementations.has(tool.impl),
+          `${tool.slug} points at unregistered implementation ${tool.impl}`,
+        )
+        referenced.add(tool.impl)
+      }
+
+      for (const implementation of implementations) {
+        assert.isTrue(
+          referenced.has(implementation),
+          `registry entry ${implementation} has no page`,
+        )
+      }
     }),
   )
 
@@ -130,19 +177,55 @@ describe("catalog integrity", () => {
     }),
   )
 
-  it.effect("loads a new entry through the generated registry", () =>
+  it.effect("loads every registry entry with a default export of the declared kind", () =>
     Effect.gen(function* () {
-      const definition = yield* Effect.promise(() => loadToolDefinition("compound-interest"))
-      assert.isDefined(definition)
-      assert.equal(typeof definition, "object")
-      if (typeof definition !== "object" || definition === null) return
-      assert.equal("compute" in definition, true)
-      assert.equal("meta" in definition, true)
+      for (const [implementation, registration] of Object.entries(TOOL_REGISTRY)) {
+        const module: unknown = yield* Effect.promise(() => registration.load())
+        assert.isTrue(isRecord(module), `${implementation} did not load a module`)
+        if (!isRecord(module)) continue
+
+        const definition = module.default
+        assert.isTrue(isRecord(definition), `${implementation} has no default export`)
+        if (!isRecord(definition)) continue
+
+        const meta = definition.meta
+        assert.isTrue(isRecord(meta), `${implementation} has no default-export meta`)
+        if (!isRecord(meta)) continue
+
+        assert.equal(meta.id, implementation, `${implementation} has a different meta id`)
+        const kind = meta.kind
+        if (!isDefinitionKind(kind)) {
+          assert.fail(`${implementation} has an unknown kind`)
+        }
+
+        const declared = TOOL_INDEX.filter((entry) => entry.impl === implementation)
+        assert.isAtLeast(declared.length, 1, `${implementation} has no catalog entry`)
+        for (const entry of declared) {
+          assert.isTrue(entry.kind === kind, `${entry.slug} kind differs from ${implementation}`)
+        }
+
+        switch (kind) {
+          case "compute":
+            assert.equal(typeof definition.compute, "function", `${implementation} has no compute`)
+            break
+          case "job":
+            assert.equal(typeof definition.run, "function", `${implementation} has no run`)
+            break
+          case "workspace":
+            assert.equal(
+              typeof definition.component,
+              "function",
+              `${implementation} has no component`,
+            )
+            break
+        }
+      }
+
       assert.isUndefined(yield* Effect.promise(() => loadToolDefinition("pdf-merge")))
     }),
   )
 
-  it.effect("gives every tool complete, non-stub metadata", () =>
+  it.effect("gives every page complete, non-stub metadata", () =>
     Effect.sync(() => {
       for (const tool of TOOL_MANIFESTS) {
         assert.isTrue(tool.description.trim().length > 0, `${tool.slug} has no description`)
@@ -184,15 +267,19 @@ describe("catalog integrity", () => {
     }),
   )
 
-  it.effect("loads a runnable implementation for every tool", () =>
+  it.effect("loads the legacy workbench module for every legacy entry", () =>
     Effect.gen(function* () {
-      for (const tool of TOOL_MANIFESTS) {
+      let count = 0
+      for (const tool of TOOL_INDEX) {
+        if (tool.kind !== "legacy") continue
+        count += 1
         const module = yield* Effect.promise(() => loadToolModule(tool.slug))
         assert.isDefined(module, `${tool.slug} has no loadable implementation`)
         if (module === undefined) continue
         assert.equal(module.slug, tool.slug, `${tool.slug} loaded the wrong implementation`)
         assert.equal(typeof module.run, "function", `${tool.slug} has no run function`)
       }
+      assert.isAbove(count, 0, "the frozen catalog lost all of its legacy pages")
     }),
   )
 
@@ -228,7 +315,7 @@ describe("catalog integrity", () => {
     }),
   )
 
-  it.effect("lists a tool in every generated category it belongs to", () =>
+  it.effect("lists a page in every generated category it belongs to", () =>
     Effect.sync(() => {
       assert.isTrue(toolsByCategory("business").some((tool) => tool.slug === "compound-interest"))
       assert.isTrue(toolsByCategory("utilities").some((tool) => tool.slug === "compound-interest"))
@@ -236,7 +323,7 @@ describe("catalog integrity", () => {
     }),
   )
 
-  it.effect("keeps every legacy tool in exactly one primary drawer", () =>
+  it.effect("keeps every legacy page in exactly one primary drawer", () =>
     Effect.sync(() => {
       for (const tool of TOOL_MANIFESTS) {
         if (tool.kind !== "legacy") continue

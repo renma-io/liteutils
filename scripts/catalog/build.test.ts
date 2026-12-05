@@ -81,6 +81,30 @@ describe("catalog generator", () => {
     expect(result.entries[0]?.io).toBeNull()
   })
 
+  it("registers each implementation once and points every preset at it", () => {
+    const other = {
+      directory: "other",
+      meta: asMeta({
+        ...baseMeta,
+        id: "other",
+        presets: [{ ...basePreset, slug: "other-demo", name: "Other Demo" }],
+      }),
+    }
+    const result = buildEntries({
+      implementations: [implementation(), other],
+      legacyCatalog: { tools: [] },
+      legacyNames: {},
+    })
+
+    expect(result.registry).toEqual(["demo", "other"])
+    const registered = new Set(result.registry)
+    expect(registered.size).toBe(result.registry.length)
+    for (const entry of result.entries) {
+      if (entry.kind === "legacy") continue
+      expect(registered.has(entry.impl)).toBe(true)
+    }
+  })
+
   it("keeps a legacy page when no preset replaces its slug, and drops it when one does", () => {
     const legacy = { tools: [legacyTool()] }
     const names = { old: "Old Tool" }
