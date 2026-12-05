@@ -14,8 +14,10 @@ import {
 import { categoryHref, toolHref } from "@liteutils/tools-catalog"
 import { subscribeSnapshots } from "@liteutils/ui-bridge"
 import { StageFiles } from "./commands/StageFiles.ts"
+import { Icon, type IconName } from "./Icon.ts"
 import { PwaLifecycle } from "./layers/PwaLifecycleActor.ts"
 import { AppRoute } from "./routes.ts"
+import { toolIcon } from "./toolIcons.ts"
 
 const ToolPageFrameLazy = Component.lazy("ToolPageFrame", () =>
   import("./ToolPageFrame.ts").then((module) => module.ToolPageFrame),
@@ -313,33 +315,24 @@ const ToolCard = (h: Html.H<Message>, tool: ToolManifest) => {
   return h.a
     .key(tool.slug)
     .class(
-      "tool-card flex min-h-[196px] flex-col rounded-[var(--radius-card)] border border-hairline bg-card p-4 text-ink no-underline shadow-card transition duration-150 hover:-translate-y-0.5 hover:shadow-pop motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+      "tool-card group flex min-h-[124px] flex-col gap-2 rounded-[var(--radius-card)] border border-hairline bg-card p-4 text-ink no-underline shadow-card transition duration-150 hover:-translate-y-0.5 hover:border-hairline-2 hover:shadow-pop motion-reduce:transition-none motion-reduce:hover:translate-y-0",
     )
     .attr("href", toolHref(tool.slug))
     .children(
-      h.div
-        .class("tool-card-head mb-3 flex items-center justify-between")
-        .children(
-          h.span
-            .class(
-              "tool-glyph grid size-9 place-items-center rounded-[var(--radius-field)] border border-hairline bg-card-2 text-base font-semibold",
-            )
-            .style(accent === undefined ? {} : { color: accent })
-            .children(tool.name.slice(0, 1)),
-          h.span
-            .class("tool-engine font-mono text-[10px] uppercase tracking-[0.06em] text-ink-3")
-            .children(tool.engineId),
-        ),
-      h.h3.class("mb-1.5 text-base font-semibold tracking-tight text-ink").children(tool.name),
-      h.p.class("m-0 text-sm leading-relaxed text-ink-2").children(tool.description),
-      h.div
-        .class(
-          "tool-card-foot mt-auto flex justify-between gap-2 pt-4 font-mono text-[10px] uppercase tracking-[0.04em] text-ink-3",
+      h.span
+        .class("grid size-9 place-items-center rounded-[var(--radius-field)] border")
+        .style(
+          accent === undefined
+            ? {}
+            : { color: accent, background: `${accent}14`, borderColor: `${accent}33` },
         )
-        .children(
-          h.span.children(CATEGORY_LABELS[tool.primaryCategory]),
-          h.span.children(tool.featured ? "Featured" : "Open"),
-        ),
+        .children(Icon(h, toolIcon(tool), "size-5")),
+      h.h3
+        .class("text-[15px] font-semibold leading-snug tracking-tight text-ink")
+        .children(tool.name),
+      h.p
+        .class("m-0 line-clamp-2 text-[13px] leading-relaxed text-ink-3")
+        .children(tool.description),
     )
 }
 
@@ -348,7 +341,7 @@ const ToolGrid = (h: Html.H<Message>, tools: ReadonlyArray<ToolManifest>) => {
   const rows = Math.max(1, Math.ceil(tools.length / columns))
   return VirtualGrid(h, {
     props: {
-      rows: { count: rows, size: 214, initialCount: 4 },
+      rows: { count: rows, size: 148, initialCount: 4 },
       columns: { count: columns, size: 360, initialCount: 3 },
     },
     view: (grid) =>
@@ -367,7 +360,7 @@ const ToolGrid = (h: Html.H<Message>, tools: ReadonlyArray<ToolManifest>) => {
                     .children(
                       tool === undefined
                         ? h.div.class(
-                            "tool-card is-empty flex min-h-[196px] flex-col rounded-[var(--radius-card)] border border-dashed border-hairline bg-transparent",
+                            "tool-card is-empty flex min-h-[124px] flex-col rounded-[var(--radius-card)] border border-dashed border-hairline bg-transparent",
                           )
                         : ToolCard(h, tool),
                     )
@@ -402,17 +395,20 @@ const PrivacyStamp = (
         .children(options.detail),
     )
 
+const drawerIcon = (category: (typeof CATEGORIES)[number]): IconName =>
+  category.icon as IconName
+
 const HomeDirectory = (h: Html.H<Message>) =>
   h.div.class("page home-page").children(
     h.section
       .class(
-        "hero grid max-w-[900px] gap-8 py-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:py-20",
+        "hero flex flex-col gap-8 border-b border-hairline pb-10 pt-2 sm:pb-12 lg:flex-row lg:items-start lg:justify-between",
       )
       .children(
-        h.div.class("flex flex-col gap-4").children(
+        h.div.class("flex max-w-[780px] flex-col gap-5").children(
           h.p
             .class(
-              "eyebrow m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3",
+              "m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3",
             )
             .children("A local-first desk · twelve drawers · no uploads"),
           h.h1
@@ -431,40 +427,49 @@ const HomeDirectory = (h: Html.H<Message>) =>
               "A warm little workbench for the small jobs: merge a PDF, trim a clip, settle a recipe, check a hash. Every byte stays on your device, and the drawers open offline.",
             ),
           h.div
-            .class("flex flex-wrap gap-2.5 pt-1")
+            .class("flex flex-col gap-2 sm:flex-row sm:items-center")
             .children(
-              h.a
-                .class(
-                  "primary-button inline-flex min-h-11 items-center justify-center rounded-[var(--radius-field)] border border-transparent bg-accent px-4 text-sm font-semibold text-white no-underline shadow-none transition-colors hover:translate-y-0 hover:bg-accent-2 hover:shadow-none",
-                )
-                .attr("href", "#drawers")
-                .children("Open a drawer"),
               h.button
                 .class(
-                  "secondary-button inline-flex min-h-11 items-center justify-center rounded-[var(--radius-field)] border border-hairline bg-card px-4 text-sm font-semibold text-ink shadow-none transition-colors hover:translate-y-0 hover:border-hairline-2 hover:bg-surface",
+                  "flex h-11 w-full max-w-md items-center gap-2 rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm text-ink-3 transition-colors hover:border-hairline-2 hover:text-ink",
                 )
                 .attr("type", "button")
                 .on("click", Message.ToggledPalette())
-                .children("Search all 144 tools"),
+                .children(
+                  Icon(h, "search"),
+                  h.span.class("flex-1 text-left").children("Search 144 tools"),
+                  h.kbd
+                    .class(
+                      "rounded border border-hairline bg-surface px-1.5 py-0.5 font-mono text-[11px]",
+                    )
+                    .attr("aria-hidden", "true")
+                    .children("⌘K"),
+                ),
+              h.a
+                .class(
+                  "inline-flex h-11 shrink-0 items-center justify-center rounded-[var(--radius-field)] border border-hairline bg-card px-4 text-sm font-semibold text-ink no-underline transition-colors hover:border-hairline-2 hover:bg-surface",
+                )
+                .attr("href", "#drawers")
+                .children("Browse the drawers"),
             ),
           h.dl
-            .class("mt-4 flex flex-wrap gap-x-8 gap-y-4 border-t border-hairline pt-5")
+            .class("flex flex-wrap gap-x-8 gap-y-3 border-t border-hairline pt-4")
             .children(
               h.div.class("flex flex-col-reverse gap-0.5").children(
-                h.dt.class("text-2xl font-semibold leading-none tracking-tight text-ink").children("144"),
-                h.dd.class("m-0 text-xs text-ink-3").children("tools on the desk"),
+                h.dt.class("text-xl font-semibold leading-none tracking-tight text-ink").children("144"),
+                h.dd.class("m-0 text-[11px] text-ink-3").children("tools on the desk"),
               ),
               h.div.class("flex flex-col-reverse gap-0.5").children(
-                h.dt.class("text-2xl font-semibold leading-none tracking-tight text-ink").children("12"),
-                h.dd.class("m-0 text-xs text-ink-3").children("drawers"),
+                h.dt.class("text-xl font-semibold leading-none tracking-tight text-ink").children("12"),
+                h.dd.class("m-0 text-[11px] text-ink-3").children("drawers"),
               ),
               h.div.class("flex flex-col-reverse gap-0.5").children(
-                h.dt.class("text-2xl font-semibold leading-none tracking-tight text-ink").children("0"),
-                h.dd.class("m-0 text-xs text-ink-3").children("bytes uploaded"),
+                h.dt.class("text-xl font-semibold leading-none tracking-tight text-ink").children("0"),
+                h.dd.class("m-0 text-[11px] text-ink-3").children("bytes uploaded"),
               ),
               h.div.class("flex flex-col-reverse gap-0.5").children(
-                h.dt.class("text-2xl font-semibold leading-none tracking-tight text-ink").children("158"),
-                h.dd.class("m-0 text-xs text-ink-3").children("pages that work offline"),
+                h.dt.class("text-xl font-semibold leading-none tracking-tight text-ink").children("158"),
+                h.dd.class("m-0 text-[11px] text-ink-3").children("pages that work offline"),
               ),
             ),
         ),
@@ -473,89 +478,68 @@ const HomeDirectory = (h: Html.H<Message>) =>
             "connect-src 'none'. No uploads, no analytics, no third-party fonts. Every tool chunk and recipe runs in this tab, and the shell can be served from the offline cache.",
         }).attr("data-testid", "requests-stamp"),
       ),
-    h.section
-      .class("drawer-grid py-10 sm:py-14")
+    h.nav
+      .class(
+        "flex gap-2 overflow-x-auto border-b border-hairline py-4 [scrollbar-width:none]",
+      )
       .id("drawers")
-      .attr("aria-label", "The twelve drawers")
+      .attr("aria-label", "Jump to a drawer")
       .children(
-        h.div
-          .class(
-            "section-heading mb-6 flex flex-col gap-3 border-b border-hairline pb-4 sm:flex-row sm:items-end sm:justify-between",
-          )
-          .children(
-            h.div.children(
-              h.p
-                .class(
-                  "eyebrow m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3",
-                )
-                .children("The drawers"),
-              h.h2
-                .class("text-2xl font-semibold tracking-tight text-ink sm:text-3xl")
-                .children("Twelve places to start"),
-            ),
-            h.p
-              .class("max-w-[42ch] text-sm text-ink-2 sm:text-right")
-              .children("Pick a drawer. Every card opens a working tool, not a promise."),
-          ),
-        h.div
-          .class(
-            "drawer-list grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
-          )
-          .children(
-            ...CATEGORIES.map((category) =>
-              h.a
-                .key(category.id)
-                .class(
-                  "drawer-card group relative flex min-h-[190px] flex-col rounded-[var(--radius-card)] border border-hairline bg-card p-5 text-ink no-underline shadow-card transition duration-150 hover:-translate-y-0.5 hover:border-hairline-2 hover:shadow-pop motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-                )
-                .attr("href", categoryHref(category.id))
-                .style({ "--drawer-accent": category.accent })
-                .children(
-                  h.span
-                    .class("drawer-tab text-lg font-semibold tracking-tight")
+        ...CATEGORIES.map((category) =>
+          h.a
+            .key(category.id)
+            .class(
+              "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-hairline bg-card px-3 py-1.5 text-xs font-medium text-ink-2 no-underline transition-colors hover:border-hairline-2 hover:text-ink",
+            )
+            .attr("href", `#drawer-${category.id}`)
+            .style({ color: category.accent })
+            .children(Icon(h, drawerIcon(category), "size-3.5"), category.name),
+        ),
+      ),
+    ...CATEGORIES.map((category) => {
+      const tools = toolsByCategory(category.id)
+      return h.section
+        .key(category.id)
+        .id(`drawer-${category.id}`)
+        .class("scroll-mt-24 border-b border-hairline py-10")
+        .attr("data-drawer", category.id)
+        .children(
+          h.div
+            .class("mb-5 flex flex-wrap items-center justify-between gap-3")
+            .children(
+              h.div.class("flex items-center gap-3").children(
+                h.span
+                  .class("grid size-11 shrink-0 place-items-center rounded-[var(--radius-field)] border")
+                  .style({
+                    color: category.accent,
+                    background: `${category.accent}14`,
+                    borderColor: `${category.accent}33`,
+                  })
+                  .children(Icon(h, drawerIcon(category), "size-5")),
+                h.div.class("min-w-0").children(
+                  h.h2
+                    .class("text-xl font-semibold tracking-tight text-ink sm:text-2xl")
                     .children(category.name),
-                  h.p
-                    .class(
-                      "drawer-tagline mt-1 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--drawer-accent)]",
-                    )
-                    .children(category.tagline),
-                  h.p
-                    .class("drawer-copy mt-2 text-sm leading-relaxed text-ink-2")
-                    .children(category.description),
-                  h.span
-                    .class("drawer-count mt-auto pt-4 font-mono text-xs text-ink-3")
-                    .children(`${toolsByCategory(category.id).length} tools →`),
+                  h.p.class("m-0 text-sm text-ink-3").children(category.tagline),
                 ),
-            ),
-          ),
-      ),
-    h.section
-      .class("py-10 sm:py-14")
-      .id("tool-directory")
-      .children(
-        h.div
-          .class(
-            "section-heading mb-6 flex flex-col gap-3 border-b border-hairline pb-4 sm:flex-row sm:items-end sm:justify-between",
-          )
-          .children(
-            h.div.children(
-              h.p
-                .class(
-                  "eyebrow m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3",
-                )
-                .children("The directory"),
-              h.h2
-                .class("text-2xl font-semibold tracking-tight text-ink sm:text-3xl")
-                .children("Recently sharpened"),
-            ),
-            h.p
-              .class("max-w-[42ch] text-sm text-ink-2 sm:text-right")
-              .children(
-                "Every tool has a real implementation, an example you can run, and a question someone actually asked.",
               ),
-          ),
-        ToolGrid(h, searchTools("", 12)),
-      ),
+              h.div.class("flex items-center gap-3").children(
+                h.span
+                  .class("font-mono text-xs text-ink-3")
+                  .children(`${tools.length} tools`),
+                h.a
+                  .class(
+                    "drawer-card inline-flex items-center gap-1 rounded-full border border-hairline bg-card px-3 py-1.5 text-xs font-medium text-accent no-underline transition-colors hover:border-hairline-2 hover:bg-surface",
+                  )
+                  .attr("href", categoryHref(category.id))
+                  .children("Open drawer", Icon(h, "arrow-right", "size-3.5")),
+              ),
+            ),
+          h.div
+            .class("grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4")
+            .children(...tools.map((tool) => ToolCard(h, tool))),
+        )
+    }),
     h.section
       .class(
         "proof-strip mt-8 grid gap-6 rounded-[var(--radius-card)] border border-hairline bg-card p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-center",
@@ -589,7 +573,6 @@ const HomeDirectory = (h: Html.H<Message>) =>
         }).attr("data-testid", "proof-requests-stamp"),
       ),
   )
-
 const CategoryPage = (
   h: Html.H<Message>,
   categoryId: (typeof AppRoute.Type & { _tag: "Category" })["params"]["category"],

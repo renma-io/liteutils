@@ -1,7 +1,7 @@
-import { Component, Command, UiSchema } from "effect/ui"
-import { Layer, Schema } from "effect"
+import { Component, Command, Subscription, UiSchema } from "effect/ui"
+import { Effect, Layer, Schema, Stream } from "effect"
 import { Html } from "effect/ui/html"
-import { Button } from "effect/ui/kit"
+import { Button, Progress } from "effect/ui/kit"
 import {
   EngineId,
   FileArtifact,
@@ -9,7 +9,6 @@ import {
   ToolInputMode,
   inputModeUsesFiles,
   inputModeUsesText,
-  type ToolField,
   type ToolManifest,
   type ToolPipelineInput,
 } from "@liteutils/domain"
@@ -23,6 +22,9 @@ import { RecipeList, RecipeRun } from "./commands/Recipe.ts"
 import { DeskEntry } from "./deskStore.ts"
 import { Recipe, listRecipes } from "./recipeStore.ts"
 import { ToolPipeline, ToolPipelineDispatch } from "./layers/ToolPipelineActor.ts"
+import { ToolFieldView } from "./ToolFields.ts"
+import { ToolResultView } from "./ToolResultView.ts"
+import { uiHintFor } from "./toolUi.ts"
 
 const StagedFile = Schema.Struct({
   id: Schema.String,
@@ -66,6 +68,9 @@ const Model = Schema.Struct({
   recipeResult: Schema.String,
   recipeLogs: Schema.Array(ToolRecipeLog),
   recipeError: Schema.NullOr(Schema.String),
+  liveRevision: Schema.Finite,
+  liveRunRevision: Schema.Finite,
+  livePending: Schema.Boolean,
 })
 type Model = typeof Model.Type
 
@@ -73,6 +78,7 @@ const Message = UiSchema.TaggedEnum({
   TextChanged: { text: Schema.String },
   FieldChanged: { id: Schema.String, value: Schema.String },
   Run: {},
+  LiveRun: {},
   Cancel: {},
   Reset: {},
   UsedExample: {},
@@ -167,6 +173,17 @@ const hasRequiredInput = (props: Props, model: Model, tool: ToolManifest): boole
   return true
 }
 
+/**
+ * Whether a live tool may run with what is on screen. Required text/files
+ * come from the shared check; an empty number field would only produce an
+ * error while the user is still typing, so it also gates the run.
+ */
+const liveReady = (props: Props, model: Model, tool: ToolManifest): boolean =>
+  hasRequiredInput(props, model, tool) &&
+  tool.fields.every(
+    (field) => field.type !== "number" || (model.values[field.id] ?? "").trim().length > 0,
+  )
+
 const inputHint = (props: Props): string => {
   const files = inputModeUsesFiles(props.inputMode)
   const text = inputModeUsesText(props.inputMode)
@@ -205,101 +222,6 @@ const statusLabel = (model: Model): string => {
   }
 }
 
-const InputControl = (h: Html.H<Message>, field: ToolField, value: string) => {
-  const id = `tool-field-${field.id}`
-  const onInput = (next: string) => Message.FieldChanged({ id: field.id, value: next })
-  const fieldClass =
-    "h-10 w-full rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-accent focus:ring-2 focus:ring-accent/25"
-  const base = () =>
-    h.input
-      .id(id)
-      .class(fieldClass)
-      .attr("aria-describedby", field.hint === undefined ? undefined : `${id}-hint`)
-      .value(value)
-      .on("input", ({ value: next }) => onInput(next))
-
-  switch (field.type) {
-    case "textarea":
-      return h.textarea
-        .id(id)
-        .class(
-          "min-h-24 w-full resize-y rounded-[var(--radius-field)] border border-hairline bg-card px-3 py-2.5 font-mono text-sm leading-relaxed text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-accent focus:ring-2 focus:ring-accent/25",
-        )
-        .attr("placeholder", field.placeholder)
-        .value(value)
-        .on("input", ({ value: next }) => onInput(next))
-    case "number":
-      return base()
-        .attr("type", "number")
-        .attr("inputmode", "decimal")
-        .attr("min", field.min === undefined ? undefined : String(field.min))
-        .attr("max", field.max === undefined ? undefined : String(field.max))
-        .attr("step", field.step === undefined ? undefined : String(field.step))
-        .attr("placeholder", field.placeholder)
-    case "range":
-      return h.input
-        .id(id)
-        .class("w-full accent-accent")
-        .attr("type", "range")
-        .attr("min", field.min === undefined ? undefined : String(field.min))
-        .attr("max", field.max === undefined ? undefined : String(field.max))
-        .attr("step", field.step === undefined ? undefined : String(field.step))
-        .value(value)
-        .on("input", ({ value: next }) => onInput(next))
-    case "color":
-      return h.input
-        .id(id)
-        .class(
-          "h-10 w-full cursor-pointer rounded-[var(--radius-field)] border border-hairline bg-card p-1",
-        )
-        .attr("type", "color")
-        .value(value)
-        .on("input", ({ value: next }) => onInput(next))
-    case "checkbox":
-      return h.input
-        .id(id)
-        .class("size-5 accent-accent")
-        .attr("type", "checkbox")
-        .checked(value === "true")
-        .on("change", ({ checked }) => onInput(checked ? "true" : "false"))
-    case "select":
-      return h.select
-        .id(id)
-        .class(fieldClass)
-        .value(value)
-        .on("change", ({ value: next }) => onInput(next))
-        .children(
-          ...(field.options ?? []).map((option) =>
-            h.option.key(option.value).attr("value", option.value).children(option.label),
-          ),
-        )
-    default:
-      return base().attr("type", "text").attr("placeholder", field.placeholder)
-  }
-}
-
-const FieldCard = (h: Html.H<Message>, field: ToolField, value: string) => {
-  const id = `tool-field-${field.id}`
-  return h.div
-    .class(`field-${field.type} flex flex-col gap-1.5${field.type === "textarea" ? " sm:col-span-2" : ""}`)
-    .key(field.id)
-    .children(
-      h.label
-        .class("flex items-baseline justify-between gap-2 text-sm font-medium text-ink")
-        .attr("for", id)
-        .children(
-          h.span.children(field.label),
-          field.unit === undefined
-            ? null
-            : h.span.class("font-mono text-xs font-normal text-ink-3").children(field.unit),
-        ),
-      InputControl(h, field, value),
-      field.hint === undefined
-        ? null
-        : h.p.class("m-0 text-xs text-ink-3").attr("id", `${id}-hint`).children(field.hint),
-    )
-}
-
 const ToolPageFrameView = Html.component({
   name: "ToolPageFrame",
   props: Props,
@@ -308,11 +230,11 @@ const ToolPageFrameView = Html.component({
 }).make({
   init: ($) => {
     const tool = getTool($.props.slug)
-    return $.set({
+    const model = {
       text: "",
       values: tool === undefined ? {} : valuesOf(tool),
       stagedExtra: [],
-      status: "idle",
+      status: "idle" as const,
       progress: 0,
       stage: "",
       outputs: [],
@@ -327,6 +249,14 @@ const ToolPageFrameView = Html.component({
       recipeResult: "",
       recipeLogs: [],
       recipeError: null,
+      liveRevision: 0,
+      liveRunRevision: -1,
+      livePending: false,
+    }
+    return $.set({
+      ...model,
+      livePending:
+        tool !== undefined && uiHintFor(tool).live && liveReady($.props, model, tool),
     })
       .run(DeskList.make({}).pipe(Command.map((entries) => Message.DeskLoaded({ entries }))))
       .run(
@@ -339,29 +269,68 @@ const ToolPageFrameView = Html.component({
   update: ($, message) => {
     const tool = getTool($.props.slug)
     switch (message._tag) {
-      case "TextChanged":
-        return { ...$.model, text: message.text, copied: false }
-      case "FieldChanged":
+      case "TextChanged": {
+        const next = { ...$.model, text: message.text, copied: false }
         return {
+          ...next,
+          liveRevision: next.liveRevision + 1,
+          livePending:
+            tool !== undefined && uiHintFor(tool).live && liveReady($.props, next, tool),
+        }
+      }
+      case "FieldChanged": {
+        const next = {
           ...$.model,
           values: { ...$.model.values, [message.id]: message.value },
           copied: false,
         }
+        return {
+          ...next,
+          liveRevision: next.liveRevision + 1,
+          livePending:
+            tool !== undefined && uiHintFor(tool).live && liveReady($.props, next, tool),
+        }
+      }
       case "Run":
-        if (tool === undefined) return $.model
-        return hasRequiredInput($.props, $.model, tool)
-          ? $.run(
-              ToolPipelineDispatch.make({
-                event: {
-                  type: "RUN",
-                  inputIds: [...$.props.staged, ...$.model.stagedExtra].map((file) => file.id),
-                  options: { text: $.model.text, ...$.model.values },
-                },
-              }),
-            )
-          : $.model
+        if (tool === undefined || !hasRequiredInput($.props, $.model, tool)) return $.model
+        return $.set({
+          ...$.model,
+          livePending: false,
+          liveRunRevision: $.model.liveRevision,
+        }).run(
+          ToolPipelineDispatch.make({
+            event: {
+              type: "RUN",
+              inputIds: [...$.props.staged, ...$.model.stagedExtra].map((file) => file.id),
+              options: { text: $.model.text, ...$.model.values },
+            },
+          }),
+        )
+      case "LiveRun":
+        if (
+          tool === undefined ||
+          isRunning($.model.status) ||
+          !liveReady($.props, $.model, tool)
+        ) {
+          return $.model
+        }
+        return $.set({
+          ...$.model,
+          livePending: false,
+          liveRunRevision: $.model.liveRevision,
+        }).run(
+          ToolPipelineDispatch.make({
+            event: {
+              type: "RUN",
+              inputIds: [...$.props.staged, ...$.model.stagedExtra].map((file) => file.id),
+              options: { text: $.model.text, ...$.model.values },
+            },
+          }),
+        )
       case "Cancel":
-        return $.run(ToolPipelineDispatch.make({ event: { type: "CANCEL" } }))
+        return $.set({ ...$.model, livePending: false }).run(
+          ToolPipelineDispatch.make({ event: { type: "CANCEL" } }),
+        )
       case "Reset":
         return $.set({
           ...$.model,
@@ -372,6 +341,7 @@ const ToolPageFrameView = Html.component({
           resultText: "",
           error: null,
           copied: false,
+          livePending: false,
         }).run(ToolPipelineDispatch.make({ event: { type: "RESET" } }))
       case "UsedExample":
         if (tool === undefined) return $.model
@@ -517,8 +487,23 @@ const ToolPageFrameView = Html.component({
         return $.model
     }
   },
-  subscriptions: () => [
-    subscribeSnapshots("tool-pipeline", ToolPipeline, (snapshot) => {
+  subscriptions: ({ model, props }) => {
+    const tool = getTool(props.slug)
+    const live =
+      tool !== undefined &&
+      uiHintFor(tool).live &&
+      model.livePending &&
+      !isRunning(model.status) &&
+      liveReady(props, model, tool)
+    return [
+      live
+        ? Subscription.make("live-run", model.liveRevision, () =>
+            Stream.fromEffect(Effect.delay(Effect.void, "350 millis")).pipe(
+              Stream.as(Message.LiveRun()),
+            ),
+          )
+        : false,
+      subscribeSnapshots("tool-pipeline", ToolPipeline, (snapshot) => {
       const status: PipelineStatus = snapshot.matches("preparingEngine")
         ? "preparingEngine"
         : snapshot.matches("processing")
@@ -540,7 +525,8 @@ const ToolPageFrameView = Html.component({
         error: snapshot.context.error,
       })
     }),
-  ],
+    ]
+  },
   view: (h, model) => {
     const tool = getTool(h.props.slug)
     const related = relatedTools(h.props.slug)
@@ -548,6 +534,7 @@ const ToolPageFrameView = Html.component({
     const usesFiles = inputModeUsesFiles(h.props.inputMode)
     const usesText = inputModeUsesText(h.props.inputMode)
     const ready = tool === undefined ? false : hasRequiredInput(h.props, model, tool)
+    const hint = tool === undefined ? undefined : uiHintFor(tool)
     const staged = [...h.props.staged, ...model.stagedExtra]
     const hasCopyableResult = model.resultText.length > 0
     const hasResult =
@@ -623,10 +610,11 @@ const ToolPageFrameView = Html.component({
                         .class("grid gap-4 sm:grid-cols-2")
                         .children(
                           ...tool.fields.map((field) =>
-                            FieldCard(
+                            ToolFieldView(
                               h,
                               field,
                               model.values[field.id] ?? field.defaultValue ?? "",
+                              (value) => Message.FieldChanged({ id: field.id, value }),
                             ),
                           ),
                         ),
@@ -638,10 +626,26 @@ const ToolPageFrameView = Html.component({
                     h.div.class("flex flex-col gap-2").children(
                       h.p.class("m-0 text-sm font-medium text-ink").children("Files"),
                       staged.length === 0
-                        ? h.p
-                            .class("m-0 text-sm text-ink-3")
+                        ? h.div
+                            .class(
+                              "flex flex-col items-center gap-2 rounded-[var(--radius-field)] border border-dashed border-hairline-2 bg-card-2 px-4 py-8 text-center",
+                            )
                             .children(
-                              "No files yet. Drop a file anywhere, pick one from the Desk, or load the example.",
+                              h.span
+                                .class("text-2xl leading-none text-ink-3")
+                                .children("↓"),
+                              h.p
+                                .class("m-0 text-sm font-medium text-ink")
+                                .children("Drop files anywhere on this page"),
+                              h.p
+                                .class("m-0 text-xs text-ink-3")
+                                .children(
+                                  `Or load the example below${
+                                    tool === undefined || tool.acceptExtensions.length === 0
+                                      ? ""
+                                      : ` · accepts ${tool.acceptExtensions.join(", ")}`
+                                  }`,
+                                ),
                             )
                         : h.ul
                             .class("staged-list m-0 flex list-none flex-col gap-1.5 p-0")
@@ -729,7 +733,13 @@ const ToolPageFrameView = Html.component({
               .children(
                 h.p
                   .class("m-0 text-sm text-ink-3")
-                  .children(ready ? "Everything stays in this tab." : inputHint(h.props)),
+                  .children(
+                    hint?.live === true
+                      ? "Updates as you type · everything stays in this tab."
+                      : ready
+                        ? "Everything stays in this tab."
+                        : inputHint(h.props),
+                  ),
                 h.div.class("flex items-center gap-2").children(
                   canReset(model.status)
                     ? Button(h, { onPress: Message.Reset() })
@@ -752,25 +762,32 @@ const ToolPageFrameView = Html.component({
               ),
           ),
         running
-          ? h.div
-              .class(
-                "flex items-center gap-3 rounded-[var(--radius-card)] border border-hairline bg-card px-5 py-3",
-              )
-              .children(
-                h.div
-                  .class("progress-track h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2")
+          ? Progress(h, {
+              props: { value: model.progress, valueText: statusLabel(model) },
+              view: (progress) =>
+                progress
+                  .root(
+                    h.div.class(
+                      "flex items-center gap-3 rounded-[var(--radius-card)] border border-hairline bg-card px-5 py-3",
+                    ),
+                  )
                   .children(
-                    h.div
-                      .class(
-                        "progress-fill h-full rounded-full bg-accent transition-[width] duration-200",
+                    progress
+                      .track(
+                        h.div.class("h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2"),
                       )
-                      .attr("style", `width:${model.progress}%`),
+                      .children(
+                        progress.indicator(
+                          h.div.class(
+                            "h-full rounded-full bg-accent transition-[width] duration-200",
+                          ),
+                        ),
+                      ),
+                    h.span
+                      .class("shrink-0 font-mono text-xs text-ink-3")
+                      .children(`${Math.round(model.progress)}% · ${statusLabel(model)}`),
                   ),
-                h.span
-                  .class("progress-label shrink-0 font-mono text-xs text-ink-3")
-                  .attr("role", "status")
-                  .children(`${Math.round(model.progress)}% · ${statusLabel(model)}`),
-              )
+            })
           : null,
         hasResult
           ? h.div
@@ -827,39 +844,11 @@ const ToolPageFrameView = Html.component({
                             .on("click", Message.DismissDeskNotice())
                             .children("Dismiss"),
                         ),
-                  hasCopyableResult
-                    ? h.pre
-                        .class(
-                          "result-receipt m-0 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-field)] border border-hairline bg-card-2 p-4 font-mono text-sm leading-relaxed text-ink",
-                        )
-                        .attr("data-testid", "tool-result")
-                        .children(model.resultText)
-                    : null,
-                  model.outputs.length === 0
-                    ? null
-                    : h.ul.class("output-list m-0 flex list-none flex-col gap-1 p-0").children(
-                        ...model.outputs.map((artifact) =>
-                          h.li
-                            .key(artifact.id)
-                            .class(
-                              "flex items-center justify-between gap-3 rounded-md border border-hairline bg-card-2 px-3 py-2 text-sm",
-                            )
-                            .children(
-                              artifact.objectUrl === undefined
-                                ? h.span.class("min-w-0 truncate").children(artifact.name)
-                                : h.a
-                                    .class(
-                                      "min-w-0 truncate font-medium text-accent no-underline hover:underline",
-                                    )
-                                    .attr("href", artifact.objectUrl)
-                                    .attr("download", artifact.name)
-                                    .children(artifact.name),
-                              h.span
-                                .class("shrink-0 font-mono text-xs text-ink-3")
-                                .children(`${Math.max(1, Math.round(artifact.size / 1024))} KB`),
-                            ),
-                        ),
-                      ),
+                  ToolResultView(h, {
+                    text: model.resultText,
+                    outputs: model.outputs,
+                    kinds: hint?.outputs ?? ["code"],
+                  }),
                   model.error === null
                     ? null
                     : h.div

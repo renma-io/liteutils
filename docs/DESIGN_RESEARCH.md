@@ -298,6 +298,22 @@ Third pass shipped:
 - `--color-brand` was added to the theme for the warm brand mark and hero
   accent, replacing the old `--tomato` alias.
 
+Fourth pass: home page rebuilt as an icon-led directory, closer to the
+Backbencher layout:
+
+- **Inline SVG icon set** in `apps/web/src/Icon.ts` (no icon dependency, works
+  offline). Drawer icons use the `icon` names already in `catalog.json`
+  (`folder`, `camera`, `waveform`, …); tool icons are mapped in
+  `apps/web/src/toolIcons.ts` with each drawer's icon as the fallback.
+- **Per-drawer accents**: section header tiles, jump chips, and tool glyphs use
+  the drawer's `accent` from the catalog.
+- **Hero** now leads with a search field (opens the command palette), keeps the
+  stat row and privacy stamp, and links down to the drawers.
+- The twelve drawer cards and the "recently sharpened" strip were replaced by
+  twelve anchored category sections, each with an icon, tagline, count,
+  "Open drawer" link (keeping the `.drawer-card` e2e hook), and its twelve
+  tool cards. The proof strip closes the page.
+
 Verified after the final pass: typecheck, 33 unit tests, production build +
 audit, lint (no errors), catalog 148/148, PWA 3/3, and the
 tools/workspace/desk/stacks/recipes/file-tools specs (321 passed across the

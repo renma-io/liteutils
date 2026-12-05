@@ -162,7 +162,7 @@ describe("App", () => {
       assert.isTrue(rendered.html.includes("tool-workbench"))
       assert.isTrue(rendered.html.includes("File pipeline"))
       assert.isTrue(rendered.html.includes("Paperwork"))
-      assert.isTrue(rendered.html.includes("No files yet"))
+      assert.isTrue(rendered.html.includes("Drop files anywhere on this page"))
       assert.isFalse(rendered.html.includes("tool-text-input"))
     }).pipe(
       Effect.provide(
