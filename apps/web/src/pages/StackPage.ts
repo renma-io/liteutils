@@ -311,10 +311,13 @@ export const StackPage = Html.component({
       case "RecipeChanged": {
         if ($.model.running) return $.model
         const recipe = $.model.recipes.find((candidate) => candidate.id === message.id)
+        const firstTool = recipe?.steps.find(
+          (step) => (step.kind ?? "tool") === "tool" && getTool(step.toolSlug) !== undefined,
+        )
         return {
           ...$.model,
           recipeId: recipe === undefined ? "" : message.id,
-          slug: recipe?.steps[0]?.toolSlug ?? $.model.slug,
+          slug: firstTool?.toolSlug ?? $.model.slug,
           items: [],
           zipUrl: null,
           zipName: null,
@@ -331,7 +334,8 @@ export const StackPage = Html.component({
         return { ...$.model, text: message.text }
       case "Run": {
         if ($.model.running) return $.model
-        if (tool === undefined || $.model.files.length === 0) {
+        const selected = selectedRecipeOf($.model)
+        if ((selected === undefined && tool === undefined) || $.model.files.length === 0) {
           return { ...$.model, error: "Put at least one file on the stack first." }
         }
         const runId = $.model.runId + 1
@@ -559,12 +563,14 @@ export const StackPage = Html.component({
             ? [
                 {
                   id: crypto.randomUUID(),
+                  kind: "tool",
                   toolSlug: $.model.slug,
                   options: { ...$.model.values },
                 },
               ]
             : selected.steps.map((step) => ({
                 id: crypto.randomUUID(),
+                kind: step.kind ?? "tool",
                 toolSlug: step.toolSlug,
                 options: { ...step.options },
               }))
@@ -724,7 +730,11 @@ export const StackPage = Html.component({
                     ...selectedRecipe.steps.map((step, index) =>
                       h.li.key(step.id).children(
                         h.span.children(
-                          `${index + 1}. ${getTool(step.toolSlug)?.name ?? step.toolSlug}`,
+                          `${index + 1}. ${
+                            (step.kind ?? "tool") === "output"
+                              ? `Output ${step.options["filename"] ?? "output.txt"}`
+                              : (getTool(step.toolSlug)?.name ?? step.toolSlug)
+                          }`,
                         ),
                         h.span.class("muted").children(`${Object.keys(step.options).length} options`),
                       ),

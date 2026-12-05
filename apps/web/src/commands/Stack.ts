@@ -10,7 +10,7 @@ import {
   type FileWorkspaceApi,
   type ToolExecutorApi,
 } from "@liteutils/services"
-import { RecipeStep } from "../recipeStore.ts"
+import { RecipeStep, outputFileFor } from "../recipeStore.ts"
 
 /**
  * One file in a stack run. `artifacts` keeps the serializable metadata for the
@@ -75,6 +75,8 @@ const describeCause = (cause: Cause.Cause<unknown>): string => {
 
 const pathPart = (value: string): string =>
   value.trim().length === 0 ? "file" : value.replaceAll("/", "-").replaceAll("\\", "-")
+
+const isOutputStep = (step: RecipeStep): boolean => (step.kind ?? "tool") === "output"
 
 /**
  * Turn finished stack outputs into one downloadable ZIP. This only reads the
@@ -155,12 +157,11 @@ interface StepOutcome {
 const runStack = (args: StackArgs, workspace: FileWorkspaceApi, executor: ToolExecutorApi) =>
   Effect.gen(function* () {
     const chain = args.steps !== undefined && args.steps.length > 0 ? args.steps : null
-    const firstTool = getTool(chain?.[0]?.toolSlug ?? args.slug)
-    if (firstTool === undefined) {
+    if (chain === null && getTool(args.slug) === undefined) {
       return failureResult("Choose a file tool or a saved recipe first.", args.ids[0] ?? "")
     }
     if (chain !== null) {
-      const missing = chain.find((step) => getTool(step.toolSlug) === undefined)
+      const missing = chain.find((step) => !isOutputStep(step) && getTool(step.toolSlug) === undefined)
       if (missing !== undefined) {
         return failureResult(
           `The recipe includes an unknown tool: ${missing.toolSlug}.`,
@@ -240,15 +241,24 @@ const runStack = (args: StackArgs, workspace: FileWorkspaceApi, executor: ToolEx
             result = yield* runStep(args.slug, "The tool", currentFiles, currentText, args.values)
           } else {
             for (const [stepIndex, step] of chain.entries()) {
-              const tool = getTool(step.toolSlug)
-              const label = `Step ${stepIndex + 1}${tool === undefined ? "" : ` (${tool.name})`}`
-              result = yield* runStep(
-                step.toolSlug,
-                label,
-                currentFiles,
-                currentText,
-                step.options,
-              )
+              if (isOutputStep(step)) {
+                const artifact = artifactOf(outputFileFor(step, currentText))
+                result = {
+                  text: currentText,
+                  artifacts: [artifact],
+                  outputNames: [artifact.name],
+                }
+              } else {
+                const tool = getTool(step.toolSlug)
+                const label = `Step ${stepIndex + 1}${tool === undefined ? "" : ` (${tool.name})`}`
+                result = yield* runStep(
+                  step.toolSlug,
+                  label,
+                  currentFiles,
+                  currentText,
+                  step.options,
+                )
+              }
               currentText = result.text
               currentFiles = result.artifacts.flatMap((artifact) => {
                 const output = artifactFile(artifact.id)

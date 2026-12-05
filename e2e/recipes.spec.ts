@@ -59,6 +59,37 @@ test("sharing warns first, then a compressed fragment restores the recipe", asyn
   await expect(page.getByTestId("recipe-name")).toHaveValue("Title workshop")
 })
 
+test("an output step saves the chain text under a chosen name", async ({ page }) => {
+  await page.goto("/recipes")
+  await page.getByRole("button", { name: "New" }).click()
+
+  await page.getByLabel("Step 1 tool").selectOption("word-count")
+  await page.getByTestId("recipe-input").fill("Hello local world. Another sentence.")
+
+  await page.getByTestId("add-output-step").click()
+  await expect(page.getByTestId("recipe-step-kind-1")).toHaveValue("output")
+  await page.getByTestId("recipe-output-name-1").fill("counts.txt")
+
+  await page.getByTestId("run-recipe").click()
+  await expect(page.locator(".recipe-log .log-done")).toHaveCount(2, { timeout: 60_000 })
+
+  const output = page.getByTestId("recipe-output")
+  await expect(output).toHaveCount(1)
+  await expect(output).toHaveAttribute("download", "counts.txt")
+
+  const download = page.waitForEvent("download")
+  await output.click()
+  const saved = await download
+  expect(saved.suggestedFilename()).toBe("counts.txt")
+
+  await page.getByTestId("recipe-name").fill("Counts recipe")
+  await page.getByTestId("save-recipe").click()
+  await page.reload()
+  await page.getByRole("button", { name: /Counts recipe/ }).click()
+  await expect(page.getByTestId("recipe-step-kind-1")).toHaveValue("output")
+  await expect(page.getByTestId("recipe-output-name-1")).toHaveValue("counts.txt")
+})
+
 test("the Publish-ready screenshot starter runs a staged SVG", async ({ page }) => {
   await page.goto("/recipes")
   await page.getByRole("button", { name: /Publish-ready screenshot/ }).click()

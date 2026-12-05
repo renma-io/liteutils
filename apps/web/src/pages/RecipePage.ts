@@ -66,8 +66,10 @@ const Message = UiSchema.TaggedEnum({
   NameChanged: { name: Schema.String },
   TextChanged: { text: Schema.String },
   StepToolChanged: { index: Schema.Finite, slug: Schema.String },
+  StepKindChanged: { index: Schema.Finite, kind: Schema.Literals(["tool", "output"]) },
   StepOptionChanged: { index: Schema.Finite, id: Schema.String, value: Schema.String },
   AddStep: {},
+  AddOutputStep: {},
   RemoveStep: { index: Schema.Finite },
   MoveStep: { index: Schema.Finite, direction: Schema.Literals(["up", "down"]) },
   FilesPicked: { files: Schema.Array(Schema.instanceOf(File)) },
@@ -118,6 +120,7 @@ const defaults = (slug: string): RecipeStep => {
   const tool = getTool(slug)
   return {
     id: crypto.randomUUID(),
+    kind: "tool",
     toolSlug: slug,
     options: Object.fromEntries(
       (tool?.fields ?? [])
@@ -126,6 +129,13 @@ const defaults = (slug: string): RecipeStep => {
     ),
   }
 }
+
+const outputStep = (): RecipeStep => ({
+  id: crypto.randomUUID(),
+  kind: "output",
+  toolSlug: "",
+  options: { filename: "output.txt" },
+})
 
 const TOOLS = TOOL_MANIFESTS
 
@@ -145,6 +155,7 @@ const exportJson = (model: Model): string =>
       name: recipeNameOf(model),
       createdAt: model.createdAt,
       steps: model.steps.map((step) => ({
+        kind: step.kind ?? "tool",
         toolSlug: step.toolSlug,
         options: step.options,
       })),
@@ -387,6 +398,22 @@ export const RecipePage = Html.component({
             index === message.index ? defaults(message.slug) : step,
           ),
         }
+      case "StepKindChanged":
+        return {
+          ...$.model,
+          steps: $.model.steps.map((step, index) => {
+            if (index !== message.index) return step
+            if (message.kind === "output") {
+              return {
+                id: step.id,
+                kind: "output",
+                toolSlug: "",
+                options: { filename: step.options["filename"] ?? "output.txt" },
+              }
+            }
+            return { ...defaults("json-format"), id: step.id }
+          }),
+        }
       case "StepOptionChanged":
         return {
           ...$.model,
@@ -398,6 +425,8 @@ export const RecipePage = Html.component({
         }
       case "AddStep":
         return { ...$.model, steps: [...$.model.steps, defaults("json-format")] }
+      case "AddOutputStep":
+        return { ...$.model, steps: [...$.model.steps, outputStep()] }
       case "RemoveStep":
         return { ...$.model, steps: $.model.steps.filter((_, index) => index !== message.index) }
       case "MoveStep": {
@@ -429,6 +458,7 @@ export const RecipePage = Html.component({
           return { ...$.model, error: "Add at least one step to the recipe." }
         }
         const usesFiles = $.model.steps.some((step) => {
+          if ((step.kind ?? "tool") === "output") return false
           const tool = getTool(step.toolSlug)
           return tool !== undefined && inputModeUsesFiles(tool.inputMode)
         })
@@ -648,6 +678,7 @@ export const RecipePage = Html.component({
   view: (h, model) => {
     const failed = model.logs.some((log) => log.status === "failed")
     const usesFiles = model.steps.some((step) => {
+      if ((step.kind ?? "tool") === "output") return false
       const tool = getTool(step.toolSlug)
       return tool !== undefined && inputModeUsesFiles(tool.inputMode)
     })
@@ -716,42 +747,91 @@ export const RecipePage = Html.component({
             h.div.class("recipe-steps").children(
               ...model.steps.map((step, index) => {
                 const tool = getTool(step.toolSlug)
+                const isOutput = (step.kind ?? "tool") === "output"
                 return h.div
                   .class("recipe-step")
                   .key(step.id)
                   .children(
                     h.span.class("step-number").children(String(index + 1).padStart(2, "0")),
                     h.div.class("step-body").children(
-                      h.select
-                        .class("field-input")
-                        .attr("aria-label", `Step ${index + 1} tool`)
-                        .value(step.toolSlug)
-                        .on("change", ({ value }) =>
-                          Message.StepToolChanged({ index, slug: value }),
-                        )
-                        .children(
-                          ...TOOLS.map((candidate) =>
-                            h.option
-                              .key(candidate.slug)
-                              .attr("value", candidate.slug)
-                              .children(candidate.name),
+                      h.div.class("step-kind").children(
+                        h.label
+                          .class("field-label")
+                          .attr("for", `recipe-step-kind-${index}`)
+                          .children("Step type"),
+                        h.select
+                          .id(`recipe-step-kind-${index}`)
+                          .class("field-input field-select")
+                          .attr("data-testid", `recipe-step-kind-${index}`)
+                          .value(step.kind ?? "tool")
+                          .on("change", ({ value }) =>
+                            Message.StepKindChanged({
+                              index,
+                              kind: value === "output" ? "output" : "tool",
+                            }),
+                          )
+                          .children(
+                            h.option.attr("value", "tool").children("Tool"),
+                            h.option.attr("value", "output").children("Output file"),
                           ),
-                        ),
-                      h.p.class("field-hint").children(tool?.description ?? ""),
-                      tool === undefined
-                        ? null
-                        : h.div
-                            .class("step-options")
-                            .children(
-                              ...tool.fields.map((field) =>
-                                StepOption(
-                                  h,
-                                  index,
-                                  field,
-                                  step.options[field.id] ?? field.defaultValue ?? "",
+                      ),
+                      ...(isOutput
+                        ? [
+                            h.div.class("index-field").children(
+                              h.label
+                                .attr("for", `recipe-output-name-${index}`)
+                                .children("File name"),
+                              h.input
+                                .id(`recipe-output-name-${index}`)
+                                .class("field-input")
+                                .attr("data-testid", `recipe-output-name-${index}`)
+                                .value(step.options["filename"] ?? "output.txt")
+                                .on("input", ({ value }) =>
+                                  Message.StepOptionChanged({
+                                    index,
+                                    id: "filename",
+                                    value,
+                                  }),
+                                ),
+                              h.p
+                                .class("field-hint")
+                                .children(
+                                  "Saves the text from the previous step as a downloadable file. The chain keeps running.",
+                                ),
+                            ),
+                          ]
+                        : [
+                            h.select
+                              .class("field-input")
+                              .attr("aria-label", `Step ${index + 1} tool`)
+                              .value(step.toolSlug)
+                              .on("change", ({ value }) =>
+                                Message.StepToolChanged({ index, slug: value }),
+                              )
+                              .children(
+                                ...TOOLS.map((candidate) =>
+                                  h.option
+                                    .key(candidate.slug)
+                                    .attr("value", candidate.slug)
+                                    .children(candidate.name),
                                 ),
                               ),
-                            ),
+                            h.p.class("field-hint").children(tool?.description ?? ""),
+                            tool === undefined
+                              ? null
+                              : h.div
+                                  .class("step-options")
+                                  .children(
+                                    ...tool.fields.map((field) =>
+                                      StepOption(
+                                        h,
+                                        index,
+                                        field,
+                                        step.options[field.id] ?? field.defaultValue ?? "",
+                                      ),
+                                    ),
+                                  ),
+                          ]),
                     ),
                     h.div.class("step-actions").children(
                       Button(h, { onPress: Message.MoveStep({ index, direction: "up" }) })
@@ -773,6 +853,10 @@ export const RecipePage = Html.component({
                 Button(h, { onPress: Message.AddStep() })
                   .class("secondary-button")
                   .children("Add a step"),
+                Button(h, { onPress: Message.AddOutputStep() })
+                  .class("secondary-button")
+                  .attr("data-testid", "add-output-step")
+                  .children("Add an output file"),
                 h.span
                   .class("muted")
                   .children("Steps run top to bottom, text in → text or files out."),
@@ -876,7 +960,10 @@ export const RecipePage = Html.component({
                     const status =
                       log?.status ??
                       (model.running && model.runIndex === index ? "running" : "pending")
-                    const toolName = getTool(step.toolSlug)?.name ?? step.toolSlug
+                    const toolName =
+                      (step.kind ?? "tool") === "output"
+                        ? "Output file"
+                        : (getTool(step.toolSlug)?.name ?? step.toolSlug)
                     return h.li
                       .key(`${step.id}-${index}`)
                       .class(`log-${status}`)

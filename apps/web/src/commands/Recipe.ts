@@ -2,13 +2,21 @@ import { Command } from "effect/ui"
 import { Cause, Effect, Option, Schema, Stream } from "effect"
 import { errorMessage, FileArtifact, type ToolError } from "@liteutils/domain"
 import { getTool } from "@liteutils/tools-catalog"
+import { artifactOf } from "@liteutils/tools-catalog/core"
 import {
   FileWorkspace,
   ToolExecutor,
   type FileWorkspaceApi,
   type ToolExecutorApi,
 } from "@liteutils/services"
-import { Recipe, RecipeStep, deleteRecipe, listRecipes, saveRecipe } from "../recipeStore.ts"
+import {
+  Recipe,
+  RecipeStep,
+  deleteRecipe,
+  listRecipes,
+  outputFileFor,
+  saveRecipe,
+} from "../recipeStore.ts"
 
 const RecipeLog = Schema.Struct({
   toolName: Schema.String,
@@ -42,7 +50,8 @@ const readableFailure = (cause: Cause.Cause<ToolError>): string => {
   return line ?? "The step failed without a message."
 }
 
-const stepName = (step: RecipeStep): string => getTool(step.toolSlug)?.name ?? step.toolSlug
+const stepName = (step: RecipeStep): string =>
+  step.kind === "output" ? "Output file" : (getTool(step.toolSlug)?.name ?? step.toolSlug)
 
 const runStep = (
   workspace: FileWorkspaceApi | undefined,
@@ -54,6 +63,10 @@ const runStep = (
 ): Effect.Effect<StepOutcome> => {
   const name = stepName(step)
   return Effect.gen(function* () {
+    if (step.kind === "output") {
+      const artifact = artifactOf(outputFileFor(step, text))
+      return { ok: true, name, text, artifacts: [artifact], message: "" }
+    }
     const tool = getTool(step.toolSlug)
     if (tool === undefined) {
       return {

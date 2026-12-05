@@ -93,6 +93,40 @@ test("a saved recipe runs every step on every stacked file", async ({ page }) =>
   expect(archive).toContain(".webp")
 })
 
+test("a stack recipe output step names its per-file text file", async ({ page }) => {
+  const name = "Stack output E2E"
+  await page.goto("/recipes")
+  await page.getByRole("button", { name: "New" }).click()
+  await page.getByTestId("recipe-name").fill(name)
+  await page.getByLabel("Step 1 tool").selectOption("word-count")
+  await page.getByTestId("add-output-step").click()
+  await page.getByTestId("recipe-output-name-1").fill("stack-counts.txt")
+  await page.getByTestId("save-recipe").click()
+  await expect(page.locator(".recipe-link", { hasText: name })).toBeVisible()
+
+  await page.goto("/stacks")
+  await page.getByTestId("stack-recipe-select").selectOption({ label: `${name} (2 steps)` })
+  await page.getByTestId("stack-file-input").setInputFiles([
+    { name: "first.txt", mimeType: "text/plain", buffer: Buffer.from("first file") },
+    { name: "second.txt", mimeType: "text/plain", buffer: Buffer.from("second file") },
+  ])
+  await page.getByLabel("Shared text").fill("Two files, one recipe")
+
+  await page.getByTestId("run-stack").click()
+  await expect(page.getByTestId("stack-zip")).toBeVisible({ timeout: 60_000 })
+  const done = page.locator(".stack-status.status-done")
+  await expect(done).toHaveCount(2)
+  await expect(done.first()).toContainText("stack-counts.txt")
+  await expect(done.nth(1)).toContainText("stack-counts.txt")
+
+  const download = page.waitForEvent("download")
+  await page.getByTestId("stack-zip").click()
+  const archive = await zipText(await download)
+  expect(archive).toContain("stack-counts.txt")
+  expect(archive).toContain("stack/01-first/")
+  expect(archive).toContain("stack/02-second/")
+})
+
 test("a corrupt file fails alone, retries, and clears without losing the good output", async ({
   page,
 }) => {

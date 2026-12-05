@@ -2,8 +2,11 @@ import { Schema } from "effect"
 import { gunzipSync, gzipSync } from "fflate"
 import { getTool } from "@liteutils/tools-catalog"
 
+export const RecipeStepKind = Schema.Literals(["tool", "output"])
+
 export const RecipeStep = Schema.Struct({
   id: Schema.String,
+  kind: Schema.optional(RecipeStepKind),
   toolSlug: Schema.String,
   options: Schema.Record(Schema.String, Schema.String),
 })
@@ -23,6 +26,7 @@ const step = (toolSlug: string): RecipeStep => {
   const tool = getTool(toolSlug)
   return {
     id: crypto.randomUUID(),
+    kind: "tool",
     toolSlug,
     options: Object.fromEntries(
       (tool?.fields ?? [])
@@ -30,6 +34,13 @@ const step = (toolSlug: string): RecipeStep => {
         .map((field) => [field.id, field.defaultValue ?? ""]),
     ),
   }
+}
+
+export const outputFileFor = (entry: RecipeStep, text: string): File => {
+  const raw = entry.options["filename"] ?? "output.txt"
+  const name =
+    raw.trim().length === 0 ? "output.txt" : raw.trim().replaceAll("/", "-").replaceAll("\\", "-")
+  return new File([text], name, { type: "text/plain" })
 }
 
 const starter = (id: string, name: string, slugs: ReadonlyArray<string>): Recipe => ({
@@ -136,6 +147,7 @@ const recipePayload = (recipe: Recipe): string =>
     name: recipe.name,
     createdAt: recipe.createdAt,
     steps: recipe.steps.map((entry) => ({
+      kind: entry.kind ?? "tool",
       toolSlug: entry.toolSlug,
       options: entry.options,
     })),
@@ -154,6 +166,7 @@ export const parseRecipeJson = (value: string): Recipe | null => {
         createdAt: Schema.optional(Schema.Finite),
         steps: Schema.Array(
           Schema.Struct({
+            kind: Schema.optional(RecipeStepKind),
             toolSlug: Schema.String,
             options: Schema.Record(Schema.String, Schema.String),
           }),
@@ -165,6 +178,7 @@ export const parseRecipeJson = (value: string): Recipe | null => {
       name: decoded.name,
       steps: decoded.steps.map((entry) => ({
         id: crypto.randomUUID(),
+        kind: entry.kind ?? "tool",
         toolSlug: entry.toolSlug,
         options: entry.options,
       })),

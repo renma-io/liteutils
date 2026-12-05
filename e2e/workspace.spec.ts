@@ -108,6 +108,30 @@ test("the page enforces a local-only network policy", async ({ page }) => {
   expect(external).toEqual([])
 })
 
+test("a saved recipe runs offline", async ({ page, context }) => {
+  await page.goto("/recipes")
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await page.reload()
+  await page.evaluate(async () => {
+    if (navigator.serviceWorker.controller === null) {
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+    return navigator.serviceWorker.controller !== null
+  })
+
+  await context.setOffline(true)
+  try {
+    await page.reload()
+    await page.getByRole("button", { name: /Title workshop/ }).click()
+    await page.getByTestId("recipe-input").fill("Offline recipe still works")
+    await page.getByTestId("run-recipe").click()
+    await expect(page.locator(".recipe-log .log-done")).toHaveCount(3, { timeout: 60_000 })
+    await expect(page.getByTestId("recipe-result")).toContainText("Words:")
+  } finally {
+    await context.setOffline(false)
+  }
+})
+
 test("the installed shell runs a tool offline", async ({ page, context }) => {
   await page.goto("/tools/json-format")
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))

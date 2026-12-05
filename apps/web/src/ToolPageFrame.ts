@@ -23,9 +23,9 @@ import {
   DeskStageFile,
 } from "./commands/Desk.ts"
 import { HistoryRecordTool } from "./commands/History.ts"
-import { RecipeList, RecipeRun } from "./commands/Recipe.ts"
+import { RecipeRun } from "./commands/Recipe.ts"
 import { DeskEntry } from "./deskStore.ts"
-import { Recipe } from "./recipeStore.ts"
+import { Recipe, listRecipes } from "./recipeStore.ts"
 import { ToolPipeline, ToolPipelineDispatch } from "./layers/ToolPipelineActor.ts"
 
 const StagedFile = Schema.Struct({
@@ -99,7 +99,6 @@ const Message = UiSchema.TaggedEnum({
   DeskSaveFailed: { message: Schema.String },
   DismissDeskNotice: {},
   HistoryRecorded: {},
-  RecipesLoaded: { recipes: Schema.Array(Recipe) },
   RunToolRecipe: { id: Schema.String },
   ToolRecipeDone: { text: Schema.String, logs: Schema.Array(ToolRecipeLog) },
   ToolRecipeFailed: { message: Schema.String },
@@ -316,7 +315,7 @@ const ToolPageFrameView = Html.component({
       deskEntries: [],
       deskBusy: false,
       deskNotice: null,
-      recipes: [],
+      recipes: listRecipes(),
       recipeRunning: false,
       recipeResult: "",
       recipeLogs: [],
@@ -329,7 +328,6 @@ const ToolPageFrameView = Html.component({
           name: tool?.name ?? $.props.slug,
         }).pipe(Command.map(() => Message.HistoryRecorded())),
       )
-      .run(RecipeList.make({}).pipe(Command.map((recipes) => Message.RecipesLoaded({ recipes }))))
   },
   update: ($, message) => {
     const tool = getTool($.props.slug)
@@ -461,8 +459,6 @@ const ToolPageFrameView = Html.component({
         return { ...$.model, deskNotice: null }
       case "HistoryRecorded":
         return $.model
-      case "RecipesLoaded":
-        return { ...$.model, recipes: [...message.recipes] }
       case "RunToolRecipe": {
         const recipe = $.model.recipes.find((candidate) => candidate.id === message.id)
         if (recipe === undefined) return $.model
