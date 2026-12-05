@@ -151,6 +151,7 @@ inline result receipt with copy/download actions.
 docs/
   NORTHSTAR.md         Product source of truth: 12 drawers, 144 tools, content
   ARCHITECTURE.md      Lifecycle, prerender, catalog, and storage notes
+  AUDITS.md            Lighthouse scores, build budget, and offline matrix
   ADDING_A_TOOL.md     End-to-end recipe for adding a tool
 packages/
   domain/              Schemas, artifacts, tagged errors, tool contracts
@@ -187,7 +188,9 @@ e2e/                   Playwright catalog, tool-run, file, workspace/offline
   every slug.
 - Playwright runs every tool's bundled example, checks every public page, drives
   Desk persistence, a two-file Stack ZIP, a saved three-step Recipe, CSP fetch
-  rejection, and an offline reload + tool run.
+  rejection, and the full Phase 1 offline matrix (24 tools plus one recipe per
+  drawer in airplane mode).
+- `docs/AUDITS.md` records the current Lighthouse and build-budget results.
 
 ## Upstream status
 
