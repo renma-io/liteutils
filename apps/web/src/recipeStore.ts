@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { gunzipSync, gzipSync } from "fflate"
 import { getTool } from "@liteutils/tools-catalog"
 
 export const RecipeStep = Schema.Struct({
@@ -39,14 +40,27 @@ const starter = (id: string, name: string, slugs: ReadonlyArray<string>): Recipe
 })
 
 export const STARTER_RECIPES: ReadonlyArray<Recipe> = [
-  starter("starter-clean-dataset", "Clean dataset", [
-    "csv-cleaner",
-    "csv-to-json",
-    "json-format",
+  starter("starter-clean-dataset", "Clean dataset", ["csv-cleaner", "csv-to-json", "json-format"]),
+  starter("starter-redact-tidy", "Redact and tidy", [
+    "text-redactor",
+    "text-cleaner",
+    "word-count",
   ]),
-  starter("starter-redact-tidy", "Redact and tidy", ["text-redactor", "text-cleaner", "word-count"]),
-  starter("starter-title-workshop", "Title workshop", ["slug-generator", "case-converter", "word-count"]),
+  starter("starter-title-workshop", "Title workshop", [
+    "slug-generator",
+    "case-converter",
+    "word-count",
+  ]),
   starter("starter-json-handoff", "JSON handoff", ["json-format", "json-to-csv", "csv-cleaner"]),
+  starter("starter-publish-screenshot", "Publish-ready screenshot", [
+    "image-resize",
+    "image-convert",
+    "image-compress",
+  ]),
+  starter("starter-redact-flatten", "Redact and flatten", ["pdf-redact", "pdf-flatten"]),
+  // The catalog calls these Sound Trim and Sound Level. There is no
+  // `audio-normalize` slug, so the starter uses the real tool names.
+  starter("starter-podcast-episode", "Podcast episode", ["audio-trimmer", "normalize-audio"]),
 ]
 
 const hasStorage = (): boolean => typeof localStorage !== "undefined"
@@ -99,9 +113,37 @@ export const newRecipe = (): Recipe => ({
   createdAt: Date.now(),
 })
 
+const PAYLOAD_VERSION = "gz."
+
+const toBase64Url = (bytes: Uint8Array): string => {
+  let binary = ""
+  const chunkSize = 0x8000
+  for (let index = 0; index < bytes.length; index += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize))
+  }
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")
+}
+
+const fromBase64Url = (value: string): Uint8Array => {
+  const base64 = value.replaceAll("-", "+").replaceAll("_", "/")
+  const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4)
+  const binary = atob(padded)
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0))
+}
+
+const recipePayload = (recipe: Recipe): string =>
+  JSON.stringify({
+    name: recipe.name,
+    createdAt: recipe.createdAt,
+    steps: recipe.steps.map((entry) => ({
+      toolSlug: entry.toolSlug,
+      options: entry.options,
+    })),
+  })
+
 export const encodeRecipe = (recipe: Recipe): string => {
-  const json = JSON.stringify({ name: recipe.name, steps: recipe.steps.map((entry) => ({ toolSlug: entry.toolSlug, options: entry.options })) })
-  return btoa(unescape(encodeURIComponent(json)))
+  const compressed = gzipSync(new TextEncoder().encode(recipePayload(recipe)), { level: 6 })
+  return `${PAYLOAD_VERSION}${toBase64Url(compressed)}`
 }
 
 export const parseRecipeJson = (value: string): Recipe | null => {
@@ -109,6 +151,7 @@ export const parseRecipeJson = (value: string): Recipe | null => {
     const decoded = Schema.decodeUnknownSync(
       Schema.Struct({
         name: Schema.String,
+        createdAt: Schema.optional(Schema.Finite),
         steps: Schema.Array(
           Schema.Struct({
             toolSlug: Schema.String,
@@ -125,7 +168,7 @@ export const parseRecipeJson = (value: string): Recipe | null => {
         toolSlug: entry.toolSlug,
         options: entry.options,
       })),
-      createdAt: Date.now(),
+      createdAt: decoded.createdAt ?? Date.now(),
     }
   } catch {
     return null
@@ -134,6 +177,11 @@ export const parseRecipeJson = (value: string): Recipe | null => {
 
 export const decodeRecipe = (value: string): Recipe | null => {
   try {
+    if (value.startsWith(PAYLOAD_VERSION)) {
+      const bytes = gunzipSync(fromBase64Url(value.slice(PAYLOAD_VERSION.length)))
+      return parseRecipeJson(new TextDecoder().decode(bytes))
+    }
+    // Shared links made before compression used plain base64.
     return parseRecipeJson(decodeURIComponent(escape(atob(value))))
   } catch {
     return null
