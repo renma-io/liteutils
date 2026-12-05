@@ -1441,3 +1441,74 @@ offline, PWA, recipes, stacks, tools and workspace.
 - **Commit:** `test(catalog): replace count assertions with index invariants`.
   This record is part of that commit; the final hash is reported in the Phase
   2.5 handoff because a commit cannot embed its own hash.
+
+### 2.6 CI checks the generated catalog
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `2bf2e77`
+  (`test(catalog): replace count assertions with index invariants`); Phase 2.5
+  was complete and Phase 2.6 had not started.
+- **What landed:**
+  - `.github/workflows/ci.yml` gains a step named
+    `Catalog check (generated files up to date)` between `Format check` and
+    `Typecheck`. It runs `pnpm catalog:check`, so a generated file that is
+    stale, hand-edited or missing fails CI before typecheck. The format step,
+    job setup, remaining steps and artifact upload are unchanged.
+  - No generated file was hand-edited: `generated/index.json` was changed
+    temporarily only to prove the check, then restored byte-for-byte (its
+    `git status --short` entry was empty afterwards, and the rerun was green).
+- **Verification (mise Node 24.22.3, pnpm 12.26.0):**
+
+  Clean baseline:
+
+  ```sh
+  mise exec -- pnpm run catalog:check
+  # pages 144 · implementations 1 · legacy 143 (exit 0)
+  ```
+
+  Tamper proof, with a temporary one-token edit to the generated index's first
+  name, a backup copy and an exact restore:
+
+  ```sh
+  sed -i 's/"name": "Age Calculator"/"name": "Age Calculator (tampered)"/' \
+    packages/tools-catalog/src/generated/index.json
+  mise exec -- pnpm run catalog:check
+  # catalog: generated catalog is stale: index.json. Run `pnpm run catalog`
+  # and commit the generated files.
+  # [ELIFECYCLE] Command failed with exit code 1.
+  # tampered exit=1
+  cp "$backup" packages/tools-catalog/src/generated/index.json
+  mise exec -- pnpm run catalog:check
+  # pages 144 · implementations 1 · legacy 143
+  # restored exit=0
+  ```
+
+  Full gate:
+
+  ```sh
+  TURBO_FORCE=true mise exec -- pnpm check
+  # typecheck 13/13 packages, 0 cached
+  # lint passed (existing warnings only); XState/Effect and toolkit boundary
+  #   guards passed
+  # tests 16/16 tasks: 85 toolkit + 9 tools + 5 machines + 48 web = 147,
+  #   then catalog 12 = 159 passed, 0 failed
+  # exit 0
+  ```
+
+  Workflow formatting/parsing:
+
+  ```sh
+  mise exec -- pnpm exec prettier --check .github/workflows/ci.yml
+  # All matched files use Prettier code style!
+  ```
+
+  `actionlint` and `yamllint` are not installed in this workspace, and neither
+  Python PyYAML nor a Node `yaml` package is available; Prettier parsed and
+  formatted the workflow. `git diff --check` passed.
+
+- **Runtime dependencies:** none added, removed or upgraded.
+- **Deferred:** the Phase 2 sign-off `pnpm build` and full `pnpm e2e` remain for
+  the phase gate; this step's Done-when is the CI step, the tamper proof and
+  `pnpm check`. No further Phase 2 step remains after 2.6.
+- **Commit:** `ci(catalog): check generated catalog in CI`. This record is part
+  of that commit; the final hash is reported in the Phase 2.6 handoff because a
+  commit cannot embed its own hash.

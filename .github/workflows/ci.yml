@@ -30,6 +30,9 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
+      - name: Catalog check (generated files up to date)
+        run: pnpm catalog:check
+
       - name: Typecheck (effect-tsgo tsrs)
         run: pnpm typecheck
 
