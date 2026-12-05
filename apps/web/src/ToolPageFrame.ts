@@ -22,7 +22,10 @@ import {
   DeskSaveArtifacts,
   DeskStageFile,
 } from "./commands/Desk.ts"
+import { HistoryRecordTool } from "./commands/History.ts"
+import { RecipeList, RecipeRun } from "./commands/Recipe.ts"
 import { DeskEntry } from "./deskStore.ts"
+import { Recipe } from "./recipeStore.ts"
 import { ToolPipeline, ToolPipelineDispatch } from "./layers/ToolPipelineActor.ts"
 
 const StagedFile = Schema.Struct({
@@ -42,6 +45,12 @@ const PipelineStatus = Schema.Literals([
 ])
 type PipelineStatus = typeof PipelineStatus.Type
 
+const ToolRecipeLog = Schema.Struct({
+  toolName: Schema.String,
+  status: Schema.Literals(["done", "failed"]),
+  detail: Schema.String,
+})
+
 const Model = Schema.Struct({
   text: Schema.String,
   values: Schema.Record(Schema.String, Schema.String),
@@ -56,6 +65,11 @@ const Model = Schema.Struct({
   deskEntries: Schema.Array(DeskEntry),
   deskBusy: Schema.Boolean,
   deskNotice: Schema.NullOr(Schema.String),
+  recipes: Schema.Array(Recipe),
+  recipeRunning: Schema.Boolean,
+  recipeResult: Schema.String,
+  recipeLogs: Schema.Array(ToolRecipeLog),
+  recipeError: Schema.NullOr(Schema.String),
 })
 type Model = typeof Model.Type
 
@@ -84,6 +98,11 @@ const Message = UiSchema.TaggedEnum({
   DeskSaved: { entries: Schema.Array(DeskEntry), note: Schema.String },
   DeskSaveFailed: { message: Schema.String },
   DismissDeskNotice: {},
+  HistoryRecorded: {},
+  RecipesLoaded: { recipes: Schema.Array(Recipe) },
+  RunToolRecipe: { id: Schema.String },
+  ToolRecipeDone: { text: Schema.String, logs: Schema.Array(ToolRecipeLog) },
+  ToolRecipeFailed: { message: Schema.String },
   Copied: {},
   CopyRequested: {},
   PipelineChanged: {
@@ -297,7 +316,20 @@ const ToolPageFrameView = Html.component({
       deskEntries: [],
       deskBusy: false,
       deskNotice: null,
-    }).run(DeskList.make({}).pipe(Command.map((entries) => Message.DeskLoaded({ entries }))))
+      recipes: [],
+      recipeRunning: false,
+      recipeResult: "",
+      recipeLogs: [],
+      recipeError: null,
+    })
+      .run(DeskList.make({}).pipe(Command.map((entries) => Message.DeskLoaded({ entries }))))
+      .run(
+        HistoryRecordTool.make({
+          slug: tool?.slug ?? $.props.slug,
+          name: tool?.name ?? $.props.slug,
+        }).pipe(Command.map(() => Message.HistoryRecorded())),
+      )
+      .run(RecipeList.make({}).pipe(Command.map((recipes) => Message.RecipesLoaded({ recipes }))))
   },
   update: ($, message) => {
     const tool = getTool($.props.slug)
@@ -427,6 +459,41 @@ const ToolPageFrameView = Html.component({
         return { ...$.model, deskBusy: false, deskNotice: message.message }
       case "DismissDeskNotice":
         return { ...$.model, deskNotice: null }
+      case "HistoryRecorded":
+        return $.model
+      case "RecipesLoaded":
+        return { ...$.model, recipes: [...message.recipes] }
+      case "RunToolRecipe": {
+        const recipe = $.model.recipes.find((candidate) => candidate.id === message.id)
+        if (recipe === undefined) return $.model
+        return $.set({
+          ...$.model,
+          recipeRunning: true,
+          recipeResult: "",
+          recipeLogs: [],
+          recipeError: null,
+        }).run(
+          RecipeRun.make({ steps: recipe.steps, text: $.model.text }).pipe(
+            Command.map((result) =>
+              Message.ToolRecipeDone({ text: result.text, logs: [...result.logs] }),
+            ),
+          ),
+        )
+      }
+      case "ToolRecipeDone": {
+        const failed = message.logs.some((log) => log.status === "failed")
+        return {
+          ...$.model,
+          recipeRunning: false,
+          recipeResult: message.text,
+          recipeLogs: [...message.logs],
+          recipeError: failed
+            ? message.logs.find((log) => log.status === "failed")?.detail ?? "The recipe failed."
+            : null,
+        }
+      }
+      case "ToolRecipeFailed":
+        return { ...$.model, recipeRunning: false, recipeError: message.message }
       case "Copied":
         return { ...$.model, copied: true }
       case "CopyRequested":
@@ -482,6 +549,13 @@ const ToolPageFrameView = Html.component({
     const ready = tool === undefined ? false : hasRequiredInput(h.props, model, tool)
     const staged = [...h.props.staged, ...model.stagedExtra]
     const hasCopyableResult = model.resultText.length > 0
+    const recipeCandidates = model.recipes.filter((recipe) => {
+      if (!recipe.steps.some((step) => step.toolSlug === h.props.slug)) return false
+      return recipe.steps.every((step) => {
+        const stepTool = getTool(step.toolSlug)
+        return stepTool !== undefined && !inputModeUsesFiles(stepTool.inputMode)
+      })
+    })
 
     return h.section.class("tool-workbench").children(
       h.div.class("workbench-head").children(
@@ -567,7 +641,17 @@ const ToolPageFrameView = Html.component({
                             ),
                         ),
                       ),
-                h.div.class("desk-shelf").attr("data-testid", "desk-shelf").children(
+                h.div
+                  .class("desk-shelf")
+                  .attr("data-testid", "desk-shelf")
+                  .dropTarget({ accepts: ["application/x-liteutils-desk-id"], dropEffect: "copy" })
+                  .on("drop", ({ data }) => {
+                    const id = data["application/x-liteutils-desk-id"]
+                    return id === undefined || id.length === 0
+                      ? Message.DismissDeskNotice()
+                      : Message.DeskStage({ id })
+                  })
+                  .children(
                   h.div.class("result-head").children(
                     h.h3.children("From the Desk"),
                     h.a.class("text-link").attr("href", "/desk").children("Open the Desk"),
@@ -679,6 +763,50 @@ const ToolPageFrameView = Html.component({
                       ),
                   ),
                 ),
+          h.h3.children("Run a recipe"),
+          recipeCandidates.length === 0
+            ? h.p
+                .class("muted")
+                .children("No saved text recipe includes this tool yet. Build one in Recipes.")
+            : h.ul.class("related-list").children(
+                ...recipeCandidates.slice(0, 3).map((recipe) =>
+                  h.li.key(recipe.id).children(
+                    h.span.children(
+                      `${recipe.name} · ${recipe.steps.length} ${recipe.steps.length === 1 ? "step" : "steps"}`,
+                    ),
+                    Button(h, {
+                      props: { disabled: model.recipeRunning },
+                      onPress: Message.RunToolRecipe({ id: recipe.id }),
+                    })
+                      .class("secondary-button small-button")
+                      .attr("data-testid", "run-tool-recipe")
+                      .children(model.recipeRunning ? "Running…" : "Run"),
+                  ),
+                ),
+              ),
+          h.a.class("text-link").attr("href", "/recipes").children("Open Recipes"),
+          model.recipeError === null
+            ? null
+            : h.p.class("tool-error").children(model.recipeError),
+          model.recipeLogs.length === 0
+            ? null
+            : h.ul.class("recipe-log workbench-recipe-log").children(
+                ...model.recipeLogs.map((log, index) =>
+                  h.li
+                    .key(`${log.toolName}-${index}`)
+                    .class(`log-${log.status}`)
+                    .children(
+                      h.span.class("log-mark").children(log.status === "done" ? "DONE" : "FAILED"),
+                      h.div.children(h.strong.children(log.toolName), h.span.class("muted").children(log.detail)),
+                    ),
+                ),
+              ),
+          model.recipeResult.length === 0
+            ? null
+            : h.pre
+                .class("receipt")
+                .attr("data-testid", "tool-recipe-result")
+                .children(model.recipeResult),
         ),
       ),
       tool === undefined
