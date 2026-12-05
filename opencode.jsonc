@@ -14,7 +14,7 @@
     "background": true,
     "buffer": 700000,
     "keep": {
-      "tokens": 20000,
+      "tokens": 30000,
     },
   },
 
