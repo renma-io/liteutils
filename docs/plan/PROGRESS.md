@@ -1512,3 +1512,236 @@ offline, PWA, recipes, stacks, tools and workspace.
 - **Commit:** `ci(catalog): check generated catalog in CI`. This record is part
   of that commit; the final hash is reported in the Phase 2.6 handoff because a
   commit cannot embed its own hash.
+
+### Phase 2 sign-off
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `b06b114`
+  (`ci(catalog): check generated catalog in CI`); Phase 2.1-2.6 were complete
+  and Phase 3 had not started.
+- **Rule applied:** REARCHITECTURE §1.4: `pnpm check` before the commit, plus
+  `pnpm build` (with `scripts/audit-build.mjs`) and the full `pnpm e2e` before
+  phase sign-off. All commands ran under the intended toolchain: mise
+  `2026.12.3`, Node `v24.22.3` (the `mise.toml` pin), pnpm `12.26.0`, Vite
+  `8.4.1`, Playwright `1.65.2`. `TURBO_FORCE=true` was used for `check` and
+  `build` so neither came from the Turbo cache.
+
+#### Step audit
+
+- **2.1:** `packages/domain/src/categories.ts` exports the typed, ordered
+  14-entry `CATEGORIES` / `CATEGORY_IDS` list and `LEGACY_DRAWER_IDS` /
+  `LegacyDrawerId` for the 12 old drawers. Each drawer appears in exactly one
+  `legacyIds`; `LEGACY_CATEGORY_MAP` agrees with that ownership; the mapped
+  categories keep the old accent and tagline. The taxonomy tests in
+  `Catalog.test.ts` pass and typecheck is 13/13 (below).
+- **2.2:** `packages/tools` resolves its two CONTRACTS §1 subpaths and contains
+  the `compound-interest` compute implementation, its meta and 9 tests. The
+  suite passes 9/9 in the check below; no other implementation was added.
+- **2.3:** the generator, `legacy-names.ts` and the root `catalog` /
+  `catalog:check` scripts are present. `pnpm run catalog` prints
+  `pages 144 · implementations 1 · legacy 143`; a second run changes no bytes;
+  `catalog:check` passes. Details below.
+- **2.4:** the web app reads the generated index through `@liteutils/tools-catalog`,
+  routes and `CategoryParam` use the ADR 0005 ids, and `scripts/catalog/static.ts`
+  owns `_redirects`, `sitemap.xml` and `robots.txt`. `pnpm check`, `pnpm build`
+  and the full `pnpm e2e` pass; the e2e catalog spec checks every category page
+  against the index, every one of the 144 generated tool pages and its canonical
+  URL, and the 301 mapping for every legacy drawer plus the five pre-taxonomy
+  category aliases. The `_redirects` file also carries the three frozen tool
+  aliases (`audio-convert`, `color-contrast`, `qr-code`); `catalog:check`
+  compares all 19 generated lines exactly.
+- **2.5:** `Catalog.test.ts` asserts generated-index invariants instead of a
+  page count: unique slugs, known categories, known kinds, non-legacy `impl`
+  values present in `TOOL_REGISTRY`, no orphan registry entry, every registry
+  entry loads with a default export of its declared kind, and no placeholder
+  copy. `grep -rn "144" apps/web/src packages --include='*.ts'` still returns
+  11 matches, all unrelated numeric text: the frozen `toolUi.ts` source comment,
+  colour/maths constants in frozen `impl/` files, and `compound-interest`
+  example/expected values. There is no count assertion and no user-facing
+  count copy.
+- **2.6:** `.github/workflows/ci.yml` has the step
+  `Catalog check (generated files up to date)` (`run: pnpm catalog:check`)
+  between `Format check` and `Typecheck`. A manual edit to
+  `generated/index.json` fails the check with exit 1; restoring it returns exit 0. See the tamper proof below.
+
+#### Catalog determinism and static generation
+
+```sh
+mise exec -- pnpm run catalog
+# pages 144 · implementations 1 · legacy 143
+
+sha256sum packages/tools-catalog/src/generated/index.json \
+  packages/tools-catalog/src/generated/registry.ts \
+  apps/web/public/_redirects > /tmp/phase2-catalog-before.sha
+
+mise exec -- pnpm run catalog
+# pages 144 · implementations 1 · legacy 143
+sha256sum -c /tmp/phase2-catalog-before.sha
+# index.json: OK
+# registry.ts: OK
+# _redirects: OK
+
+git diff --exit-code -- packages/tools-catalog/src/generated \
+  apps/web/public/_redirects
+# exit 0; the second run left no diff
+
+mise exec -- pnpm run catalog:check
+# pages 144 · implementations 1 · legacy 143
+```
+
+- `generated/index.json` has 144 entries with unique slugs: 143 `legacy` and 1
+  `compute` (`compound-interest`, business, also in utilities, implementation
+  id `compound-interest`). It is 53,754 bytes; `generated/registry.ts` has one
+  implementation (`compound-interest`) with lazy `meta` and `load` imports.
+- `apps/web/public/_redirects` has 19 lines: 11 legacy-drawer 301s, 5
+  pre-taxonomy category aliases and 3 tool aliases. `catalog:check` regenerates
+  `index.json`, `registry.ts`, `_redirects`, `sitemap.xml` and `robots.txt`
+  into a temporary directory and compares every generated file.
+- The generator writes 3 static files for 163 prerender paths: 144 tools and
+  14 categories plus `/`, Desk, Stacks, Recipes and `/404`. `pnpm build`
+  finalized 161 nested routes as `index.html`.
+
+#### Uncached check and boundary guard
+
+```sh
+TURBO_FORCE=true mise exec -- pnpm check
+```
+
+Observed (14,020 ms wall clock, exit 0):
+
+```text
+typecheck: 13/13 tasks successful, 0 cached, 2.982 s
+lint: 0 errors (existing warnings only); XState/Effect guard passed;
+      toolkit boundary guard passed (8 toolkit files, 1 meta file)
+test: 16/16 tasks successful, 0 cached, 5.498 s
+      85 toolkit (4 files) + 9 tools (1 file) + 5 machines (3 files)
+      + 48 web (9 files) = 147 passed
+catalog: 12 passed (1 file) in 573 ms
+total: 159 passed, 0 failed or skipped
+```
+
+The boundary guard was also run directly:
+
+```sh
+mise exec -- node scripts/check-toolkit-boundaries.mjs
+# [liteutils] toolkit boundary guard passed (8 toolkit files, 1 meta files)
+# exit 0
+```
+
+The lint output contains the pre-existing warning baseline plus warning-only
+notes in new Phase 2 files (`scripts/catalog/build.ts`,
+`scripts/catalog/build.test.ts` and the raw-index assertion in
+`packages/tools-catalog/src/index.ts`). None is an error and no warning was
+suppressed.
+
+#### Build and bundle audit
+
+```sh
+TURBO_FORCE=true mise exec -- pnpm build
+```
+
+Observed (5,624 ms wall clock, exit 0):
+
+| Metric                    | Value                                                             |
+| ------------------------- | ----------------------------------------------------------------- |
+| Entry                     | `assets/index-CuINBAu_.js`, 13,431 B gzip (13.1 KB; budget 20 KB) |
+| Largest chunk             | `assets/es-2R1mB6im.js`, 174,915 B gzip (170.8 KB)                |
+| HTML pages                | 324                                                               |
+| JS chunks                 | 41 (39 under `assets/`, plus `sw.js` and the Workbox runtime)     |
+| Prerender paths           | 163 (144 tools, 14 categories, home, Desk, Stacks, Recipes, 404)  |
+| Nested routes finalized   | 161                                                               |
+| Generated pages           | 144 (143 legacy, 1 compute)                                       |
+| Generated implementations | 1 (`compound-interest`)                                           |
+| Eager catalog chunk       | `assets/src-COdPrBME.js`, 222,720 B raw, 44,241 B gzip (43.2 KB)  |
+| Home `index.html`         | 188,188 B (183.8 KiB)                                             |
+| PWA precache              | 68 entries (2427.31 KiB)                                          |
+
+The audit reported:
+
+```text
+[liteutils] wrote 3 static files for 163 prerender paths (144 tools, 14 categories)
+[liteutils] finalized 161 nested route(s) as index.html
+[liteutils] audited 41 JS chunks and 324 HTML pages for local-only resources
+[liteutils] largest chunk assets/es-2R1mB6im.js at 170.8 KB gzip
+[liteutils] entry assets/index-CuINBAu_.js at 13.1 KB gzip (budget 20 KB)
+[liteutils] static export audit passed
+```
+
+The eager catalog chunk grew from the Phase 0.2 baseline
+`assets/src-DS2lkPX9.js` (179,960 B raw, 36,582 B gzip) to
+`assets/src-COdPrBME.js` (222,720 B raw, 44,241 B gzip). The increase is the
+generated index (53,754 B raw) living eagerly beside the still-frozen
+`catalog.json`; both stay until Phase 9. It is under the future Phase 7
+eager-search budget of 45 KB. The home HTML grew from 182,460 B to 188,188 B
+for the same coexistence reason; Phase 3.5 owns the 120 KB home budget. Neither
+is a Phase 2 Done-when violation.
+
+#### Full end-to-end suite
+
+```sh
+mise exec -- pnpm e2e
+```
+
+Playwright rebuilt the production output itself, reran the same audit and
+served `http://127.0.0.1:4173` with one worker and no retries:
+
+```text
+[WebServer] audited 41 JS chunks and 324 HTML pages ...
+[WebServer] largest chunk assets/es-2R1mB6im.js at 170.8 KB gzip
+[WebServer] entry assets/index-CuINBAu_.js at 13.1 KB gzip (budget 20 KB)
+[WebServer] static export audit passed
+Running 325 tests using 1 worker
+  325 passed (4.9m)
+```
+
+Wall clock was 293,943 ms (4.9 minutes), exit 0. All 325 tests passed; none
+failed or was skipped. The suite includes the generated catalog coverage
+(every category and all 144 tool pages), file tools, live tools, desk,
+recipes, stacks, workspace, offline and PWA checks.
+
+#### CI check and tamper proof
+
+`.github/workflows/ci.yml` lines 33-35:
+
+```yaml
+- name: Catalog check (generated files up to date)
+  run: pnpm catalog:check
+```
+
+The tamper proof used a temporary one-token edit to the generated index:
+
+```sh
+cp packages/tools-catalog/src/generated/index.json /tmp/phase2-index-backup.json
+sed -i 's/"name": "Age Calculator"/"name": "Age Calculator (tampered)"/' \
+  packages/tools-catalog/src/generated/index.json
+mise exec -- pnpm run catalog:check
+# catalog: generated catalog is stale: index.json. Run `pnpm run catalog`
+# and commit the generated files.
+# [ELIFECYCLE] Command failed with exit code 1.
+# tampered exit=1
+cp /tmp/phase2-index-backup.json packages/tools-catalog/src/generated/index.json
+sha256sum -c /tmp/phase2-catalog-before.sha
+# all OK
+mise exec -- pnpm run catalog:check
+# pages 144 · implementations 1 · legacy 143; restored exit=0
+```
+
+The tampered file was restored byte-for-byte; `git status --porcelain=v1`
+printed nothing afterwards. No generated file was hand-edited in the commit.
+
+#### Outcome
+
+- **Phase 2 sign-off passed.** No Phase 2 regression was found. No source file
+  needed a fix, no check was weakened and the tree was clean before and after
+  the runs. The only change in this sign-off commit is this record.
+- **Deferred:** `io` remains the documented `null` placeholder until Phase 4.4;
+  built-in recipe index entries are Phase 6.8. The frozen `catalog.json`, the
+  legacy loader chunks, `ToolPageFrame` / the legacy workbench (including
+  `toolUi.ts` and its "144" source comment) and the 143 legacy pages stay until
+  Phase 9. `compound-interest` still renders through the legacy workbench until
+  the compute host lands in Phase 4.3; the other implementations migrate in the
+  Phase 8 batches. Home HTML (188,188 B) and the eager catalog chunk
+  (44,241 B gzip) are above their future Phase 3.5 / Phase 7 targets but were
+  not Phase 2 budgets; they are recorded as observations, not regressions.
+- **Commit:** `docs(plan): record Phase 2 sign-off`. This record is part of that
+  commit; the final hash is reported in the Phase 2 sign-off handoff because a
+  commit cannot embed its own hash.
