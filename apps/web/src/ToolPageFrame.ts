@@ -17,11 +17,7 @@ import { getTool, relatedTools, toolHref } from "@liteutils/tools-catalog"
 import { subscribeSnapshots } from "@liteutils/ui-bridge"
 import { CopyText } from "./commands/CopyText.ts"
 import { StageSample } from "./commands/StageSample.ts"
-import {
-  DeskList,
-  DeskSaveArtifacts,
-  DeskStageFile,
-} from "./commands/Desk.ts"
+import { DeskList, DeskSaveArtifacts, DeskStageFile } from "./commands/Desk.ts"
 import { HistoryRecordTool } from "./commands/History.ts"
 import { RecipeRun } from "./commands/Recipe.ts"
 import { DeskEntry } from "./deskStore.ts"
@@ -209,11 +205,7 @@ const statusLabel = (model: Model): string => {
   }
 }
 
-const InputControl = (
-  h: Html.H<Message>,
-  field: ToolField,
-  value: string,
-) => {
+const InputControl = (h: Html.H<Message>, field: ToolField, value: string) => {
   const id = `tool-field-${field.id}`
   const onInput = (next: string) => Message.FieldChanged({ id: field.id, value: next })
   const base = () =>
@@ -282,10 +274,12 @@ const FieldCard = (h: Html.H<Message>, field: ToolField, value: string) => {
     .class(`index-field field-${field.type}`)
     .key(field.id)
     .children(
-      h.label.attr("for", id).children(
-        h.span.class("field-label").children(field.label),
-        field.unit === undefined ? null : h.span.class("field-unit").children(field.unit),
-      ),
+      h.label
+        .attr("for", id)
+        .children(
+          h.span.class("field-label").children(field.label),
+          field.unit === undefined ? null : h.span.class("field-unit").children(field.unit),
+        ),
       InputControl(h, field, value),
       field.hint === undefined
         ? null
@@ -371,27 +365,29 @@ const ToolPageFrameView = Html.component({
         {
           const next = {
             ...$.model,
-            text: typeof tool.exampleInput["text"] === "string" ? tool.exampleInput["text"] : $.model.text,
+            text:
+              typeof tool.exampleInput["text"] === "string"
+                ? tool.exampleInput["text"]
+                : $.model.text,
             values: exampleValues(tool),
             copied: false,
           }
           if (tool.sample === undefined) {
             return $.set(next)
           }
-          return $.set(next)
-            .run(
-              StageSample.make({ kind: tool.sample }).pipe(
-                Command.map((result) =>
-                  Message.ExampleStaged({
-                    file:
-                      result.file === undefined
-                        ? null
-                        : { id: result.file.id, name: result.file.name, size: result.file.size },
-                    error: result.error ?? null,
-                  }),
-                ),
+          return $.set(next).run(
+            StageSample.make({ kind: tool.sample }).pipe(
+              Command.map((result) =>
+                Message.ExampleStaged({
+                  file:
+                    result.file === undefined
+                      ? null
+                      : { id: result.file.id, name: result.file.name, size: result.file.size },
+                  error: result.error ?? null,
+                }),
               ),
-            )
+            ),
+          )
         }
       case "ExampleStaged":
         return {
@@ -405,9 +401,7 @@ const ToolPageFrameView = Html.component({
       case "DeskStage":
         return $.set({ ...$.model, deskBusy: true, deskNotice: null }).run(
           DeskStageFile.make({ id: message.id }).pipe(
-            Command.map((result) =>
-              Message.DeskStaged({ file: result.file, error: result.error }),
-            ),
+            Command.map((result) => Message.DeskStaged({ file: result.file, error: result.error })),
           ),
         )
       case "DeskStaged":
@@ -484,7 +478,7 @@ const ToolPageFrameView = Html.component({
           recipeResult: message.text,
           recipeLogs: [...message.logs],
           recipeError: failed
-            ? message.logs.find((log) => log.status === "failed")?.detail ?? "The recipe failed."
+            ? (message.logs.find((log) => log.status === "failed")?.detail ?? "The recipe failed.")
             : null,
         }
       }
@@ -494,9 +488,7 @@ const ToolPageFrameView = Html.component({
         return { ...$.model, copied: true }
       case "CopyRequested":
         return $.run(
-          CopyText.make({ text: $.model.resultText }).pipe(
-            Command.map(() => Message.Copied()),
-          ),
+          CopyText.make({ text: $.model.resultText }).pipe(Command.map(() => Message.Copied())),
         )
       case "PipelineChanged":
         return {
@@ -608,12 +600,14 @@ const ToolPageFrameView = Html.component({
             : []),
           ...(tool !== undefined && tool.fields.length > 0
             ? [
-                h.div.class("index-card").children(
-                  h.p.class("card-kicker").children("Options"),
-                  ...tool.fields.map((field) =>
-                    FieldCard(h, field, model.values[field.id] ?? field.defaultValue ?? ""),
+                h.div
+                  .class("index-card")
+                  .children(
+                    h.p.class("card-kicker").children("Options"),
+                    ...tool.fields.map((field) =>
+                      FieldCard(h, field, model.values[field.id] ?? field.defaultValue ?? ""),
+                    ),
                   ),
-                ),
               ]
             : []),
           ...(usesFiles
@@ -648,31 +642,33 @@ const ToolPageFrameView = Html.component({
                       : Message.DeskStage({ id })
                   })
                   .children(
-                  h.div.class("result-head").children(
-                    h.h3.children("From the Desk"),
-                    h.a.class("text-link").attr("href", "/desk").children("Open the Desk"),
-                  ),
-                  model.deskEntries.length === 0
-                    ? h.p
-                        .class("muted")
-                        .children(
-                          "The Desk is empty. Put a file there once and every tool can borrow it.",
-                        )
-                    : h.ul.class("desk-shelf-list").children(
-                        ...model.deskEntries.slice(0, 6).map((entry) =>
-                          h.li.key(entry.id).children(
-                            h.span.class("desk-shelf-name").children(entry.name),
-                            Button(h, {
-                              props: { disabled: model.deskBusy },
-                              onPress: Message.DeskStage({ id: entry.id }),
-                            })
-                              .class("secondary-button small-button")
-                              .attr("data-testid", "stage-desk-file")
-                              .children("Stage"),
+                    h.div
+                      .class("result-head")
+                      .children(
+                        h.h3.children("From the Desk"),
+                        h.a.class("text-link").attr("href", "/desk").children("Open the Desk"),
+                      ),
+                    model.deskEntries.length === 0
+                      ? h.p
+                          .class("muted")
+                          .children(
+                            "The Desk is empty. Put a file there once and every tool can borrow it.",
+                          )
+                      : h.ul.class("desk-shelf-list").children(
+                          ...model.deskEntries.slice(0, 6).map((entry) =>
+                            h.li.key(entry.id).children(
+                              h.span.class("desk-shelf-name").children(entry.name),
+                              Button(h, {
+                                props: { disabled: model.deskBusy },
+                                onPress: Message.DeskStage({ id: entry.id }),
+                              })
+                                .class("secondary-button small-button")
+                                .attr("data-testid", "stage-desk-file")
+                                .children("Stage"),
+                            ),
                           ),
                         ),
-                      ),
-                ),
+                  ),
               ]
             : []),
           !usesFiles && !usesText
@@ -706,17 +702,24 @@ const ToolPageFrameView = Html.component({
           ),
           model.deskNotice === null
             ? null
-            : h.p.class("desk-notice").attr("role", "status").attr("data-testid", "desk-notice").children(
-                model.deskNotice,
-                " ",
-                h.button
-                  .class("link-button")
-                  .attr("type", "button")
-                  .on("click", Message.DismissDeskNotice())
-                  .children("Dismiss"),
-              ),
+            : h.p
+                .class("desk-notice")
+                .attr("role", "status")
+                .attr("data-testid", "desk-notice")
+                .children(
+                  model.deskNotice,
+                  " ",
+                  h.button
+                    .class("link-button")
+                    .attr("type", "button")
+                    .on("click", Message.DismissDeskNotice())
+                    .children("Dismiss"),
+                ),
           hasCopyableResult
-            ? h.pre.class("receipt result-receipt").attr("data-testid", "tool-result").children(model.resultText)
+            ? h.pre
+                .class("receipt result-receipt")
+                .attr("data-testid", "tool-result")
+                .children(model.resultText)
             : model.outputs.length === 0
               ? h.p
                   .class("muted")
@@ -781,9 +784,7 @@ const ToolPageFrameView = Html.component({
                 ),
               ),
           h.a.class("text-link").attr("href", "/recipes").children("Open Recipes"),
-          model.recipeError === null
-            ? null
-            : h.p.class("tool-error").children(model.recipeError),
+          model.recipeError === null ? null : h.p.class("tool-error").children(model.recipeError),
           model.recipeLogs.length === 0
             ? null
             : h.ul.class("recipe-log workbench-recipe-log").children(
@@ -793,7 +794,10 @@ const ToolPageFrameView = Html.component({
                     .class(`log-${log.status}`)
                     .children(
                       h.span.class("log-mark").children(log.status === "done" ? "DONE" : "FAILED"),
-                      h.div.children(h.strong.children(log.toolName), h.span.class("muted").children(log.detail)),
+                      h.div.children(
+                        h.strong.children(log.toolName),
+                        h.span.class("muted").children(log.detail),
+                      ),
                     ),
                 ),
               ),
@@ -807,16 +811,18 @@ const ToolPageFrameView = Html.component({
       ),
       tool === undefined
         ? null
-        : h.section.class("example-block").children(
-            h.div.children(
-              h.p.class("eyebrow").children("Try it"),
-              h.p.class("example-line").children(tool.example),
+        : h.section
+            .class("example-block")
+            .children(
+              h.div.children(
+                h.p.class("eyebrow").children("Try it"),
+                h.p.class("example-line").children(tool.example),
+              ),
+              Button(h, { onPress: Message.UsedExample() })
+                .class("secondary-button")
+                .attr("data-testid", "use-example")
+                .children("Use this example"),
             ),
-            Button(h, { onPress: Message.UsedExample() })
-              .class("secondary-button")
-              .attr("data-testid", "use-example")
-              .children("Use this example"),
-          ),
       model.error === null
         ? null
         : h.div

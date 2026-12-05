@@ -723,23 +723,31 @@ export const StackPage = Html.component({
                   ),
                 ]
               : [
-                  h.p.class("field-hint").children(
-                    `Runs ${selectedRecipe.steps.length} ${selectedRecipe.steps.length === 1 ? "step" : "steps"} on every file, in order.`,
-                  ),
-                  h.ul.class("staged-list stack-recipe-steps").children(
-                    ...selectedRecipe.steps.map((step, index) =>
-                      h.li.key(step.id).children(
-                        h.span.children(
-                          `${index + 1}. ${
-                            (step.kind ?? "tool") === "output"
-                              ? `Output ${step.options["filename"] ?? "output.txt"}`
-                              : (getTool(step.toolSlug)?.name ?? step.toolSlug)
-                          }`,
-                        ),
-                        h.span.class("muted").children(`${Object.keys(step.options).length} options`),
+                  h.p
+                    .class("field-hint")
+                    .children(
+                      `Runs ${selectedRecipe.steps.length} ${selectedRecipe.steps.length === 1 ? "step" : "steps"} on every file, in order.`,
+                    ),
+                  h.ul
+                    .class("staged-list stack-recipe-steps")
+                    .children(
+                      ...selectedRecipe.steps.map((step, index) =>
+                        h.li
+                          .key(step.id)
+                          .children(
+                            h.span.children(
+                              `${index + 1}. ${
+                                (step.kind ?? "tool") === "output"
+                                  ? `Output ${step.options["filename"] ?? "output.txt"}`
+                                  : (getTool(step.toolSlug)?.name ?? step.toolSlug)
+                              }`,
+                            ),
+                            h.span
+                              .class("muted")
+                              .children(`${Object.keys(step.options).length} options`),
+                          ),
                       ),
                     ),
-                  ),
                 ]),
             usesSharedText
               ? h.div.children(

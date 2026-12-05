@@ -161,7 +161,9 @@ const runStack = (args: StackArgs, workspace: FileWorkspaceApi, executor: ToolEx
       return failureResult("Choose a file tool or a saved recipe first.", args.ids[0] ?? "")
     }
     if (chain !== null) {
-      const missing = chain.find((step) => !isOutputStep(step) && getTool(step.toolSlug) === undefined)
+      const missing = chain.find(
+        (step) => !isOutputStep(step) && getTool(step.toolSlug) === undefined,
+      )
       if (missing !== undefined) {
         return failureResult(
           `The recipe includes an unknown tool: ${missing.toolSlug}.`,
