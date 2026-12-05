@@ -188,3 +188,72 @@ All checks pass. Oxlint reports its existing warnings (not errors), and
   hydration work in Phases 3-8 changes what they measure.
 - Home HTML is 182,460 bytes against the future 120 KB budget; Phase 3.5 owns
   that reduction.
+
+### 0.3 Generator spike: native TypeScript stripping
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `44a37b1`
+  (`docs(plan): record Phase 0.2 baseline`); `git status --porcelain=v1`
+  printed nothing before this step created files.
+- **Toolchain:** mise `2026.12.3`; `mise install node@24.22.3` installed the pin
+  from `mise.toml` (`engines.node` is `>=24.22.3`). Running `node --version`
+  under `mise exec` printed `v24.22.3`. The unmanaged shell Node is `v26.14.0`;
+  no command below used it. pnpm `12.26.0`.
+
+#### Fixture
+
+- `packages/toolkit/` is a minimal `@liteutils/toolkit` workspace package:
+  `package.json` with `"exports": { ".": "./src/index.ts" }`, `tsconfig.json`
+  extending `tsconfig.base.json`, and `src/index.ts` exporting only
+  `toolkitPlaceholder = "@liteutils/toolkit"`. The package is meant to persist
+  (Phase 1.1 builds the real toolkit at this path), so only its contents are
+  placeholders; no Phase 1 API was implemented.
+- Root `package.json` gained `"@liteutils/toolkit": "workspace:*"` in
+  `devDependencies` so pnpm links the package and a plain-Node script can
+  resolve the bare specifier. `mise exec -- pnpm install` printed
+  `+ @liteutils/toolkit <- packages/toolkit` and captured the importer and link
+  in `pnpm-lock.yaml`.
+- `scripts/catalog/spike.ts` contained:
+
+  ```ts
+  import { toolkitPlaceholder } from "@liteutils/toolkit"
+
+  console.log(`spike loaded ${toolkitPlaceholder}`)
+  ```
+
+#### Command and output
+
+```sh
+mise exec -- node -p 'process.versions.node'
+mise exec -- node -p 'process.features.typescript'
+mise exec -- node scripts/catalog/spike.ts
+```
+
+Observed:
+
+```text
+24.22.3
+strip
+spike loaded @liteutils/toolkit
+spike exit=0
+```
+
+#### Outcome
+
+Native type stripping loads the workspace `.ts` package. Node 24.22.3 resolved
+`@liteutils/toolkit` through the pnpm workspace link, stripped the TypeScript
+with no `--experimental-strip-types` flag, loader or warning, and printed the
+exported value. The Phase 2 generator can run as plain
+`node scripts/catalog/build.ts`.
+
+**Fallback not needed:** no `vite-node` dependency was added.
+
+#### Verification and cleanup
+
+- `scripts/catalog/spike.ts` was deleted after the run and the empty
+  `scripts/catalog/` directory removed. The placeholder package stays for
+  Phase 1.
+- `TURBO_FORCE=true mise exec -- pnpm check` passed: 12/12 typecheck tasks
+  (including `@liteutils/toolkit:typecheck`), lint and the XState guard passed,
+  and 48 tests passed (5 machines, 43 web) with no failures; 11 s wall clock.
+- Before the commit, `git status` showed only `package.json`,
+  `pnpm-lock.yaml`, `packages/toolkit/` and this section.

@@ -28,6 +28,7 @@
   "devDependencies": {
     "@effect/tsgo": "0.74.4",
     "@effect/vitest": "4.2.0",
+    "@liteutils/toolkit": "workspace:*",
     "@oxlint/plugins": "1.96.0",
     "@playwright/test": "^1.65.2",
     "@types/node": "26.6.11",
