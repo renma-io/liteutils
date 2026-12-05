@@ -19,6 +19,8 @@ const CategoryParam = Schema.Literals(CATEGORY_IDS)
  */
 export const AppRoute = Route.union({
   Home: Route.make("/"),
+  AllTools: Route.make("/tools"),
+  Privacy: Route.make("/privacy"),
   Desk: Route.make("/desk"),
   Stacks: Route.make("/stacks"),
   Recipes: Route.make("/recipes"),
@@ -33,6 +35,8 @@ export const AppRoute = Route.union({
 
 export const PRERENDER_PATHS: ReadonlyArray<string> = [
   AppRoute.Home.href(),
+  AppRoute.AllTools.href(),
+  AppRoute.Privacy.href(),
   AppRoute.Desk.href(),
   AppRoute.Stacks.href(),
   AppRoute.Recipes.href(),

@@ -113,9 +113,72 @@ const installApp = async (): Promise<void> => {
   }
 }
 
+const FAVORITES_KEY = "liteutils-favorites-v1"
+
+const readFavorites = (): ReadonlyArray<string> => {
+  try {
+    const raw = localStorage.getItem(FAVORITES_KEY)
+    if (raw === null) return []
+    const value: unknown = JSON.parse(raw)
+    return Array.isArray(value)
+      ? value.filter((slug): slug is string => typeof slug === "string")
+      : []
+  } catch {
+    return []
+  }
+}
+
+const applyFavorites = (): void => {
+  const favorites = new Set(readFavorites())
+  for (const button of document.querySelectorAll("[data-favorite-tool]")) {
+    if (!(button instanceof HTMLElement)) continue
+    const slug = button.dataset["favoriteTool"]
+    if (slug !== undefined) button.setAttribute("aria-pressed", String(favorites.has(slug)))
+  }
+}
+
+const toggleFavorite = (slug: string): boolean => {
+  const favorites = new Set(readFavorites())
+  const next = !favorites.has(slug)
+  if (next) favorites.add(slug)
+  else favorites.delete(slug)
+  try {
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]))
+  } catch {
+    // Storage can be unavailable (private mode, embedded views). The button
+    // still answers for this page; the next page cannot remember it.
+  }
+  return next
+}
+
 document.addEventListener("click", (event) => {
   const target = event.target
   if (!(target instanceof Element)) return
+
+  const favorite = target.closest("[data-favorite-tool]")
+  if (favorite !== null) {
+    event.preventDefault()
+    const slug = favorite.getAttribute("data-favorite-tool")
+    if (slug !== null) {
+      favorite.setAttribute("aria-pressed", String(toggleFavorite(slug)))
+    }
+    return
+  }
+
+  const share = target.closest("[data-copy-link]")
+  if (share !== null) {
+    event.preventDefault()
+    const status = document.querySelector("[data-copy-status]")
+    void navigator.clipboard
+      .writeText(window.location.href)
+      .then(() => {
+        if (status !== null) status.textContent = "Link copied to the clipboard."
+      })
+      .catch(() => {
+        if (status !== null) status.textContent = "The link could not be copied."
+      })
+    return
+  }
 
   if (target.closest("[data-theme-toggle]") !== null) {
     event.preventDefault()
@@ -161,6 +224,8 @@ if (stateElement === null || stateElement.textContent === null) {
   throw new Error("The prerendered state payload is missing from the document.")
 }
 
+applyFavorites()
+
 // The state is written by HtmlServer.serializeState, so this is a trusted
 // same-document boundary rather than arbitrary network input.
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion
@@ -174,6 +239,8 @@ const path = window.location.pathname
 if (toolMatch?.[1] !== undefined) {
   const slug = decodeURIComponent(toolMatch[1])
   await Promise.all([preloadToolModule(slug), preloadRoute(AppRoute.Tool({ params: { slug } }))])
+} else if (path === "/privacy" || path === "/privacy/") {
+  await preloadRoute(AppRoute.Privacy())
 } else if (path === "/desk" || path === "/desk/") {
   await preloadRoute(AppRoute.Desk())
 } else if (path === "/stacks" || path === "/stacks/") {

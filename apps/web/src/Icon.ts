@@ -34,6 +34,15 @@ const ICONS = {
   // Interface.
   search: [circle(10.5, 10.5, 6.5), "m15.5 15.5 4.5 4.5"],
   "arrow-right": ["M4 12h16", "m14 6 6 6-6 6"],
+  home: ["m3 11 9-8 9 8", "M5 10v10h14V10"],
+  grid: ["M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"],
+  star: ["m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"],
+  clock: [circle(12, 12, 9), "M12 7v5l3 2"],
+  "chevron-down": ["m6 9 6 6 6-6"],
+  "chevron-right": ["m9 6 6 6-6 6"],
+  menu: ["M4 7h16", "M4 12h16", "M4 17h16"],
+  x: ["m6 6 12 12", "m18 6-12 12"],
+  share: ["M12 16V4", "m8 8 4-4 4 4", "M5 13v6h14v-6"],
 
   // Tool icons.
   file: ["M6 3h8l4 4v14H6z", "M14 3v4h4"],
@@ -76,7 +85,6 @@ const ICONS = {
   type: ["M4 5h16", "M12 5v14", "M8 19h8"],
   list: ["M8 6h13", "M8 12h13", "M8 18h13", "M3 6h1", "M3 12h1", "M3 18h1"],
   replace: ["M4 7h11", "m12 4 3 3-3 3", "M20 17H9", "m12 14-3 3 3 3"],
-  clock: [circle(12, 12, 9), "M12 7v5l3 2"],
   banknote: ["M3 6h18v12H3z", circle(12, 12, 2.5), "M6 9h1", "M17 15h1"],
   "trending-up": ["M3 17l6-6 4 4 8-8", "M15 7h6v6"],
   calculator: ["M6 3h12v18H6z", "M9 7h6", "M9 12h2", "M13 12h2", "M9 16h2", "M13 16h2"],
@@ -107,7 +115,10 @@ const ICONS = {
 
 export type { IconName }
 
-export const ICON_NAMES = Object.keys(ICONS) as ReadonlyArray<IconName>
+const ICON_NAME_SET: ReadonlySet<string> = new Set(Object.keys(ICONS))
+
+/** Narrow a catalog string to the icon set, so category icons stay typed. */
+export const isIconName = (value: string): value is IconName => ICON_NAME_SET.has(value)
 
 export const Icon = <Msg>(h: Html.H<Msg>, name: IconName, className = "size-4") =>
   h.svg

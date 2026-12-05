@@ -1,0 +1,229 @@
+import type { View } from "effect/ui"
+import { Html } from "effect/ui/html"
+import { TOOL_TIMEOUT_MS, inputModeUsesFiles, inputModeUsesText } from "@liteutils/domain"
+import {
+  getCategory,
+  getTool,
+  relatedTools,
+  toolHref,
+  type CatalogTool,
+} from "@liteutils/tools-catalog"
+import { LegacyHost, preloadLegacyHost } from "../hosts/LegacyHost.ts"
+import { Icon } from "../Icon.ts"
+import { StatusLine } from "../shell/StatusLine.ts"
+import { ToolHeader } from "../shell/ToolHeader.ts"
+import { NotFoundPage } from "./NotFoundPage.ts"
+
+export interface ToolPageProps<Msg> {
+  readonly slug: string
+  readonly staged: ReadonlyArray<{
+    readonly id: string
+    readonly name: string
+    readonly size: number
+  }>
+  readonly actions?: View.Input<Msg> | undefined
+}
+
+const hostFor = <Msg>(h: Html.H<Msg>, tool: CatalogTool, staged: ToolPageProps<Msg>["staged"]) => {
+  switch (tool.kind) {
+    case "legacy":
+    case "compute":
+    case "job":
+    case "workspace":
+      // Phase 3.2 has one host: the frozen workbench through LegacyHost. The
+      // switch stays explicit so Phase 4/5/7 can replace one branch at a time.
+      return LegacyHost(h, {
+        slug: tool.slug,
+        engineId: tool.engineId,
+        archetype: tool.archetype,
+        inputMode: tool.inputMode,
+        timeoutMs: TOOL_TIMEOUT_MS,
+        staged,
+      })
+    default:
+      return LegacyHost(h, {
+        slug: tool.slug,
+        engineId: tool.engineId,
+        archetype: tool.archetype,
+        inputMode: tool.inputMode,
+        timeoutMs: TOOL_TIMEOUT_MS,
+        staged,
+      })
+  }
+}
+
+const statusFor = (
+  tool: CatalogTool,
+  staged: ToolPageProps<unknown>["staged"],
+): { label: string; tone: "idle" | "run" | "done" | "warn" } => {
+  if (inputModeUsesFiles(tool.inputMode)) {
+    return staged.length === 0
+      ? { label: "Add files to start", tone: "idle" }
+      : {
+          label: `${staged.length} ${staged.length === 1 ? "file" : "files"} staged · ready to run`,
+          tone: "done",
+        }
+  }
+  if (inputModeUsesText(tool.inputMode)) {
+    return { label: "Updates as you type", tone: "idle" }
+  }
+  return { label: "Ready", tone: "idle" }
+}
+
+const howTo = (tool: CatalogTool): ReadonlyArray<string> => [
+  `Open ${tool.name} from this page. The tool loads in the same tab; nothing is sent anywhere.`,
+  inputModeUsesFiles(tool.inputMode)
+    ? "Choose files, or drop them anywhere on the page, then run the one primary action."
+    : inputModeUsesText(tool.inputMode)
+      ? "Paste or type into the input; the result updates as you change the text or options."
+      : "Adjust the fields and read the result; there is no upload step and no run button.",
+  "Copy or download the result. If you want it later, save it to the Desk, which stays on this device.",
+]
+
+/** One tool page: header, the host, the one status line, then below-the-fold copy. */
+export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
+  const tool = getTool(props.slug)
+  if (tool === undefined) return NotFoundPage(h)
+
+  const status = statusFor(tool, props.staged)
+  const category = getCategory(tool.category)
+  const related = relatedTools(tool.slug)
+
+  return h.div.class("tool-page").children(
+    ToolHeader(h, {
+      tool,
+      statusLabel: status.label,
+      actions: props.actions,
+    }),
+    h.div
+      .class("tool-workspace mx-auto w-full max-w-[1100px] px-4 py-4 sm:px-6")
+      .attr("data-testid", "tool-workspace")
+      .children(hostFor(h, tool, props.staged)),
+    StatusLine(h, { label: status.label, tone: status.tone }),
+    h.div
+      .class("mx-auto flex w-full max-w-[1100px] flex-col gap-8 px-4 pb-16 pt-8 sm:px-6")
+      .children(
+        h.section
+          .attr("aria-labelledby", "about-this-tool")
+          .children(
+            h.h2
+              .id("about-this-tool")
+              .class("m-0 text-xl font-semibold tracking-tight text-ink")
+              .children(`About ${tool.name}`),
+            h.p
+              .class("mt-2 max-w-[76ch] text-sm leading-relaxed text-ink-2")
+              .children(tool.description),
+            h.p
+              .class("max-w-[76ch] text-sm leading-relaxed text-ink-3")
+              .children(
+                category === undefined
+                  ? "It runs entirely in this browser."
+                  : `${tool.name} lives under ${category.name}. ${category.tagline}`,
+              ),
+          ),
+        h.section
+          .attr("aria-labelledby", "how-to-use")
+          .children(
+            h.h2
+              .id("how-to-use")
+              .class("m-0 text-xl font-semibold tracking-tight text-ink")
+              .children("How to use it"),
+            h.ol
+              .class(
+                "mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm leading-relaxed text-ink-2",
+              )
+              .children(
+                ...howTo(tool).map((step, index) => h.li.key(String(index)).children(step)),
+              ),
+          ),
+        h.section
+          .attr("aria-labelledby", "questions")
+          .children(
+            h.h2
+              .id("questions")
+              .class("m-0 text-xl font-semibold tracking-tight text-ink")
+              .children("A question people ask"),
+            h.details
+              .class("faq-item mt-3 rounded-[var(--radius-field)] border border-hairline bg-card")
+              .children(
+                h.summary
+                  .class("min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold text-ink")
+                  .children(tool.faq.question),
+                h.p
+                  .class("m-0 px-4 pb-4 text-sm leading-relaxed text-ink-2")
+                  .children(tool.faq.answer),
+              ),
+          ),
+        h.section
+          .attr("aria-labelledby", "related-tools")
+          .children(
+            h.h2
+              .id("related-tools")
+              .class("m-0 text-xl font-semibold tracking-tight text-ink")
+              .children("Related tools"),
+            related.length === 0
+              ? h.p.class("mt-2 text-sm text-ink-3").children("No related tools yet.")
+              : h.ul
+                  .class("related-list m-0 mt-3 grid list-none gap-1 p-0 sm:grid-cols-2")
+                  .children(
+                    ...related.map((candidate) =>
+                      h.li
+                        .key(candidate.slug)
+                        .children(
+                          h.a
+                            .class(
+                              "flex min-h-10 items-center justify-between gap-2 rounded-md border border-transparent px-2 py-1.5 text-sm text-ink-2 no-underline transition-colors hover:border-hairline hover:bg-surface hover:text-ink",
+                            )
+                            .attr("href", toolHref(candidate.slug))
+                            .children(
+                              h.span.class("min-w-0 truncate").children(candidate.name),
+                              h.span.class("shrink-0 text-ink-4").children("→"),
+                            ),
+                        ),
+                    ),
+                  ),
+          ),
+        h.section
+          .attr("aria-labelledby", "recipes-with-tool")
+          .children(
+            h.h2
+              .id("recipes-with-tool")
+              .class("m-0 text-xl font-semibold tracking-tight text-ink")
+              .children("Recipes using this tool"),
+            h.p
+              .class("mt-2 max-w-[76ch] text-sm leading-relaxed text-ink-3")
+              .children(
+                "No saved recipe includes this page yet. Build one from Recipes when you want to chain this step with another tool.",
+              ),
+            h.a
+              .class(
+                "mt-2 inline-flex text-sm font-medium text-accent no-underline hover:underline",
+              )
+              .attr("href", "/recipes")
+              .children("Open Recipes"),
+          ),
+        h.section
+          .class(
+            "flex flex-col gap-2 rounded-[var(--radius-card)] border border-hairline bg-card-2 p-5",
+          )
+          .attr("aria-labelledby", "offline-note")
+          .children(
+            h.h2
+              .id("offline-note")
+              .class("m-0 flex items-center gap-2 text-base font-semibold text-ink")
+              .children(Icon(h, "shield", "size-4"), "Works offline"),
+            h.p
+              .class("m-0 max-w-[76ch] text-sm leading-relaxed text-ink-2")
+              .children(
+                "The shell caches this page and its tool chunk after the first visit. With the network off, the same local code still runs. There is no server round-trip in the normal path.",
+              ),
+            h.a
+              .class("text-sm font-medium text-accent no-underline hover:underline")
+              .attr("href", "/privacy")
+              .children("How the local-only rule is enforced"),
+          ),
+      ),
+  )
+}
+
+export { preloadLegacyHost }

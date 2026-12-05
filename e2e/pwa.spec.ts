@@ -76,9 +76,12 @@ test("PWA home stamp explains 0 REQUESTS", async ({ page }) => {
   await expect(detail).toContainText("no third-party fonts")
 
   await page.goto("/tools/json-format")
-  const toolStamp = page.locator(".tool-stamp")
-  await expect(toolStamp).toContainText("0 REQUESTS")
-  await expect(toolStamp.locator(".stamp-detail")).toBeHidden()
-  await toolStamp.locator("summary").click()
-  await expect(toolStamp.locator(".stamp-detail")).toBeVisible()
+  const statusLine = page.getByTestId("status-line")
+  await expect(statusLine).toContainText("Runs in this browser · nothing uploaded")
+  await statusLine.getByRole("link", { name: /nothing uploaded/ }).click()
+  await expect(page).toHaveURL(/\/privacy\/?$/)
+  await expect(
+    page.getByRole("heading", { name: "Private by construction, not by promise." }),
+  ).toBeVisible()
+  await expect(page.locator("pre", { hasText: "connect-src 'none'" })).toBeVisible()
 })

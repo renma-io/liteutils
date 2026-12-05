@@ -100,8 +100,9 @@ for (const entry of index) {
       await expect(page.locator(".faq-item p")).toHaveText(manifest.faq.answer)
     }
 
-    await expect(page.locator(".tool-stamp").first()).toContainText("LOCAL")
-    await expect(page.locator(".tool-stamp").first()).toContainText("0 REQUESTS")
+    const statusLine = page.getByTestId("status-line")
+    await expect(statusLine).toContainText("Runs in this browser · nothing uploaded")
+    await expect(statusLine.locator('a[href="/privacy"]')).toBeVisible()
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       `https://liteutils.site/tools/${entry.slug}`,

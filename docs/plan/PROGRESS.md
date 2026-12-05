@@ -1842,3 +1842,136 @@ printed nothing afterwards. No generated file was hand-edited in the commit.
 - **Commit:** `refactor(web): add shared UI primitives`. This record is part of
   that commit; the final hash is reported in the Phase 3.1 handoff because a
   commit cannot embed its own hash.
+
+### 3.2 App split, shell and pages
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `5631b4c`
+  (`refactor(web): add shared UI primitives`); Phase 3.1 was complete and
+  Phase 3.2 had not started.
+- **What landed:** `App.ts` is now routing, the model, lazy-route preloading and
+  layout composition. The views moved into the target modules:
+  - `shell/Sidebar.ts`: the persistent 256 px sidebar with the brand, search
+    entry, Home/All tools, pending Favorites/Recent, Desk/Stacks/Recipes, every
+    category with its live count and icon tile, the active category's featured
+    tools plus "All N →", PWA install/update rows, the privacy line and theme
+    toggle. `SidebarContent` is shared with the mobile drawer so counts and
+    current-page state cannot drift.
+  - `shell/ToolHeader.ts`: the sticky header with icon, category link, one H1,
+    favorite, share, Related menu, the host action slot and the status pill.
+    The pill is desktop-only; the same state remains in the status line. Header
+    actions use the 44 px `lg` target on touch layouts, and below 640 px the
+    action group wraps under the title instead of squeezing it.
+  - `shell/StatusLine.ts`: the one-line state plus the single tool-page privacy
+    statement, "Runs in this browser · nothing uploaded", linking to
+    `/privacy`.
+  - `shell/MobileNav.ts`: a kit `Drawer` behind the 56 px top bar; the trigger,
+    close control and search action are 44 px, and every navigation closes the
+    drawer.
+  - `shell/PrivacyStamp.ts`: the expandable proof stamp moved out of the old
+    `App.ts`. It now appears on the home proof strip and `/privacy` only.
+  - `pages/HomePage.ts`: the UI_SPEC §2 hero, large palette entry, curated
+    featured tools, the category-card grid (still `.drawer-card` for the
+    existing catalog test) and the proof strip. It never renders every tool.
+  - `pages/CategoryPage.ts`: breadcrumb, `PageHeader`, count and every matching
+    tool card, including `alsoIn`.
+  - `pages/ToolPage.ts`: `ToolHeader` → `hostFor(tool.kind)` → `StatusLine` →
+    below-the-fold About, How to use, FAQ, Related and Recipes/offline notes.
+    Every kind currently resolves to `LegacyHost`; the switch is explicit so
+    Phase 4/5/7 can replace one branch at a time.
+  - `hosts/LegacyHost.ts`: the only host in this phase. It lazy-mounts the
+    frozen `ToolPageFrame`, preserves its preload-before-hydration behaviour
+    and passes the same slug/engine/archetype/input/timeout/staged props as the
+    old App.
+  - `pages/AllToolsPage.ts`, `pages/PrivacyPage.ts`, `pages/NotFoundPage.ts`
+    and `pages/ToolCard.ts`; `/tools` and `/privacy` were added to `AppRoute`,
+    `PRERENDER_PATHS`, the sitemap and the static-host prerender list.
+  - `search/ranking.ts`: exact name, name prefix, name word/word-prefix,
+    keyword, description, haystack, the six UI_SPEC synonyms, then one-edit
+    typo matching for tokens ≥ 4 characters; featured breaks ties. Empty
+    queries return a stable featured list. `search/SearchPalette.ts` is the
+    ⌘K dialog, grouped Tools then Categories, with Enter on the first result.
+  - `entry-client.ts`: minimal favorite toggle (`liteutils-favorites-v1`),
+    share-link clipboard copy with a live status, and the delegated theme,
+    update and install handlers the new shell controls need. Full Favorites and
+    Recent routes/state remain Phase 3.3.
+  - `Icon.ts` / `packages/toolkit/src/icons.ts`: shared home, grid, star, clock,
+    chevron, menu, close and share paths; a new `isIconName` guard lets the
+    string-typed category schema select a typed icon with a folder fallback.
+  - `styles.css`: the shell is a flex row on `100dvh`; the main column reserves
+    `lg:pl-64` for the fixed sidebar, and the tool workspace keeps the
+    viewport-fill rule. Below 1024 px the same navigation lives in the drawer.
+- **Tests:** `e2e/shell.spec.ts` (6 tests) covers the workspace top at
+  1440 × 900 (≤ 120 px), the single "nothing uploaded" statement on three
+  representative input tools, the sidebar's 14 counts and unclipped labels,
+  the active-category expansion, the 390 px job picker and text pane, the
+  mobile drawer, and keyboard-only ⌘K → Enter navigation. Shell-owned buttons
+  are checked for accessible names; the workbench is excluded while it is the
+  frozen host. `catalog.spec.ts` and `pwa.spec.ts` were updated from the removed
+  `.tool-stamp` to `data-testid="status-line"` and the visible `/privacy` CSP
+  block. `search/ranking.test.ts` adds 6 unit tests for ordering, keywords,
+  typos, synonyms, token AND-ing and the stable empty query.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm check
+  # typecheck 13/13 packages; lint 0 errors (existing warning baseline only);
+  # XState/Effect guard and toolkit boundary guard passed
+  # web 11 files / 59 tests; all Turbo test tasks green; catalog 12/12
+  ```
+
+  ```sh
+  pnpm build
+  # exit 0; 44 JS chunks, 326 HTML pages, 161 nested routes, 165 prerender paths
+  # PWA precache 71 entries (2,498.85 KiB); static export audit passed
+  # entry assets/index-3xhV2u-p.js 18.3 KB gzip (budget 20 KB)
+  # largest assets/es-2R1mB6im.js 171.3 KB gzip
+  ```
+
+  ```sh
+  pnpm e2e
+  # 331 passed, 0 failed, 0 skipped (5.3 minutes including build + preview)
+  ```
+
+  The first full e2e run found one selector that still assumed the old home
+  stamp was the first `connect-src` text on `/privacy`; it now locates the
+  visible `<pre>` block. The final run above is the green rerun on the final
+  tree.
+
+- **Screenshots:** `docs/plan/screens/phase-3/` holds ten viewport captures at
+  1440 × 900 and 390 × 844: `home-*`, `category-pdf-*`,
+  `json-format-*`, `pdf-merge-*` and `word-count-*`.
+- **Runtime dependencies:** none added, removed or upgraded.
+- **Deferred / known blockers in the frozen frame:**
+  - `ToolPageFrame.ts` is byte-identical per the freeze. It still renders
+    "Local only" and the archetype line
+    ("Text transform · runs in your browser"), which UI_SPEC §1 says must be
+    removed, and its no-input branch still says
+    "This tool needs no input. Press Run to compute the result." The shell
+    cannot delete that copy until Phase 4 replaces the host or Phase 9 deletes
+    the frame. The shell spec therefore checks the forbidden strings on the
+    three chosen input tools and records this as a blocker for no-input pages.
+  - The UI_SPEC §6 compute check ("at 390 px the first metric or output pane
+    is fully visible") is not achievable through the frozen workbench, which
+    has no compute block renderer. It moves to the Phase 4 ComputeHost. The
+    mobile shell checks cover a text pane and a job picker in the meantime.
+  - The frozen workbench still contains unnamed icon controls. The shell spec
+    names every shell-owned control and excludes the workbench subtree; the
+    full-page name audit follows the host replacement.
+  - The "workspace's first control within 3 Tabs after the H1" check is not
+    automated: the legacy workbench injects its own focus order and the header
+    intentionally exposes favorite, share and Related before the workspace.
+    Revisit with the host rewrite.
+  - The Lighthouse accessibility baseline (Phase 0: 1.00) was not rerun; the
+    Lighthouse CLI is not a repo dependency. The committed Phase 0 reports
+    predate the shell.
+  - Favorites/Recent are visible but `aria-disabled` pending navigation until
+    Phase 3.3, which owns their routes and localStorage lists. The current
+    favorite button only persists its own pressed state; sidebar integration
+    and `/favorites` follow in 3.3.
+  - Home universal file drop/sniff/match (3.5), category filter chips and
+    virtualization, inline search on `/tools`, and the 700-entry ranking
+    benchmark (3.4) are not part of this step. The global `FileDrop` still
+    stages picked files into `App` state, as before.
+- **Commit:** `refactor(web): split shell and pages`. This record is part of
+  that commit; the final hash is reported in the Phase 3.2 handoff because a
+  commit cannot embed its own hash.

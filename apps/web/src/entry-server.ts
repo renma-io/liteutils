@@ -2,7 +2,7 @@ import { Layer } from "effect"
 import { layerHttp } from "effect/ui/html/HtmlServerHttp"
 import { document } from "virtual:effect/ui/document"
 import { PrerenderStatic } from "@liteutils/services/layers/PrerenderStatic"
-import { App } from "./App.ts"
+import { App, preloadRoute } from "./App.ts"
 import { StageFiles } from "./commands/StageFiles.ts"
 import { StageSample } from "./commands/StageSample.ts"
 import { CopyText } from "./commands/CopyText.ts"
@@ -30,6 +30,11 @@ import {
 } from "./commands/History.ts"
 import { PwaLifecycleStatic } from "./layers/PwaLifecycleActor.ts"
 import { AppRoute, PRERENDER_PATHS } from "./routes.ts"
+
+// Lazy pages must be resident before the prerender request runs, so their
+// HTML is complete rather than the loading fallback. The browser entry uses
+// the same `preloadRoute` for the route it hydrates.
+await preloadRoute(AppRoute.Privacy())
 
 /**
  * The plugin imports this module in Node to read `prerender`, then requests
@@ -73,9 +78,7 @@ const Runtime = Layer.mergeAll(
   RecipeSave.layer,
   RecipeDelete.layer,
   RecipeRun.layer,
-).pipe(
-  Layer.provideMerge(Layer.merge(PrerenderStatic, PwaLifecycleStatic)),
-)
+).pipe(Layer.provideMerge(Layer.merge(PrerenderStatic, PwaLifecycleStatic)))
 
 export default Pages.pipe(Layer.provide(Runtime))
 

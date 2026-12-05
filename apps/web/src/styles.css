@@ -154,12 +154,28 @@
 
   .app-shell {
     display: flex;
-    min-height: 100vh;
-    flex-direction: column;
+    min-height: 100dvh;
   }
 
   .site-main {
     flex: 1;
+    min-width: 0;
+  }
+
+  /* The tool owns the viewport between the 56 px header and the 32 px status
+     line. On mobile the shell's own top bar adds a second 56 px. */
+  .tool-workspace {
+    min-height: calc(100dvh - 56px - 32px);
+  }
+
+  @media (max-width: 1023px) {
+    .tool-workspace {
+      min-height: calc(100dvh - 112px - 32px);
+    }
+  }
+
+  .related-menu summary::-webkit-details-marker {
+    display: none;
   }
 
   /* Page frame shared by every route. */

@@ -1,0 +1,149 @@
+import { expect, test } from "@playwright/test"
+import { readFileSync } from "node:fs"
+import path from "node:path"
+import { CATEGORIES } from "@liteutils/domain"
+
+interface IndexEntry {
+  slug: string
+  name: string
+  category: string
+  alsoIn: string[]
+  featured: boolean
+}
+
+const index: IndexEntry[] = JSON.parse(
+  readFileSync(path.resolve("packages/tools-catalog/src/generated/index.json"), "utf8"),
+)
+
+const countFor = (category: string): number =>
+  index.filter((entry) => entry.category === category || entry.alsoIn.includes(category)).length
+
+const TOOL_PAGES = ["json-format", "pdf-merge", "word-count"] as const
+
+test.use({ serviceWorkers: "block" })
+
+test("the sidebar lists every category with its live count", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/")
+
+  const sidebar = page.getByTestId("sidebar")
+  await expect(sidebar).toBeVisible()
+  await expect(sidebar.locator(".sidebar-category")).toHaveCount(CATEGORIES.length)
+
+  for (const category of CATEGORIES) {
+    const row = sidebar.locator(`[data-category="${category.id}"]`)
+    await expect(row).toContainText(category.name)
+    await expect(row.locator(`[data-category-count="${category.id}"]`)).toHaveText(
+      String(countFor(category.id)),
+    )
+  }
+
+  const clipped = await sidebar
+    .locator("[data-nav-label]")
+    .evaluateAll((labels) =>
+      labels
+        .filter((label) => label.scrollWidth > label.clientWidth)
+        .map((label) => label.textContent ?? ""),
+    )
+  expect(clipped).toEqual([])
+
+  // The active category expands to its featured tools and the all-page link.
+  const pdfTools = index.filter((entry) => entry.category === "pdf" || entry.alsoIn.includes("pdf"))
+  const expanded = pdfTools.filter((entry) => entry.featured).slice(0, 4)
+  for (const tool of expanded.length > 0 ? expanded.slice(0, 2) : pdfTools.slice(0, 3)) {
+    await page.goto(`/tools/${tool.slug}`)
+    await expect(sidebar.locator(`[data-category="pdf"]`)).toHaveAttribute("aria-current", "page")
+    await expect(sidebar.getByRole("link", { name: tool.name, exact: true })).toBeVisible()
+  }
+})
+
+for (const slug of TOOL_PAGES) {
+  const entry = index.find((candidate) => candidate.slug === slug)
+  if (entry === undefined) throw new Error(`Missing fixture slug ${slug}`)
+
+  test(`${slug}: the workspace starts at the top and the proof appears once`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/tools/${slug}`)
+
+    const workspace = page.getByTestId("tool-workspace")
+    await expect(workspace).toBeVisible()
+    const box = await workspace.boundingBox()
+    expect(box).not.toBeNull()
+    expect(box?.y ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(120)
+
+    await expect(page.locator("h1")).toHaveText(entry.name)
+    const status = page.getByTestId("status-line")
+    await expect(status).toContainText("Runs in this browser · nothing uploaded")
+
+    const body = await page.locator("body").innerText()
+    expect(body.match(/nothing uploaded/g) ?? []).toHaveLength(1)
+    expect(body).not.toContain("LOCAL · 0 REQUESTS")
+    expect(body).not.toContain("Press Run")
+    await expect(page.locator(".tool-stamp")).toHaveCount(0)
+
+    // Every visible shell control has a name for assistive tech. The frozen
+    // legacy workbench still has unnamed controls of its own; Phase 4 replaces
+    // that host, so this check deliberately covers the shell chrome only.
+    const unnamed = await page.locator("button").evaluateAll(
+      (buttons) =>
+        buttons.filter((button) => {
+          if (!(button instanceof HTMLElement)) return false
+          if (button.offsetParent === null) return false
+          if (button.closest('[data-testid="tool-workspace"]') !== null) return false
+          return (
+            (button.getAttribute("aria-label") ?? "").trim().length === 0 &&
+            (button.textContent ?? "").trim().length === 0
+          )
+        }).length,
+    )
+    expect(unnamed).toBe(0)
+  })
+}
+
+test("at 390 px the file picker and the text pane are visible without scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+
+  await page.goto("/tools/pdf-merge")
+  const choose = page.getByRole("button", { name: "Choose files" })
+  await expect(choose).toBeVisible()
+  const chooseBox = await choose.boundingBox()
+  expect(chooseBox?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(844)
+
+  await page.goto("/tools/json-format")
+  const textarea = page.locator("#tool-text-input")
+  await expect(textarea).toBeVisible()
+  const textBox = await textarea.boundingBox()
+  expect(textBox?.y ?? Number.POSITIVE_INFINITY).toBeGreaterThanOrEqual(0)
+  expect((textBox?.y ?? 0) + (textBox?.height ?? 0)).toBeLessThanOrEqual(844)
+
+  // The mobile top bar opens the same sidebar as a kit Drawer.
+  await page.getByRole("button", { name: "Open navigation" }).click()
+  await expect(page.getByRole("dialog")).toBeVisible()
+  await expect(page.getByRole("dialog").locator(".sidebar-category")).toHaveCount(CATEGORIES.length)
+  await page.getByRole("button", { name: "Close navigation" }).click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+})
+
+test("keyboard only: ⌘K opens search and Enter opens the first result", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/")
+
+  const dialog = page.getByRole("dialog")
+  await expect
+    .poll(async () => {
+      await page.keyboard.press("Control+k")
+      return dialog.count()
+    })
+    .toBe(1)
+
+  const search = page.getByRole("searchbox")
+  await expect(search).toBeFocused()
+  await search.fill("json")
+  await expect(page.locator("[data-first-result]")).toHaveAttribute("href", "/tools/json-format")
+  await page.keyboard.press("Enter")
+
+  await expect(page).toHaveURL(/\/tools\/json-format\/?$/)
+  await expect(page.locator("h1")).toHaveText("JSON Formatter")
+})
