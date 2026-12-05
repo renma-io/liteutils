@@ -1,7 +1,7 @@
 import { ByteSize, Schema } from "effect"
 import { Command, Component, Head, Router, UiSchema } from "effect/ui"
 import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html"
-import { Button, FileDrop, VirtualGrid } from "effect/ui/kit"
+import { FileDrop, VirtualGrid } from "effect/ui/kit"
 import { TOOL_TIMEOUT_MS } from "@liteutils/domain"
 import {
   CATEGORIES,
@@ -19,6 +19,16 @@ import { Icon, type IconName } from "./Icon.ts"
 import { PwaLifecycle } from "./layers/PwaLifecycleActor.ts"
 import { AppRoute } from "./routes.ts"
 import { toolIcon } from "./toolIcons.ts"
+import {
+  Badge,
+  Button,
+  buttonClassName,
+  Card,
+  cardClassName,
+  EmptyState,
+  IconButton,
+  PageHeader,
+} from "./ui/index.ts"
 
 const ToolPageFrameLazy = Component.lazy("ToolPageFrame", () =>
   import("./ToolPageFrame.ts").then((module) => module.ToolPageFrame),
@@ -150,6 +160,9 @@ const descriptionOf = (route: typeof AppRoute.Type): string => {
 
 const navItems = CATEGORIES.slice(0, 6)
 
+const utilityNavLinkClass =
+  "rounded-md px-2 py-1 text-xs font-medium text-ink-3 no-underline transition-colors hover:bg-surface hover:text-ink"
+
 const Header = (h: Html.H<Message>, model: Model) => {
   const nav = h.nav
     .class(
@@ -179,21 +192,15 @@ const Header = (h: Html.H<Message>, model: Model) => {
     .attr("aria-label", "Workspace")
     .children(
       h.a
-        .class(
-          "rounded-md px-2 py-1 text-xs font-medium text-ink-3 no-underline transition-colors hover:bg-surface hover:text-ink",
-        )
+        .class(utilityNavLinkClass)
         .attr("href", "/desk")
         .children("Desk"),
       h.a
-        .class(
-          "rounded-md px-2 py-1 text-xs font-medium text-ink-3 no-underline transition-colors hover:bg-surface hover:text-ink",
-        )
+        .class(utilityNavLinkClass)
         .attr("href", "/stacks")
         .children("Stacks"),
       h.a
-        .class(
-          "rounded-md px-2 py-1 text-xs font-medium text-ink-3 no-underline transition-colors hover:bg-surface hover:text-ink",
-        )
+        .class(utilityNavLinkClass)
         .attr("href", "/recipes")
         .children("Recipes"),
     )
@@ -297,13 +304,11 @@ const Header = (h: Html.H<Message>, model: Model) => {
                       .children("Dismiss"),
                   ]
                 : []),
-              h.button
-                .class(
-                  "grid size-8 place-items-center rounded-lg border border-hairline bg-card text-sm text-ink-2 transition-colors hover:bg-surface hover:text-ink",
-                )
-                .attr("type", "button")
+              IconButton(h, {
+                label: "Switch theme",
+                size: "sm",
+              })
                 .attr("data-theme-toggle", "")
-                .attr("aria-label", "Switch theme")
                 .children(
                   h.span.class("dark:hidden").children("☀"),
                   h.span.class("hidden dark:inline").children("☾"),
@@ -318,7 +323,11 @@ const ToolCard = (h: Html.H<Message>, tool: CatalogTool) => {
   return h.a
     .key(tool.slug)
     .class(
-      "tool-card group flex min-h-[124px] flex-col gap-2 rounded-[var(--radius-card)] border border-hairline bg-card p-4 text-ink no-underline shadow-card transition duration-150 hover:-translate-y-0.5 hover:border-hairline-2 hover:shadow-pop motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+      cardClassName({
+        variant: "interactive",
+        padding: "md",
+        className: "tool-card group flex min-h-[124px] flex-col gap-2",
+      }),
     )
     .attr("href", toolHref(tool.slug))
     .children(
@@ -549,11 +558,14 @@ const HomeDirectory = (h: Html.H<Message>) =>
             .children(...tools.map((tool) => ToolCard(h, tool))),
         )
     }),
-    h.section
-      .class(
-        "proof-strip mt-8 grid gap-6 rounded-[var(--radius-card)] border border-hairline bg-card p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-center",
-      )
-      .children(
+    Card(h, {
+      as: "section",
+      padding: "lg",
+      className: Html.classNames(
+        "proof-strip mt-8 grid gap-6 sm:p-8",
+        "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-center",
+      ),
+    }).children(
         h.div.children(
           h.p
             .class(
@@ -603,27 +615,16 @@ const CategoryPage = (
         h.span.attr("aria-hidden", "true").children(" / "),
         h.span.children(category?.name ?? "Category"),
       ),
-    h.header
-      .class("flex flex-col gap-2 border-b border-hairline pb-8")
-      .style(category === undefined ? {} : { "--drawer-accent": category.accent })
-      .children(
-        h.p
-          .class("m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3")
-          .children("Category"),
-        h.h1
-          .class("text-4xl font-semibold tracking-tight text-ink sm:text-5xl")
-          .children(category?.name ?? "Tools"),
-        h.p
-          .class("m-0 font-mono text-xs uppercase tracking-[0.04em]")
-          .style(category === undefined ? {} : { color: category.accent })
-          .children(category?.tagline ?? ""),
-        h.p
-          .class("max-w-[70ch] text-base leading-relaxed text-ink-2")
-          .children(category?.description ?? ""),
-        h.p
-          .class("m-0 mt-2 font-mono text-xs text-ink-3")
-          .children(`${tools.length} tools · every one runs in this tab`),
-      ),
+    PageHeader(h, {
+      eyebrow: "Category",
+      title: category?.name ?? "Tools",
+      tagline: category?.tagline ?? "",
+      taglineColor: category?.accent,
+      description: category?.description ?? "",
+      meta: `${tools.length} tools · every one runs in this tab`,
+      size: "display",
+      style: category === undefined ? {} : { "--drawer-accent": category.accent },
+    }),
     h.section.class("py-8").children(ToolGrid(h, tools)),
   )
 }
@@ -664,25 +665,15 @@ const ToolPage = (
             h.div
               .class("tool-badges mb-3 flex flex-wrap gap-1.5")
               .children(
-                h.span
-                  .class(
-                    "badge rounded-md border border-hairline bg-card-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-3",
-                  )
-                  .children(getCategory(tool.category)?.name ?? tool.category),
-                h.span
-                  .class(
-                    "badge rounded-md border border-hairline bg-card-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-3",
-                  )
-                  .children(tool.kind),
-                h.span
-                  .class(
-                    "badge rounded-md border border-hairline bg-card-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-3",
-                  )
-                  .children(
-                    tool.capabilities.includes("network-opt-in")
-                      ? "network opt-in"
-                      : "runs locally",
-                  ),
+                Badge(h, { tone: "neutral", size: "sm" }).children(
+                  getCategory(tool.category)?.name ?? tool.category,
+                ),
+                Badge(h, { tone: "neutral", size: "sm" }).children(tool.kind),
+                Badge(h, { tone: "neutral", size: "sm" }).children(
+                  tool.capabilities.includes("network-opt-in")
+                    ? "network opt-in"
+                    : "runs locally",
+                ),
               ),
             h.h1
               .class("text-3xl font-semibold tracking-tight text-ink sm:text-5xl")
@@ -750,23 +741,19 @@ const ToolPage = (
 }
 
 const NotFoundPage = (h: Html.H<Message>) =>
-  h.div
-    .class("page not-found grid min-h-[55vh] place-content-center gap-4 text-center")
-    .children(
-      h.p
-        .class("m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3")
-        .children("404"),
-      h.h1
-        .class("text-3xl font-semibold tracking-tight text-ink sm:text-5xl")
-        .children("This page is not in the catalog."),
-      h.p.class("m-0 text-base text-ink-2").children("Try the directory or press ⌘K to search."),
-      h.a
-        .class(
-          "primary-button justify-self-center inline-flex min-h-11 items-center justify-center rounded-[var(--radius-field)] bg-accent px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-accent-2",
-        )
+  h.div.class("page not-found").children(
+    EmptyState(h, {
+      variant: "page",
+      titleAs: "h1",
+      eyebrow: "404",
+      title: "This page is not in the catalog.",
+      description: "Try the directory or press ⌘K to search.",
+      actions: h.a
+        .class(buttonClassName({ variant: "primary" }))
         .attr("href", "/")
         .children("Back to all tools"),
-    )
+    }),
+  )
 
 const CommandPalette = (h: Html.H<Message>, model: Model) => {
   // The closed dialog is hidden, so do not hydrate a result list nobody can
@@ -841,10 +828,13 @@ const Toast = (h: Html.H<Message>, model: Model) =>
         .attr("role", "status")
         .children(
           h.span.children(model.toast),
-          Button(h, { onPress: Message.DismissedToast() })
-            .class(
-              "inline-flex h-8 items-center rounded-md border border-hairline bg-card-2 px-2 text-xs font-medium text-ink-2 transition-colors hover:bg-surface",
-            )
+          Button(h, {
+            variant: "quiet",
+            size: "sm",
+            shape: "compact",
+            onPress: Message.DismissedToast(),
+          })
+            .class("border border-hairline bg-card-2")
             .children("Dismiss"),
         )
 

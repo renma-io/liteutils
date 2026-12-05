@@ -1745,3 +1745,100 @@ printed nothing afterwards. No generated file was hand-edited in the commit.
 - **Commit:** `docs(plan): record Phase 2 sign-off`. This record is part of that
   commit; the final hash is reported in the Phase 2 sign-off handoff because a
   commit cannot embed its own hash.
+
+## Phase 3: Shell, pages and search
+
+### 3.1 Shared UI primitives
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `3ce53a3`
+  (`docs(plan): record Phase 2 sign-off`); Phase 2 was complete and Phase 3.2
+  had not started.
+- **What landed:** `apps/web/src/ui/` now holds the view primitives from the
+  target tree (`Button` · `IconButton` · `Badge` · `Card` · `PageHeader` ·
+  `EmptyState`) and a barrel, `index.ts`.
+  - `Button.ts`: `buttonClassName` for buttons and button-styled anchors, plus
+    a `Button` wrapper over kit `Button`. Variants `primary`, `secondary`,
+    `quiet`, `danger` and `link`; sizes `sm`/`md`/`lg` (32/36/44 px); `field`
+    and `compact` radii; `block`; disabled styles. The kit keeps
+    `type="button"`, native disabled, `data-disabled`, focus and keyboard
+    activation.
+  - `IconButton.ts`: a square kit `Button`. `label` is required and becomes
+    `aria-label`; an empty or whitespace-only label throws instead of shipping
+    an unnamed control. Optional `title`, `disabled`, `focusableWhenDisabled`
+    and `type`. The default `lg` size is the 44 px touch target.
+  - `Badge.ts`: `sm` uppercase mono tool badge and `md` readable status pill,
+    with `rounded`/`pill` shapes and neutral/accent/success/warning/danger
+    tones. It keeps the `badge` class used by the forced-colors rule.
+  - `Card.ts`: `cardClassName` and a `Card` view for default, raised, muted and
+    interactive surfaces, with `none`/`sm`/`md`/`lg` padding, optional clipping
+    and semantic `div`/`section`/`article`/`aside` elements.
+  - `PageHeader.ts`: one `<header>` with an eyebrow, exactly one `h1`, optional
+    tagline, description, meta, children and an actions area; `display`,
+    `page` and `hero` sizes keep the existing title scale.
+  - `EmptyState.ts`: dashed dropzone, plain panel and whole-page variants; the
+    page variant defaults the title to `h1`; a decorative icon is
+    `aria-hidden`; actions keep their own names.
+- **Consumers:** `App.ts` is not frozen and now imports the barrel for a real
+  first consumer set. `ToolCard` uses `cardClassName`; the home proof strip is
+  a semantic `Card(as: "section")`; `CategoryPage` uses `PageHeader`; the tool
+  page badges use `Badge`; the theme toggle uses `IconButton`; the 404 page
+  uses `EmptyState` with a `buttonClassName` link; the toast uses `Button`.
+  The repeated utility-nav link string moved to `utilityNavLinkClass`.
+  `ToolPageFrame.ts` was left byte-identical per the legacy freeze; the new
+  shell/pages in Phase 3.2 can adopt the same primitives.
+- **Tests:** `apps/web/src/ui/primitives.test.ts` adds five view tests:
+  server-rendered markup and accessibility attributes for all six primitives;
+  an `HtmlScene` press through the wrapped `Button` and the `IconButton`
+  accessible name; a `PageHeader` action area and the page-variant `EmptyState`
+  `h1`; class-helper composition for variants/sizes/shapes; and a failed
+  render for an unnamed icon button. `App.test.ts` and `Catalog.test.ts` still
+  pass, so the `App.ts` refactor preserved the existing routes and SSR markup
+  contracts.
+- **Verification (mise Node 24.22.3, pnpm 12.26.0):**
+
+  ```sh
+  TURBO_FORCE=true mise exec -- pnpm check
+  # typecheck 13/13 packages, 0 cached
+  # lint 0 errors (existing warnings only); XState/Effect guard passed;
+  # toolkit boundary guard passed (8 toolkit files, 1 meta file)
+  # tests 16/16 Turbo tasks: 85 toolkit + 9 tools + 5 machines + 53 web
+  #   = 152 passed, then catalog 12 = 164 passed, 0 failed
+  # web suite: 10 files, including ui/primitives.test.ts (5) and App.test.ts (5)
+  ```
+
+  ```sh
+  mise exec -- pnpm --filter @liteutils/web exec vitest run \
+    src/ui/primitives.test.ts src/App.test.ts src/Catalog.test.ts
+  # 3 test files, 23 tests passed
+  ```
+
+  A one-off Node scan of `.class(...)` arguments in `App.ts`,
+  `ToolPageFrame.ts` and `ui/*.ts` reported
+  `no class string >80 chars appears more than twice`; the only repeated
+  long string it found (`utilityNavLinkClass`, three times) was extracted.
+  The scanner accounted for trailing commas and multi-argument `.class(...)`
+  calls, which the first simple regular expression missed.
+
+  ```sh
+  TURBO_FORCE=true mise exec -- pnpm build
+  # exit 0; 41 JS chunks, 324 HTML pages; static export audit passed
+  # entry assets/index-B4513Z0v.js 14.5 KB gzip (budget 20 KB)
+  # largest assets/es-2R1mB6im.js 170.8 KB gzip
+  ```
+
+  The build was run as extra evidence beyond the step's `pnpm check`
+  requirement: the new entry is 1.4 KB gzip above the Phase 2 sign-off
+  (13.1 KB) and still 5.5 KB inside the budget. Prettier checked `ui/*.ts` and
+  this record clean; `App.ts` keeps its pre-existing formatting outside the
+  touched lines, as it did before Phase 2.
+
+- **Runtime dependencies:** none added, removed or upgraded.
+- **Deferred:** Phase 3.2 (`App.ts` split and shell) was not started, and no
+  new page or host was created. The full `pnpm e2e` suite is not run for this
+  step; the phase sign-off owns the build/e2e gate. `ToolPageFrame.ts` still
+  contains its own button/card strings because the legacy file is frozen; it
+  will be deleted in Phase 9 rather than migrated. The primitives are ready
+  for the Phase 3.2+ shell and pages.
+- **Commit:** `refactor(web): add shared UI primitives`. This record is part of
+  that commit; the final hash is reported in the Phase 3.1 handoff because a
+  commit cannot embed its own hash.
