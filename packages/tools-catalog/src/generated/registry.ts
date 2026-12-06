@@ -289,6 +289,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/vat-calculator/meta"),
     load: () => import("@liteutils/tools/vat-calculator"),
   },
+  "waist-to-height": {
+    meta: () => import("@liteutils/tools/waist-to-height/meta"),
+    load: () => import("@liteutils/tools/waist-to-height"),
+  },
 } as const
 
 export type ImplementationId = keyof typeof TOOL_REGISTRY

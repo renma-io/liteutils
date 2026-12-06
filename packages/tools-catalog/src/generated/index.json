@@ -3424,13 +3424,19 @@
   {
     "slug": "waist-to-height",
     "name": "Waist Ratio",
-    "description": "Waist-to-height ratio and risk bands.",
+    "description": "Compare waist and height to get the waist-to-height ratio, its screening band and a target waist range.",
     "category": "health",
-    "alsoIn": [],
-    "keywords": ["waist", "ratio", "to", "height", "body"],
-    "icon": "pulse",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["utilities"],
+    "keywords": [
+      "waist to height",
+      "waist ratio",
+      "waist height ratio",
+      "health screening",
+      "waist measurement"
+    ],
+    "icon": "ruler",
+    "kind": "compute",
+    "impl": "waist-to-height",
     "accepts": [],
     "featured": false,
     "io": {
@@ -3438,7 +3444,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

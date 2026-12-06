@@ -1139,6 +1139,13 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "none" },
       },
+      {
+        slug: "waist-to-height",
+        defaults: { waist: 80, height: 175 },
+        nonDefault: { waist: "90", height: "180" },
+        nonDefaultValues: { waist: 90, height: 180 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {
