@@ -1,13 +1,19 @@
+import type { UnzipFileInfo } from "fflate"
 import { concatBytes } from "./bytes.ts"
+import { fileInputError, messageOf } from "./input.ts"
 
 /**
- * A small deterministic ZIP writer for the batch and favicon jobs.
+ * Shared ZIP writing and reading.
  *
- * `@liteutils/tools` deliberately carries no archive dependency: the ZIP
+ * The deterministic writer is used by the batch and favicon jobs: the ZIP
  * container is a header, a central directory and raw deflate streams, and the
  * platform already supplies `CompressionStream("deflate-raw")`. When that
  * stream is unavailable the entry is stored instead, so the archive stays
  * valid in every browser that can run the rest of the tool.
+ *
+ * The Desk archive jobs need to read arbitrary ZIPs, honour a compression
+ * level and refuse archive bombs. Those paths load `fflate` lazily, so a job
+ * that only writes an image batch does not pay for the reader.
  */
 
 export interface ZipEntry {
@@ -192,4 +198,181 @@ export const uniqueZipPath = (path: string, used: Set<string>): string => {
     }
     counter += 1
   }
+}
+
+/** The frozen extraction-path rule: no empty, `.` or `..` segments. */
+export const sanitizeZipPath = (value: string, fallback = "file"): string => {
+  const path = value
+    .replaceAll("\\", "/")
+    .split("/")
+    .map((segment) => segment.trim())
+    .filter((segment) => segment.length > 0 && segment !== "." && segment !== "..")
+    .join("/")
+  return path.length > 0 ? path : fallback
+}
+
+const ZIP_LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const
+export type ZipLevel = (typeof ZIP_LEVELS)[number]
+
+export const zipLevel = (value: number): ZipLevel => {
+  const rounded = Math.round(Number.isFinite(value) ? value : 6)
+  return ZIP_LEVELS[Math.min(9, Math.max(0, rounded))] ?? 6
+}
+
+/**
+ * Write a ZIP with an explicit fflate deflate level. The async entry point
+ * keeps a large archive from blocking the page when it runs on the main
+ * thread, and `level: 0` stores every entry.
+ */
+export const zipAtLevel = async (
+  entries: ReadonlyArray<ZipEntry>,
+  level: number,
+): Promise<Uint8Array<ArrayBuffer>> => {
+  const { zip } = await import("fflate")
+  const input: Record<string, Uint8Array> = {}
+  for (const entry of entries) input[entry.name] = entry.bytes
+  return new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) => {
+    zip(input, { level: zipLevel(level) }, (error, data) => {
+      if (error !== null) {
+        reject(new Error(`The ZIP could not be created: ${error.message}`))
+        return
+      }
+      resolve(Uint8Array.from(data))
+    })
+  })
+}
+
+export interface ZipInspectEntry {
+  readonly name: string
+  readonly size: number
+  readonly compressedSize: number
+  readonly compression: number
+}
+
+export interface ZipReadLimits {
+  readonly maxEntries: number
+  readonly maxEntryBytes: number
+  readonly maxTotalBytes: number
+}
+
+/**
+ * Refuse archives that decompress beyond these limits. The check reads only
+ * the central directory, so a tiny bomb never gets to allocate its payload.
+ */
+export const ZIP_READ_LIMITS: ZipReadLimits = {
+  maxEntries: 4096,
+  maxEntryBytes: 128 * 1024 * 1024,
+  maxTotalBytes: 256 * 1024 * 1024,
+}
+
+const limitsFrom = (limits: Partial<ZipReadLimits> | undefined): ZipReadLimits => ({
+  maxEntries: limits?.maxEntries ?? ZIP_READ_LIMITS.maxEntries,
+  maxEntryBytes: limits?.maxEntryBytes ?? ZIP_READ_LIMITS.maxEntryBytes,
+  maxTotalBytes: limits?.maxTotalBytes ?? ZIP_READ_LIMITS.maxTotalBytes,
+})
+
+type UnzipFilter = (file: UnzipFileInfo) => boolean
+
+const unzipAsync = async (
+  bytes: Uint8Array,
+  filter?: UnzipFilter,
+): Promise<Record<string, Uint8Array>> => {
+  const { unzip } = await import("fflate")
+  return new Promise<Record<string, Uint8Array>>((resolve, reject) => {
+    try {
+      unzip(
+        bytes,
+        filter === undefined ? {} : { filter },
+        (error, data) => {
+          if (error !== null) {
+            reject(new Error(`This is not a readable ZIP archive: ${error.message}`))
+            return
+          }
+          resolve(data)
+        },
+      )
+    } catch (cause) {
+      reject(cause instanceof Error ? cause : new Error(messageOf(cause)))
+    }
+  })
+}
+
+/** Read the central directory without decompressing any entry. */
+export const inspectZip = async (
+  bytes: Uint8Array,
+  limits?: Partial<ZipReadLimits>,
+): Promise<ReadonlyArray<ZipInspectEntry>> => {
+  const resolved = limitsFrom(limits)
+  const entries: Array<ZipInspectEntry> = []
+  try {
+    await unzipAsync(bytes, (file) => {
+      entries.push({
+        name: file.name,
+        size: file.originalSize,
+        compressedSize: file.size,
+        compression: file.compression,
+      })
+      return false
+    })
+  } catch (cause) {
+    return fileInputError(messageOf(cause))
+  }
+
+  if (entries.length > resolved.maxEntries) {
+    return fileInputError(
+      `The archive has ${entries.length} entries; this tool reads at most ${resolved.maxEntries}.`,
+    )
+  }
+  let total = 0
+  for (const entry of entries) {
+    if (entry.size > resolved.maxEntryBytes) {
+      return fileInputError(
+        `${entry.name} expands to ${entry.size} bytes; the limit is ${resolved.maxEntryBytes} bytes per entry.`,
+      )
+    }
+    total += entry.size
+    if (total > resolved.maxTotalBytes) {
+      return fileInputError(
+        `The archive expands beyond the ${resolved.maxTotalBytes}-byte safety limit.`,
+      )
+    }
+  }
+  return entries
+}
+
+export interface ReadZipOptions {
+  readonly limits?: Partial<ZipReadLimits>
+  /** Only these entries are decompressed. */
+  readonly include?: (entry: ZipInspectEntry) => boolean
+}
+
+/**
+ * Read the selected entries of a ZIP, validating its expansion size first.
+ * Names are kept exactly as the archive stores them; callers that write an
+ * output archive pass them through `sanitizeZipPath`.
+ */
+export const readZipEntries = async (
+  bytes: Uint8Array,
+  options: ReadZipOptions = {},
+): Promise<Record<string, Uint8Array<ArrayBuffer>>> => {
+  let entries: ReadonlyArray<ZipInspectEntry>
+  try {
+    entries = await inspectZip(bytes, options.limits)
+  } catch (cause) {
+    return fileInputError(messageOf(cause))
+  }
+  const include = options.include ?? (() => true)
+  const selected = new Set(entries.filter(include).map((entry) => entry.name))
+  if (selected.size === 0) return {}
+
+  let data: Record<string, Uint8Array>
+  try {
+    data = await unzipAsync(bytes, (file) => selected.has(file.name))
+  } catch (cause) {
+    return fileInputError(messageOf(cause))
+  }
+
+  const owned: Record<string, Uint8Array<ArrayBuffer>> = {}
+  for (const [name, value] of Object.entries(data)) owned[name] = Uint8Array.from(value)
+  return owned
 }

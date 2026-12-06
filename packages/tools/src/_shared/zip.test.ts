@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest"
-import { crc32, ensureZipName, sanitizeFileName, uniqueZipPath, zipBytes } from "./zip.ts"
+import { zipSync } from "fflate"
+import {
+  crc32,
+  ensureZipName,
+  inspectZip,
+  readZipEntries,
+  sanitizeFileName,
+  sanitizeZipPath,
+  uniqueZipPath,
+  zipAtLevel,
+  zipBytes,
+} from "./zip.ts"
 
 const text = (value: string): Uint8Array => new TextEncoder().encode(value)
 
@@ -74,5 +85,74 @@ describe("shared zip writer", () => {
     expect(archive).toHaveLength(22)
     expect(u32(archive, 0)).toBe(0x06054b50)
     expect(u16(archive, 8)).toBe(0)
+  })
+})
+
+describe("shared ZIP archive reader", () => {
+  it("reads entries written by the deterministic writer and by fflate", async () => {
+    const hello = text("hello Liteutils")
+    const empty = new Uint8Array()
+    const written = await zipBytes([
+      { name: "hello.txt", bytes: hello },
+      { name: "empty.txt", bytes: empty },
+    ])
+    expect(await readZipEntries(written)).toEqual({
+      "hello.txt": hello,
+      "empty.txt": empty,
+    })
+
+    const leveled = await zipAtLevel(
+      [
+        { name: "notes/readme.txt", bytes: text("zip level six") },
+        { name: "stored.bin", bytes: text("stored") },
+      ],
+      6,
+    )
+    const inspected = await inspectZip(leveled)
+    expect(inspected.map((entry) => entry.name)).toEqual(["notes/readme.txt", "stored.bin"])
+    expect(inspected[0]).toMatchObject({ name: "notes/readme.txt", size: 13 })
+    expect(new TextDecoder().decode((await readZipEntries(leveled))["notes/readme.txt"])).toBe(
+      "zip level six",
+    )
+  })
+
+  it("decompresses only the included entries", async () => {
+    const archive = await zipAtLevel(
+      [
+        { name: "keep.txt", bytes: text("keep") },
+        { name: "skip.txt", bytes: text("skip") },
+      ],
+      6,
+    )
+    const selected = await readZipEntries(archive, {
+      include: (entry) => entry.name === "keep.txt",
+    })
+    expect(Object.keys(selected)).toEqual(["keep.txt"])
+    expect(new TextDecoder().decode(selected["keep.txt"])).toBe("keep")
+  })
+
+  it("refuses an archive that expands past the per-entry limit", async () => {
+    const bomb = zipSync({ "huge.txt": new Uint8Array(2048) })
+    await expect(readZipEntries(bomb, { limits: { maxEntryBytes: 32 } })).rejects.toThrow(
+      /per entry/,
+    )
+    await expect(inspectZip(bomb, { maxTotalBytes: 16 })).rejects.toThrow(/safety limit/)
+  })
+
+  it("refuses too many entries and sanitizes extraction paths", async () => {
+    const archive = await zipAtLevel(
+      [
+        { name: "one.txt", bytes: text("1") },
+        { name: "two.txt", bytes: text("2") },
+        { name: "three.txt", bytes: text("3") },
+      ],
+      6,
+    )
+    await expect(inspectZip(archive, { maxEntries: 2 })).rejects.toThrow(/at most 2/)
+
+    expect(sanitizeZipPath("../../etc/passwd")).toBe("etc/passwd")
+    expect(sanitizeZipPath("notes/../readme.txt")).toBe("notes/readme.txt")
+    expect(sanitizeZipPath("..", "file")).toBe("file")
+    expect(sanitizeZipPath("folder\\inner\\notes.txt")).toBe("folder/inner/notes.txt")
   })
 })
