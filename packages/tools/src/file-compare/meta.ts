@@ -23,7 +23,8 @@ export const meta = defineMeta({
     {
       slug: "file-compare",
       name: "File Compare",
-      description: "Check whether two files are byte-for-byte identical and find the first difference.",
+      description:
+        "Check whether two files are byte-for-byte identical and find the first difference.",
       category: "files",
       keywords: ["compare files", "file diff", "same file", "binary compare"],
       copy: {

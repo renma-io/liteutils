@@ -1,10 +1,6 @@
 import { B, type Result } from "@liteutils/toolkit"
 import { hexFromBytes } from "./bytes.ts"
-import {
-  abortIfNeeded,
-  FileInputError,
-  messageOf,
-} from "./input.ts"
+import { abortIfNeeded, FileInputError, messageOf } from "./input.ts"
 
 /**
  * File-reading and signature helpers shared by the Desk inspectors.
@@ -20,7 +16,10 @@ export type OwnedBytes = Uint8Array<ArrayBuffer>
 const HASH_ALGORITHMS = ["SHA-1", "SHA-256", "SHA-384", "SHA-512"] as const
 export type HashAlgorithm = (typeof HASH_ALGORITHMS)[number]
 
-export const hashAlgorithm = (value: string, fallback: HashAlgorithm = "SHA-256"): HashAlgorithm => {
+export const hashAlgorithm = (
+  value: string,
+  fallback: HashAlgorithm = "SHA-256",
+): HashAlgorithm => {
   const normal = value.trim().toUpperCase()
   return HASH_ALGORITHMS.find((algorithm) => algorithm === normal) ?? fallback
 }
@@ -36,10 +35,7 @@ export const relativePathOf = (file: File): string => {
   return typeof value === "string" ? value : ""
 }
 
-export const digestHex = async (
-  algorithm: HashAlgorithm,
-  bytes: Uint8Array,
-): Promise<string> => {
+export const digestHex = async (algorithm: HashAlgorithm, bytes: Uint8Array): Promise<string> => {
   const digest = await crypto.subtle.digest(algorithm, Uint8Array.from(bytes))
   return hexFromBytes(new Uint8Array(digest))
 }

@@ -57,27 +57,16 @@ describe("batch-rename", () => {
     const block = fileBlockOf(result)
     expect(block.name).toBe("renamed.zip")
     const archive = unzipSync(new Uint8Array(await block.data.arrayBuffer()))
-    expect(Object.keys(archive).toSorted()).toEqual([
-      "notes-08.txt",
-      "photos/IMG_001-07.jpg",
-    ])
+    expect(Object.keys(archive).toSorted()).toEqual(["notes-08.txt", "photos/IMG_001-07.jpg"])
   })
 
   it("adds a suffix for collisions and appends a missing extension token", async () => {
     const result = await run(
-      [
-        textFile("same.txt", "one"),
-        textFile("same.txt", "two"),
-        textFile("report.md", "three"),
-      ],
+      [textFile("same.txt", "one"), textFile("same.txt", "two"), textFile("report.md", "three")],
       { pattern: "trip", padding: 1 },
     )
     const archive = unzipSync(new Uint8Array(await fileBlockOf(result).data.arrayBuffer()))
-    expect(Object.keys(archive).toSorted()).toEqual([
-      "trip-2.txt",
-      "trip.md",
-      "trip.txt",
-    ])
+    expect(Object.keys(archive).toSorted()).toEqual(["trip-2.txt", "trip.md", "trip.txt"])
   })
 
   it("keeps helper naming rules deterministic", () => {

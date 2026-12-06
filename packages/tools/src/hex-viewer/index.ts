@@ -1,10 +1,6 @@
 import { B, defineJob, fmt, type Block, type Result, type ValuesOf } from "@liteutils/toolkit"
 import { meta } from "./meta.ts"
-import {
-  catchFileInput,
-  hexBytes,
-  readHead,
-} from "../_shared/files.ts"
+import { catchFileInput, hexBytes, readHead } from "../_shared/files.ts"
 import { abortIfNeeded, fileInputError, plural } from "../_shared/input.ts"
 
 type HexValues = ValuesOf<typeof meta.fields>
@@ -88,8 +84,7 @@ const viewHex = async (
   progress: (pct: number, stage: string) => void,
   signal: AbortSignal,
 ): Promise<Result> => {
-  const file =
-    input.files[0] ?? fileInputError("Stage a file to look at its bytes.")
+  const file = input.files[0] ?? fileInputError("Stage a file to look at its bytes.")
   abortIfNeeded(signal)
   progress(20, "Reading first 4 KB")
   const head = await readHead(file, 4096)
@@ -107,9 +102,7 @@ const viewHex = async (
     pattern === undefined
       ? []
       : matches.length === 0
-        ? [
-            `Search "${input.values.search}" (${pattern.mode}): no matches in the first 4 KB.`,
-          ]
+        ? [`Search "${input.values.search}" (${pattern.mode}): no matches in the first 4 KB.`]
         : [
             `Search "${input.values.search}" (${pattern.mode}, ${
               pattern.bytes.length
@@ -143,11 +136,7 @@ const viewHex = async (
     )
   } else if (pattern !== undefined) {
     blocks.push(
-      B.notice(
-        "info",
-        "No matches",
-        `"${input.values.search}" does not occur in the first 4 KB.`,
-      ),
+      B.notice("info", "No matches", `"${input.values.search}" does not occur in the first 4 KB.`),
     )
   }
   progress(100, "Done")
@@ -163,9 +152,7 @@ const viewHex = async (
       "offset    bytes 0–7           bytes 8–15        ascii",
       ...rows,
       "",
-      file.size > 4096
-        ? "Read-only preview: the dump never reads past 4 KB."
-        : "Whole file shown.",
+      file.size > 4096 ? "Read-only preview: the dump never reads past 4 KB." : "Whole file shown.",
     ].join("\n"),
   }
 }

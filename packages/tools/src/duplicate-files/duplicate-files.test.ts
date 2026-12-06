@@ -41,7 +41,9 @@ describe("duplicate-files", () => {
     ])
     expect(result.primaryText).toContain("Duplicate Hunt · SHA-256")
     expect(result.primaryText).toContain("3 files checked · names never compared")
-    expect(result.primaryText).toContain("Found 1 duplicate group · 1 extra copy · 10 B recoverable.")
+    expect(result.primaryText).toContain(
+      "Found 1 duplicate group · 1 extra copy · 10 B recoverable.",
+    )
     expect(result.primaryText).toContain("first.txt")
     expect(result.primaryText).toContain("copy.txt")
     const table = result.blocks[1]

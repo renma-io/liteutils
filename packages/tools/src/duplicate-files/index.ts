@@ -24,29 +24,28 @@ const duplicateReport = (
   extraCopies: number,
   recoverable: number,
   failures: ReadonlyArray<string>,
-): string => [
-  `Duplicate Hunt · ${algorithm}`,
-  `${checked} files checked · names never compared`,
-  "",
-  ...(groups.length === 0
-    ? [`No duplicate content found. All ${checked} readable files have unique hashes.`]
-    : [
-        `Found ${plural(groups.length, "duplicate group")} · ${plural(
-          extraCopies,
-          "extra copy",
-          "extra copies",
-        )} · ${fmt.bytes(recoverable)} recoverable.`,
-        "",
-        ...groups.flatMap((group, index) => [
-          `Group ${index + 1} · ${group.hash.slice(0, 24)}… · ${fmt.bytes(group.size)} each`,
-          ...group.names.map((name) => `  ${name}`),
+): string =>
+  [
+    `Duplicate Hunt · ${algorithm}`,
+    `${checked} files checked · names never compared`,
+    "",
+    ...(groups.length === 0
+      ? [`No duplicate content found. All ${checked} readable files have unique hashes.`]
+      : [
+          `Found ${plural(groups.length, "duplicate group")} · ${plural(
+            extraCopies,
+            "extra copy",
+            "extra copies",
+          )} · ${fmt.bytes(recoverable)} recoverable.`,
           "",
+          ...groups.flatMap((group, index) => [
+            `Group ${index + 1} · ${group.hash.slice(0, 24)}… · ${fmt.bytes(group.size)} each`,
+            ...group.names.map((name) => `  ${name}`),
+            "",
+          ]),
         ]),
-      ]),
-  ...(failures.length > 0
-    ? ["", "Could not read:", ...failures.map((line) => `- ${line}`)]
-    : []),
-].join("\n")
+    ...(failures.length > 0 ? ["", "Could not read:", ...failures.map((line) => `- ${line}`)] : []),
+  ].join("\n")
 
 const findDuplicates = async (
   input: { readonly files: ReadonlyArray<File>; readonly values: DuplicateValues },
@@ -82,8 +81,7 @@ const findDuplicates = async (
   const duplicates = [...groups.values()]
     .filter((group) => group.names.length > 1)
     .toSorted(
-      (left, right) =>
-        right.size * (right.names.length - 1) - left.size * (left.names.length - 1),
+      (left, right) => right.size * (right.names.length - 1) - left.size * (left.names.length - 1),
     )
   const extraCopies = duplicates.reduce((total, group) => total + group.names.length - 1, 0)
   const recoverable = duplicates.reduce(

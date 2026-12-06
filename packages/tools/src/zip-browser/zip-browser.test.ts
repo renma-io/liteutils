@@ -93,9 +93,7 @@ describe("zip-browser", () => {
   it("inspects a staged file's signature", async () => {
     const inspect = definition.inspect
     if (inspect === undefined) throw new Error("zip-browser must declare inspect facts")
-    expect(await inspect(await archiveWithNested())).toEqual([
-      { label: "Signature", value: "ZIP" },
-    ])
+    expect(await inspect(await archiveWithNested())).toEqual([{ label: "Signature", value: "ZIP" }])
     expect(await inspect(textFile())).toEqual([{ label: "Signature", value: "not a ZIP" }])
   })
 

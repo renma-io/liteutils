@@ -614,7 +614,9 @@ test("duplicate finder groups identical bytes in a pooled worker", async ({ page
 
   await page.getByTestId("job-header-run").click()
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByTestId("job-result")).toContainText("2 files checked · names never compared")
+  await expect(page.getByTestId("job-result")).toContainText(
+    "2 files checked · names never compared",
+  )
   await expect(page.getByTestId("job-result")).toContainText("Found 1 duplicate group")
   await expect(page.getByTestId("job-result")).toContainText("alpha.txt")
   await expect(page.getByTestId("job-result")).toContainText("copy.txt")
@@ -655,9 +657,7 @@ test("hex viewer dumps the sample bytes in a pooled worker", async ({ page }) =>
   await page.getByTestId("job-header-run").click()
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
   await expect(page.getByTestId("job-result")).toContainText("Hex Peek · sample.zip")
-  await expect(page.getByTestId("job-result")).toContainText(
-    "00000000  50 4b 03 04",
-  )
+  await expect(page.getByTestId("job-result")).toContainText("00000000  50 4b 03 04")
   await expect(page.getByTestId("job-result")).toContainText("Whole file shown.")
   expect(await workerStarts(page), "the dump must run in a pooled worker").toBeGreaterThan(0)
 })

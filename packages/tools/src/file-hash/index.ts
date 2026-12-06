@@ -21,14 +21,15 @@ const hashReport = (
   algorithm: string,
   rows: ReadonlyArray<HashRow>,
   failures: ReadonlyArray<string>,
-): string => [
-  `Checksum · ${algorithm}`,
-  `${plural(rows.length, "file")} · hex output`,
-  "",
-  ...rows.flatMap((row) => [`${row.name} · ${row.size}`, row.hash, ""]),
-  ...(failures.length > 0 ? ["Could not read:", ...failures.map((line) => `- ${line}`)] : []),
-  "Compare the full hex string with the published checksum.",
-].join("\n")
+): string =>
+  [
+    `Checksum · ${algorithm}`,
+    `${plural(rows.length, "file")} · hex output`,
+    "",
+    ...rows.flatMap((row) => [`${row.name} · ${row.size}`, row.hash, ""]),
+    ...(failures.length > 0 ? ["Could not read:", ...failures.map((line) => `- ${line}`)] : []),
+    "Compare the full hex string with the published checksum.",
+  ].join("\n")
 
 const hashFiles = async (
   input: { readonly files: ReadonlyArray<File>; readonly values: FileHashValues },

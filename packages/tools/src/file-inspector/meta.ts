@@ -64,7 +64,8 @@ export const meta = defineMeta({
     {
       slug: "file-type-detector",
       name: "File Type Detector",
-      description: "Identify several files by their contents, even when the names have no extension.",
+      description:
+        "Identify several files by their contents, even when the names have no extension.",
       category: "files",
       keywords: ["file type detector", "identify file", "magic bytes", "mime detector"],
       locked: { mode: TYPES },

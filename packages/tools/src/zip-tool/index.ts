@@ -1,11 +1,6 @@
 import { B, defineJob, fmt, type Result, type ValuesOf } from "@liteutils/toolkit"
 import { meta } from "./meta.ts"
-import {
-  baseNameOf,
-  catchFileInput,
-  isZipSignature,
-  readWholeFile,
-} from "../_shared/files.ts"
+import { baseNameOf, catchFileInput, isZipSignature, readWholeFile } from "../_shared/files.ts"
 import { abortIfNeeded, fileInputError, plural } from "../_shared/input.ts"
 import {
   ensureZipName,
@@ -112,8 +107,7 @@ const extractZip = async (
   progress: (pct: number, stage: string) => void,
   signal: AbortSignal,
 ): Promise<Result> => {
-  const archive =
-    input.files[0] ?? fileInputError("Stage a ZIP archive to open.")
+  const archive = input.files[0] ?? fileInputError("Stage a ZIP archive to open.")
   abortIfNeeded(signal)
   progress(10, "Reading archive")
   const bytes = await readWholeFile(archive)

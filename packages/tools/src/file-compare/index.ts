@@ -1,11 +1,6 @@
 import { B, defineJob, fmt, type Result } from "@liteutils/toolkit"
 import { meta } from "./meta.ts"
-import {
-  catchFileInput,
-  digestHex,
-  hexBytes,
-  readWholeFile,
-} from "../_shared/files.ts"
+import { catchFileInput, digestHex, hexBytes, readWholeFile } from "../_shared/files.ts"
 import { abortIfNeeded, fileInputError, plural } from "../_shared/input.ts"
 
 interface ByteComparison {
@@ -62,9 +57,10 @@ const compareFiles = async (
     digestHex("SHA-256", right),
   ])
   const comparison = compareBytes(left, right)
-  const differenceAt = comparison.firstDifference === -1
-    ? Math.min(left.byteLength, right.byteLength)
-    : comparison.firstDifference
+  const differenceAt =
+    comparison.firstDifference === -1
+      ? Math.min(left.byteLength, right.byteLength)
+      : comparison.firstDifference
   const extras = input.files.length - 2
   const header = [
     "File Match · SHA-256",
@@ -107,9 +103,7 @@ const compareFiles = async (
           left[differenceAt] ?? 0
         )
           .toString(16)
-          .padStart(2, "0")}, right 0x${(right[differenceAt] ?? 0)
-          .toString(16)
-          .padStart(2, "0")}.`
+          .padStart(2, "0")}, right 0x${(right[differenceAt] ?? 0).toString(16).padStart(2, "0")}.`
   progress(100, "Done")
   return {
     blocks: [

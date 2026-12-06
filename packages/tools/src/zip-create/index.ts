@@ -81,7 +81,9 @@ const createZip = async (
         ["ZIP", fmt.bytes(zipped.byteLength)],
         [
           "Saved",
-          rawBytes === 0 ? "0%" : `${(((rawBytes - zipped.byteLength) / rawBytes) * 100).toFixed(1)}%`,
+          rawBytes === 0
+            ? "0%"
+            : `${(((rawBytes - zipped.byteLength) / rawBytes) * 100).toFixed(1)}%`,
         ],
       ]),
       B.table(["Entry", "Size"], rows),

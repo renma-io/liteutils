@@ -5,8 +5,7 @@ const ALGORITHMS = ["SHA-256", "SHA-512", "SHA-1"] as const
 type DuplicateAlgorithm = (typeof ALGORITHMS)[number]
 
 const algorithmOption = (value: string | undefined): DuplicateAlgorithm =>
-  ALGORITHMS.find((algorithm) => algorithm === value?.trim().toUpperCase()) ??
-  DEFAULT_ALGORITHM
+  ALGORITHMS.find((algorithm) => algorithm === value?.trim().toUpperCase()) ?? DEFAULT_ALGORITHM
 
 /**
  * Replaces the frozen Duplicate Hunt page. The algorithm ids and default are

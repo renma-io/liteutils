@@ -8,11 +8,7 @@ import {
   readWholeFile,
 } from "../_shared/files.ts"
 import { abortIfNeeded, fileInputError, plural } from "../_shared/input.ts"
-import {
-  inspectZip,
-  readZipEntries,
-  type ZipInspectEntry,
-} from "../_shared/zip.ts"
+import { inspectZip, readZipEntries, type ZipInspectEntry } from "../_shared/zip.ts"
 
 type ZipBrowserValues = ValuesOf<typeof meta.fields>
 
@@ -115,7 +111,9 @@ const nestedListing = async (
   entry: ZipInspectEntry,
 ): Promise<ReadonlyArray<string>> => {
   try {
-    const selected = await readZipEntries(bytes, { include: (candidate) => candidate.name === entry.name })
+    const selected = await readZipEntries(bytes, {
+      include: (candidate) => candidate.name === entry.name,
+    })
     const nestedBytes = selected[entry.name]
     if (nestedBytes === undefined || !isZipSignature(nestedBytes)) {
       return ["[nested ZIP could not be opened]"]
@@ -138,8 +136,7 @@ const browseZip = async (
   progress: (pct: number, stage: string) => void,
   signal: AbortSignal,
 ): Promise<Result> => {
-  const archive =
-    input.files[0] ?? fileInputError("Stage a ZIP archive to look inside.")
+  const archive = input.files[0] ?? fileInputError("Stage a ZIP archive to look inside.")
   const maxEntries = Math.min(2000, Math.max(10, Math.round(input.values.maxEntries)))
   abortIfNeeded(signal)
   progress(10, "Reading archive")
@@ -153,7 +150,9 @@ const browseZip = async (
     .toSorted((left, right) => left.name.localeCompare(right.name))
   if (entries.length === 0) {
     return {
-      blocks: [B.notice("info", "The archive is empty", `${archive.name} contains no files to list.`)],
+      blocks: [
+        B.notice("info", "The archive is empty", `${archive.name} contains no files to list.`),
+      ],
       primaryText: `${archive.name} is a valid ZIP but contains no files to list.`,
     }
   }
@@ -186,10 +185,7 @@ const browseZip = async (
   }
   renderZipNode(root, 0, "", state)
   const folders = foldersOf(entries)
-  const rows = entries.slice(0, maxEntries).map((entry) => [
-    entry.name,
-    fmt.bytes(entry.size),
-  ])
+  const rows = entries.slice(0, maxEntries).map((entry) => [entry.name, fmt.bytes(entry.size)])
   progress(100, "Done")
   return {
     blocks: [
@@ -203,9 +199,7 @@ const browseZip = async (
     ],
     primaryText: [
       `Archive Look · ${archive.name}`,
-      `${plural(entries.length, "file")} · ${plural(folders, "folder")} · ${fmt.bytes(
-        totalBytes,
-      )}`,
+      `${plural(entries.length, "file")} · ${plural(folders, "folder")} · ${fmt.bytes(totalBytes)}`,
       "",
       ...state.lines,
       ...(state.truncated ? ["", "… more entries are hidden. Raise Entries to show more."] : []),

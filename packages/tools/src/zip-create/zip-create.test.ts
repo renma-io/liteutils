@@ -66,10 +66,7 @@ describe("zip-create", () => {
     expect(zipCreateArchiveName("report.ZIP")).toBe("report.ZIP")
     expect(zipCreateArchiveName("bad/name")).toBe("bad-name.zip")
 
-    const unsafe = withRelativePath(
-      textFile("secret.txt", "x"),
-      "../../etc/secret.txt",
-    )
+    const unsafe = withRelativePath(textFile("secret.txt", "x"), "../../etc/secret.txt")
     expect(zipCreateEntryPath(unsafe)).toBe("etc/secret.txt")
   })
 

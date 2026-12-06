@@ -46,10 +46,7 @@ describe("file-compare", () => {
   })
 
   it("finds the first differing byte", async () => {
-    const result = await run([
-      textFile("left.bin", "abcd"),
-      textFile("right.bin", "abXd"),
-    ])
+    const result = await run([textFile("left.bin", "abcd"), textFile("right.bin", "abXd")])
     expect(result.primaryText).toContain("Identical: no. First difference at byte 2 (0x2).")
     expect(result.primaryText).toContain("Byte 2 (0x2) differs: left 0x63, right 0x58.")
     expect(result.primaryText).toContain("SHA-256 left:")

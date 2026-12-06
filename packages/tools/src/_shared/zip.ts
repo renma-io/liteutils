@@ -280,17 +280,13 @@ const unzipAsync = async (
   const { unzip } = await import("fflate")
   return new Promise<Record<string, Uint8Array>>((resolve, reject) => {
     try {
-      unzip(
-        bytes,
-        filter === undefined ? {} : { filter },
-        (error, data) => {
-          if (error !== null) {
-            reject(new Error(`This is not a readable ZIP archive: ${error.message}`))
-            return
-          }
-          resolve(data)
-        },
-      )
+      unzip(bytes, filter === undefined ? {} : { filter }, (error, data) => {
+        if (error !== null) {
+          reject(new Error(`This is not a readable ZIP archive: ${error.message}`))
+          return
+        }
+        resolve(data)
+      })
     } catch (cause) {
       reject(cause instanceof Error ? cause : new Error(messageOf(cause)))
     }

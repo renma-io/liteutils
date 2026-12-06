@@ -5,8 +5,7 @@ const ALGORITHMS = ["SHA-1", "SHA-256", "SHA-384", "SHA-512"] as const
 type FileHashAlgorithm = (typeof ALGORITHMS)[number]
 
 const algorithmOption = (value: string | undefined): FileHashAlgorithm =>
-  ALGORITHMS.find((algorithm) => algorithm === value?.trim().toUpperCase()) ??
-  DEFAULT_ALGORITHM
+  ALGORITHMS.find((algorithm) => algorithm === value?.trim().toUpperCase()) ?? DEFAULT_ALGORITHM
 
 const booleanOption = (value: string | undefined): boolean => {
   const normal = value?.trim().toLowerCase()

@@ -76,7 +76,9 @@ describe("zip-tool", () => {
       entries: "[x] notes/readme.txt\n[ ] photos/a.jpg\n[x] data.csv",
     })
     expect(
-      Object.keys(unzipSync(new Uint8Array(await fileBlockOf(picked).data.arrayBuffer()))).toSorted(),
+      Object.keys(
+        unzipSync(new Uint8Array(await fileBlockOf(picked).data.arrayBuffer())),
+      ).toSorted(),
     ).toEqual(["data.csv", "notes/readme.txt"])
     expect(picked.primaryText).toContain("Selected 2 of 4 entries")
 
