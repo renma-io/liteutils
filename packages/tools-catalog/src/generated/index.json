@@ -149,23 +149,26 @@
   {
     "slug": "batch-images",
     "name": "Batch Image Processor",
-    "description": "Resize, convert, and compress many images into a ZIP.",
-    "category": "files",
-    "alsoIn": [],
-    "keywords": ["batch", "snapshot", "images", "desk"],
-    "icon": "drawer",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["any"],
+    "description": "Resize, convert and compress a batch of images into one tidy ZIP.",
+    "category": "images",
+    "alsoIn": ["files"],
+    "keywords": ["batch image converter", "bulk resize images", "batch compress", "image zip"],
+    "icon": "archive",
+    "kind": "job",
+    "impl": "batch-images",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
-        "tokens": ["any"],
+        "tokens": ["image", "svg"],
         "arity": "many"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["zip"],
+        "arity": "one"
       }
     }
   },

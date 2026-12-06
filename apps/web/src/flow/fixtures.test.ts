@@ -1504,6 +1504,28 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { text: "DRAFT", opacity: 70, corner: "top-left", size: 12 },
         input: { type: "files", tokens: ["image"], count: 1 },
       },
+      {
+        slug: "batch-images",
+        defaults: {
+          archiveName: "batch-images.zip",
+          format: "webp",
+          maxWidth: 1600,
+          quality: 80,
+        },
+        nonDefault: {
+          archiveName: "web.zip",
+          format: "jpeg",
+          maxWidth: "640",
+          quality: "50",
+        },
+        nonDefaultValues: {
+          archiveName: "web.zip",
+          format: "jpeg",
+          maxWidth: 640,
+          quality: 50,
+        },
+        input: { type: "files", tokens: ["image"], count: 2 },
+      },
     ]
 
     for (const fixture of fixtures) {

@@ -10,6 +10,32 @@ const downloadBytes = async (download: Download): Promise<Buffer> => {
   return Buffer.concat(chunks)
 }
 
+/** Read the central-directory names without pulling in a ZIP dependency. */
+const zipEntryNames = (bytes: Buffer): ReadonlyArray<string> => {
+  let end = -1
+  for (let offset = bytes.length - 22; offset >= Math.max(0, bytes.length - 65_557); offset -= 1) {
+    if (bytes.readUInt32LE(offset) === 0x06054b50) {
+      end = offset
+      break
+    }
+  }
+  if (end < 0) throw new Error("The download is not a ZIP archive.")
+  const count = bytes.readUInt16LE(end + 10)
+  let offset = bytes.readUInt32LE(end + 16)
+  const names: Array<string> = []
+  for (let index = 0; index < count; index += 1) {
+    if (bytes.readUInt32LE(offset) !== 0x02014b50) {
+      throw new Error(`The central directory is corrupt at entry ${index}.`)
+    }
+    const nameLength = bytes.readUInt16LE(offset + 28)
+    const extraLength = bytes.readUInt16LE(offset + 30)
+    const commentLength = bytes.readUInt16LE(offset + 32)
+    names.push(bytes.subarray(offset + 46, offset + 46 + nameLength).toString("utf8"))
+    offset += 46 + nameLength + extraLength + commentLength
+  }
+  return names
+}
+
 const sample = async (page: Page, copies = 1): Promise<void> => {
   for (let index = 0; index < copies; index += 1) {
     await page.getByTestId("job-sample").click()
@@ -33,6 +59,28 @@ const dropSecondPdf = async (page: Page): Promise<void> => {
       new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }),
     )
   }, SECOND_PDF.toString("base64"))
+  await expect(page.getByTestId("job-file")).toHaveCount(2)
+}
+
+const SECOND_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nXQAAAAASUVORK5CYII=",
+  "base64",
+)
+
+/** Drop a second, tiny PNG under a chosen name (a duplicate tests ZIP suffixes). */
+const dropSecondPng = async (page: Page, name = "sample.png"): Promise<void> => {
+  await page.locator('[data-testid="tool-workspace"]').evaluate(
+    (target, payload) => {
+      const binary = atob(payload.bytes)
+      const data = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+      const transfer = new DataTransfer()
+      transfer.items.add(new File([data], payload.name, { type: "image/png" }))
+      target.dispatchEvent(
+        new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }),
+      )
+    },
+    { bytes: SECOND_PNG.toString("base64"), name },
+  )
   await expect(page.getByTestId("job-file")).toHaveCount(2)
 }
 
@@ -155,6 +203,29 @@ test("image watermark stamps the sample and downloads the copy", async ({ page }
   await block.locator('a[download="sample-watermark.png"]').click()
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
+})
+
+test("batch image processor writes an accurate ZIP of two samples", async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto("/tools/batch-images")
+  await sample(page)
+  await dropSecondPng(page)
+  await expect(page.getByTestId("job-file")).toHaveCount(2)
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("2 of 2 images processed")
+  await expect(page.getByTestId("job-result")).toContainText("ZIP: batch-images.zip")
+  await expect(page.getByTestId("job-result")).toContainText("sample.webp")
+  await expect(page.getByTestId("job-result")).toContainText("sample-2.webp")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("batch-images.zip")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="batch-images.zip"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 2).toString()).toBe("PK")
+  expect([...zipEntryNames(bytes)].sort()).toEqual(["sample-2.webp", "sample.webp"])
 })
 
 test("pdf merge runs in a pooled worker without main-thread long tasks", async ({ page }) => {

@@ -117,6 +117,9 @@ const baseName = (name: string): string => {
   return index === -1 ? name : name.slice(0, index)
 }
 
+/** The file name without its final extension, for batch output names. */
+export const fileStem = baseName
+
 export const withSuffix = (name: string, suffix: string, extension: string): string =>
   `${baseName(name)}${suffix}.${extension}`
 

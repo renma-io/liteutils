@@ -6,6 +6,7 @@ import {
   extensionOf,
   formatBytes,
   formatForFile,
+  fileStem,
   guardCanvas,
   ImageInputError,
   inkFor,
@@ -68,6 +69,8 @@ describe("shared image helpers", () => {
   })
 
   it("builds output names and rejects non-images", () => {
+    expect(fileStem("folder/photo.PNG")).toBe("folder/photo")
+    expect(fileStem("README")).toBe("README")
     expect(withSuffix("photo.PNG", "-compressed", "webp")).toBe("photo-compressed.webp")
     expect(withSuffix("archive.tar.gz", "", "png")).toBe("archive.tar.png")
     expect(requireImageFile(new File([], "photo.png"))).toBeInstanceOf(File)

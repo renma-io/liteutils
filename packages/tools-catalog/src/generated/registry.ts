@@ -13,6 +13,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/baking-pan-converter/meta"),
     load: () => import("@liteutils/tools/baking-pan-converter"),
   },
+  "batch-images": {
+    meta: () => import("@liteutils/tools/batch-images/meta"),
+    load: () => import("@liteutils/tools/batch-images"),
+  },
   "bmi-calculator": {
     meta: () => import("@liteutils/tools/bmi-calculator/meta"),
     load: () => import("@liteutils/tools/bmi-calculator"),
