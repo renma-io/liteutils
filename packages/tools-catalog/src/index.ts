@@ -136,7 +136,10 @@ const compatibilityManifest = (entry: IndexEntry): ToolManifest => {
 }
 
 const toCatalogTool = (entry: IndexEntry): CatalogTool => {
-  const legacyManifest = LEGACY_MANIFEST_BY_SLUG.get(entry.slug)
+  const renamedManifest = (entry.legacySlugs ?? [])
+    .map((legacySlug) => LEGACY_MANIFEST_BY_SLUG.get(legacySlug))
+    .find((manifest) => manifest !== undefined)
+  const legacyManifest = LEGACY_MANIFEST_BY_SLUG.get(entry.slug) ?? renamedManifest
   const manifest = legacyManifest ?? compatibilityManifest(entry)
   if (legacyManifest === undefined) {
     return { ...manifest, ...entry }
@@ -157,6 +160,13 @@ export const TOOL_MANIFESTS: ReadonlyArray<CatalogTool> = TOOL_INDEX.map(toCatal
 export const TOOL_BY_SLUG: ReadonlyMap<string, CatalogTool> = new Map(
   TOOL_MANIFESTS.map((tool) => [tool.slug, tool]),
 )
+const TOOL_BY_LEGACY_SLUG: ReadonlyMap<string, CatalogTool> = new Map(
+  TOOL_INDEX.flatMap((entry) => {
+    const tool = TOOL_BY_SLUG.get(entry.slug)
+    if (tool === undefined) return []
+    return (entry.legacySlugs ?? []).map((legacySlug) => [legacySlug, tool] as const)
+  }),
+)
 
 export const ALL_CATEGORY_SLUGS: ReadonlyArray<CategoryId> = CATEGORIES.map(
   (category) => category.id,
@@ -168,7 +178,8 @@ export const toolHref = (slug: string): string => `/tools/${slug}`
 
 export const getCategory = (id: CategoryId): Category | undefined => CATEGORY_BY_ID.get(id)
 
-export const getTool = (slug: string): CatalogTool | undefined => TOOL_BY_SLUG.get(slug)
+export const getTool = (slug: string): CatalogTool | undefined =>
+  TOOL_BY_SLUG.get(slug) ?? TOOL_BY_LEGACY_SLUG.get(slug)
 export const getToolBySlug = getTool
 
 /** The frozen fields, input mode, example and sample for a legacy page. */

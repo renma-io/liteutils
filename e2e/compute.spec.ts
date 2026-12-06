@@ -211,3 +211,136 @@ for (const fixture of textToolCases) {
     expect(await pipelineActivations(page)).toBe(0)
   })
 }
+
+/**
+ * Batch 1 ports: every page must be a compute host with a ready result, and
+ * the deterministic ones must prerender their default answer for the first
+ * paint. Password pages are nondeterministic, so only their mounted state is
+ * checked.
+ */
+interface BatchComputeCase {
+  readonly slug: string
+  readonly name: string
+  readonly expected: string
+  readonly prerender?: boolean
+}
+
+const batchComputeCases: ReadonlyArray<BatchComputeCase> = [
+  { slug: "color-tools", name: "Color Picker", expected: "#F4A261", prerender: true },
+  { slug: "palette-generator", name: "Palette Generator", expected: "#F4A261", prerender: true },
+  { slug: "contrast-checker", name: "Contrast Checker", expected: "16.61:1", prerender: true },
+  { slug: "csv-to-json", name: "CSV to JSON", expected: "Ada", prerender: true },
+  { slug: "json-to-csv", name: "JSON to CSV", expected: "Ada", prerender: true },
+  { slug: "json-formatter", name: "JSON Formatter", expected: "Liteutils", prerender: true },
+  { slug: "bmi-calculator", name: "BMI Calculator", expected: "22.9", prerender: true },
+  { slug: "loan-calculator", name: "Loan Calculator", expected: "$1,798.65", prerender: true },
+  {
+    slug: "timezone-converter",
+    name: "Time Zone Converter",
+    expected: "2026-01-15 15:00",
+    prerender: true,
+  },
+  {
+    slug: "temperature-converter",
+    name: "Temperature Converter",
+    expected: "180 °C",
+    prerender: true,
+  },
+  { slug: "unit-converter", name: "Unit Converter", expected: "1 m = 3.28084 ft", prerender: true },
+  { slug: "password-generator", name: "Password Generator", expected: "20 characters" },
+  { slug: "passphrase-generator", name: "Passphrase Generator", expected: "200 words" },
+  {
+    slug: "baking-pan-converter",
+    name: "Pan Match",
+    expected: "314.2 cm²",
+    prerender: true,
+  },
+]
+
+for (const fixture of batchComputeCases) {
+  test(`${fixture.name} is a compute page with a default answer`, async ({ page, request }) => {
+    if (fixture.prerender === true) {
+      const response = await request.get(`/tools/${fixture.slug}`)
+      expect(response.ok()).toBe(true)
+      const html = await response.text()
+      expect(html).toContain(fixture.expected)
+      expect(html).toContain("data-compute-result")
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await expect(page.locator("h1")).toHaveText(fixture.name)
+    await expect(page.locator("[data-compute-result]")).toContainText(fixture.expected)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
+
+test("BMI updates from a height and weight change", async ({ page }) => {
+  await page.goto("/tools/bmi-calculator")
+  await waitForReady(page)
+  await page.getByRole("textbox", { name: "Height" }).fill("190")
+  await page.getByRole("textbox", { name: "Weight" }).fill("80")
+  await expect(page.locator("[data-compute-result] [data-block-kind='metric']")).toContainText(
+    "22.2",
+  )
+})
+
+test("temperature converts a Fahrenheit oven setting", async ({ page }) => {
+  await page.goto("/tools/temperature-converter")
+  await waitForReady(page)
+  await page.getByRole("button", { name: "Fahrenheit", exact: true }).click()
+  await page.getByRole("textbox", { name: "Temperature" }).fill("350")
+  await expect(page.locator("[data-compute-result]")).toContainText("177 °C")
+  await expect(page.locator("[data-compute-result]")).toContainText("Gas mark 4")
+  await expect(page.locator("[data-compute-result]")).toContainText("157 °C fan")
+})
+
+test("unit converter updates when the category and units change", async ({ page }) => {
+  await page.goto("/tools/unit-converter")
+  await waitForReady(page)
+  await page.getByRole("combobox", { name: "Category" }).click()
+  await page.getByRole("option", { name: "Mass", exact: true }).click()
+  await page.getByRole("combobox", { name: "From unit" }).click()
+  await page.getByRole("option", { name: "Kilogram (kg)", exact: true }).click()
+  await page.getByRole("combobox", { name: "To unit" }).click()
+  await page.getByRole("option", { name: "Pound (lb)", exact: true }).click()
+  await expect(page.locator("[data-compute-result]")).toContainText("1 kg = 2.204623 lb")
+})
+
+test("CSV to JSON updates from the text pane", async ({ page }) => {
+  await page.goto("/tools/csv-to-json")
+  await waitForReady(page)
+  await page.getByRole("textbox", { name: "CSV rows" }).fill("name,age\nAda,36")
+  await expect(page.locator("[data-compute-result]")).toContainText('"name": "Ada"')
+  await expect(page.locator("[data-compute-result]")).toContainText('"age": "36"')
+})
+
+test("JSON formatter minifies from a field change", async ({ page }) => {
+  await page.goto("/tools/json-formatter")
+  await waitForReady(page)
+  await page.getByRole("switch", { name: "Minify" }).click()
+  await expect(page.locator("[data-compute-result]")).toContainText(
+    '{"name":"Liteutils","tools":12,"local":true}',
+  )
+})
+
+test("Pan Match updates from a new pan size", async ({ page }) => {
+  await page.goto("/tools/baking-pan-converter")
+  await waitForReady(page)
+  await page.getByLabel("Diameter or side").fill("23")
+  await expect(page.locator("[data-compute-result]")).toContainText("415.5 cm²")
+  await expect(page.locator("[data-compute-result]")).toContainText("2.08 L")
+})
+
+test("Password Generator honours a new length", async ({ page }) => {
+  await page.goto("/tools/password-generator")
+  await waitForReady(page)
+  await page.getByRole("textbox", { name: "Length" }).fill("32")
+  await expect(page.locator("[data-compute-result]")).toContainText("32 characters")
+  const secret = await page
+    .locator("[data-compute-result] [data-block-kind='text'] pre")
+    .first()
+    .textContent()
+  expect(secret?.trim()).toHaveLength(32)
+})

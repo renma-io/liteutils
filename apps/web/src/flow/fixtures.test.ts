@@ -88,12 +88,13 @@ const v1Text = async (steps: ReadonlyArray<V1Step>, text: string): Promise<strin
       continue
     }
     if ((step.kind ?? "tool") === "output") continue
-    const manifest = getLegacyManifest(step.toolSlug)
+    const legacySlug = getTool(step.toolSlug)?.legacySlugs?.[0] ?? step.toolSlug
+    const manifest = getLegacyManifest(legacySlug)
     if (manifest === undefined) throw new Error(`missing ${step.toolSlug}`)
     const events = await Effect.runPromise(
       Stream.runCollect(
         realExecutor.run({
-          toolSlug: step.toolSlug,
+          toolSlug: legacySlug,
           engineId: manifest.engineId,
           files: [],
           text: current,

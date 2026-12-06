@@ -3077,3 +3077,119 @@ sort lines`), `4f8e6f5` (`feat(tools): port text cleaner and map recipe
 transforms`). This record and the E2E updates are in the final verification
   commit; its hash is reported in the handoff because a commit cannot embed its
   own hash.
+
+## Phase 4.6: Batch 1 inventory ports
+
+- **Scope:** the first 14 rows of the Phase 4.6 inventory, across 13
+  implementations and 14 presets. Batch 2 was not started. Beginning from
+  `1e659d8` (`pages 144 · implementations 6 · legacy 138`), the generated
+  catalog now reports **`pages 144 · implementations 19 · legacy 124`**:
+  20 preset pages and 124 frozen legacy pages.
+
+  | Inventory row(s)                                       | Preset(s)                                | Old slug                     | Commit    |
+  | ------------------------------------------------------ | ---------------------------------------- | ---------------------------- | --------- |
+  | `color-tools`                                          | Color Picker                             | same                         | `efb0384` |
+  | `palette-generator`                                    | Palette Generator                        | same                         | `2b809f2` |
+  | `contrast-checker`                                     | Contrast Checker                         | same                         | `f519a87` |
+  | `csv-to-json`                                          | CSV to JSON                              | same                         | `65a2bde` |
+  | `json-to-csv`                                          | JSON to CSV                              | same                         | `139fca6` |
+  | `json-format` / `json-formatter`                       | JSON Formatter                           | `json-format`                | `e504be4` |
+  | `bmi-calculator`                                       | BMI Calculator                           | same                         | `5b2e6ed` |
+  | `loan-calculator`                                      | Loan Calculator                          | same                         | `1a4a14f` |
+  | `timezone-converter`                                   | Time Zone Converter                      | same                         | `e41261a` |
+  | `oven-temperature-converter` / `temperature-converter` | Temperature Converter                    | `oven-temperature-converter` | `7e2f8ba` |
+  | `unit-converter`                                       | Unit Converter                           | same                         | `227357f` |
+  | `password-generator`, `passphrase-generator`           | Password Generator, Passphrase Generator | same                         | `f76a593` |
+  | `baking-pan-converter`                                 | Pan Match                                | same                         | `fd91b31` |
+
+- **Presets and split rationale:** each implementation exists once and every
+  inventory row has one preset, except Password Generator, which owns both the
+  password and passphrase presets behind a locked `mode` field.
+  - `color-tools` and `palette-generator` share `_shared/color.ts` but stay
+    separate implementations because their result contracts differ:
+    `color-tools` is an `output: "text"`, `layout: "form"` value sheet, while
+    `palette-generator` is an `output: "css"`, `layout: "hero"` harmony sheet.
+  - `csv-to-json` and `json-to-csv` stay separate because their primary output
+    formats are `json` and `csv`; the shared delimiter, quoting and JSON
+    parsing rules live in `_shared/json.ts`.
+  - `temperature-converter` stays separate from `unit-converter` because its
+    oven fields (`temperature`, `unit`) and answers (gas mark, fan setting) do
+    not fit the generic `category`/`fromUnit`/`toUnit` contract. The generic
+    Unit Converter keeps the ten categories and legacy factors; the oven
+    converter keeps the Celsius/Fahrenheit, gas-mark and fan output.
+  - Password and passphrase share one nondeterministic implementation because
+    both return a plain secret and differ only in mode-specific fields and
+    entropy copy; `legacyOptions` selects the old field set from the old slug.
+- **Legacy aliases and frozen-page compatibility:**
+  - `json-format` redirects to `/tools/json-formatter` and
+    `oven-temperature-converter` redirects to `/tools/temperature-converter`;
+    both are generated into `apps/web/public/_redirects` from `legacySlugs`.
+  - The generated index now carries each preset's `legacySlugs`. The catalog
+    adapter resolves those slugs in `getTool` so the frozen `RecipePage.ts`
+    and old saved steps still find fields and names, without editing that
+    file. Legacy `relatedSlugs` that point at a renamed old slug are rewritten
+    through the same map, so related-tool recommendations do not become dead
+    links.
+  - Starter recipe ids, names and step order are unchanged. The
+    `json-format` tool-slug string in `recipeStore.ts` was updated to the live
+    `json-formatter` slug so the old RecipePage can select its fields; the
+    byte-for-byte fixture still runs the frozen `json-format` manifest (found
+    through `legacySlugs`) and compares `primaryText` exactly.
+- **Legacy options and edge cases:** every new implementation has
+  `legacyOptions` covering its old defaults and string spellings, plus a
+  normalization fixture with a default and a non-default case in
+  `apps/web/src/flow/fixtures.test.ts`. Unit tests cover known values, empty
+  or malformed input, parser notices, enum fallbacks, numeric clamps and the
+  preset/copy contract. JSON paths are still byte-identical to the frozen
+  `code.ts` output for format, minify, CSV-to-JSON and JSON-to-CSV.
+- **Deferred:** Batch 2 remains untouched. The future area, length, speed,
+  volume and weight converter rows are expected to become presets of
+  `unit-converter`; the future PIN, random and secret rows are expected to
+  become `password-generator` presets; the remaining inventory rows stay on
+  the frozen legacy executor until their batch. No runtime dependency was
+  added; all conversion, color, JSON/CSV and generation code is local
+  TypeScript, and the randomized tools use the toolkit context's
+  cryptographic source.
+- **Frozen files:** `packages/tools-catalog/src/impl/text.ts`,
+  `apps/web/src/recipeTransforms.ts`, `apps/web/src/pages/RecipePage.ts`,
+  `apps/web/src/pages/StackPage.ts` and `apps/web/src/ToolPageFrame.ts` are
+  untouched.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm run catalog:check
+  # pages 144 · implementations 19 · legacy 124
+
+  pnpm --filter @liteutils/tools test
+  # Test Files 19 passed (19), Tests 144 passed (144)
+
+  pnpm check
+  # typecheck and lint/boundary guards passed
+  # toolkit 85, tools 144, flow 31, machines 5, web 115, catalog 17
+  # = 397 passed, 0 failed or skipped
+
+  pnpm build
+  # 117 JS chunks, 328 HTML pages, largest chunk 171.3 KB gzip
+  # entry 16.5 KB gzip, home 74.5 KB; static export audit passed
+  # new implementation chunks: 0.48-2.08 KB gzip
+  # (largest: password-generator 2.08 KB; no runtime dependency added)
+
+  pnpm e2e
+  # 351 passed (the full Playwright suite, including the unchanged recipes,
+  # stacks, offline and tools suites)
+  ```
+
+  `e2e/compute.spec.ts` now covers the default answer for every Batch 1
+  preset, prerender HTML for the deterministic ones, and field-change cases
+  for BMI, temperature, units, CSV-to-JSON, JSON Formatter, Pan Match and
+  Password Generator. `e2e/tools.spec.ts` reads the generated redirects and
+  excludes old slugs that now redirect; `e2e/live-tools.spec.ts` exercises the
+  BMI compute host, `e2e/shell.spec.ts` and the offline suite use the new
+  compute page or a still-legacy tool where appropriate, and
+  `e2e/offline-phase1.spec.ts` checks the ported Phase 1 compute pages without
+  assuming the compound-interest fields.
+
+- **Commits:** one implementation per commit as listed above. The E2E,
+  compatibility-adapter and this record are in the final verification commit;
+  its hash is reported in the handoff because a commit cannot embed its own
+  hash.

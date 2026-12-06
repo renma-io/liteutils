@@ -26,12 +26,22 @@ const index: IndexEntry[] = JSON.parse(
 const newHostSlugs = new Set(
   index.filter((entry) => entry.kind !== "legacy").map((entry) => entry.slug),
 )
+const redirectedToolSlugs = new Set(
+  readFileSync(path.resolve("apps/web/public/_redirects"), "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => line.split(" ")[0] ?? "")
+    .filter((from) => from.startsWith("/tools/"))
+    .map((from) => from.slice("/tools/".length)),
+)
 
 test.use({ serviceWorkers: "block" })
 
 const textTools = catalog.tools.filter(
   (tool) =>
-    (tool.inputMode === "text" || tool.inputMode === "none") && !newHostSlugs.has(tool.slug),
+    (tool.inputMode === "text" || tool.inputMode === "none") &&
+    !newHostSlugs.has(tool.slug) &&
+    !redirectedToolSlugs.has(tool.slug),
 )
 
 for (const tool of textTools) {

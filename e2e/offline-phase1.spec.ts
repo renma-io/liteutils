@@ -116,10 +116,15 @@ test("airplane mode runs every Phase 1 tool and its drawer recipe", async ({ pag
         await page.goto(`/tools/${slug}`)
         await expect(page.locator("h1")).toBeVisible()
         if (computeSlugs.has(slug)) {
-          const metric = page.locator('[data-compute-result] [data-block-kind="metric"]')
-          await expect(metric).toContainText("$144,572.72")
-          await page.getByRole("textbox", { name: "Annual interest rate" }).fill("8")
-          await expect(metric).not.toContainText("$144,572.72")
+          const result = page.locator("[data-compute-result]")
+          await expect(result).toBeVisible()
+          expect((await result.innerText()).trim().length).toBeGreaterThan(2)
+          if (slug === "compound-interest") {
+            const metric = result.locator('[data-block-kind="metric"]')
+            await expect(metric).toContainText("$144,572.72")
+            await page.getByRole("textbox", { name: "Annual interest rate" }).fill("8")
+            await expect(metric).not.toContainText("$144,572.72")
+          }
           return
         }
         await page.getByTestId("use-example").click()

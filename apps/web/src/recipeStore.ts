@@ -61,7 +61,11 @@ const starter = (id: string, name: string, slugs: ReadonlyArray<string>): Recipe
 })
 
 export const STARTER_RECIPES: ReadonlyArray<Recipe> = [
-  starter("starter-clean-dataset", "Clean dataset", ["csv-cleaner", "csv-to-json", "json-format"]),
+  starter("starter-clean-dataset", "Clean dataset", [
+    "csv-cleaner",
+    "csv-to-json",
+    "json-formatter",
+  ]),
   starter("starter-redact-tidy", "Redact and tidy", [
     "text-redactor",
     "text-cleaner",
@@ -72,7 +76,7 @@ export const STARTER_RECIPES: ReadonlyArray<Recipe> = [
     "case-converter",
     "word-count",
   ]),
-  starter("starter-json-handoff", "JSON handoff", ["json-format", "json-to-csv", "csv-cleaner"]),
+  starter("starter-json-handoff", "JSON handoff", ["json-formatter", "json-to-csv", "csv-cleaner"]),
   starter("starter-publish-screenshot", "Publish-ready screenshot", [
     "image-resize",
     "image-convert",
@@ -165,7 +169,7 @@ export const deleteRecipe = (id: string): ReadonlyArray<Recipe> => {
 export const newRecipe = (): Recipe => ({
   id: crypto.randomUUID(),
   name: "Untitled recipe",
-  steps: [step("json-format")],
+  steps: [step("json-formatter")],
   createdAt: Date.now(),
 })
 

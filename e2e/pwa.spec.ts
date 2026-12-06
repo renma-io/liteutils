@@ -75,7 +75,7 @@ test("PWA home stamp explains 0 REQUESTS", async ({ page }) => {
   await expect(detail).toContainText("no analytics")
   await expect(detail).toContainText("no third-party fonts")
 
-  await page.goto("/tools/json-format")
+  await page.goto("/tools/json-formatter")
   const statusLine = page.getByTestId("status-line")
   await expect(statusLine).toContainText("Runs in this browser · nothing uploaded")
   await statusLine.getByRole("link", { name: /nothing uploaded/ }).click()

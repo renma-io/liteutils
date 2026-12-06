@@ -131,7 +131,7 @@ test("Make room reports zero when every file is pinned", async ({ page }) => {
 })
 
 test("history shows a recent tool and links back to it", async ({ page }) => {
-  await page.goto("/tools/json-format")
+  await page.goto("/tools/json-formatter")
   await page.goto("/desk")
 
   // Tool visits are recorded by the app orchestrator through HistoryRecordTool.
@@ -143,13 +143,16 @@ test("history shows a recent tool and links back to it", async ({ page }) => {
       raw === null
         ? { tools: [], files: [] }
         : (JSON.parse(raw) as { tools: unknown[]; files: unknown[] })
-    state.tools = [{ slug: "json-format", name: "JSON Tidy", at: Date.now() }, ...state.tools]
+    state.tools = [
+      { slug: "json-formatter", name: "JSON Formatter", at: Date.now() },
+      ...state.tools,
+    ]
     localStorage.setItem(key, JSON.stringify(state))
   })
   await page.reload()
 
   const history = page.getByTestId("desk-history")
   await expect(history).toContainText("Recent tools")
-  await history.getByRole("link", { name: "JSON Tidy" }).click()
-  await expect(page).toHaveURL(/\/tools\/json-format$/)
+  await history.getByRole("link", { name: "JSON Formatter" }).click()
+  await expect(page).toHaveURL(/\/tools\/json-formatter$/)
 })

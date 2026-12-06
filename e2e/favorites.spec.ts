@@ -4,7 +4,7 @@ test.use({ serviceWorkers: "block" })
 
 test("a starred tool stays in the sidebar and on /favorites after a reload", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto("/tools/json-format")
+  await page.goto("/tools/json-formatter")
 
   const star = page.getByRole("button", { name: "Favorite JSON Formatter" })
   await expect(star).toHaveAttribute("aria-pressed", "false")
@@ -14,8 +14,8 @@ test("a starred tool stays in the sidebar and on /favorites after a reload", asy
   const sidebar = page.getByTestId("sidebar")
   const sidebarFavorite = sidebar
     .getByTestId("sidebar-favorites")
-    .locator('[data-sidebar-favorite="json-format"]')
-  await expect(sidebarFavorite).toHaveAttribute("href", "/tools/json-format")
+    .locator('[data-sidebar-favorite="json-formatter"]')
+  await expect(sidebarFavorite).toHaveAttribute("href", "/tools/json-formatter")
 
   await page.reload()
   await expect(page.getByRole("button", { name: "Favorite JSON Formatter" })).toHaveAttribute(
@@ -28,7 +28,7 @@ test("a starred tool stays in the sidebar and on /favorites after a reload", asy
   await expect(page).toHaveURL(/\/favorites\/?$/)
   await expect(page.getByRole("heading", { name: "Favorites", exact: true })).toBeVisible()
   await expect(
-    page.getByTestId("favorites-list").locator('a[href="/tools/json-format"]'),
+    page.getByTestId("favorites-list").locator('a[href="/tools/json-formatter"]'),
   ).toBeVisible()
 
   await page.getByRole("button", { name: "Remove JSON Formatter from favorites" }).click()

@@ -88,7 +88,7 @@ test("a three-step recipe runs, saves, and survives a reload", async ({ page }) 
 })
 
 test("the page enforces a local-only network policy", async ({ page }) => {
-  await page.goto("/tools/json-format")
+  await page.goto("/tools/json-formatter")
   const result = await page.evaluate(async () => {
     try {
       await fetch("https://example.com/liteutils-probe", { mode: "no-cors" })
@@ -133,7 +133,7 @@ test("a saved recipe runs offline", async ({ page, context }) => {
 })
 
 test("the installed shell runs a tool offline", async ({ page, context }) => {
-  await page.goto("/tools/json-format")
+  await page.goto("/tools/word-count")
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   await page.reload()
   await page.evaluate(async () => {

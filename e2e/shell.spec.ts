@@ -18,7 +18,7 @@ const index: IndexEntry[] = JSON.parse(
 const countFor = (category: string): number =>
   index.filter((entry) => entry.category === category || entry.alsoIn.includes(category)).length
 
-const TOOL_PAGES = ["json-format", "pdf-merge", "word-count"] as const
+const TOOL_PAGES = ["json-formatter", "pdf-merge", "word-count"] as const
 
 test.use({ serviceWorkers: "block" })
 
@@ -114,8 +114,8 @@ test("at 390 px the file picker and the text pane are visible without scrolling"
   const chooseBox = await choose.boundingBox()
   expect(chooseBox?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(844)
 
-  await page.goto("/tools/json-format")
-  const textarea = page.locator("#tool-text-input")
+  await page.goto("/tools/json-formatter")
+  const textarea = page.getByRole("textbox", { name: "JSON" })
   await expect(textarea).toBeVisible()
   const textBox = await textarea.boundingBox()
   expect(textBox?.y ?? Number.POSITIVE_INFINITY).toBeGreaterThanOrEqual(0)
@@ -144,9 +144,9 @@ test("keyboard only: ⌘K opens search and Enter opens the first result", async 
   const search = page.getByRole("searchbox")
   await expect(search).toBeFocused()
   await search.fill("json")
-  await expect(page.locator("[data-first-result]")).toHaveAttribute("href", "/tools/json-format")
+  await expect(page.locator("[data-first-result]")).toHaveAttribute("href", "/tools/json-formatter")
   await page.keyboard.press("Enter")
 
-  await expect(page).toHaveURL(/\/tools\/json-format\/?$/)
+  await expect(page).toHaveURL(/\/tools\/json-formatter\/?$/)
   await expect(page.locator("h1")).toHaveText("JSON Formatter")
 })
