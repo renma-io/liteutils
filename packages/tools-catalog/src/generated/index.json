@@ -1710,53 +1710,50 @@
   {
     "slug": "passphrase-generator",
     "name": "Passphrase Generator",
-    "description": "Memorable multi-word passphrases.",
+    "description": "Build a memorable passphrase from a 200-word list, with separator and capitalization options.",
     "category": "security",
     "alsoIn": [],
     "keywords": [
-      "passphrase",
-      "forge",
-      "generator",
+      "passphrase generator",
       "diceware",
-      "words",
-      "memorable",
-      "security",
-      "signal"
+      "memorable password",
+      "word password",
+      "security"
     ],
-    "icon": "lock",
-    "kind": "legacy",
-    "impl": "legacy",
+    "icon": "key",
+    "kind": "compute",
+    "impl": "password-generator",
     "accepts": [],
     "featured": true,
     "io": {
       "in": {
-        "type": "text",
-        "formats": []
+        "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
   {
     "slug": "password-generator",
     "name": "Password Generator",
-    "description": "Strong random passwords with an entropy estimate.",
+    "description": "Generate a strong random password with selectable character sets and an entropy estimate.",
     "category": "security",
     "alsoIn": [],
-    "keywords": ["password", "forge", "generator", "random", "entropy", "security", "signal"],
-    "icon": "lock",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["password generator", "strong password", "random password", "entropy", "security"],
+    "icon": "key",
+    "kind": "compute",
+    "impl": "password-generator",
     "accepts": [],
     "featured": true,
     "io": {
       "in": {
-        "type": "text",
-        "formats": []
+        "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

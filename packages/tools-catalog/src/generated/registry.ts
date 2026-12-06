@@ -49,6 +49,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/palette-generator/meta"),
     load: () => import("@liteutils/tools/palette-generator"),
   },
+  "password-generator": {
+    meta: () => import("@liteutils/tools/password-generator/meta"),
+    load: () => import("@liteutils/tools/password-generator"),
+  },
   "remove-duplicate-lines": {
     meta: () => import("@liteutils/tools/remove-duplicate-lines/meta"),
     load: () => import("@liteutils/tools/remove-duplicate-lines"),

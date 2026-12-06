@@ -479,6 +479,45 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { category: "mass", value: 2.5, fromUnit: "kg", toUnit: "lb" },
         input: { type: "none" },
       },
+      {
+        slug: "password-generator",
+        defaults: {
+          mode: "password",
+          length: 20,
+          uppercase: true,
+          lowercase: true,
+          digits: true,
+          symbols: true,
+          excludeAmbiguous: false,
+        },
+        nonDefault: {
+          length: "32",
+          uppercase: "false",
+          lowercase: "true",
+          digits: "true",
+          symbols: "false",
+          excludeAmbiguous: "true",
+        },
+        nonDefaultValues: {
+          mode: "password",
+          length: 32,
+          uppercase: false,
+          lowercase: true,
+          digits: true,
+          symbols: false,
+          excludeAmbiguous: true,
+        },
+        input: { type: "none" },
+      },
+      {
+        slug: "passphrase-generator",
+        tool: "passphrase-generator",
+        impl: "password-generator",
+        defaults: { mode: "passphrase", words: 4, separator: "-", capitalize: false },
+        nonDefault: { words: "6", separator: " ", capitalize: "true" },
+        nonDefaultValues: { mode: "passphrase", words: 6, separator: " ", capitalize: true },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {
