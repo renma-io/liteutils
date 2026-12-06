@@ -109,6 +109,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/duplicate-files/meta"),
     load: () => import("@liteutils/tools/duplicate-files"),
   },
+  "encrypt-file": {
+    meta: () => import("@liteutils/tools/encrypt-file/meta"),
+    load: () => import("@liteutils/tools/encrypt-file"),
+  },
   encryptor: {
     meta: () => import("@liteutils/tools/encryptor/meta"),
     load: () => import("@liteutils/tools/encryptor"),

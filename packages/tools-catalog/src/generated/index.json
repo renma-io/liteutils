@@ -714,23 +714,32 @@
   {
     "slug": "encrypt-file",
     "name": "Encrypt File",
-    "description": "Lock any file with a password.",
+    "description": "Lock one file with AES-256-GCM and a passphrase into a portable .enc container.",
     "category": "security",
-    "alsoIn": [],
-    "keywords": ["file", "lock", "encrypt", "aes", "password", "signal"],
+    "alsoIn": ["files"],
+    "keywords": [
+      "encrypt file",
+      "lock file",
+      "password protect file",
+      "aes encryption",
+      "file lock"
+    ],
     "icon": "lock",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "job",
+    "impl": "encrypt-file",
     "accepts": ["any"],
-    "featured": false,
+    "acceptsMin": 1,
+    "featured": true,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["any"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["any"],
+        "arity": "one"
       }
     }
   },

@@ -607,6 +607,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { stripMetadata: false },
       },
       {
+        slug: "encrypt-file",
+        defaults: { passphrase: "" },
+        nonDefault: { passphrase: "hunter2" },
+        nonDefaultValues: { passphrase: "hunter2" },
+        input: { type: "files", tokens: ["any"], count: 1 },
+      },
+      {
         slug: "hash-generate",
         defaults: { source: "auto", algorithm: "SHA-256", secret: "" },
         nonDefault: { source: "file", algorithm: "SHA-512", secret: "pepper" },
