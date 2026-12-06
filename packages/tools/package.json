@@ -12,10 +12,15 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@liteutils/toolkit": "workspace:*"
+    "@liteutils/toolkit": "workspace:*",
+    "@noble/ciphers": "2.4.0",
+    "@noble/hashes": "2.4.0",
+    "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@effect/tsgo": "catalog:",
+    "@types/qrcode": "^1.5.6",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

@@ -4004,3 +4004,131 @@ transforms`). This record and the E2E updates are in the final verification
   passing `pnpm check` and a regenerated catalog. The E2E cases, formatting and
   this record are in the final verification commit; its hash is reported in the
   handoff because a commit cannot embed its own hash.
+
+## Phase 4.6: Batch 7b foundation
+
+- **Scope:** the shared foundation only for the encryption, QR, base64 and
+  document rows: byte encoding, synchronous cryptography, invoice/receipt
+  parsing and rendering, QR SVG rendering, MIME lookup and their focused tests.
+  No implementation page was ported, no preset or catalog entry was added, and
+  no job, workspace or worker was started. The generated catalog stays at
+  **`pages 144 · implementations 73 · legacy 69`**. ADR 0002 is untouched:
+  `meta.ts` and the three-kind contract are unchanged, so the later crypto
+  compute pages and encryption jobs can be added without a contract migration.
+- **Dependencies:** the versions already used elsewhere in the repository keep
+  their existing ranges; the two new libraries are pinned because their byte
+  output is part of the compatibility promise.
+
+  | Package          | Version  | Kind     | Why                                                                                     |
+  | ---------------- | -------- | -------- | --------------------------------------------------------------------------------------- |
+  | `@noble/hashes`  | `2.4.0`  | runtime  | Synchronous PBKDF2-HMAC-SHA-256 and HMAC/digest helpers for SHA-1/256/384/512.          |
+  | `@noble/ciphers` | `2.4.0`  | runtime  | Synchronous AES-256-GCM whose ciphertext and 16-byte tag match WebCrypto byte for byte. |
+  | `pdf-lib`        | `1.17.1` | runtime  | Document PDF rendering; imported only inside the async `render` call.                   |
+  | `qrcode`         | `1.5.4`  | runtime  | QR module matrix via the synchronous `create`; SVG markup is rendered locally.          |
+  | `@types/qrcode`  | `1.5.6`  | dev only | Types for the synchronous `qrcode` import.                                              |
+
+  `pdf-lib` and `qrcode` were already locked by `apps/web` and
+  `tools-catalog`; adding them to `packages/tools` only links the resolved
+  1.17.1/1.5.4 versions. The lockfile adds the two noble package definitions and
+  the `@liteutils/tools` importer links for all five entries; no other package
+  version changes. No package is loaded by a meta file.
+
+- **Helpers:** all live under `packages/tools/src/_shared` and are UI-free,
+  DOM-free and SSR-safe.
+  - `bytes.ts` — pure-JS Base64/Base64URL and hex encode/decode, UTF-8,
+    concatenation and `ArrayBuffer` copying. No `Buffer`, `btoa`/`atob` or DOM.
+  - `crypto.ts` — the frozen format constants (`enc1:`, `LUTSIG1`, 16-byte salt,
+    12-byte IV, 16-byte tag, 100,000 PBKDF2 rounds), AES-256-GCM, PBKDF2,
+    `encryptText`/`decryptText`, `sealFile`/`openFile`, and HMAC/digest helpers
+    for SHA-1/256/384/512. Errors keep the legacy copy. Random salts and IVs
+    come from the platform CSPRNG, never `Math.random`.
+  - `document.ts` — `description | qty | unit price` parsing with the frozen
+    row errors, discount-before-tax totals, currency/percent formatting, a
+    fully escaped printable HTML document and a deterministic PDF layout.
+    `pdf-lib` is a dynamic import inside the async `render`; the PDF is created
+    with `updateMetadata: false`, so no page reads the clock.
+  - `qr.ts` — synchronous SVG renderer: `qrcode.create` builds the matrix, the
+    helper writes the path and attributes. It validates hex colors, escapes the
+    accessible title and supports margin, width, error correction, mask pattern
+    and transparent backgrounds. No `Math.random`, `Date` or DOM.
+  - `mime.ts` — case-insensitive extension/MIME lookup for the file tools, with
+    `application/octet-stream` as the unknown fallback.
+  - No `meta.ts` imports `_shared`; the boundary guard still passes with 73
+    meta files.
+- **Tests:** five focused files add 20 tests. They pin:
+  - the frozen `enc1:` fixture decrypts to the exact legacy plaintext, including
+    decryption of the same fixture through WebCrypto;
+  - fixed salt/IV derivation and AES-GCM ciphertext match `crypto.subtle` byte
+    for byte, and WebCrypto payloads decrypt through the helper;
+  - the file magic, file/text round trips and the legacy bad-payload and
+    wrong-passphrase errors;
+  - SHA-1/256/384/512 digests and HMACs match WebCrypto, including
+    constant-time verification;
+  - QR output is identical across renders with `Math.random` trapped, its module
+    path matches the `qrcode` renderer, and sizes, colors and transparent
+    backgrounds are deterministic; the generated SVG was also rasterized with
+    `rsvg-convert` and decoded back with `jsQR` during verification, kept as a
+    manual check so the package does not need an SVG renderer;
+  - line-item parsing, tax/discount totals, HTML escaping (including script-like
+    descriptions) and a PDF smoke test that loads one page with no creation or
+    modification date and identical bytes across two renders.
+- **Bundle measurements:** measured from a temporary Vite 8.4.1 production
+  build (out-of-tree, not committed) with `gzip -c`, minified JavaScript only.
+
+  | Entry                   | Standalone gzip | Notes                                                         |
+  | ----------------------- | --------------- | ------------------------------------------------------------- |
+  | `_shared/bytes.ts`      | 1,025 B         | Pure encoding helpers.                                        |
+  | `_shared/crypto.ts`     | 10,152 B        | Plus the 1,025 B bytes chunk when kept separate.              |
+  | `_shared/document.ts`   | 4,432 B         | `pdf-lib` is a separate dynamic chunk.                        |
+  | `_shared/qr.ts`         | 9,561 B         | Includes the synchronous `qrcode` matrix code.                |
+  | `pdf-lib` dynamic chunk | 175,107 B       | Existing shared async vendor chunk, not part of a page chunk. |
+
+  The 60 KB budget applies to the later implementation/page chunk: the crypto
+  helper plus bytes is about 11.2 KB gzip, the QR helper about 9.9 KB including
+  its runtime, and the document helper about 4.4 KB. The document page reuses
+  the already-present async `pdf-lib` vendor chunk instead of adding it to the
+  page. Because no page imports the helpers yet, the full build is unchanged at
+  281 JS chunks and 328 HTML pages; the entry is 16.5 KB gzip and the largest
+  chunk is 171.3 KB gzip, all as in Batch 7a.
+
+- **`debounceMs`:** deliberately not added. It would be an additive `meta`
+  contract change across the schema, catalog, host and all meta tests, while
+  Batch 7b is a foundation-only change. One 100,000-round PBKDF2 derivation
+  measured 84.9–94.0 ms on this Node 26 host (decrypt includes another
+  derivation, 176.2–190.0 ms for the test round trip), so if a crypto compute
+  page feels slow once it exists, the measurement is ready for a separately
+  scoped `debounceMs` change. It is deferred, not rejected, and no current tool
+  changes behaviour.
+- **Frozen files:** the legacy sources (`impl/signal.ts`, `impl/ledger.ts`,
+  `impl/everyday.ts`, `impl/pdf.ts`, `impl/core.ts`), `apps/web/src/toolUi.ts`,
+  `toolIcons.ts`, the generated catalog/registry, fixtures and every `meta.ts`
+  are untouched. Only `packages/tools/package.json`, the lockfile, the new
+  `_shared` files and this record changed.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm catalog:check
+  # pages 144 · implementations 73 · legacy 69
+
+  pnpm --filter @liteutils/tools test
+  # Test Files 78 passed (78), Tests 516 passed (516)
+
+  pnpm check
+  # typecheck and lint/boundary guards passed
+  # toolkit 85, tools 516, flow 31, machines 5, web 115, catalog 17
+  # = 769 passed, 0 failed or skipped
+
+  pnpm build
+  # 281 JS chunks, 328 HTML pages, largest chunk 171.3 KB gzip
+  # entry 16.5 KB gzip, home 75.0 KB; static export audit passed
+  ```
+
+  E2E was not rerun because no HTML page, catalog entry, route or tool
+  behaviour changed; the page-level suites remain the Batch 7a baseline.
+
+- **Deferred:** no Batch 7c, no page port, no catalog entry, no job/workspace
+  port and no `debounceMs` contract change. The remaining frozen legacy rows
+  stay on the old executor. The helpers are ready for the 7b pages only after a
+  separate implementation batch.
+- **Commit:** one foundation commit after a passing `pnpm check`; its hash is
+  reported in the handoff because a commit cannot embed its own hash.
