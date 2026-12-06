@@ -876,6 +876,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { initial: 2000, final: 3000, years: 5 },
         input: { type: "none" },
       },
+      {
+        slug: "roman-numeral-converter",
+        defaults: { mode: "number-to-roman", value: "2026" },
+        nonDefault: { mode: "roman-to-number", value: "MMXXVI" },
+        nonDefaultValues: { mode: "roman-to-number", value: "MMXXVI" },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

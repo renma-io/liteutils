@@ -2469,14 +2469,20 @@
   },
   {
     "slug": "roman-numeral-converter",
-    "name": "Roman Sheet",
-    "description": "Numbers to Roman numerals and back.",
+    "name": "Roman Numeral Converter",
+    "description": "Convert numbers from 1 to 3999 into Roman numerals and back, with a standard-form check.",
     "category": "utilities",
     "alsoIn": [],
-    "keywords": ["roman", "sheet", "numeral", "converter", "everyday"],
-    "icon": "compass",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "roman numeral converter",
+      "number to roman",
+      "roman to number",
+      "roman numerals",
+      "MMXXVI"
+    ],
+    "icon": "type",
+    "kind": "compute",
+    "impl": "roman-numeral-converter",
     "accepts": [],
     "featured": false,
     "io": {
@@ -2484,7 +2490,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

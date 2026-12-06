@@ -145,6 +145,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/roi-calculator/meta"),
     load: () => import("@liteutils/tools/roi-calculator"),
   },
+  "roman-numeral-converter": {
+    meta: () => import("@liteutils/tools/roman-numeral-converter/meta"),
+    load: () => import("@liteutils/tools/roman-numeral-converter"),
+  },
   "slug-generator": {
     meta: () => import("@liteutils/tools/slug-generator/meta"),
     load: () => import("@liteutils/tools/slug-generator"),
