@@ -1693,6 +1693,13 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "files", tokens: ["video", "audio"], count: 1 },
       },
+      {
+        slug: "gif-frames",
+        defaults: { maxFrames: 120, fps: 2 },
+        nonDefault: { maxFrames: "60", fps: "5" },
+        nonDefaultValues: { maxFrames: 60, fps: 5 },
+        input: { type: "files", tokens: ["video", "audio"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

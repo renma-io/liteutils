@@ -679,6 +679,8 @@ export const videoSummary = (
   ].join("\n")
 
 export const loadGifenc = async (): Promise<GifencModule> => {
+  // gifenc 1.0.3 ships untyped JavaScript; the module surface is declared above.
+  // @ts-expect-error -- no declaration file is published for the package.
   const loaded: unknown = await import("gifenc")
   return loaded as GifencModule
 }

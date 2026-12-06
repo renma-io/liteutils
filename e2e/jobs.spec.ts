@@ -890,3 +890,49 @@ test("waveform renderer draws the sample audio and downloads a PNG", async ({ pa
   expect(bytes.readUInt32BE(16)).toBe(1200)
   expect(bytes.readUInt32BE(20)).toBe(320)
 })
+
+test("GIF frame extractor writes a ZIP and falls back to the first GIF frame", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/gif-frames")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.webm")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Split sample.webm at 2 fps")
+  const zipDownload = page.waitForEvent("download")
+  await page
+    .getByTestId("job-result")
+    .locator('[data-block-kind="file"]')
+    .first()
+    .locator('a[download="sample-frames.zip"]')
+    .click()
+  const archive = await downloadBytes(await zipDownload)
+  expect(archive.readUInt32LE(0)).toBe(0x04034b50)
+  const names = zipEntryNames(archive)
+  expect(names.length).toBeGreaterThan(1)
+  expect(names.every((name) => /^frame-\d{3}\.png$/u.test(name))).toBe(true)
+
+  await page.getByTestId("job-start-over").click()
+  await expect(page.getByTestId("job-empty")).toBeVisible()
+  await dropBytes(page, "loop.gif", TINY_GIF, "image/gif")
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Only the first GIF frame was extracted",
+  )
+  await expect(page.getByTestId("job-result")).toContainText(
+    "cannot step through every GIF frame",
+  )
+  const pngDownload = page.waitForEvent("download")
+  await page
+    .getByTestId("job-result")
+    .locator('[data-block-kind="file"]')
+    .first()
+    .locator('a[download="frame-001.png"]')
+    .click()
+  const png = await downloadBytes(await pngDownload)
+  expect(png.subarray(0, 8)).toEqual(
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  )
+})

@@ -1066,23 +1066,26 @@
   {
     "slug": "gif-frames",
     "name": "GIF Frame Extractor",
-    "description": "Split an animated GIF into individual frames.",
+    "description": "Split an animated GIF, or a short video, into numbered PNG frames in one ZIP.",
     "category": "media",
     "alsoIn": [],
-    "keywords": ["gif", "frames", "motion"],
+    "keywords": ["gif frames", "extract gif frames", "gif to png", "split animation"],
     "icon": "waveform",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "job",
+    "impl": "gif-frames",
     "accepts": ["video", "audio"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["video", "audio"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["zip"],
+        "arity": "one"
       }
     }
   },

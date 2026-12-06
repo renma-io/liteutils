@@ -133,6 +133,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/fuel-economy-converter/meta"),
     load: () => import("@liteutils/tools/fuel-economy-converter"),
   },
+  "gif-frames": {
+    meta: () => import("@liteutils/tools/gif-frames/meta"),
+    load: () => import("@liteutils/tools/gif-frames"),
+  },
   "gradient-generator": {
     meta: () => import("@liteutils/tools/gradient-generator/meta"),
     load: () => import("@liteutils/tools/gradient-generator"),
