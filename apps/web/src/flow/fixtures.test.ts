@@ -1080,6 +1080,13 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "none" },
       },
+      {
+        slug: "heart-rate-zones",
+        defaults: { method: "age", age: 30, maxHr: 190, restingHr: 0 },
+        nonDefault: { method: "max", age: "42", maxHr: "200", restingHr: "55" },
+        nonDefaultValues: { method: "max", age: 42, maxHr: 200, restingHr: 55 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

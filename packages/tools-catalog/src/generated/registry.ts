@@ -97,6 +97,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/grocery-scaler/meta"),
     load: () => import("@liteutils/tools/grocery-scaler"),
   },
+  "heart-rate-zones": {
+    meta: () => import("@liteutils/tools/heart-rate-zones/meta"),
+    load: () => import("@liteutils/tools/heart-rate-zones"),
+  },
   "ingredient-converter": {
     meta: () => import("@liteutils/tools/ingredient-converter/meta"),
     load: () => import("@liteutils/tools/ingredient-converter"),
