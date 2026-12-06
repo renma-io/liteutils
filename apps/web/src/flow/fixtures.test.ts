@@ -1033,6 +1033,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { balls: 6, ballWeight: 280, hydration: 70, salt: 2, yeast: 0.3 },
         input: { type: "none" },
       },
+      {
+        slug: "serving-planner",
+        defaults: { guests: 12, sides: 2, buffer: 10 },
+        nonDefault: { guests: "20", sides: "3", buffer: "15" },
+        nonDefaultValues: { guests: 20, sides: 3, buffer: 15 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

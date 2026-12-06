@@ -189,6 +189,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/savings-goal/meta"),
     load: () => import("@liteutils/tools/savings-goal"),
   },
+  "serving-planner": {
+    meta: () => import("@liteutils/tools/serving-planner/meta"),
+    load: () => import("@liteutils/tools/serving-planner"),
+  },
   "slug-generator": {
     meta: () => import("@liteutils/tools/slug-generator/meta"),
     load: () => import("@liteutils/tools/slug-generator"),
