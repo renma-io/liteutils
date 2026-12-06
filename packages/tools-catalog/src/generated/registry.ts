@@ -17,6 +17,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/bmi-calculator/meta"),
     load: () => import("@liteutils/tools/bmi-calculator"),
   },
+  "body-fat-calculator": {
+    meta: () => import("@liteutils/tools/body-fat-calculator/meta"),
+    load: () => import("@liteutils/tools/body-fat-calculator"),
+  },
   "border-radius": {
     meta: () => import("@liteutils/tools/border-radius/meta"),
     load: () => import("@liteutils/tools/border-radius"),

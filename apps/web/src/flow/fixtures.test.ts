@@ -1059,6 +1059,27 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "none" },
       },
+      {
+        slug: "body-fat-calculator",
+        defaults: { sex: "male", height: 180, waist: 85, neck: 38, hip: 95, weight: 80 },
+        nonDefault: {
+          sex: "female",
+          height: "165",
+          waist: "75",
+          neck: "32",
+          hip: "100",
+          weight: "60",
+        },
+        nonDefaultValues: {
+          sex: "female",
+          height: 165,
+          waist: 75,
+          neck: 32,
+          hip: 100,
+          weight: 60,
+        },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

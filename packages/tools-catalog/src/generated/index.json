@@ -216,14 +216,20 @@
   },
   {
     "slug": "body-fat-calculator",
-    "name": "Body Fat",
-    "description": "Navy tape estimate with fat and lean mass.",
+    "name": "Body Fat Calculator",
+    "description": "Estimate body fat with the US Navy tape formula, plus fat mass, lean mass and an ACE-style range.",
     "category": "health",
-    "alsoIn": [],
-    "keywords": ["body", "fat", "calculator"],
+    "alsoIn": ["utilities"],
+    "keywords": [
+      "body fat calculator",
+      "navy body fat",
+      "body fat percentage",
+      "fat mass",
+      "lean mass"
+    ],
     "icon": "pulse",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "body-fat-calculator",
     "accepts": [],
     "featured": false,
     "io": {
@@ -231,7 +237,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
