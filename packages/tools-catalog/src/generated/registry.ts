@@ -161,6 +161,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pizza-dough/meta"),
     load: () => import("@liteutils/tools/pizza-dough"),
   },
+  "pregnancy-due-date": {
+    meta: () => import("@liteutils/tools/pregnancy-due-date/meta"),
+    load: () => import("@liteutils/tools/pregnancy-due-date"),
+  },
   "profit-margin": {
     meta: () => import("@liteutils/tools/profit-margin/meta"),
     load: () => import("@liteutils/tools/profit-margin"),

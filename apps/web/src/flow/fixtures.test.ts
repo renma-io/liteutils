@@ -1101,6 +1101,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { weight: 80, reps: 8 },
         input: { type: "none" },
       },
+      {
+        slug: "pregnancy-due-date",
+        defaults: { method: "lmp", date: "2026-01-01" },
+        nonDefault: { method: "conception", date: "2026-01-15" },
+        nonDefaultValues: { method: "conception", date: "2026-01-15" },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

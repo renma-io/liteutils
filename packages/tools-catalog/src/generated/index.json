@@ -2194,14 +2194,20 @@
   },
   {
     "slug": "pregnancy-due-date",
-    "name": "Due Date",
-    "description": "Estimate a due date from LMP or conception.",
+    "name": "Pregnancy Due Date Calculator",
+    "description": "Estimate a due date from the last menstrual period or conception date, with trimester and full-term windows.",
     "category": "health",
-    "alsoIn": [],
-    "keywords": ["due", "date", "pregnancy", "body"],
-    "icon": "pulse",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["utilities"],
+    "keywords": [
+      "pregnancy due date",
+      "due date calculator",
+      "lmp calculator",
+      "conception date",
+      "pregnancy weeks"
+    ],
+    "icon": "heart",
+    "kind": "compute",
+    "impl": "pregnancy-due-date",
     "accepts": [],
     "featured": false,
     "io": {
@@ -2209,7 +2215,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
