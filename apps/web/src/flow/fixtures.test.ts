@@ -1647,6 +1647,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { mode: "types" },
         input: { type: "files", tokens: ["any"], count: 2 },
       },
+      {
+        slug: "audio-converter",
+        defaults: { sampleRate: "keep" },
+        nonDefault: { sampleRate: "48000" },
+        nonDefaultValues: { sampleRate: "48000" },
+        input: { type: "files", tokens: ["video", "audio"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

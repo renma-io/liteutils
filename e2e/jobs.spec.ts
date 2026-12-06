@@ -689,3 +689,24 @@ test("file type detector lists the sample content type in a pooled worker", asyn
   await expect(page.getByTestId("job-result")).toContainText("Type: ZIP archive")
   expect(await workerStarts(page), "type sniffing must run in a pooled worker").toBeGreaterThan(0)
 })
+
+test("audio converter writes a WAV from the sample", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/audio-converter")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.wav")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Converted sample.wav")
+  await expect(page.getByTestId("job-result")).toContainText("16-bit PCM")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample.wav"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 4).toString()).toBe("RIFF")
+  expect(bytes.subarray(8, 12).toString()).toBe("WAVE")
+  expect(bytes.length).toBeGreaterThan(44)
+  expect(bytes.readUInt16LE(20)).toBe(1)
+})

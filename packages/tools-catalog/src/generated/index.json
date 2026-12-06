@@ -29,24 +29,27 @@
   },
   {
     "slug": "audio-converter",
-    "name": "Audio to WAV Converter",
-    "description": "Convert MP3, M4A, Ogg, FLAC, or video audio to WAV.",
+    "name": "Audio Converter",
+    "description": "Convert MP3, M4A, Ogg, FLAC or a video soundtrack into a plain 16-bit WAV.",
     "category": "media",
     "alsoIn": [],
-    "keywords": ["sound", "convert", "audio", "converter", "motion"],
+    "keywords": ["convert audio to wav", "mp3 to wav", "m4a to wav", "audio converter"],
     "icon": "waveform",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "job",
+    "impl": "audio-converter",
     "accepts": ["video", "audio"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["video", "audio"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["audio"],
+        "arity": "one"
       }
     }
   },

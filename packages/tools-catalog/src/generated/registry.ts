@@ -9,6 +9,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/age-calculator/meta"),
     load: () => import("@liteutils/tools/age-calculator"),
   },
+  "audio-converter": {
+    meta: () => import("@liteutils/tools/audio-converter/meta"),
+    load: () => import("@liteutils/tools/audio-converter"),
+  },
   "baking-pan-converter": {
     meta: () => import("@liteutils/tools/baking-pan-converter/meta"),
     load: () => import("@liteutils/tools/baking-pan-converter"),
