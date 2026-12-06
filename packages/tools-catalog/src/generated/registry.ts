@@ -201,6 +201,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/unit-converter/meta"),
     load: () => import("@liteutils/tools/unit-converter"),
   },
+  "unit-price": {
+    meta: () => import("@liteutils/tools/unit-price/meta"),
+    load: () => import("@liteutils/tools/unit-price"),
+  },
   "url-encoder": {
     meta: () => import("@liteutils/tools/url-encoder/meta"),
     load: () => import("@liteutils/tools/url-encoder"),

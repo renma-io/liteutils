@@ -936,6 +936,27 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "none" },
       },
+      {
+        slug: "unit-price",
+        defaults: { priceA: 4, sizeA: 500, unitA: "g", priceB: 5.4, sizeB: 750, unitB: "g" },
+        nonDefault: {
+          priceA: "3",
+          sizeA: "750",
+          unitA: "ml",
+          priceB: "2.5",
+          sizeB: "2",
+          unitB: "l",
+        },
+        nonDefaultValues: {
+          priceA: 3,
+          sizeA: 750,
+          unitA: "ml",
+          priceB: 2.5,
+          sizeB: 2,
+          unitB: "l",
+        },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {
