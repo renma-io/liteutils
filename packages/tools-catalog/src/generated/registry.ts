@@ -21,6 +21,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/border-radius/meta"),
     load: () => import("@liteutils/tools/border-radius"),
   },
+  "brine-calculator": {
+    meta: () => import("@liteutils/tools/brine-calculator/meta"),
+    load: () => import("@liteutils/tools/brine-calculator"),
+  },
   "case-converter": {
     meta: () => import("@liteutils/tools/case-converter/meta"),
     load: () => import("@liteutils/tools/case-converter"),

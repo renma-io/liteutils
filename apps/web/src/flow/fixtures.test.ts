@@ -978,6 +978,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { bill: 85, tipPercent: 15, people: 3, taxPercent: 8.5 },
         input: { type: "none" },
       },
+      {
+        slug: "brine-calculator",
+        defaults: { mode: "wet", water: 1, salt: 5, food: 0 },
+        nonDefault: { mode: "dry", water: "2", salt: "3.5", food: "1200" },
+        nonDefaultValues: { mode: "dry", water: 2, salt: 3.5, food: 1200 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {
