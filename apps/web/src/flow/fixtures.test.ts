@@ -1497,6 +1497,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { angle: -45, flipHorizontal: true, flipVertical: true },
         input: { type: "files", tokens: ["image"], count: 1 },
       },
+      {
+        slug: "image-watermark",
+        defaults: { text: "© Liteutils", opacity: 40, corner: "bottom-right", size: 5 },
+        nonDefault: { text: "DRAFT", opacity: "70", corner: "top-left", size: "12" },
+        nonDefaultValues: { text: "DRAFT", opacity: 70, corner: "top-left", size: 12 },
+        input: { type: "files", tokens: ["image"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

@@ -121,6 +121,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/image-rotate/meta"),
     load: () => import("@liteutils/tools/image-rotate"),
   },
+  "image-watermark": {
+    meta: () => import("@liteutils/tools/image-watermark/meta"),
+    load: () => import("@liteutils/tools/image-watermark"),
+  },
   "images-to-pdf": {
     meta: () => import("@liteutils/tools/images-to-pdf/meta"),
     load: () => import("@liteutils/tools/images-to-pdf"),

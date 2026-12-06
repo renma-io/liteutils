@@ -1388,23 +1388,26 @@
   {
     "slug": "image-watermark",
     "name": "Image Watermark",
-    "description": "Stamp text or a logo across one image or many.",
+    "description": "Stamp text on a photo at the corner, opacity and size you pick.",
     "category": "images",
     "alsoIn": [],
-    "keywords": ["snapshot", "stamp", "image", "watermark", "snapshots"],
-    "icon": "camera",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["watermark image", "add watermark", "photo watermark", "stamp photo"],
+    "icon": "stamp",
+    "kind": "job",
+    "impl": "image-watermark",
     "accepts": ["image", "svg"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["image", "svg"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
