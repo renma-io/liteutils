@@ -49,6 +49,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/csv-to-json/meta"),
     load: () => import("@liteutils/tools/csv-to-json"),
   },
+  "date-difference": {
+    meta: () => import("@liteutils/tools/date-difference/meta"),
+    load: () => import("@liteutils/tools/date-difference"),
+  },
   "diff-checker": {
     meta: () => import("@liteutils/tools/diff-checker/meta"),
     load: () => import("@liteutils/tools/diff-checker"),

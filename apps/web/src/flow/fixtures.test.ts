@@ -789,6 +789,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { birthDate: "2000-02-29", asOf: "2026-12-04" },
         input: { type: "none" },
       },
+      {
+        slug: "date-difference",
+        defaults: { start: "2026-01-01", end: "2026-02-01", businessDays: true },
+        nonDefault: { start: "2024-02-28", end: "2024-03-01", businessDays: "false" },
+        nonDefaultValues: { start: "2024-02-28", end: "2024-03-01", businessDays: false },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {
