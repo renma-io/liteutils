@@ -437,6 +437,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/vat-calculator/meta"),
     load: () => import("@liteutils/tools/vat-calculator"),
   },
+  "video-converter": {
+    meta: () => import("@liteutils/tools/video-converter/meta"),
+    load: () => import("@liteutils/tools/video-converter"),
+  },
   "video-to-gif": {
     meta: () => import("@liteutils/tools/video-to-gif/meta"),
     load: () => import("@liteutils/tools/video-to-gif"),

@@ -3409,24 +3409,27 @@
   },
   {
     "slug": "video-converter",
-    "name": "Video Converter (WebM / MP4)",
-    "description": "Re-encode a video to WebM or MP4.",
+    "name": "Video Converter",
+    "description": "Re-encode a clip to WebM or MP4 locally with the browser's own recorder.",
     "category": "media",
     "alsoIn": [],
-    "keywords": ["clip", "convert", "video", "converter", "motion"],
+    "keywords": ["video converter", "mp4 to webm", "webm to mp4", "re-encode video"],
     "icon": "waveform",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "job",
+    "impl": "video-converter",
     "accepts": ["video", "audio"],
-    "featured": true,
+    "acceptsMin": 1,
+    "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["video", "audio"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["video"],
+        "arity": "one"
       }
     }
   },

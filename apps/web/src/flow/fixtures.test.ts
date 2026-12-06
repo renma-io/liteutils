@@ -1714,6 +1714,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { quality: "high", fps: 24 },
         input: { type: "files", tokens: ["video", "audio"], count: 1 },
       },
+      {
+        slug: "video-converter",
+        defaults: { format: "webm", quality: "medium", fps: 30 },
+        nonDefault: { format: "mp4", quality: "low", fps: "24" },
+        nonDefaultValues: { format: "mp4", quality: "low", fps: 24 },
+        input: { type: "files", tokens: ["video", "audio"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {
