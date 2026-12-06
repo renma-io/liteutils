@@ -796,6 +796,34 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { start: "2024-02-28", end: "2024-03-01", businessDays: false },
         input: { type: "none" },
       },
+      {
+        slug: "fuel-economy-converter",
+        defaults: {
+          value: 30,
+          fromUnit: "us-mpg",
+          distance: 0,
+          distanceUnit: "km",
+          fuelPrice: 0,
+          priceUnit: "liter",
+        },
+        nonDefault: {
+          value: "40",
+          fromUnit: "uk-mpg",
+          distance: "120",
+          distanceUnit: "mi",
+          fuelPrice: "4",
+          priceUnit: "us-gallon",
+        },
+        nonDefaultValues: {
+          value: 40,
+          fromUnit: "uk-mpg",
+          distance: 120,
+          distanceUnit: "mi",
+          fuelPrice: 4,
+          priceUnit: "us-gallon",
+        },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

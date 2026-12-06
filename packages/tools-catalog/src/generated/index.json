@@ -984,14 +984,14 @@
   },
   {
     "slug": "fuel-economy-converter",
-    "name": "Fuel Sheet",
-    "description": "US mpg, UK mpg, L/100 km, and km/L.",
+    "name": "Fuel Economy Converter",
+    "description": "Convert US mpg, UK mpg, L/100 km and km/L, and estimate the fuel and cost for a trip.",
     "category": "utilities",
     "alsoIn": [],
-    "keywords": ["fuel", "sheet", "economy", "converter", "everyday"],
+    "keywords": ["fuel economy", "mpg to l/100km", "fuel consumption", "trip cost", "km per litre"],
     "icon": "compass",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "fuel-economy-converter",
     "accepts": [],
     "featured": false,
     "io": {
@@ -999,7 +999,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

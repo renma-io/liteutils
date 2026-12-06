@@ -65,6 +65,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/flashcards/meta"),
     load: () => import("@liteutils/tools/flashcards"),
   },
+  "fuel-economy-converter": {
+    meta: () => import("@liteutils/tools/fuel-economy-converter/meta"),
+    load: () => import("@liteutils/tools/fuel-economy-converter"),
+  },
   "gradient-generator": {
     meta: () => import("@liteutils/tools/gradient-generator/meta"),
     load: () => import("@liteutils/tools/gradient-generator"),
