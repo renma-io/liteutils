@@ -607,6 +607,23 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { stripMetadata: false },
       },
       {
+        slug: "svg-to-png",
+        defaults: { width: 512, height: 512, background: "#FFFFFF", transparent: true },
+        nonDefault: {
+          width: "1024",
+          height: "0",
+          background: "#000000",
+          transparent: "false",
+        },
+        nonDefaultValues: {
+          width: 1024,
+          height: 0,
+          background: "#000000",
+          transparent: false,
+        },
+        input: { type: "files", tokens: ["svg"], count: 1 },
+      },
+      {
         slug: "qr-scanner",
         defaults: { payload: "" },
         nonDefault: { payload: "https://example.com" },

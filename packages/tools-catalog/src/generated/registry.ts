@@ -421,6 +421,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/svg-optimizer/meta"),
     load: () => import("@liteutils/tools/svg-optimizer"),
   },
+  "svg-to-png": {
+    meta: () => import("@liteutils/tools/svg-to-png/meta"),
+    load: () => import("@liteutils/tools/svg-to-png"),
+  },
   "tdee-calculator": {
     meta: () => import("@liteutils/tools/tdee-calculator/meta"),
     load: () => import("@liteutils/tools/tdee-calculator"),

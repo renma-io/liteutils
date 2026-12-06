@@ -2988,22 +2988,26 @@
   {
     "slug": "svg-to-png",
     "name": "SVG to PNG",
-    "description": "Rasterize SVG at any size.",
+    "description": "Rasterize an SVG to a PNG at an exact size, with optional transparency.",
     "category": "design",
-    "alsoIn": [],
-    "keywords": ["svg", "to", "png", "studio"],
-    "icon": "palette",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["image", "svg"],
+    "alsoIn": ["images"],
+    "keywords": ["svg to png", "convert svg", "rasterize svg", "svg png", "export svg"],
+    "icon": "image",
+    "kind": "job",
+    "impl": "svg-to-png",
+    "accepts": ["svg"],
+    "acceptsMin": 0,
     "featured": false,
     "io": {
       "in": {
-        "type": "text",
-        "formats": ["svg"]
+        "type": "files",
+        "tokens": ["svg"],
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
