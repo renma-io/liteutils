@@ -2,6 +2,14 @@ import { expect, test } from "@playwright/test"
 import { readFileSync } from "node:fs"
 import path from "node:path"
 
+/**
+ * The last seven frozen text/no-input rows are not compute tools: six are
+ * jobs (including the renamed PDF word counter) and one is a workspace. Their
+ * kind-specific suites replace this file in Phases 5 and 8, but until those
+ * ports run these examples must keep passing. All compute coverage now lives
+ * in compute.spec.ts.
+ */
+
 interface Manifest {
   slug: string
   name: string

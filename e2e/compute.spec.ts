@@ -8,6 +8,14 @@ const pipelineActivations = async (page: Page): Promise<number> =>
     return audit.__liteutilsPipelineActivations ?? 0
   })
 
+const downloadBytes = async (download: import("@playwright/test").Download): Promise<Buffer> => {
+  const stream = await download.createReadStream()
+  if (stream === null) throw new Error("The download did not expose a stream.")
+  const chunks: Array<Buffer> = []
+  for await (const chunk of stream) chunks.push(chunk as Buffer)
+  return Buffer.concat(chunks)
+}
+
 const waitForReady = async (page: Page): Promise<void> => {
   await expect(page.locator('[data-compute-ready="true"]')).toHaveCount(1)
 }
@@ -1581,4 +1589,122 @@ test("the QR result downloads its SVG from the block, without a compute action",
     result.locator("[data-compute-actions]").getByRole("button", { name: /^Download/u }),
   ).toHaveCount(0)
   await expect(result.locator('img[alt="URL QR code"]')).toBeVisible()
+})
+
+/**
+ * Batch 7d document ports: the native page is a synchronous preview, while the
+ * finished PDF is rendered in the async Download PDF action.
+ */
+interface DocumentComputeCase {
+  readonly slug: string
+  readonly name: string
+  readonly prerender: ReadonlyArray<string>
+  readonly defaultMetric: string
+  readonly change: (page: Page) => Promise<void>
+  readonly changedMetric?: string
+  readonly changedText: string
+  readonly fileName: string
+}
+
+const documentComputeCases: ReadonlyArray<DocumentComputeCase> = [
+  {
+    slug: "invoice-generator",
+    name: "Invoice Generator",
+    prerender: ["$1,818.00", "Invoice no.", "Acme Studio"],
+    defaultMetric: "$1,818.00",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Tax", exact: true }).fill("0")
+    },
+    changedMetric: "$1,515.00",
+    changedText: "$1,515.00",
+    fileName: "invoice-inv-104.pdf",
+  },
+  {
+    slug: "quote-generator",
+    name: "Quote / Estimate Generator",
+    prerender: ["$6,300.00", "Jan 3, 2027", "Quote no."],
+    defaultMetric: "$6,300.00",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Valid for", exact: true }).fill("45")
+    },
+    changedText: "Jan 18, 2027",
+    fileName: "quote-q-104.pdf",
+  },
+  {
+    slug: "receipt-generator",
+    name: "Receipt Generator",
+    prerender: ["$250.00", "RCT-20261204", "Payment method"],
+    defaultMetric: "$250.00",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Amount paid", exact: true }).fill("300")
+    },
+    changedMetric: "$300.00",
+    changedText: "$300.00",
+    fileName: "receipt-2026-12-04.pdf",
+  },
+]
+
+for (const fixture of documentComputeCases) {
+  test(`${fixture.name} prerenders its document, updates and downloads a PDF`, async ({
+    page,
+    request,
+  }) => {
+    const response = await request.get(`/tools/${fixture.slug}`)
+    expect(response.ok()).toBe(true)
+    const html = await response.text()
+    for (const text of fixture.prerender) expect(html).toContain(text)
+    expect(html).toContain("data-compute-result")
+    expect(html).not.toContain("data-compute-skeleton")
+    expect(html).not.toContain('data-block-kind="file"')
+
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await expect(page.locator("h1")).toHaveText(fixture.name)
+    const result = page.locator("[data-compute-result]")
+    const metric = result.locator('[data-block-kind="metric"]')
+    await expect(metric).toContainText(fixture.defaultMetric)
+    await expect(result.locator('[data-block-kind="file"]')).toHaveCount(0)
+    await expect(
+      result.locator("[data-compute-actions]").getByRole("button", { name: "Download PDF" }),
+    ).toBeVisible()
+
+    await fixture.change(page)
+    if (fixture.changedMetric !== undefined) {
+      await expect(metric).toContainText(fixture.changedMetric)
+    }
+    await expect(result).toContainText(fixture.changedText)
+
+    const downloadPromise = page.waitForEvent("download")
+    await result.getByRole("button", { name: "Download PDF" }).click()
+    const download = await downloadPromise
+    expect(download.suggestedFilename()).toBe(fixture.fileName)
+    const bytes = await downloadBytes(download)
+    expect(bytes.subarray(0, 5).toString("latin1")).toBe("%PDF-")
+    expect(bytes.byteLength).toBeGreaterThan(1_000)
+    await expect(page.getByRole("status").filter({ hasText: "Downloaded" }).first()).toContainText(
+      fixture.fileName,
+    )
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
+
+test("document results save only their text summary to the Desk", async ({ page }) => {
+  const cases: ReadonlyArray<readonly [slug: string, fileName: string]> = [
+    ["invoice-generator", "invoice-generator-result.txt"],
+    ["quote-generator", "quote-generator-result.txt"],
+    ["receipt-generator", "receipt-generator-result.txt"],
+  ]
+
+  for (const [slug] of cases) {
+    await page.goto(`/tools/${slug}`)
+    await waitForReady(page)
+    await expect(page.locator('[data-compute-result] [data-block-kind="file"]')).toHaveCount(0)
+    await page.getByTestId("compute-save-to-desk").click()
+    await expect(page.getByText("Saved 1 file to the Desk.")).toBeVisible()
+  }
+
+  await page.goto("/desk")
+  for (const [, fileName] of cases) {
+    await expect(page.locator(".desk-card", { hasText: fileName })).toBeVisible()
+  }
 })

@@ -4292,3 +4292,163 @@ legacy 69`), the generated catalog now reports **`pages 144 · implementations
   input-check ordering and QR guard fixes, the `preserve-caught-error` cleanup
   and this record are in the final verification commit; its hash is reported in
   the handoff because a commit cannot embed its own hash.
+
+## Phase 4.6: Batch 7d document ports
+
+- **Scope:** the three remaining `compute` inventory rows: `invoice-generator`,
+  `quote-generator` and `receipt-generator`. These are the last compute ports,
+  so Phase 4.6 is complete. No Phase 5 job/worker work, no workspace port and
+  no dependency change was started. Beginning from `4eb0856`
+  (`pages 144 · implementations 77 · legacy 63`), the generated catalog now
+  reports **`pages 144 · implementations 80 · legacy 60`**: three new
+  implementations and presets, with the same three old slugs moved off the
+  legacy executor.
+
+  | Inventory row       | Preset                     | Old slug | Commit    |
+  | ------------------- | -------------------------- | -------- | --------- |
+  | `invoice-generator` | Invoice Generator          | same     | `1e6b860` |
+  | `quote-generator`   | Quote / Estimate Generator | same     | `25615d7` |
+  | `receipt-generator` | Receipt Generator          | same     | `20505bc` |
+
+- **Grouping and classification:** each row maps to its own implementation,
+  preset and folder. No slugs changed, so there are no `legacySlugs` aliases or
+  redirects. All three keep the `business` category from the old `ledger`
+  drawer, the `receipt` icon and the inventory's plain names. The generated
+  `io` is `in: none`, `out: text` for every page. The PDF is an explicit async
+  action, never a chained file port: the recipe receives the text receipt and
+  the action button renders the document only when pressed.
+- **Architecture:** each implementation is a synchronous, SSR-safe compute
+  definition. `compute` builds the totals, typed blocks and escaped HTML
+  preview without importing `pdf-lib`; `actions.pdf` dynamically imports the
+  shared document renderer, renders the PDF and returns a `B.file` block.
+  `nondeterministic` stays false because no calculation reads `ctx.now` or
+  `ctx.random`. The old pages' fixed dates are field defaults, not clock reads.
+  No file block is returned by `compute`, so prerender contains the complete
+  live paper preview and no PDF bytes.
+- **Legacy behaviour kept:**
+  - Invoice keeps the old client, number, date, line-item, tax, discount and
+    note defaults; discount comes off the subtotal before tax; currency is
+    USD; the default 3 rows total `$1,515.00`, 20% tax makes `$1,818.00`, and
+    10% discount plus 20% tax makes `$1,636.20`. The PDF keeps the old
+    `INVOICE` layout, `Bill to`, `INV-104` reference, notes block and footer.
+  - Quote keeps the old 30-day validity default and UTC day arithmetic, so the
+    default date `2026-12-04` is valid until `Jan 3, 2027`. The default rows
+    total `$6,300.00`; 10% discount plus 8.25% tax displays `$6,137.78`. The
+    PDF keeps the `QUOTE` layout, `Prepared for`, quote number and three meta
+    rows including `Valid until`.
+  - Receipt keeps the old payer, `$250.00` amount, date, card method and note
+    defaults; the reference is `RCT-YYYYMMDD` (`RCT-20261204` here) and the
+    file is `receipt-2026-12-04.pdf`. The method labels
+    keep the old Card/Cash/Bank transfer/Check/Other wording, with an unknown
+    method falling back to its text. The PDF keeps the `RECEIPT` layout,
+    `Received from`, payment-method detail and amount-paid total.
+  - Dates keep the frozen strict `YYYY-MM-DD` parse at 12:00 UTC, the
+    `MMM D, YYYY` display format and the old messages for a missing or
+    impossible date. Amounts, quantities and unit prices keep the frozen row
+    errors and two-decimal amount rounding.
+- **Fields and legacy options:** every old field id and default is preserved.
+  The old `lineItems` textarea becomes `F.list` rows with `description`,
+  `quantity` and `unitPrice`. `legacyOptions` parses the old
+  `description | qty | unit price` text, skips unusable rows and falls back to
+  the preset rows when none survive; it also maps the old number, method, date
+  and note strings, including malformed values. Original descriptions and
+  FAQs are kept, with the receipt's logo answer corrected to say that the
+  export has no logo control yet. Each preset has original how-to copy and the
+  NORTHSTAR example.
+- **HTML safety:** the shared `renderHtml` escapes the client/payer, line-item
+  descriptions, notes, reference and meta values. The result is rendered in
+  the existing sandboxed HTML block; no user string is interpolated as markup.
+- **Normalization fixtures:** all three old slugs have a default-options and a
+  non-default fixture in `apps/web/src/flow/fixtures.test.ts`. The invoice
+  fixture changes the number, date, two line rows, tax and discount; the quote
+  fixture changes validity and the same money fields; the receipt fixture
+  switches payer, amount, date and bank transfer. Every fixture normalizes to
+  its own implementation, plans with no issues and normalizes twice
+  identically.
+- **Tests:** 24 new Vitest tests: invoice 7, quote 7, receipt 7 and 3 shared
+  document-helper cases. They pin the exact default/discount/tax totals and
+  primary text, every row error, the bad-date and blank-party notices, HTML
+  escaping, every `legacyOptions` fallback, the action filename/MIME and a
+  loadable metadata-free PDF with `%PDF-` magic. The shared helper tests also
+  cover old-line parsing, date add/format and reference slugging.
+- **E2E:** `e2e/compute.spec.ts` adds four cases. Each document page checks its
+  prerendered default answer and preview, changes a field and sees the new
+  result, verifies there is no file block before the action, clicks
+  `Download PDF` and checks the suggested filename and `%PDF-` bytes. A fourth
+  case saves all three pages to the Desk and asserts the files are the text
+  summaries (`invoice-generator-result.txt`, `quote-generator-result.txt`,
+  `receipt-generator-result.txt`), documenting the current Desk file gap.
+- **E2E organisation:** the old `e2e/tools.spec.ts` is replaced by
+  `e2e/compute.spec.ts` for compute coverage. Its seven remaining generic
+  cases are the non-compute frozen rows (six jobs including the renamed PDF
+  word counter, and the voice-recorder workspace); they move unchanged to
+  `e2e/legacy-tools.spec.ts` until Phases 5 and 8 give them kind-specific
+  suites. No job or workspace coverage was dropped.
+- **Final coverage audit:** the generated legacy set has zero
+  `proposed_kind = compute` rows. The exact inventory join for the remaining
+  60 legacy pages is 50 job/exists, 8 workspace/exists, 1 job/liteutils-only
+  (`hash-generate`) and 1 job/exists-renamed (`word-count` / PDF Word
+  Counter). The 60 old slugs are:
+
+  ```text
+  audio-converter, audio-trimmer, audio-waveform, base64, batch-images,
+  batch-rename, color-blindness-simulator, css-pattern-generator, decrypt-file,
+  duplicate-files, encrypt-file, exif-remover, exif-viewer, extract-audio,
+  favicon-generator, file-compare, file-hash, file-inspector,
+  file-type-detector, folder-inspector, gif-frames, hash-generate, hex-viewer,
+  image-compare, image-compress, image-convert, image-crop, image-palette,
+  image-resize, image-rotate, image-to-base64, image-watermark, images-to-pdf,
+  mute-video, normalize-audio, pdf-compare, pdf-compress, pdf-flatten,
+  pdf-merge, pdf-organizer, pdf-page-numbers, pdf-redact, pdf-sign, pdf-split,
+  pdf-to-images, pdf-watermark, qr-scanner, remove-background,
+  screenshot-studio, svg-optimizer, svg-to-png, video-converter, video-resize,
+  video-to-gif, video-trim, voice-recorder, word-count, zip-browser,
+  zip-create, zip-tool
+  ```
+
+- **Frozen files:** `packages/tools-catalog/src/impl/ledger.ts` and the other
+  legacy implementations, `scripts/catalog-data/*.mjs`,
+  `docs/NORTHSTAR.md`, `apps/web/src/toolUi.ts`, `toolIcons.ts`,
+  `scripts/catalog/legacy-names.ts`, `apps/web/src/recipeTransforms.ts`,
+  `RecipePage.ts`, `StackPage.ts` and `ToolPageFrame.ts` are untouched. Only
+  the three implementation folders, the shared document helpers and tests,
+  the generated catalog/registry, the fixture file, the compute/legacy e2e
+  suites and this record changed. No dependency was added, removed or
+  upgraded.
+- **Deferred:** Phase 5 is not started. All 60 remaining legacy rows stay on
+  the old executor; they are jobs or workspaces, not compute tools. Save to
+  Desk still stores text summaries for document compute tools because the Desk
+  only accepts computed file blocks; the PDF download action is the current
+  document export. `debounceMs` remains deferred.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm catalog:check
+  # pages 144 · implementations 80 · legacy 60
+
+  pnpm --filter @liteutils/tools test
+  # Test Files 85 passed (85), Tests 572 passed (572)
+
+  pnpm check
+  # typecheck and lint/boundary guards passed
+  # toolkit 85, tools 572, flow 31, machines 5, web 115, catalog 17
+  # = 825 passed, 0 failed or skipped
+
+  pnpm build
+  # 305 JS chunks, 328 HTML pages, largest chunk 171.3 KB gzip
+  # entry 16.5 KB gzip, home 75.3 KB; static export audit passed
+  # page chunks: invoice 1.56, quote 1.69, receipt 1.07 KB gzip;
+  # shared document chunk 3.69 KB gzip (all under the 60 KB page limit)
+
+  pnpm exec playwright test e2e/compute.spec.ts
+  # 159 passed
+
+  pnpm e2e
+  # 415 passed (5.0m); every suite, including legacy-tools, offline, catalog,
+  # recipes, stacks, file tools, workspace and dev galleries
+  ```
+
+- **Commits:** one implementation per commit, each after a regenerated
+  catalog and a passing `pnpm check`. The e2e organisation, final test cases
+  and this record are in the final integration commit; its hash is reported in
+  the handoff because a commit cannot embed its own hash.
