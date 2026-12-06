@@ -617,6 +617,36 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { version: "v7", count: 3 },
         input: { type: "none" },
       },
+      {
+        slug: "csv-cleaner",
+        defaults: {
+          delimiter: ",",
+          trim: true,
+          dropEmpty: true,
+          dedupe: true,
+          rename: "",
+          splitColumns: "",
+          splitDelimiter: "|",
+        },
+        nonDefault: {
+          delimiter: "semicolon",
+          trim: "false",
+          dropEmpty: "false",
+          dedupe: "false",
+          rename: "person,role",
+          splitColumns: "tags",
+          splitDelimiter: "/",
+        },
+        nonDefaultValues: {
+          delimiter: ";",
+          trim: false,
+          dropEmpty: false,
+          dedupe: false,
+          rename: "person,role",
+          splitColumns: "tags",
+          splitDelimiter: "/",
+        },
+      },
     ]
 
     for (const fixture of fixtures) {

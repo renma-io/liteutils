@@ -497,22 +497,23 @@
   {
     "slug": "csv-cleaner",
     "name": "CSV Cleaner",
-    "description": "Trim, dedupe, rename, and split columns.",
-    "category": "developer",
+    "description": "Trim cells, drop blank or duplicate rows, rename headers and split columns in a CSV, with a cleaned copy.",
+    "category": "data",
     "alsoIn": [],
-    "keywords": ["sheet", "wash", "csv", "cleaner", "code"],
-    "icon": "terminal",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["csv", "json", "text"],
+    "keywords": ["csv cleaner", "clean csv", "dedupe rows", "trim cells", "split columns"],
+    "icon": "sparkles",
+    "kind": "compute",
+    "impl": "csv-cleaner",
+    "accepts": ["csv", "text"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": ["csv", "json", "text"]
+        "formats": ["csv", "text"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["csv"]
       }
     }
   },
