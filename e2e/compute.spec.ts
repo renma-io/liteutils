@@ -1263,3 +1263,86 @@ for (const fixture of batchSixInteractions) {
     expect(await pipelineActivations(page)).toBe(0)
   })
 }
+
+/**
+ * Batch 7a ports: the three remaining synchronous health rows. All three are
+ * deterministic, so the default answer is also checked in the prerender.
+ */
+const batchSevenComputeCases: ReadonlyArray<BatchComputeCase> = [
+  {
+    slug: "step-stride",
+    name: "Step Stride",
+    expected: "7.50 km",
+    prerender: true,
+  },
+  {
+    slug: "waist-to-height",
+    name: "Waist Ratio",
+    expected: "0.46",
+    prerender: true,
+  },
+  {
+    slug: "water-intake",
+    name: "Water Goal",
+    expected: "2.8 L/day",
+    prerender: true,
+  },
+]
+
+for (const fixture of batchSevenComputeCases) {
+  test(`${fixture.name} is a compute page with a default answer`, async ({ page, request }) => {
+    if (fixture.prerender === true) {
+      const response = await request.get(`/tools/${fixture.slug}`)
+      expect(response.ok()).toBe(true)
+      const html = await response.text()
+      expect(html).toContain(fixture.expected)
+      expect(html).toContain("data-compute-result")
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await expect(page.locator("h1")).toHaveText(fixture.name)
+    await expect(page.locator("[data-compute-result]")).toContainText(fixture.expected)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
+
+const batchSevenInteractions: ReadonlyArray<BatchTwoInteraction> = [
+  {
+    slug: "step-stride",
+    name: "Step Stride",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Stride length" }).fill("0.8")
+    },
+    expected: "8.00 km",
+  },
+  {
+    slug: "waist-to-height",
+    name: "Waist Ratio",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Waist", exact: true }).fill("90")
+    },
+    expected: "0.51",
+  },
+  {
+    slug: "water-intake",
+    name: "Water Goal",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Weight", exact: true }).fill("90")
+    },
+    expected: "3.5 L/day",
+  },
+]
+
+for (const fixture of batchSevenInteractions) {
+  test(`${fixture.name} updates from a field change`, async ({ page }) => {
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await fixture.change(page)
+    const result = page.locator("[data-compute-result]")
+    await expect(result).toContainText(fixture.expected)
+    if (fixture.check !== undefined) await fixture.check(result)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}

@@ -3889,3 +3889,118 @@ transforms`). This record and the E2E updates are in the final verification
 - **Commits:** one implementation per commit as listed above. The E2E cases,
   formatting and this record are in the final verification commit; its hash is
   reported in the handoff because a commit cannot embed its own hash.
+
+## Phase 4.6: Batch 7a inventory ports
+
+- **Scope:** the three remaining synchronous body rows: `step-stride`,
+  `waist-to-height` and `water-intake`. Only these compute ports were started;
+  the crypto/PDF foundation, job and workspace ports, workers and Batch 7b were
+  not touched. Beginning from `56e0814`
+  (`pages 144 · implementations 70 · legacy 72`), the generated catalog now
+  reports **`pages 144 · implementations 73 · legacy 69`**: 73 preset pages and
+  69 frozen legacy pages. The count is the generated total, not a forced 144/73
+  target.
+
+  | Inventory row     | Preset      | Old slug | Commit    |
+  | ----------------- | ----------- | -------- | --------- |
+  | `step-stride`     | Step Stride | same     | `4b9a1e1` |
+  | `waist-to-height` | Waist Ratio | same     | `65046ab` |
+  | `water-intake`    | Water Goal  | same     | `55e5693` |
+
+- **Grouping and classification:** each inventory row maps to its own
+  implementation and preset. Nothing is merged or split, no row keeps a second
+  preset, and no public slug changed, so there are no `legacySlugs` aliases and
+  no redirect changes. All three are in `health` with `utilities` as a second
+  category, matching their old `body` drawer. The preset names are the current
+  inventory names (Step Stride, Waist Ratio, Water Goal); all three were
+  already plain, so no brand rename was needed. Icons keep the legacy mapping:
+  `pulse` for Step Stride, `ruler` for Waist Ratio and `droplet` for Water Goal.
+- **Legacy behaviour kept:**
+  - Step Stride keeps the 10,000-step and 0.75 m defaults, the 1–200,000 step,
+    0–3 stride and 0–250 cm height bounds, the whole-step check, the 3 m stride
+    ceiling and the height estimate `height × 0.00415` m (shown as
+    `height × 0.415` in cm). Centimetres divide by 100. Distance is
+    `steps × stride / 1000` km, miles divide by `1.609344`, and both the
+    distance and stride keep the frozen two decimals. A zero stride with a zero
+    height returns the old notice instead of dividing by a guess.
+  - Waist Ratio keeps `waist / height`, the strict `< 0.4`, `< 0.5` and `< 0.6`
+    band edges, the Under/Healthy/Increased/High wording, the two-decimal
+    ratio, the `height × 0.4` to `height × 0.49` healthy waist range and the
+    `height × 0.5` target. Waist and height are shown with the old
+    maximum-one-decimal formatting, not forced trailing zeros.
+  - Water Goal keeps the positive-weight check, the negative-exercise clamp to
+    zero, the 35 ml/kg base, the 350 ml/hour exercise addition, the hot/humid
+    `×1.1` factor, the temperate and cold `×1` factor, the 240 ml cup divide and
+    the `0.0295735295625` litres-to-US-fluid-ounces divisor. Litres keep one
+    decimal, base, exercise and factor keep two, and millilitres use the old
+    rounded whole number.
+  - All three are synchronous compute tools. None uses a random source, worker,
+    network request or dependency.
+- **Presets, fields and copy:** all three keep the old field ids and defaults,
+  with original descriptions, at least three keywords, FAQ copy, three how-to
+  steps and chainable text output. `legacyOptions` maps every old option and
+  falls back on malformed numbers, unknown choices and missing values. The
+  generated `io` is `in: none`, `out: text` for each, as the first block is the
+  answer and there is no primary input field.
+- **Normalization fixtures:** every old slug has a default-options and a
+  non-default fixture in `apps/web/src/flow/fixtures.test.ts`; all normalize to
+  their own implementation, plan without issues and normalize twice
+  identically. The Step Stride fixture pins the old centimetre option path, the
+  Waist Ratio fixture changes both measurements and the Water Goal fixture
+  combines a different weight and exercise time with the hot climate.
+- **Tests:** each implementation covers its preset defaults, at least two
+  known-value cases, a zero/negative/malformed edge case, `legacyOptions`, the
+  preset/copy contract and its first block. Tests pin the distance conversions
+  and height estimate, the four waist bands and their boundaries, and the water
+  base, exercise, climate, cup, ounce and millilitre rows. The three files add
+  19 tests (7 + 6 + 6).
+- **Frozen files:** `packages/tools-catalog/src/impl/body.ts`,
+  `scripts/catalog-data/body.mjs`, `docs/NORTHSTAR.md`,
+  `apps/web/src/toolUi.ts`, `apps/web/src/toolIcons.ts`,
+  `scripts/catalog/legacy-names.ts`, `apps/web/src/recipeTransforms.ts`,
+  `apps/web/src/pages/RecipePage.ts`, `apps/web/src/pages/StackPage.ts` and
+  `apps/web/src/ToolPageFrame.ts` are untouched. Only the generated catalog,
+  the generated registry, the three new implementation folders, the fixture
+  file, the compute e2e suite and this record changed.
+- **Deferred:** no Batch 7b and no job or workspace port was started. The
+  remaining 69 frozen legacy entries stay on the old executor for later phases.
+  The audit-confirmed synchronous compute path and ADR 0002 are unchanged; no
+  crypto or PDF foundation was begun. No dependency was added.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm run catalog:check
+  # pages 144 · implementations 73 · legacy 69
+
+  pnpm --filter @liteutils/tools test
+  # Test Files 73 passed (73), Tests 496 passed (496)
+
+  pnpm check
+  # typecheck and lint/boundary guards passed
+  # toolkit 85, tools 496, flow 31, machines 5, web 115, catalog 17
+  # = 749 passed, 0 failed or skipped
+
+  pnpm build
+  # 281 JS chunks, 328 HTML pages, largest chunk 171.3 KB gzip
+  # entry 16.5 KB gzip, home 75.0 KB; static export audit passed
+  # new implementation chunks: step-stride 0.93, waist-to-height 0.81,
+  # water-intake 0.80 KB gzip (all well under the 60 KB limit)
+
+  pnpm exec playwright test e2e/compute.spec.ts
+  # 140 passed (53.1s)
+
+  pnpm e2e
+  # 405 passed (3.4m); every suite, including offline, catalog, recipes,
+  # stacks and the remaining legacy tools
+  ```
+
+  `e2e/compute.spec.ts` adds a default-answer case and a field-change case for
+  every Batch 7a page. All three are deterministic, so each default answer is
+  also checked in the prerendered HTML. Porting the three rows removes their
+  old `tools.spec.ts` cases (three) and adds six compute cases, so the full
+  suite moves from 402 to 405 tests.
+
+- **Commits:** one implementation per commit as listed above, each after a
+  passing `pnpm check` and a regenerated catalog. The E2E cases, formatting and
+  this record are in the final verification commit; its hash is reported in the
+  handoff because a commit cannot embed its own hash.
