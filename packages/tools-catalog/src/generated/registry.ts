@@ -273,6 +273,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/regex-tester/meta"),
     load: () => import("@liteutils/tools/regex-tester"),
   },
+  "remove-background": {
+    meta: () => import("@liteutils/tools/remove-background/meta"),
+    load: () => import("@liteutils/tools/remove-background"),
+  },
   "remove-duplicate-lines": {
     meta: () => import("@liteutils/tools/remove-duplicate-lines/meta"),
     load: () => import("@liteutils/tools/remove-duplicate-lines"),

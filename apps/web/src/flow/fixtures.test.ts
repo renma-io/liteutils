@@ -1540,6 +1540,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { colors: 3 },
         input: { type: "files", tokens: ["image"], count: 1 },
       },
+      {
+        slug: "remove-background",
+        defaults: { tolerance: 24 },
+        nonDefault: { tolerance: "42" },
+        nonDefaultValues: { tolerance: 42 },
+        input: { type: "files", tokens: ["image"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

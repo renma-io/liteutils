@@ -2527,23 +2527,26 @@
   {
     "slug": "remove-background",
     "name": "Remove Solid Background",
-    "description": "Make plain backgrounds transparent.",
+    "description": "Make a plain, high-contrast background transparent and download a PNG.",
     "category": "images",
     "alsoIn": [],
-    "keywords": ["background", "lift", "remove", "snapshots"],
-    "icon": "camera",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["remove background", "transparent png", "background remover", "cut out product"],
+    "icon": "eye-off",
+    "kind": "job",
+    "impl": "remove-background",
     "accepts": ["image", "svg"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["image", "svg"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },

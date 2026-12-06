@@ -268,6 +268,24 @@ test("image palette pulls swatches and CSS from the sample", async ({ page }) =>
   await expect(css).toContainText("--palette-1")
 })
 
+test("remove background lifts the sample and downloads a transparent PNG", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/remove-background")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("640 × 420")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Saved with a transparent background")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("sample-transparent.png")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-transparent.png"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
+})
+
 test("pdf merge runs in a pooled worker without main-thread long tasks", async ({ page }) => {
   test.setTimeout(180_000)
   await page.goto("/tools/pdf-merge")
