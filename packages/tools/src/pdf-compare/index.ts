@@ -1,5 +1,6 @@
 import { B, defineJob, fmt } from "@liteutils/toolkit"
 import {
+  inspectPdfPages,
   outputNameFor,
   pdfFile,
   requirePdfFile,
@@ -25,13 +26,12 @@ const MAX_VISUAL_PAGES = 24
 /** Builds the text report and, for the visual modes, page-image comparisons. */
 export default defineJob(meta, {
   runsIn: "main",
-  inspect: async (file) => [{ label: "File", value: fmt.bytes(file.size) }],
+  inspect: inspectPdfPages,
   run: async (input, ctx) => {
     const firstSource = input.files[0]
     if (firstSource === undefined) throw new Error("Stage the first PDF to compare.")
     const firstFile = requirePdfFile(firstSource)
-    const secondFile =
-      input.files[1] === undefined ? undefined : requirePdfFile(input.files[1])
+    const secondFile = input.files[1] === undefined ? undefined : requirePdfFile(input.files[1])
     const mode = input.values.mode
     const dpi = input.values.dpi
     const includeUnchanged = input.values.includeUnchanged

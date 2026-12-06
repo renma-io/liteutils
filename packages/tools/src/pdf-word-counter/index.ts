@@ -1,5 +1,5 @@
-import { B, defineJob, fmt } from "@liteutils/toolkit"
-import { requirePdfFile } from "../_shared/pdf.ts"
+import { B, defineJob } from "@liteutils/toolkit"
+import { inspectPdfPages, requirePdfFile } from "../_shared/pdf.ts"
 import { closePdf, extractPageText, openPdf } from "../_shared/pdfRender.ts"
 import { statisticsText, textStatistics } from "../_shared/textStats.ts"
 import { meta } from "./meta.ts"
@@ -11,7 +11,7 @@ import { meta } from "./meta.ts"
  */
 export default defineJob(meta, {
   runsIn: "main",
-  inspect: async (file) => [{ label: "File", value: fmt.bytes(file.size) }],
+  inspect: inspectPdfPages,
   run: async (input, ctx) => {
     const source = input.files[0]
     if (source === undefined) throw new Error("Stage a PDF to count.")

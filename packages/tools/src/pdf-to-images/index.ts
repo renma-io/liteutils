@@ -2,6 +2,7 @@ import { B, defineJob, fmt } from "@liteutils/toolkit"
 import {
   abortIfNeeded,
   baseName,
+  inspectPdfPages,
   parsePageList,
   pageLabel,
   requirePdfFile,
@@ -15,7 +16,7 @@ const JPEG_MIME = "image/jpeg"
 /** Renders selected pages through pdf.js and encodes each canvas in turn. */
 export default defineJob(meta, {
   runsIn: "main",
-  inspect: async (file) => [{ label: "File", value: fmt.bytes(file.size) }],
+  inspect: inspectPdfPages,
   run: async (input, ctx) => {
     const source = input.files[0]
     if (source === undefined) throw new Error("Stage a PDF to render.")
@@ -53,9 +54,7 @@ export default defineJob(meta, {
           format === "jpeg" ? quality : undefined,
         )
         if (blob.type.length > 0 && blob.type !== mime) {
-          throw new Error(
-            `This browser encoded ${mime} as ${blob.type}. Try PNG instead.`,
-          )
+          throw new Error(`This browser encoded ${mime} as ${blob.type}. Try PNG instead.`)
         }
         const bytes = new Uint8Array(await blob.arrayBuffer())
         totalBytes += bytes.length
