@@ -79,6 +79,26 @@ test("the ported image resizer runs through its one-step job flow", async ({ pag
   await expect(page.getByTestId("job-result")).toContainText("sample-800x")
 })
 
+test("image converter converts the sample and downloads WebP", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/image-convert")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("640 × 420")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Converted sample.png")
+  await expect(page.getByTestId("job-result")).toContainText("640 × 420")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("sample.webp")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample.webp"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 4).toString()).toBe("RIFF")
+  expect(bytes.subarray(8, 12).toString()).toBe("WEBP")
+})
+
 test("pdf merge runs in a pooled worker without main-thread long tasks", async ({ page }) => {
   test.setTimeout(180_000)
   await page.goto("/tools/pdf-merge")

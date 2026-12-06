@@ -1238,23 +1238,26 @@
   {
     "slug": "image-convert",
     "name": "Image Converter",
-    "description": "Convert between PNG, JPEG, WebP, and AVIF.",
+    "description": "Convert one image to PNG, JPEG, WebP or AVIF and download the new file.",
     "category": "images",
     "alsoIn": [],
-    "keywords": ["snapshot", "convert", "image", "snapshots"],
-    "icon": "camera",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["convert image", "png to webp", "jpeg to png", "image format converter"],
+    "icon": "shuffle",
+    "kind": "job",
+    "impl": "image-convert",
     "accepts": ["image", "svg"],
+    "acceptsMin": 1,
     "featured": true,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["image", "svg"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },

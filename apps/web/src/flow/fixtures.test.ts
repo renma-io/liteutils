@@ -1476,6 +1476,13 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "files", tokens: ["image"], count: 2 },
       },
+      {
+        slug: "image-convert",
+        defaults: { format: "webp", quality: 90 },
+        nonDefault: { format: "avif", quality: "35" },
+        nonDefaultValues: { format: "avif", quality: 35 },
+        input: { type: "files", tokens: ["image"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

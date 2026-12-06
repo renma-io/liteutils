@@ -105,6 +105,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/heart-rate-zones/meta"),
     load: () => import("@liteutils/tools/heart-rate-zones"),
   },
+  "image-convert": {
+    meta: () => import("@liteutils/tools/image-convert/meta"),
+    load: () => import("@liteutils/tools/image-convert"),
+  },
   "image-resize": {
     meta: () => import("@liteutils/tools/image-resize/meta"),
     load: () => import("@liteutils/tools/image-resize"),
