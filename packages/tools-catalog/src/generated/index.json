@@ -2402,23 +2402,25 @@
   {
     "slug": "qr-scanner",
     "name": "QR Code Scanner",
-    "description": "Read QR codes from images or your camera.",
+    "description": "Read a QR code from an image, or generate a payload and test that it scans back.",
     "category": "utilities",
-    "alsoIn": [],
-    "keywords": ["qr", "read", "scanner", "everyday"],
-    "icon": "compass",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["image", "svg"],
+    "alsoIn": ["images"],
+    "keywords": ["qr scanner", "scan qr code", "read qr", "qr reader", "decode qr"],
+    "icon": "qr",
+    "kind": "job",
+    "impl": "qr-scanner",
+    "accepts": ["image"],
+    "acceptsMin": 0,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
-        "tokens": ["image", "svg"],
-        "arity": "many"
+        "tokens": ["image"],
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

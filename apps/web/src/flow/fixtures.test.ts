@@ -607,6 +607,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { stripMetadata: false },
       },
       {
+        slug: "qr-scanner",
+        defaults: { payload: "" },
+        nonDefault: { payload: "https://example.com" },
+        nonDefaultValues: { payload: "https://example.com" },
+        input: { type: "files", tokens: ["image"], count: 1 },
+      },
+      {
         slug: "exif-viewer",
         defaults: {},
         nonDefault: {},

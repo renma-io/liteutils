@@ -337,6 +337,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/qr-generator/meta"),
     load: () => import("@liteutils/tools/qr-generator"),
   },
+  "qr-scanner": {
+    meta: () => import("@liteutils/tools/qr-scanner/meta"),
+    load: () => import("@liteutils/tools/qr-scanner"),
+  },
   "quote-generator": {
     meta: () => import("@liteutils/tools/quote-generator/meta"),
     load: () => import("@liteutils/tools/quote-generator"),
