@@ -180,7 +180,11 @@ describe("catalog integrity", () => {
   it.effect("loads every registry entry with a default export of the declared kind", () =>
     Effect.gen(function* () {
       for (const [implementation, registration] of Object.entries(TOOL_REGISTRY)) {
-        const module: unknown = yield* Effect.promise(() => registration.load())
+        // The registry is a const object of differently shaped imports, so the
+        // loop sees a union of promise types. The test only needs the value.
+        const module: unknown = yield* Effect.promise(
+          async (): Promise<unknown> => registration.load(),
+        )
         assert.isTrue(isRecord(module), `${implementation} did not load a module`)
         if (!isRecord(module)) continue
 

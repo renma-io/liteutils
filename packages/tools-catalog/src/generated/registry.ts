@@ -5,6 +5,10 @@
  * by recipes and migration; `load` is the implementation module.
  */
 export const TOOL_REGISTRY = {
+  "case-converter": {
+    meta: () => import("@liteutils/tools/case-converter/meta"),
+    load: () => import("@liteutils/tools/case-converter"),
+  },
   "compound-interest": {
     meta: () => import("@liteutils/tools/compound-interest/meta"),
     load: () => import("@liteutils/tools/compound-interest"),

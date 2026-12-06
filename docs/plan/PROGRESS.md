@@ -2922,6 +2922,7 @@ text-ink`).
   The unchanged recipe and stack suites are included in the full run. No
   runtime request leaves the page: the flow runner is pure Effect code and the
   compute step uses the already-bundled implementation chunk.
+
 - **Runtime dependencies:** none added, removed or upgraded. `@liteutils/flow`
   is a new workspace package (with `effect` and `fflate`, both already pinned
   in the workspace) and is wired into the web app's package dependencies,
@@ -2940,3 +2941,17 @@ text-ink`).
 - **Commit:** `feat(flow): add flow core and recipe v2 adapters`. This record
   is part of that commit; the final hash is reported in the handoff because a
   commit cannot embed its own hash.
+
+## Phase 4.5: Text tools that replace recipe transforms
+
+- **Gate:** clean tree at HEAD `fbaecbe` (`feat(flow): add flow core and
+recipe v2 adapters`). The five inventory implementations are ported one
+  commit each, in the order `case-converter`, `find-replace`,
+  `remove-duplicate-lines`, `sort-lines`, `text-cleaner`.
+- **`case-converter`:** replaces the legacy `Case Shift` page under its
+  inventory name **Case Converter**. One preset (`case-converter`, text,
+  featured) covers all eight old modes; `legacyOptions` maps `mode` and falls
+  back to `title` for missing or unknown values. The frozen title, sentence,
+  camel, snake, kebab and constant-case helpers are copied from
+  `impl/text.ts`; output is a first-block code surface and `primaryText`.
+  Unit tests cover every mode, empty input, the stats and the preset contract.

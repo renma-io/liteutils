@@ -286,13 +286,20 @@
   {
     "slug": "case-converter",
     "name": "Case Converter",
-    "description": "UPPER, lower, Title, Sentence, and code cases.",
+    "description": "Switch text between upper, lower, title, sentence, camel, snake, kebab and constant case.",
     "category": "text",
     "alsoIn": [],
-    "keywords": ["case", "shift", "converter", "words"],
-    "icon": "text",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "uppercase",
+      "lowercase",
+      "title case",
+      "camelcase",
+      "snake case",
+      "case converter"
+    ],
+    "icon": "type",
+    "kind": "compute",
+    "impl": "case-converter",
     "accepts": ["text", "markdown"],
     "featured": true,
     "io": {
@@ -301,7 +308,8 @@
         "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
