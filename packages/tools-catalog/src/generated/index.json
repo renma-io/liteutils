@@ -1195,14 +1195,15 @@
   {
     "slug": "image-compare",
     "name": "Image Compare",
-    "description": "Compare two images with a slider or difference view.",
+    "description": "Compare two images side by side or as an amplified difference image.",
     "category": "images",
     "alsoIn": [],
-    "keywords": ["snapshot", "compare", "image", "snapshots"],
-    "icon": "camera",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["compare images", "image diff", "before after images", "find image changes"],
+    "icon": "diff",
+    "kind": "job",
+    "impl": "image-compare",
     "accepts": ["image", "svg"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
@@ -1211,7 +1212,9 @@
         "arity": "many"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },

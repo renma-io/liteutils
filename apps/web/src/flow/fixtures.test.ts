@@ -1526,6 +1526,13 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "files", tokens: ["image"], count: 2 },
       },
+      {
+        slug: "image-compare",
+        defaults: { mode: "side-by-side", gap: 16 },
+        nonDefault: { mode: "difference", gap: "0" },
+        nonDefaultValues: { mode: "difference", gap: 0 },
+        input: { type: "files", tokens: ["image"], count: 2 },
+      },
     ]
 
     for (const fixture of fixtures) {
