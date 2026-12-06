@@ -1618,6 +1618,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: {},
         input: { type: "files", tokens: ["any"], count: 2 },
       },
+      {
+        slug: "file-hash",
+        defaults: { algorithm: "SHA-256", uppercase: false },
+        nonDefault: { algorithm: "SHA-512", uppercase: "true" },
+        nonDefaultValues: { algorithm: "SHA-512", uppercase: true },
+        input: { type: "files", tokens: ["any"], count: 2 },
+      },
     ]
 
     for (const fixture of fixtures) {

@@ -884,15 +884,16 @@
   },
   {
     "slug": "file-hash",
-    "name": "File Hash / Checksum",
-    "description": "SHA-256, SHA-384, SHA-512, and SHA-1 of any file.",
+    "name": "File Hash",
+    "description": "Compute SHA-256, SHA-384, SHA-512 or SHA-1 checksums for any file.",
     "category": "files",
     "alsoIn": [],
-    "keywords": ["checksum", "file", "hash", "desk"],
-    "icon": "drawer",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["file hash", "checksum", "sha256", "verify download"],
+    "icon": "hash",
+    "kind": "job",
+    "impl": "file-hash",
     "accepts": ["any"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
@@ -901,7 +902,8 @@
         "arity": "many"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

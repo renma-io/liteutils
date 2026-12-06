@@ -632,3 +632,16 @@ test("file compare matches identical bytes in a pooled worker", async ({ page })
   await expect(page.getByTestId("job-result")).toContainText("byte-for-byte the same")
   expect(await workerStarts(page), "comparison must run in a pooled worker").toBeGreaterThan(0)
 })
+
+test("file hash prints a SHA-256 checksum in a pooled worker", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/file-hash")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.zip")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Checksum · SHA-256")
+  await expect(page.getByTestId("job-result")).toContainText(/[0-9a-f]{64}/)
+  expect(await workerStarts(page), "hashing must run in a pooled worker").toBeGreaterThan(0)
+})
