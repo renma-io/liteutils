@@ -1,0 +1,430 @@
+/**
+ * PDF text and page rasterisation shared by the Batch 5 document jobs.
+ *
+ * The code is copied from the frozen `pdf.ts` implementation. pdf.js is
+ * imported lazily; nothing here runs during prerender or in a worker unless a
+ * main-thread job calls it. `pdf-lib` report pages are also built here so the
+ * comparison job and the word counter agree on one text layout.
+ */
+
+import type { PDFDocument as PdfLibDocument, PDFFont } from "pdf-lib"
+import type {
+  PDFDocumentLoadingTask,
+  PDFDocumentProxy,
+  PDFPageProxy,
+  PageViewport,
+} from "pdfjs-dist"
+
+export interface OpenedPdf {
+  readonly document: PDFDocumentProxy
+  readonly loadingTask: PDFDocumentLoadingTask
+}
+
+export interface RenderedPdfPage {
+  readonly canvas: HTMLCanvasElement
+  readonly width: number
+  readonly height: number
+  readonly viewport: PageViewport
+}
+
+export interface PdfTextItem {
+  readonly str: string
+  readonly hasEOL: boolean
+  readonly transform: ReadonlyArray<number>
+  readonly width: number
+  readonly height: number
+}
+
+export interface ExtractedPdfPage {
+  readonly text: string
+  readonly itemCount: number
+}
+
+export interface PdfTextDifference {
+  readonly added: ReadonlyArray<string>
+  readonly removed: ReadonlyArray<string>
+}
+
+export type PdfPageState = "same" | "changed" | "added" | "removed" | "no-text"
+
+export interface PdfPageStatus {
+  readonly page: number
+  readonly state: PdfPageState
+  readonly difference: PdfTextDifference
+}
+
+const MAX_RENDER_SIDE = 12_000
+const MAX_RENDER_PIXELS = 40_000_000
+
+const fail = (message: string): never => {
+  throw new Error(message)
+}
+
+const guardRender = (width: number, height: number, label: string, dpi: number): void => {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
+    fail(`${label} has no drawable area.`)
+  }
+  if (width > MAX_RENDER_SIDE || height > MAX_RENDER_SIDE || width * height > MAX_RENDER_PIXELS) {
+    fail(
+      `${label} at ${Math.round(dpi)} DPI would be ${Math.round(width).toLocaleString()} × ${Math.round(height).toLocaleString()} pixels. Choose a lower DPI.`,
+    )
+  }
+}
+
+export const createCanvas = (width: number, height: number): HTMLCanvasElement => {
+  const canvas = document.createElement("canvas")
+  canvas.width = width
+  canvas.height = height
+  return canvas
+}
+
+const context2d = (
+  canvas: HTMLCanvasElement,
+  readFrequently = false,
+): CanvasRenderingContext2D => {
+  const context = canvas.getContext(
+    "2d",
+    readFrequently ? { willReadFrequently: true } : undefined,
+  ) as CanvasRenderingContext2D | null
+  if (context === null) throw new Error("Canvas 2D is unavailable in this browser.")
+  return context
+}
+
+let pdfjsModule: Promise<typeof import("pdfjs-dist")> | undefined
+
+export const loadPdfJs = (): Promise<typeof import("pdfjs-dist")> => {
+  pdfjsModule ??= (async () => {
+    const pdfjs = await import("pdfjs-dist")
+    if (pdfjs.GlobalWorkerOptions.workerSrc.length === 0) {
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+        "pdfjs-dist/build/pdf.worker.mjs",
+        import.meta.url,
+      ).toString()
+    }
+    return pdfjs
+  })()
+  return pdfjsModule
+}
+
+export const openPdf = async (file: File): Promise<OpenedPdf> => {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  if (bytes.byteLength === 0) fail(`${file.name} is empty.`)
+  const pdfjs = await loadPdfJs()
+  const loadingTask = pdfjs.getDocument({
+    data: bytes,
+    disableWorkerRendering: true,
+    useSystemFonts: true,
+  })
+  try {
+    const document = await loadingTask.promise
+    return { document, loadingTask }
+  } catch (cause) {
+    await loadingTask.destroy().catch(() => undefined)
+    const message = cause instanceof Error ? cause.message : ""
+    if (message.toLowerCase().includes("password")) {
+      return fail(`${file.name} is password-protected. Save an unlocked copy and try again.`)
+    }
+    return fail(`Could not read ${file.name} for rendering. Try another PDF or repair this one first.`)
+  }
+}
+
+export const closePdf = async (opened: OpenedPdf | undefined): Promise<void> => {
+  if (opened === undefined) return
+  await opened.loadingTask.destroy().catch(() => undefined)
+}
+
+export const canvasBlob = (canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Blob> =>
+  new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob === null) {
+          reject(
+            new Error(
+              "The browser could not encode this page. Try a smaller DPI or a different format.",
+            ),
+          )
+          return
+        }
+        resolve(blob)
+      },
+      mime,
+      quality,
+    )
+  })
+
+export const canvasBytes = async (
+  canvas: HTMLCanvasElement,
+  mime: string,
+  quality?: number,
+): Promise<Uint8Array> => {
+  const blob = await canvasBlob(canvas, mime, quality)
+  if (blob.type.length > 0 && blob.type !== mime) {
+    fail(`This browser encoded ${mime} as ${blob.type}. Try a different output format.`)
+  }
+  return new Uint8Array(await blob.arrayBuffer())
+}
+
+export const renderPdfPage = async (
+  document: PDFDocumentProxy,
+  pageNumber: number,
+  dpi: number,
+): Promise<RenderedPdfPage> => {
+  const page = await document.getPage(pageNumber)
+  try {
+    const viewport = page.getViewport({ scale: dpi / 72 })
+    const width = Math.max(1, Math.ceil(viewport.width))
+    const height = Math.max(1, Math.ceil(viewport.height))
+    guardRender(width, height, `Page ${pageNumber}`, dpi)
+    const canvas = createCanvas(width, height)
+    if (canvas.getContext("2d") === null) fail("Canvas 2D is unavailable in this browser.")
+    const task = page.render({ canvas, viewport, background: "#FFFFFF" })
+    await task.promise
+    return { canvas, width, height, viewport }
+  } finally {
+    page.cleanup()
+  }
+}
+
+const textItemOf = (value: unknown): PdfTextItem | undefined => {
+  if (typeof value !== "object" || value === null) return undefined
+  const record = value as Readonly<Record<string, unknown>>
+  const str = record["str"]
+  const width = record["width"]
+  const height = record["height"]
+  const rawTransform = record["transform"]
+  if (
+    typeof str !== "string" ||
+    typeof width !== "number" ||
+    !Number.isFinite(width) ||
+    typeof height !== "number" ||
+    !Number.isFinite(height) ||
+    !Array.isArray(rawTransform)
+  ) {
+    return undefined
+  }
+  const transform: number[] = []
+  for (const entry of rawTransform as ReadonlyArray<unknown>) {
+    if (typeof entry !== "number" || !Number.isFinite(entry)) return undefined
+    transform.push(entry)
+  }
+  return { str, hasEOL: record["hasEOL"] === true, transform, width, height }
+}
+
+const pageTextItems = async (page: PDFPageProxy): Promise<PdfTextItem[]> => {
+  const content = await page.getTextContent()
+  const items: PdfTextItem[] = []
+  for (const raw of content.items) {
+    const item = textItemOf(raw)
+    if (item !== undefined) items.push(item)
+  }
+  return items
+}
+
+const textOfItems = (items: ReadonlyArray<PdfTextItem>): string => {
+  let text = ""
+  for (const item of items) {
+    text += item.str
+    if (item.hasEOL) text += "\n"
+  }
+  return text
+}
+
+export const extractPageText = async (
+  document: PDFDocumentProxy,
+): Promise<ReadonlyArray<ExtractedPdfPage>> => {
+  const pages: Array<ExtractedPdfPage> = []
+  for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+    const page = await document.getPage(pageNumber)
+    try {
+      const items = await pageTextItems(page)
+      pages.push({ text: textOfItems(items), itemCount: items.length })
+    } finally {
+      page.cleanup()
+    }
+  }
+  return pages
+}
+
+export const normalizedPdfLines = (text: string): string[] =>
+  text
+    .split(/\r?\n/u)
+    .map((line) => line.replace(/\s+/gu, " ").trim())
+    .filter((line) => line.length > 0)
+
+export const diffPdfLines = (before: string, after: string): PdfTextDifference => {
+  const beforeSet = new Set(normalizedPdfLines(before))
+  const afterSet = new Set(normalizedPdfLines(after))
+  return {
+    added: [...afterSet].filter((line) => !beforeSet.has(line)),
+    removed: [...beforeSet].filter((line) => !afterSet.has(line)),
+  }
+}
+
+export const comparePdfPages = (
+  first: ReadonlyArray<ExtractedPdfPage>,
+  second: ReadonlyArray<ExtractedPdfPage>,
+): ReadonlyArray<PdfPageStatus> => {
+  const pageCount = Math.max(first.length, second.length)
+  const statuses: Array<PdfPageStatus> = []
+  for (let index = 0; index < pageCount; index += 1) {
+    const firstPage = first[index]
+    const secondPage = second[index]
+    if (firstPage === undefined) {
+      statuses.push({ page: index + 1, state: "added", difference: { added: [], removed: [] } })
+      continue
+    }
+    if (secondPage === undefined) {
+      statuses.push({ page: index + 1, state: "removed", difference: { added: [], removed: [] } })
+      continue
+    }
+    if (firstPage.itemCount === 0 && secondPage.itemCount === 0) {
+      statuses.push({ page: index + 1, state: "no-text", difference: { added: [], removed: [] } })
+      continue
+    }
+    const firstLines = normalizedPdfLines(firstPage.text)
+    const secondLines = normalizedPdfLines(secondPage.text)
+    const same =
+      firstLines.length === secondLines.length &&
+      firstLines.every((line, lineIndex) => line === secondLines[lineIndex])
+    statuses.push({
+      page: index + 1,
+      state: same ? "same" : "changed",
+      difference: same ? { added: [], removed: [] } : diffPdfLines(firstPage.text, secondPage.text),
+    })
+  }
+  return statuses
+}
+
+const wrapText = (font: PDFFont, text: string, size: number, maxWidth: number): string[] => {
+  const words = text.split(/\s+/u).filter((word) => word.length > 0)
+  if (words.length === 0) return [""]
+  const lines: Array<string> = []
+  let current = ""
+  for (const word of words) {
+    const candidate = current.length === 0 ? word : `${current} ${word}`
+    if (current.length > 0 && font.widthOfTextAtSize(candidate, size) > maxWidth) {
+      lines.push(current)
+      current = word
+    } else {
+      current = candidate
+    }
+  }
+  if (current.length > 0) lines.push(current)
+  return lines
+}
+
+export const addPdfReportPages = async (
+  document: PdfLibDocument,
+  title: string,
+  lines: ReadonlyArray<string>,
+): Promise<void> => {
+  const { StandardFonts, rgb } = await import("pdf-lib")
+  const font = await document.embedFont(StandardFonts.Helvetica)
+  const bold = await document.embedFont(StandardFonts.HelveticaBold)
+  const width = 595.28
+  const height = 841.89
+  const margin = 54
+  const bodySize = 10
+  const lineHeight = 14
+  const ink = rgb(0.13, 0.11, 0.09)
+  let page = document.addPage([width, height])
+  let y = height - margin
+  page.drawText(title, { x: margin, y, size: 18, font: bold, color: ink })
+  y -= 28
+  for (const rawLine of lines) {
+    if (rawLine.length === 0) {
+      y -= lineHeight
+      continue
+    }
+    for (const line of wrapText(font, rawLine, bodySize, width - margin * 2)) {
+      if (y < margin) {
+        page = document.addPage([width, height])
+        y = height - margin
+      }
+      page.drawText(line, { x: margin, y, size: bodySize, font, color: ink })
+      y -= lineHeight
+    }
+  }
+}
+
+const drawPlaceholder = (
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  label: string,
+): void => {
+  context.fillStyle = "#EDE6D8"
+  context.fillRect(x, y, width, height)
+  context.fillStyle = "#5C554A"
+  const size = Math.max(12, Math.min(26, Math.round(width / 22)))
+  context.font = `600 ${size}px "Public Sans", system-ui, sans-serif`
+  context.textAlign = "center"
+  context.textBaseline = "middle"
+  context.fillText(label, x + width / 2, y + height / 2)
+  context.textAlign = "start"
+  context.textBaseline = "alphabetic"
+}
+
+export const comparisonCanvas = (
+  first: RenderedPdfPage | undefined,
+  second: RenderedPdfPage | undefined,
+  mode: "side-by-side" | "difference",
+  gap: number,
+): { readonly canvas: HTMLCanvasElement; readonly width: number; readonly height: number } => {
+  if (mode === "side-by-side") {
+    const leftWidth = first?.width ?? second?.width ?? 600
+    const rightWidth = second?.width ?? first?.width ?? 600
+    const height = Math.max(first?.height ?? 0, second?.height ?? 0, 1)
+    const canvas = createCanvas(leftWidth + gap + rightWidth, height)
+    const context = context2d(canvas)
+    context.fillStyle = "#FFFFFF"
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    if (first !== undefined) {
+      context.drawImage(first.canvas, 0, 0)
+    } else {
+      drawPlaceholder(context, 0, 0, leftWidth, height, "Not in the first PDF")
+    }
+    if (second !== undefined) {
+      context.drawImage(second.canvas, leftWidth + gap, 0)
+    } else {
+      drawPlaceholder(context, leftWidth + gap, 0, rightWidth, height, "Not in the second PDF")
+    }
+    return { canvas, width: canvas.width, height: canvas.height }
+  }
+  const width = Math.max(first?.width ?? 0, second?.width ?? 0, 1)
+  const height = Math.max(first?.height ?? 0, second?.height ?? 0, 1)
+  const canvas = createCanvas(width, height)
+  if (first === undefined || second === undefined) {
+    const context = context2d(canvas)
+    context.fillStyle = "#FFFFFF"
+    context.fillRect(0, 0, width, height)
+    const existing = first ?? second
+    if (existing !== undefined) context.drawImage(existing.canvas, 0, 0, width, height)
+    context.fillStyle = "rgba(228, 87, 46, 0.25)"
+    context.fillRect(0, 0, width, height)
+    drawPlaceholder(context, 0, 0, width, height, "This page is not in both PDFs")
+    return { canvas, width, height }
+  }
+  const firstCanvas = createCanvas(width, height)
+  const firstContext = context2d(firstCanvas)
+  firstContext.drawImage(first.canvas, 0, 0, width, height)
+  const secondCanvas = createCanvas(width, height)
+  const secondContext = context2d(secondCanvas)
+  secondContext.drawImage(second.canvas, 0, 0, width, height)
+  const firstData = firstContext.getImageData(0, 0, width, height).data
+  const secondData = secondContext.getImageData(0, 0, width, height).data
+  const difference = new Uint8ClampedArray(firstData.length)
+  for (let index = 0; index < firstData.length; index += 4) {
+    const dr = Math.abs((firstData[index] ?? 0) - (secondData[index] ?? 0))
+    const dg = Math.abs((firstData[index + 1] ?? 0) - (secondData[index + 1] ?? 0))
+    const db = Math.abs((firstData[index + 2] ?? 0) - (secondData[index + 2] ?? 0))
+    difference[index] = Math.min(255, dr * 3)
+    difference[index + 1] = Math.min(255, dg * 3)
+    difference[index + 2] = Math.min(255, db * 3)
+    difference[index + 3] = 255
+  }
+  context2d(canvas).putImageData(new ImageData(difference, width, height), 0, 0)
+  return { canvas, width, height }
+}
