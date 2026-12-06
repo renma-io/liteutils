@@ -9,6 +9,7 @@ import { registerSW } from "virtual:pwa-register"
 import { App, preloadRoute } from "./App.ts"
 import { listFavorites, toggleFavorite } from "./favoritesStore.ts"
 import { WebLive } from "./layers/WebLive.ts"
+import { StackQueueHost } from "./stacks/stackQueueHost.ts"
 import { AppRoute } from "./routes.ts"
 
 type LiteutilsWindow = Window & {
@@ -244,4 +245,10 @@ if (toolMatch?.[1] !== undefined) {
 const RouterLive = BrowserRouter.layer({ routes: AppRoute })
 const AppLive = HtmlHydrate.hydrate(App, Router.props(AppRoute), container, state)
 
-Effect.runFork(Layer.launch(AppLive.pipe(Layer.provide(Layer.merge(WebLive, RouterLive)))))
+// The app and the stack queue share one WebLive build, so a stack job and a
+// tool page use the same worker pool (one slot stays foreground). The queue's
+// machine and store are dynamic imports; this merge only adds the host layer.
+const ServiceLive = Layer.merge(WebLive, RouterLive)
+const ClientLive = Layer.merge(AppLive, StackQueueHost).pipe(Layer.provide(ServiceLive))
+
+Effect.runFork(Layer.launch(ClientLive))

@@ -1,4 +1,6 @@
 export * from "./pwaLifecycleMachine.ts"
+export * from "./stackQueueMachine.ts"
+export * from "./stackTypes.ts"
 export * from "./toolPipelineMachine.ts"
 export * from "./workerSlotMachine.ts"
 export * from "./workspaceOrchestratorMachine.ts"

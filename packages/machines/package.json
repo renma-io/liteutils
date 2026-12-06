@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@liteutils/domain": "workspace:*",
+    "@liteutils/flow": "workspace:*",
     "@liteutils/services": "workspace:*",
     "@xstate/effect": "catalog:",
     "effect": "catalog:",

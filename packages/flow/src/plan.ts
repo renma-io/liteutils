@@ -224,13 +224,16 @@ const defaultMode = (port: Port, override: "each" | "all" | undefined): "each" |
 }
 
 const countAfter = (port: Port, mode: "each" | "all", before: number): number => {
-  if (port.type === "text") return 1
   if (port.type === "none") return 0
   if (port.type === "unknown") return before
+  // An `each` step runs once per input, so the item count carries through.
+  // Only an `all` step collapses the flow back to one invocation.
+  if (mode === "each") return Math.max(1, before)
+  if (port.type === "text") return 1
   return port.arity === "one" ? 1 : Math.max(1, before)
 }
 
-const pseudoTransform = (step: RecipeStep): FlowEntry => ({
+const pseudoTransform = (_step: RecipeStep): FlowEntry => ({
   slug: LEGACY_TRANSFORM_TOOL,
   name: LEGACY_TRANSFORM_LABEL,
   impl: LEGACY_TRANSFORM_IMPL,

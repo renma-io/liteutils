@@ -26,7 +26,7 @@ import { getTool, loadToolDefinition } from "@liteutils/tools-catalog"
 import { artifactFile } from "@liteutils/tools-catalog/artifacts"
 import { ToolExecutor, type ToolExecutorApi } from "@liteutils/services"
 import type { JobWorkerEvent, WorkerJobRequest } from "@liteutils/services"
-import type { JobPoolApi } from "../workers/JobPool.ts"
+import type { JobLane, JobPoolApi } from "../workers/JobPool.ts"
 import { loadJobDefinition, runJobOnMain } from "../workers/jobRunner.ts"
 import { isResult } from "../workers/jobValues.ts"
 import { applyFrozenTransform } from "./frozenTransforms.ts"
@@ -34,6 +34,8 @@ import { applyFrozenTransform } from "./frozenTransforms.ts"
 export interface JobStepOptions {
   /** The pool from `WebLive`; absent during prerender and in unit fixtures. */
   readonly pool?: Pick<JobPoolApi, "run">
+  /** Foreground keeps slot 0 for the page; background uses the stack lanes. */
+  readonly lane?: JobLane
   readonly loadDefinition?: (implId: string) => Promise<JobDefinition<Fields>>
   readonly nextJobId?: () => string
 }
@@ -243,7 +245,7 @@ const runJob = (
           message: `The job worker pool is not available for “${step.tool}”.`,
         })
       }
-      events = yield* collectJobEvents(pool.run(request, "foreground"), progress)
+      events = yield* collectJobEvents(pool.run(request, options.lane ?? "foreground"), progress)
     } else {
       events = yield* collectJobEvents(runJobOnMain(request, definition), progress)
     }

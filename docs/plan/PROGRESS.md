@@ -5862,3 +5862,104 @@ pnpm --filter @liteutils/web exec vitest run src/flow/fixtures.test.ts
 - **Commit:** `docs(plan): record Phase 5 sign-off`. This record cannot embed
   its own hash; the final hash is reported in the handoff because a commit
   cannot embed its own hash.
+
+## Phase 6.1: Persistent stack store and background queue
+
+- **Date:** 2026-12-06. **Starting point:** HEAD `0e900cc`
+  (`docs(plan): record Phase 5 sign-off`). This batch is storage and
+  scheduling only: it adds no tray, inbox, detail page, stack entry point or
+  delivery UI, and no recipe work.
+- **Shared schemas:** `packages/machines/src/stackTypes.ts` now owns the
+  canonical `StackRecord`, `StackItem`, `StackSource`, `StackOutput` and
+  `RunUnit` schemas, the pure `planStack` split at the first `all` step, and
+  the patch/retry helpers. The web store and the queue import the same shapes,
+  so a persisted record cannot drift from the actor's context.
+- **Store (`apps/web/src/stacks/stackStore.ts`):** IndexedDB database
+  `liteutils-stacks` with a `stacks` record store and a `files` Blob store.
+  Metadata saves are batched to one write per stack at most every 500 ms;
+  `save` only updates memory and schedules the write, so a progress tick never
+  stalls the queue. `load`, `list`, `get`, `remove`, `flush`, `preflight`,
+  `createStack`, `readInput`, `readOutput`, `writeOutputs`, `pruneInputs` and
+  `cleanup` are exposed; `makeStackStore` injects the IndexedDB factory, file
+  adapter, estimate/persist calls, clock and save delay for tests.
+- **File paths (spike 0.5):** OPFS `stacks/<stackId>/in/<itemId>` and
+  `stacks/<stackId>/out/<itemId>/<output path>`. A dedicated module worker
+  writes with `createSyncAccessHandle` in looped `write`/`truncate`/`flush`
+  calls; a per-operation failure falls back to the main thread's
+  `createWritable`, then to IndexedDB Blobs, then to memory. If IndexedDB is
+  unavailable the record is memory-only even when OPFS exists, because there
+  would be no metadata record to find the files again.
+- **Lifecycle:** creating a stack checks `navigator.storage.estimate()` for
+  inputs plus an estimated output (1× input), calls `storage.persist()` when
+  the files path is used, and returns a quota result before writing anything
+  when the estimate does not fit. The caller can create the same stack with
+  `storage: "memory"` ("run without keeping files"); it is not written to
+  IndexedDB and is lost on reload. Failed/interrupted item inputs are kept for
+  Retry, all other inputs are pruned when the stack settles, and a settled
+  stack's record plus outputs are removed seven days after `settledAt`.
+- **Queue (`packages/machines/src/stackQueueMachine.ts`):** four fixed
+  parallel lane states with the input concurrency clamped to three, because
+  the maximum pool leaves one worker slot for the tool page. Scheduling is
+  FIFO across stacks, charges input bytes against
+  `min(512 MB, deviceMemory GB × 128 MB)`, and lets one item larger than the
+  limit run alone. Work starts only for `running` stacks that are not
+  `blocked`. Commands are `CREATE`, `PAUSE`, `RESUME`, `CANCEL`, `REMOVE`,
+  `RETRY_ITEM`, `RETRY_FAILED`, `CONTINUE_WITHOUT_FAILED` and `CLEANUP`;
+  progress is throttled to four updates per second per item.
+- **Fan-in:** the first `all` step is the boundary. A recipe runs its prefix
+  per item and its remaining steps once over survivors. With `fanIn: "stop"`,
+  settled failures block the tail until Retry failed or Continue without them;
+  `fanIn: "skip-failed"` marks failures skipped and fans in immediately.
+  Cancelling aborts the running stream, marks queued items cancelled and
+  leaves the stack cancelled.
+- **Restart:** the load actor flushes dirty records, cleans expired stacks,
+  turns `running` items and a running combined row into `interrupted`, pauses
+  a stack that was running, and leaves interrupted work for explicit Retry.
+- **Host:** `StackQueueHost` is merged beside `WebLive` in `entry-client.ts`
+  so the app and the queue share one `JobPool` build and one worker pool. The
+  host layer dynamically imports the machine and store, so the machine does
+  not grow the entry chunk. `makeStepRunner` now takes a `lane`; the host
+  passes `background` and the queue limits itself to `pool.size - 1`
+  background runs (one when the pool has a single slot).
+- **Tests:**
+  - `packages/machines/test/stackQueue.test.ts` has 12 cases with a fake
+    `StepRunner`, an in-memory `StackStore`, `TestClock` and a harness that
+    can hold/release runs: FIFO, the concurrency cap, the memory guard,
+    single-oversize-item isolation, pause/resume, cancel, per-item retry,
+    blocked fan-in with both choices, skip-failed, restart interruption with
+    retained input for the interrupted item, and seven-day cleanup.
+  - `apps/web/src/stacks/stackStore.test.ts` has 10 cases with
+    `fake-indexeddb` and an in-memory file adapter: input writes and reload,
+    batched saves, input name/MIME reconstruction, nested outputs, selective
+    pruning, retention cleanup, quota refusal, memory-only stacks, and the
+    IndexedDB Blob fallback.
+  - Existing `packages/flow` and machine suites stay green; the coverage
+    total is 1,196 tests (toolkit 85, flow 34, machines 22, tools 885, web
+    153, catalog 17).
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  TURBO_FORCE=true pnpm check
+  # 18/18 tasks, 0 cached; typecheck, lint, XState guard, toolkit boundary
+  # guard and all 1,196 tests passed
+
+  pnpm build
+  # 780 JS chunks and 330 HTML pages audited; static export audit passed
+  # entry assets/index-CnyFI55_.js 17.7 KB gzip (budget 20 KB)
+  # home 76.2 KB; largest chunk 171.3 KB gzip
+  # stack store chunk 3.6 KB gzip; lazy machine/host chunk 13.0 KB gzip
+  ```
+
+  Node 24.22.3 runs everything except the pre-existing
+  `pdf-word-counter` test: `pdfjs-dist@6.5.438` calls
+  `Uint8Array.toHex`, which Node 26 provides. The Phase 5 sign-off used Node
+  26.14.0, so this batch's check was run there too.
+
+- **Dev dependency:** `fake-indexeddb@6.2.9` is test-only; it adds no runtime
+  bytes (gzip N/A). No other dependency was added.
+- **Deferred:** no UI/tray does not exist yet, so the actor is hosted but not
+  exposed; Phase 6.2 adds the store subscription and commands. Entry points,
+  delivery, recipes and the remains of Phase 6 are untouched.
+- **Commit:** `feat(stacks): persist and schedule background runs`. The tree
+  was clean before the change; this record and the implementation are
+  committed together.
