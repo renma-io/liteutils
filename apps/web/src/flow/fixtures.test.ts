@@ -1661,6 +1661,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { targetPeak: -3.5 },
         input: { type: "files", tokens: ["video", "audio"], count: 1 },
       },
+      {
+        slug: "extract-audio",
+        defaults: { start: 0, end: 0 },
+        nonDefault: { start: "0.2", end: "1.4" },
+        nonDefaultValues: { start: 0.2, end: 1.4 },
+        input: { type: "files", tokens: ["video", "audio"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

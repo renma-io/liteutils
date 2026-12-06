@@ -97,6 +97,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/encryptor/meta"),
     load: () => import("@liteutils/tools/encryptor"),
   },
+  "extract-audio": {
+    meta: () => import("@liteutils/tools/extract-audio/meta"),
+    load: () => import("@liteutils/tools/extract-audio"),
+  },
   "favicon-generator": {
     meta: () => import("@liteutils/tools/favicon-generator/meta"),
     load: () => import("@liteutils/tools/favicon-generator"),
