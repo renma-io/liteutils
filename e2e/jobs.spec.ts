@@ -99,6 +99,26 @@ test("image converter converts the sample and downloads WebP", async ({ page }) 
   expect(bytes.subarray(8, 12).toString()).toBe("WEBP")
 })
 
+test("image compressor writes a smaller sample and downloads it", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/image-compress")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("640 × 420")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId("job-result")).toContainText("smaller")
+  await expect(page.getByTestId("job-result")).toContainText("WEBP at 75% quality")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("sample-compressed.webp")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-compressed.webp"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 4).toString()).toBe("RIFF")
+  expect(bytes.subarray(8, 12).toString()).toBe("WEBP")
+})
+
 test("pdf merge runs in a pooled worker without main-thread long tasks", async ({ page }) => {
   test.setTimeout(180_000)
   await page.goto("/tools/pdf-merge")

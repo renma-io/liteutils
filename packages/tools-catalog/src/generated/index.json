@@ -1215,23 +1215,26 @@
   {
     "slug": "image-compress",
     "name": "Image Compressor",
-    "description": "Compress with a live quality preview.",
+    "description": "Shrink PNG, JPEG or WebP images and see exactly how many bytes you saved.",
     "category": "images",
     "alsoIn": [],
-    "keywords": ["snapshot", "squeeze", "image", "compress", "snapshots"],
-    "icon": "camera",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["compress image", "reduce image size", "image optimizer", "shrink photo"],
+    "icon": "compress",
+    "kind": "job",
+    "impl": "image-compress",
     "accepts": ["image", "svg"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["image", "svg"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
