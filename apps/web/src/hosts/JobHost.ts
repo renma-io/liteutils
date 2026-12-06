@@ -1353,6 +1353,8 @@ const buildJobHost = <F extends Fields>(
         ([key, field]) =>
           !locked.has(key) && field.advanced === true && isVisible(field, model.raw),
       )
+      const zeroFileJob = minFiles === 0 && visibleFields.length + advancedFields.length > 0
+      const showEmptyOptions = zeroFileJob && !staged && model.status === "idle"
       const grouped = new Map<string, ReadonlyArray<readonly [string, FieldSpec]>>()
       for (const entry of visibleFields) {
         const group = entry[1].group ?? ""
@@ -1451,29 +1453,35 @@ const buildJobHost = <F extends Fields>(
             .on("click", Message.CloseOptions())
         : null
 
-      const mobileBar = staged
-        ? h.div
-            .class(
-              "fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-hairline bg-canvas/95 px-3 py-2 backdrop-blur-md lg:hidden",
-            )
-            .attr("data-testid", "job-mobile-bar")
-            .children(
-              Button(h, {
-                variant: "secondary",
-                size: "lg",
-                shape: "compact",
-                onPress: Message.ToggleOptions(),
-              })
-                .class("flex-1")
-                .attr("data-testid", "job-options-toggle")
-                .children(model.optionsOpen ? "Hide options" : "Options"),
-              h.div.class("flex-1").children(primaryButton("job-mobile-run")),
-            )
-        : null
+      const mobileBar =
+        staged || showEmptyOptions
+          ? h.div
+              .class(
+                "fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-hairline bg-canvas/95 px-3 py-2 backdrop-blur-md lg:hidden",
+              )
+              .attr("data-testid", "job-mobile-bar")
+              .children(
+                Button(h, {
+                  variant: "secondary",
+                  size: "lg",
+                  shape: "compact",
+                  onPress: Message.ToggleOptions(),
+                })
+                  .class("flex-1")
+                  .attr("data-testid", "job-options-toggle")
+                  .children(model.optionsOpen ? "Hide options" : "Options"),
+                h.div.class("flex-1").children(primaryButton("job-mobile-run")),
+              )
+          : null
 
+      const emptyBody = h.div.class("flex min-w-0 flex-col gap-3").children(emptyState)
       const body =
         !staged && model.status === "idle"
-          ? h.div.class("flex flex-col gap-3").children(emptyState)
+          ? showEmptyOptions
+            ? h.div
+                .class("grid gap-4 pb-20 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:pb-0")
+                .children(emptyBody, optionsPanel)
+            : h.div.class("flex flex-col gap-3").children(emptyState)
           : h.div
               .class("grid gap-4 pb-20 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:pb-0")
               .children(
