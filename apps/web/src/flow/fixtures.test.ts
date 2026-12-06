@@ -693,6 +693,27 @@ describe("v1 recipe fixtures", () => {
         nonDefault: { wpm: "250", speakingWpm: "150" },
         nonDefaultValues: { wpm: 250, speakingWpm: 150 },
       },
+      {
+        slug: "text-redactor",
+        defaults: {
+          redactEmails: true,
+          redactPhones: true,
+          redactCards: true,
+          redactNames: true,
+        },
+        nonDefault: {
+          redactEmails: "false",
+          redactPhones: "off",
+          redactCards: "0",
+          redactNames: "true",
+        },
+        nonDefaultValues: {
+          redactEmails: false,
+          redactPhones: false,
+          redactCards: false,
+          redactNames: true,
+        },
+      },
     ]
 
     for (const fixture of fixtures) {

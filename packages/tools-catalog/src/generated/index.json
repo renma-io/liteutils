@@ -2814,32 +2814,29 @@
   {
     "slug": "text-redactor",
     "name": "Text Redactor",
-    "description": "Black out emails, phone numbers, cards, and names.",
+    "description": "Black out emails, phone numbers, card numbers and personal names before sharing a piece of text.",
     "category": "security",
     "alsoIn": [],
     "keywords": [
-      "text",
-      "redact",
-      "redactor",
-      "email",
-      "phone",
-      "card",
-      "name",
-      "privacy",
-      "signal"
+      "text redactor",
+      "redact email",
+      "hide phone number",
+      "mask card number",
+      "remove names"
     ],
-    "icon": "lock",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": [],
+    "icon": "eye-off",
+    "kind": "compute",
+    "impl": "text-redactor",
+    "accepts": ["text", "markdown"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": []
+        "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
