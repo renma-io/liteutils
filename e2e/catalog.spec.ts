@@ -89,15 +89,23 @@ for (const entry of index) {
     const response = await page.goto(`/tools/${entry.slug}`)
     expect(response?.status()).toBe(200)
     await expect(page.locator("h1")).toHaveText(entry.name)
-    await expect(page.locator(".tool-workbench")).toBeVisible()
-    await expect(page.getByTestId("run-tool")).toBeVisible()
 
-    const manifest = legacyBySlug.get(entry.slug)
-    if (manifest !== undefined) {
-      await expect(page.locator(".example-block")).toContainText(manifest.example)
-      await expect(page.getByTestId("use-example")).toBeVisible()
-      await expect(page.locator(".faq-item summary")).toHaveText(manifest.faq.question)
-      await expect(page.locator(".faq-item p")).toHaveText(manifest.faq.answer)
+    if (entry.kind === "compute") {
+      // Phase 4.3 replaced the frozen workbench for compute tools.
+      await expect(page.locator("[data-compute-host]")).toBeVisible()
+      await expect(page.locator("[data-compute-result], [data-compute-skeleton]")).toHaveCount(1)
+      await expect(page.locator(".tool-workbench")).toHaveCount(0)
+    } else {
+      await expect(page.locator(".tool-workbench")).toBeVisible()
+      await expect(page.getByTestId("run-tool")).toBeVisible()
+
+      const manifest = legacyBySlug.get(entry.slug)
+      if (manifest !== undefined) {
+        await expect(page.locator(".example-block")).toContainText(manifest.example)
+        await expect(page.getByTestId("use-example")).toBeVisible()
+        await expect(page.locator(".faq-item summary")).toHaveText(manifest.faq.question)
+        await expect(page.locator(".faq-item p")).toHaveText(manifest.faq.answer)
+      }
     }
 
     const statusLine = page.getByTestId("status-line")

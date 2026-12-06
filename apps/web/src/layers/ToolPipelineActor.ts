@@ -4,6 +4,7 @@ import { send, type EffectActor } from "@xstate/effect"
 import type { ToolPipelineInput } from "@liteutils/domain"
 import { toolPipelineMachine, ToolPipelineEvent } from "@liteutils/machines"
 import { makeActorLayerWithOptions } from "@liteutils/ui-bridge"
+import { recordPipelineActivation } from "./pipelineAudit.ts"
 
 /**
  * One actor per mounted tool page. The actor owns the async lifecycle
@@ -15,8 +16,12 @@ export class ToolPipeline extends Context.Service<
   EffectActor<typeof toolPipelineMachine>
 >()("@liteutils/web/ToolPipeline") {}
 
-export const toolPipelineLayer = (input: ToolPipelineInput) =>
-  makeActorLayerWithOptions(ToolPipeline, toolPipelineMachine, { input })
+export const toolPipelineLayer = (input: ToolPipelineInput) => {
+  // Phase 4.3's compute host computes synchronously and never builds this
+  // actor. The counter lets e2e assert that.
+  recordPipelineActivation()
+  return makeActorLayerWithOptions(ToolPipeline, toolPipelineMachine, { input })
+}
 
 /**
  * The write path into the actor. Commands are the only way a component can

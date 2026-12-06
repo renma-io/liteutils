@@ -12,14 +12,26 @@ interface Manifest {
   exampleInput: Record<string, unknown>
 }
 
+interface IndexEntry {
+  slug: string
+  kind: string
+}
+
 const catalog: { tools: Array<Manifest> } = JSON.parse(
   readFileSync(path.resolve("packages/tools-catalog/src/catalog.json"), "utf8"),
+)
+const index: IndexEntry[] = JSON.parse(
+  readFileSync(path.resolve("packages/tools-catalog/src/generated/index.json"), "utf8"),
+)
+const newHostSlugs = new Set(
+  index.filter((entry) => entry.kind !== "legacy").map((entry) => entry.slug),
 )
 
 test.use({ serviceWorkers: "block" })
 
 const textTools = catalog.tools.filter(
-  (tool) => tool.inputMode === "text" || tool.inputMode === "none",
+  (tool) =>
+    (tool.inputMode === "text" || tool.inputMode === "none") && !newHostSlugs.has(tool.slug),
 )
 
 for (const tool of textTools) {

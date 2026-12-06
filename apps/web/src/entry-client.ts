@@ -4,6 +4,7 @@ import { Effect, Layer } from "effect"
 import { Router, type Renderer } from "effect/ui"
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html"
 import { preloadToolModule } from "@liteutils/tools-catalog/loaders"
+import { getTool } from "@liteutils/tools-catalog"
 import { registerSW } from "virtual:pwa-register"
 import { App, preloadRoute } from "./App.ts"
 import { listFavorites, toggleFavorite } from "./favoritesStore.ts"
@@ -210,7 +211,12 @@ const toolMatch = /^\/tools\/([^/]+)\/?$/.exec(window.location.pathname)
 const path = window.location.pathname
 if (toolMatch?.[1] !== undefined) {
   const slug = decodeURIComponent(toolMatch[1])
-  await Promise.all([preloadToolModule(slug), preloadRoute(AppRoute.Tool({ params: { slug } }))])
+  const tool = getTool(slug)
+  if (tool?.kind === "compute") {
+    await preloadRoute(AppRoute.Tool({ params: { slug } }))
+  } else {
+    await Promise.all([preloadToolModule(slug), preloadRoute(AppRoute.Tool({ params: { slug } }))])
+  }
 } else if (path === "/" || path === "/index.html") {
   await preloadRoute(AppRoute.Home())
 } else if (path === "/favorites" || path === "/favorites/") {

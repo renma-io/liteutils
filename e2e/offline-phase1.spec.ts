@@ -11,6 +11,11 @@ interface Catalog {
   tools: Array<Manifest>
 }
 
+interface IndexEntry {
+  slug: string
+  kind: string
+}
+
 const PHASE_ONE_SLUGS = [
   "unit-converter",
   "timezone-converter",
@@ -40,6 +45,12 @@ const PHASE_ONE_SLUGS = [
 
 const catalog: Catalog = JSON.parse(
   readFileSync(path.resolve("packages/tools-catalog/src/catalog.json"), "utf8"),
+)
+const index: IndexEntry[] = JSON.parse(
+  readFileSync(path.resolve("packages/tools-catalog/src/generated/index.json"), "utf8"),
+)
+const computeSlugs = new Set(
+  index.filter((entry) => entry.kind === "compute").map((entry) => entry.slug),
 )
 
 const toolBySlug = new Map(catalog.tools.map((tool) => [tool.slug, tool]))
@@ -89,7 +100,11 @@ test("airplane mode runs every Phase 1 tool and its drawer recipe", async ({ pag
   }
   for (const slug of PHASE_ONE_SLUGS) {
     await page.goto(`/tools/${slug}`)
-    await expect(page.getByTestId("run-tool")).toBeVisible()
+    if (computeSlugs.has(slug)) {
+      await expect(page.locator("[data-compute-host]")).toBeVisible()
+    } else {
+      await expect(page.getByTestId("run-tool")).toBeVisible()
+    }
   }
 
   await context.setOffline(true)
@@ -100,6 +115,13 @@ test("airplane mode runs every Phase 1 tool and its drawer recipe", async ({ pag
       await test.step(`${tool?.primaryCategory} / ${slug}`, async () => {
         await page.goto(`/tools/${slug}`)
         await expect(page.locator("h1")).toBeVisible()
+        if (computeSlugs.has(slug)) {
+          const metric = page.locator('[data-compute-result] [data-block-kind="metric"]')
+          await expect(metric).toContainText("$144,572.72")
+          await page.getByRole("textbox", { name: "Annual interest rate" }).fill("8")
+          await expect(metric).not.toContainText("$144,572.72")
+          return
+        }
         await page.getByTestId("use-example").click()
         await page.getByTestId("run-tool").click()
         const result = page.getByTestId("tool-result")

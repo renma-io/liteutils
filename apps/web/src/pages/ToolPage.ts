@@ -9,6 +9,7 @@ import {
   type CatalogTool,
 } from "@liteutils/tools-catalog"
 import { LegacyHost, preloadLegacyHost } from "../hosts/LegacyHost.ts"
+import { computeHostFor } from "../hosts/ComputeHostLoader.ts"
 import { Icon } from "../Icon.ts"
 import { StatusLine } from "../shell/StatusLine.ts"
 import { ToolHeader } from "../shell/ToolHeader.ts"
@@ -25,13 +26,27 @@ export interface ToolPageProps<Msg> {
   readonly actions?: View.Input<Msg> | undefined
 }
 
+const hostFallback = <Msg>(h: Html.H<Msg>) =>
+  h.div
+    .class("page")
+    .children(
+      h.p
+        .class("m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3")
+        .children("Loading"),
+      h.p.class("m-0 text-sm text-ink-3").children("Opening this tool from the local shell."),
+    )
+
 const hostFor = <Msg>(h: Html.H<Msg>, tool: CatalogTool, staged: ToolPageProps<Msg>["staged"]) => {
   switch (tool.kind) {
-    case "legacy":
     case "compute":
+      return computeHostFor(tool.slug)(h, {
+        key: tool.slug,
+        fallback: () => hostFallback(h),
+      })
+    case "legacy":
     case "job":
     case "workspace":
-      // Phase 3.2 has one host: the frozen workbench through LegacyHost. The
+      // Phase 3.2 added one host: the frozen workbench through LegacyHost. The
       // switch stays explicit so Phase 4/5/7 can replace one branch at a time.
       return LegacyHost(h, {
         slug: tool.slug,
@@ -57,6 +72,7 @@ const statusFor = (
   tool: CatalogTool,
   staged: ToolPageProps<unknown>["staged"],
 ): { label: string; tone: "idle" | "run" | "done" | "warn" } => {
+  if (tool.kind === "compute") return { label: "Updated", tone: "done" }
   if (inputModeUsesFiles(tool.inputMode)) {
     return staged.length === 0
       ? { label: "Add files to start", tone: "idle" }
@@ -89,6 +105,7 @@ export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
   const status = statusFor(tool, props.staged)
   const category = getCategory(tool.category)
   const related = relatedTools(tool.slug)
+  const compute = tool.kind === "compute"
 
   return h.div.class("tool-page").children(
     ToolHeader(h, {
@@ -97,11 +114,13 @@ export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
       statusLabel: status.label,
       actions: props.actions,
     }),
-    h.div
-      .class("tool-workspace mx-auto w-full max-w-[1100px] px-4 py-4 sm:px-6")
-      .attr("data-testid", "tool-workspace")
-      .children(hostFor(h, tool, props.staged)),
-    StatusLine(h, { label: status.label, tone: status.tone }),
+    compute
+      ? hostFor(h, tool, props.staged)
+      : h.div
+          .class("tool-workspace mx-auto w-full max-w-[1100px] px-4 py-4 sm:px-6")
+          .attr("data-testid", "tool-workspace")
+          .children(hostFor(h, tool, props.staged)),
+    compute ? null : StatusLine(h, { label: status.label, tone: status.tone }),
     h.div
       .class("mx-auto flex w-full max-w-[1100px] flex-col gap-8 px-4 pb-16 pt-8 sm:px-6")
       .children(

@@ -2683,3 +2683,145 @@ text-ink`).
 - **Commit:** `feat(web): add typed field controls`. This record is part of
   that commit; the final hash is reported in the handoff because a commit
   cannot embed its own hash.
+
+### 4.3 ComputeHost
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `e1c335d`
+  (`feat(web): add typed field controls`); Phase 4.2 was signed off and Phase
+  4.3 had not started.
+- **What landed:**
+  - `apps/web/src/hosts/ComputeHost.ts` is the first production host after the
+    legacy workbench. `ToolPage` routes `kind: "compute"` entries to it; every
+    other kind still goes through `LegacyHost`. The host owns the workspace
+    (`data-testid="tool-workspace"`) and the single `StatusLine`, so the shell
+    does not wrap it twice or render a second privacy statement.
+  - The model keeps `raw` inputs (numbers as half-typed strings), the last
+    fully valid `stable` inputs, a `ready` hydration flag, and a memoised
+    result only for nondeterministic tools. Deterministic results are computed
+    in the view from `stable`, so the same call produces the default result
+    during prerender and every later render. `decodeValues` runs first and
+    `compute` is never called while any field has an issue (CONTRACTS §3).
+  - A field change updates the raw value, keeps the last valid result while
+    the new input has issues, dims that result (`opacity-60`,
+    `data-stale="true"`) and puts “Fix the highlighted field” in the status
+    line. Issues render inline through the Phase 4.2 controls (`aria-invalid`,
+    `role="alert"`). Reset restores preset defaults and clears URL state.
+  - Locked preset fields are neither rendered nor read from the URL; their
+    values still reach `compute`. Fields render in `group` sections, with
+    `advanced` fields under “More options”.
+  - The three layouts from UI_SPEC §3 are implemented: **form** (400 px inputs
+    on the left / results on the right at ≥ 1024 px, results first on mobile),
+    **split-text** (primary text pane beside the result, compact options
+    toolbar above) and **hero** (large result first, options below).
+  - The result action row has Copy for `primaryText`, each custom `actions`
+    entry (disabled while stale or invalid; the returned file block is
+    downloaded), Save to Desk (file blocks, or a `${preset}-result.txt`
+    fallback) and Regenerate for nondeterministic tools. A compute that throws
+    renders a generic notice and logs the bug; expected bad input is still a
+    tool-owned notice block.
+  - `apps/web/src/hosts/computeUrl.ts` reads and writes only `number`,
+    `choice`, `toggle`, `color` and `date` fields. It ignores unknown, unsafe
+    and locked values, removes locked values from the query, writes only
+    non-default values, preserves unrelated parameters and the hash, and
+    removes the query entirely when nothing remains. `text` and `list` values
+    never enter the URL.
+  - URL state is read in the client-only `Mounted` subscription, then visits
+    are recorded with the existing `HistoryRecordTool` so Recent tools keep
+    working after the legacy host is gone. URL writes run as a Command using
+    `history.replaceState`, keeping the update pure and server-safe.
+  - Nondeterministic tools render a skeleton during prerender and compute
+    after hydration; their result is stored in the model so Regenerate can
+    replace it. `primaryText` is not put in static HTML.
+  - `apps/web/src/hosts/ComputeHostLoader.ts` builds one `Component.lazy` per
+    compute slug, resolves the implementation through
+    `loadToolDefinition(slug)` (`generated/registry.ts`) and imports
+    `ComputeHost.ts` in the same lazy chunk. `App.preloadRoute` and
+    `entry-client.ts` warm that chunk and skip `preloadToolModule` for compute
+    pages, so the legacy workbench is not fetched or mounted.
+  - `apps/web/src/layers/pipelineAudit.ts` is a dependency-free seam:
+    `toolPipelineLayer` increments `__liteutilsPipelineActivations`. The e2e
+    test reads the counter and proves a compute page and its field changes
+    never build the legacy pipeline actor.
+  - Tests: `computeUrl.test.ts` (6 tests: safe types, toggles, colour/date, no
+    text/list, locked removal, unrelated parameters, round-trip) and
+    `ComputeHost.test.ts` (7 tests: default metric, locked hidden, responsive
+    layouts, deterministic prerender, nondeterministic skeleton plus client
+    mount compute, action row, no pipeline activation). `e2e/compute.spec.ts` covers raw HTML
+    content, the 390 px first block, live edits with zero requests, direct URL
+    state, Save to Desk and stale-result handling, the UI_SPEC §6 checks and
+    the pipeline counter.
+    `e2e/catalog.spec.ts`, `e2e/tools.spec.ts` and
+    `e2e/offline-phase1.spec.ts` now distinguish the migrated compute page
+    from the frozen workbench while keeping their coverage of the other 143
+    pages and the offline recipe run.
+- **Verification (Node `v24.22.3`, pnpm `12.26.0`, Vite `8.4.1`, Playwright
+  `1.65.2`):**
+
+  ```sh
+  pnpm check
+  # exit 0
+  # typecheck: 13/13 tasks successful
+  # lint: 0 errors (existing warning baseline only); XState/Effect guard passed;
+  #       toolkit boundary guard passed
+  # test: 16/16 tasks successful
+  #       85 toolkit (4 files) + 9 tools (1 file) + 5 machines (3 files)
+  #       + 103 web (19 files) = 202 passed
+  # catalog: 12 passed (1 file)
+  # total: 214 passed, 0 failed or skipped
+  ```
+
+  The new host files have no lint warnings. The only warning added by this
+  phase was a test-local helper recreated on every call; it was moved to
+  module scope before the final run.
+
+  ```sh
+  pnpm build
+  # exit 0 in 5.663 s
+  # [liteutils] wrote 3 static files for 167 prerender paths (144 tools, 14 categories)
+  # [liteutils] finalized 161 nested route(s) as index.html
+  # [liteutils] audited 59 JS chunks and 328 HTML pages for local-only resources
+  # [liteutils] largest chunk assets/es-2R1mB6im.js at 171.3 KB gzip
+  # [liteutils] entry assets/index-BxTzjRF2.js at 16.5 KB gzip (budget 20 KB)
+  # [liteutils] home index.html at 73.7 KB (budget 120 KB)
+  # [liteutils] static export audit passed
+  ```
+
+  ```sh
+  grep -c "Balance after 20 years" apps/web/dist/tools/compound-interest/index.html
+  # 1
+  grep -c '\$144,572.72' apps/web/dist/tools/compound-interest/index.html
+  # 1
+  grep -c data-compute-skeleton apps/web/dist/tools/compound-interest/index.html
+  # 0
+  ```
+
+  The `ComputeHost` and `compound-interest` implementation are separate lazy
+  chunks (17.4 KB and 1.0 KB gzip); the entry stays at 16.5 KB gzip, below the
+  20 KB budget.
+
+  ```sh
+  pnpm exec playwright test --project=chromium e2e/compute.spec.ts
+  # 5 passed (17.9 s)
+  pnpm exec playwright test --project=chromium
+  # 342 passed (5.5 m)
+  ```
+
+  The full Chromium run includes the updated catalog (144 pages), tools,
+  offline Phase 1 and compute suites. The offline run changes the compound
+  field while the browser is offline and sees the metric update, so the new
+  host keeps the zero-upload/offline promise.
+
+- **Runtime dependencies:** none added, removed or upgraded. URL writes use
+  the browser's `history.replaceState`; the host uses the existing `DeskSave`,
+  `CopyText`, `DownloadSvgPng` and `HistoryRecordTool` commands.
+- **Frozen legacy:** `apps/web/src/ToolPageFrame.ts`, `ToolFields.ts` and the
+  legacy catalog are unchanged. The other 143 tool pages still use
+  `LegacyHost`; Phase 4.4's flow work and the flow engine were not touched.
+- **Deferred:** `ComputeDefinition.view` (optional custom result view) is not
+  consumed yet because no implementation uses it. Split-text Swap awaits a
+  reversible meta flag; there is no such contract field yet. Debouncing waits
+  for a measured compute over 16 ms (compound-interest is below it). Future
+  compute presets use the generic per-slug loader without shell changes.
+- **Commit:** `feat(web): add compute host`. This record is part of that
+  commit; the final hash is reported in the handoff because a commit cannot
+  embed its own hash.

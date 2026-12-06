@@ -9,6 +9,7 @@ import { StageFiles } from "./commands/StageFiles.ts"
 import { FAVORITES_CHANGED_EVENT, listFavorites } from "./favoritesStore.ts"
 import { HISTORY_CHANGED_EVENT, listHistory, HistoryState } from "./historyStore.ts"
 import { preloadLegacyHost } from "./hosts/LegacyHost.ts"
+import { preloadComputeHost } from "./hosts/ComputeHostLoader.ts"
 import { Icon } from "./Icon.ts"
 import { PwaLifecycle } from "./layers/PwaLifecycleActor.ts"
 import { AllToolsPage } from "./pages/AllToolsPage.ts"
@@ -63,8 +64,10 @@ export const preloadRoute = (route: typeof AppRoute.Type): Promise<void> => {
   switch (route._tag) {
     case "Home":
       return preloadHomeDrop()
-    case "Tool":
-      return preloadLegacyHost()
+    case "Tool": {
+      const tool = getTool(route.params.slug)
+      return tool?.kind === "compute" ? preloadComputeHost(tool.slug) : preloadLegacyHost()
+    }
     case "Desk":
       return DeskPageLazy.preload()
     case "Favorites":
