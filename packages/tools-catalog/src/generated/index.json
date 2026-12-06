@@ -1401,22 +1401,23 @@
   {
     "slug": "json-to-csv",
     "name": "JSON to CSV",
-    "description": "Flatten JSON arrays into a spreadsheet.",
-    "category": "developer",
-    "alsoIn": [],
-    "keywords": ["json", "to", "sheet", "csv", "code"],
-    "icon": "terminal",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["csv", "json", "text"],
+    "description": "Flatten a JSON array into CSV rows, turning nested objects and arrays into dot-path columns.",
+    "category": "data",
+    "alsoIn": ["developer"],
+    "keywords": ["json to csv", "json to sheet", "flatten json", "spreadsheet", "data converter"],
+    "icon": "table",
+    "kind": "compute",
+    "impl": "json-to-csv",
+    "accepts": ["json", "csv", "text"],
     "featured": true,
     "io": {
       "in": {
         "type": "text",
-        "formats": ["csv", "json", "text"]
+        "formats": ["json", "csv", "text"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["csv"]
       }
     }
   },
