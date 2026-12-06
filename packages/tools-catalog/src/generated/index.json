@@ -3453,23 +3453,26 @@
   {
     "slug": "video-to-gif",
     "name": "Video to GIF",
-    "description": "Turn a short clip into an animated GIF.",
+    "description": "Turn a short video section into a looping GIF with a small palette and size.",
     "category": "media",
     "alsoIn": [],
-    "keywords": ["clip", "to", "gif", "video", "motion"],
+    "keywords": ["video to gif", "make a gif", "mp4 to gif", "animated gif"],
     "icon": "waveform",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "job",
+    "impl": "video-to-gif",
     "accepts": ["video", "audio"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["video", "audio"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },

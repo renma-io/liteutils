@@ -936,3 +936,25 @@ test("GIF frame extractor writes a ZIP and falls back to the first GIF frame", a
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
   )
 })
+
+test("video to GIF turns the sample clip into an animated GIF", async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto("/tools/video-to-gif")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.webm")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Turned sample.webm into an animated GIF",
+  )
+  await expect(page.getByTestId("job-result")).toContainText("15 frames")
+  await expect(page.getByTestId("job-result")).toContainText("320 × 180 px")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample.gif"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 6).toString()).toBe("GIF89a")
+  expect(bytes.length).toBeGreaterThan(100)
+})

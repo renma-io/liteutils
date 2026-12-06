@@ -433,6 +433,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/vat-calculator/meta"),
     load: () => import("@liteutils/tools/vat-calculator"),
   },
+  "video-to-gif": {
+    meta: () => import("@liteutils/tools/video-to-gif/meta"),
+    load: () => import("@liteutils/tools/video-to-gif"),
+  },
   "waist-to-height": {
     meta: () => import("@liteutils/tools/waist-to-height/meta"),
     load: () => import("@liteutils/tools/waist-to-height"),

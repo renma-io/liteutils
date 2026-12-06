@@ -1700,6 +1700,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { maxFrames: 60, fps: 5 },
         input: { type: "files", tokens: ["video", "audio"], count: 1 },
       },
+      {
+        slug: "video-to-gif",
+        defaults: { start: 0, end: 1.5, fps: 10, width: 320, loop: true },
+        nonDefault: { start: "0.2", end: "1", fps: "5", width: "160", loop: "false" },
+        nonDefaultValues: { start: 0.2, end: 1, fps: 5, width: 160, loop: false },
+        input: { type: "files", tokens: ["video", "audio"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {
