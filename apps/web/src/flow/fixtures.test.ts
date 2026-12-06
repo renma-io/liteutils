@@ -1146,6 +1146,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { waist: 90, height: 180 },
         input: { type: "none" },
       },
+      {
+        slug: "water-intake",
+        defaults: { weight: 70, exercise: 60, climate: "temperate" },
+        nonDefault: { weight: "85", exercise: "30", climate: "hot" },
+        nonDefaultValues: { weight: 85, exercise: 30, climate: "hot" },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

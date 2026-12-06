@@ -293,6 +293,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/waist-to-height/meta"),
     load: () => import("@liteutils/tools/waist-to-height"),
   },
+  "water-intake": {
+    meta: () => import("@liteutils/tools/water-intake/meta"),
+    load: () => import("@liteutils/tools/water-intake"),
+  },
 } as const
 
 export type ImplementationId = keyof typeof TOOL_REGISTRY
