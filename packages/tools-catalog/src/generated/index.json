@@ -2522,13 +2522,13 @@
   {
     "slug": "sort-lines",
     "name": "Sort Lines",
-    "description": "Alphabetical, natural, or by length.",
+    "description": "Put lines in alphabetical, natural, length or numeric order, ascending or descending.",
     "category": "text",
     "alsoIn": [],
-    "keywords": ["line", "sort", "lines", "words"],
-    "icon": "text",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["sort lines", "alphabetize", "line sorter", "natural sort", "sort text"],
+    "icon": "list",
+    "kind": "compute",
+    "impl": "sort-lines",
     "accepts": ["text", "markdown"],
     "featured": false,
     "io": {
@@ -2537,7 +2537,8 @@
         "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

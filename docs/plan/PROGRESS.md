@@ -2968,3 +2968,9 @@ recipe v2 adapters`). The five inventory implementations are ported one
   copied; output is answer-first with kept/removed line stats. Tests cover
   trimming, case folding, both together, CRLF normalisation, repeated blank
   lines, empty input and the preset contract.
+- **`sort-lines`:** replaces the legacy page under its inventory name. The
+  old `order`, `direction` and `ignoreCase` ids and defaults are kept, and
+  `legacyOptions` falls back to alphabetical ascending for unknown values. The
+  collator, numeric extraction, grapheme-length comparison and stable tie
+  behaviour are copied. Tests cover mixed case, case folding, natural and
+  numeric order, length order in both directions, CRLF and empty input.

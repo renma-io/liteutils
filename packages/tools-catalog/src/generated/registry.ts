@@ -21,6 +21,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/remove-duplicate-lines/meta"),
     load: () => import("@liteutils/tools/remove-duplicate-lines"),
   },
+  "sort-lines": {
+    meta: () => import("@liteutils/tools/sort-lines/meta"),
+    load: () => import("@liteutils/tools/sort-lines"),
+  },
 } as const
 
 export type ImplementationId = keyof typeof TOOL_REGISTRY
