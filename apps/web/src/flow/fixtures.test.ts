@@ -398,6 +398,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { base: "#2A9D8F", harmony: "triadic", steps: 9 },
         input: { type: "none" },
       },
+      {
+        slug: "contrast-checker",
+        defaults: { foreground: "#111111", background: "#F4F0E8" },
+        nonDefault: { foreground: "#FFFFFF", background: "#000000" },
+        nonDefaultValues: { foreground: "#FFFFFF", background: "#000000" },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

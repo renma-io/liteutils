@@ -17,6 +17,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/compound-interest/meta"),
     load: () => import("@liteutils/tools/compound-interest"),
   },
+  "contrast-checker": {
+    meta: () => import("@liteutils/tools/contrast-checker/meta"),
+    load: () => import("@liteutils/tools/contrast-checker"),
+  },
   "find-replace": {
     meta: () => import("@liteutils/tools/find-replace/meta"),
     load: () => import("@liteutils/tools/find-replace"),

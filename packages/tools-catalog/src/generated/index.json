@@ -403,13 +403,13 @@
   {
     "slug": "contrast-checker",
     "name": "Contrast Checker",
-    "description": "WCAG contrast for text and UI.",
+    "description": "Check a text and background pair against WCAG 2.1 AA and AAA contrast rules for normal text, large text and controls.",
     "category": "design",
-    "alsoIn": [],
-    "keywords": ["contrast", "check", "checker", "studio"],
-    "icon": "palette",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["developer"],
+    "keywords": ["contrast checker", "wcag contrast", "accessibility", "aa aaa", "color contrast"],
+    "icon": "contrast",
+    "kind": "compute",
+    "impl": "contrast-checker",
     "accepts": [],
     "featured": true,
     "io": {
@@ -417,7 +417,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
