@@ -578,6 +578,23 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: {},
       },
       {
+        slug: "css-pattern-generator",
+        defaults: {
+          pattern: "dots",
+          size: 12,
+          foreground: "#111111",
+          background: "#F4F0E8",
+        },
+        nonDefault: { pattern: "stripes", size: "32", foreground: "#2A9D8F", background: "#FFFFFF" },
+        nonDefaultValues: {
+          pattern: "stripes",
+          size: 32,
+          foreground: "#2A9D8F",
+          background: "#FFFFFF",
+        },
+        input: { type: "none" },
+      },
+      {
         slug: "base64",
         defaults: { mode: "encode", urlSafe: false, dataUrl: false },
         nonDefault: { mode: "decode", urlSafe: "true", dataUrl: "on" },

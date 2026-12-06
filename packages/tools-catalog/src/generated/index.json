@@ -510,13 +510,13 @@
   {
     "slug": "css-pattern-generator",
     "name": "CSS Pattern Generator",
-    "description": "Copyable CSS background patterns.",
+    "description": "Build a tileable CSS background pattern from dots, grid, stripes or hatching.",
     "category": "design",
-    "alsoIn": [],
-    "keywords": ["pattern", "sheet", "css", "generator", "studio"],
+    "alsoIn": ["developer"],
+    "keywords": ["css pattern", "background pattern", "repeating gradient", "polka dot css"],
     "icon": "palette",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "css-pattern-generator",
     "accepts": [],
     "featured": false,
     "io": {
@@ -524,7 +524,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["css"]
       }
     }
   },
