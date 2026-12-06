@@ -883,6 +883,33 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { mode: "roman-to-number", value: "MMXXVI" },
         input: { type: "none" },
       },
+      {
+        slug: "salary-converter",
+        tool: "salary-calculator",
+        impl: "salary-calculator",
+        defaults: {
+          mode: "hourly",
+          hourlyRate: 30,
+          annualSalary: 62400,
+          hoursPerWeek: 40,
+          weeksPerYear: 52,
+        },
+        nonDefault: {
+          mode: "annual",
+          hourlyRate: "45",
+          annualSalary: "80000",
+          hoursPerWeek: "37.5",
+          weeksPerYear: "50",
+        },
+        nonDefaultValues: {
+          mode: "annual",
+          hourlyRate: 45,
+          annualSalary: 80000,
+          hoursPerWeek: 37.5,
+          weeksPerYear: 50,
+        },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

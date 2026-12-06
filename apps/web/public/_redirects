@@ -19,3 +19,4 @@
 /tools/json-format /tools/json-formatter 301
 /tools/oven-temperature-converter /tools/temperature-converter 301
 /tools/qr-code /tools/qr-generator 301
+/tools/salary-converter /tools/salary-calculator 301

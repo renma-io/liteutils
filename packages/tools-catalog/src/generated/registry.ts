@@ -149,6 +149,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/roman-numeral-converter/meta"),
     load: () => import("@liteutils/tools/roman-numeral-converter"),
   },
+  "salary-calculator": {
+    meta: () => import("@liteutils/tools/salary-calculator/meta"),
+    load: () => import("@liteutils/tools/salary-calculator"),
+  },
   "slug-generator": {
     meta: () => import("@liteutils/tools/slug-generator/meta"),
     load: () => import("@liteutils/tools/slug-generator"),

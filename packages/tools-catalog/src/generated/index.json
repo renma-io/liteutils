@@ -2496,23 +2496,31 @@
     }
   },
   {
-    "slug": "salary-converter",
-    "name": "Hourly ↔ Annual Salary",
-    "description": "Hourly, weekly, monthly, and annual pay.",
+    "slug": "salary-calculator",
+    "name": "Salary Calculator",
+    "description": "Convert an hourly rate to annual pay and back, with weekly and monthly amounts before deductions.",
     "category": "business",
-    "alsoIn": [],
-    "keywords": ["pay", "converter", "salary", "ledger"],
-    "icon": "receipt",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["utilities"],
+    "keywords": [
+      "salary calculator",
+      "hourly to salary",
+      "annual salary",
+      "pay converter",
+      "weekly pay"
+    ],
+    "icon": "banknote",
+    "kind": "compute",
+    "impl": "salary-calculator",
     "accepts": [],
+    "legacySlugs": ["salary-converter"],
     "featured": false,
     "io": {
       "in": {
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
