@@ -1554,6 +1554,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { letter: "ACME", background: "#E4572E", shape: "circle" },
         input: { type: "files", tokens: ["image"], count: 1 },
       },
+      {
+        slug: "image-to-base64",
+        defaults: {},
+        nonDefault: {},
+        nonDefaultValues: {},
+        input: { type: "files", tokens: ["image"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

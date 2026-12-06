@@ -1376,23 +1376,25 @@
   {
     "slug": "image-to-base64",
     "name": "Image to Base64",
-    "description": "Encode an image as a Base64 data URI for HTML or CSS.",
+    "description": "Encode an image as a Base64 data URI plus a plain text copy.",
     "category": "images",
-    "alsoIn": [],
-    "keywords": ["snapshot", "base64", "image", "to", "snapshots"],
-    "icon": "camera",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["developer"],
+    "keywords": ["image to base64", "base64 image", "data uri", "encode image"],
+    "icon": "code",
+    "kind": "job",
+    "impl": "image-to-base64",
     "accepts": ["image", "svg"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["image", "svg"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

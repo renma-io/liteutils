@@ -323,6 +323,29 @@ test("favicon generator builds a sample icon ZIP and downloads it", async ({ pag
   ])
 })
 
+test("image to base64 encodes the sample in a worker and downloads the text", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/image-to-base64")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("640 × 420")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("data:image/png;base64,")
+  expect(await workerStarts(page), "encoding must run in a pooled worker").toBeGreaterThan(0)
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("sample-base64.txt")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-base64.txt"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  const text = bytes.toString("utf8")
+  const prefix = "data:image/png;base64,"
+  expect(text.startsWith(prefix)).toBe(true)
+  const decoded = Buffer.from(text.slice(prefix.length), "base64")
+  expect(decoded.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
+})
+
 test("pdf merge runs in a pooled worker without main-thread long tasks", async ({ page }) => {
   test.setTimeout(180_000)
   await page.goto("/tools/pdf-merge")
