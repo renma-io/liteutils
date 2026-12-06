@@ -5406,3 +5406,168 @@ recorded in Batch 7b.
 - **Commits:** `2140b7a` helpers, the nine port commits above, `1249e00`
   types `gifenc` at the shared boundary, `9b4e337` adds the GIF fallback E2E
   path, `b67c8f5` applies the repo Prettier style, then this record.
+
+## Phase 5.4: Final job, text and document batch (batch 5)
+
+- **Date:** 2026-12-06. **Starting point:** HEAD `402d6c9`
+  (`docs(plan): record phase 5.4 media batch`), clean tree, 144 pages /
+  116 implementations / 23 legacy. The 23 rows were exactly eight workspaces
+  and fifteen candidates. The audit reclassified four pure-text rows
+  (`base64`, `color-blindness-simulator`, `css-pattern-generator`,
+  `svg-optimizer`) as compute, and kept `word-count` as compute so v1 text
+  recipes survive. No workspace port was started.
+- **Shared foundation:** `17f8ee3` adds `_shared/svg.ts` (the frozen minifier,
+  intrinsic-size reader and rasteriser), `_shared/exif.ts` (the JPEG APP1/PNG
+  metadata reader and strip pass) and `_shared/pdfRender.ts` (pdf.js open,
+  render and text extraction plus the shared pdf-lib report layout), with
+  eleven Vitest cases. `5734fde` adds `_shared/encryptedFiles.ts` (the
+  `LUTSIG1` output/MIME rules) with three cases, and `7707d2c` adds
+  `_shared/textStats.ts` (the frozen word, character, sentence, paragraph and
+  reading-time receipt) whose cases live in the `word-count` suite.
+- **Dependencies:** `jsqr` and `pdfjs-dist` join `packages/tools` as runtime
+  dependencies. Both are loaded lazily, so their chunks stay out of every page
+  that does not scan a QR image or read a PDF.
+
+  | Package      | Version   | Kind    | Why                                                            |
+  | ------------ | --------- | ------- | -------------------------------------------------------------- |
+  | `jsqr`       | `1.4.0`   | runtime | Decodes the QR pixels drawn by the main-thread scanner.        |
+  | `pdfjs-dist` | `6.5.438` | runtime | Reads text layers and rasterises pages for the three PDF jobs. |
+
+- **Ports (old slug → preset, kind, commit):** every old slug keeps its URL,
+  fields, defaults, ranges, output names and accept surface.
+
+  | Old slug                    | New preset                | Kind    | Commit    |
+  | --------------------------- | ------------------------- | ------- | --------- |
+  | `base64`                    | Base64 Encoder            | compute | `3d6df28` |
+  | `css-pattern-generator`     | CSS Pattern Generator     | compute | `3b557bf` |
+  | `color-blindness-simulator` | Color Blindness Simulator | compute | `0f2766c` |
+  | `svg-optimizer`             | SVG Optimizer             | compute | `f49c536` |
+  | `word-count`                | Word Counter              | compute | `0a2ae9f` |
+  | `hash-generate`             | Hash Generator            | job     | `54c0ad8` |
+  | `encrypt-file`              | Encrypt File              | job     | `5734fde` |
+  | `decrypt-file`              | Decrypt File              | job     | `2282103` |
+  | `exif-viewer`               | EXIF Viewer               | job     | `794d58e` |
+  | `exif-remover`              | EXIF Remover              | job     | `11e0160` |
+  | `qr-scanner`                | QR Code Scanner           | job     | `b04364c` |
+  | `svg-to-png`                | SVG to PNG                | job     | `d6d1cfe` |
+  | `folder-inspector`          | Folder Overview           | job     | `fdee3d5` |
+  | `pdf-to-images`             | PDF to Images             | job     | `233446f` |
+  | `pdf-compare`               | Compare PDFs              | job     | `cb25837` |
+  | — (new page)                | PDF Word Counter          | job     | `7707d2c` |
+
+- **Option fidelity:** `base64` keeps `mode=encode`, `urlSafe=false` and
+  `dataUrl=false`. `css-pattern-generator` keeps dots, 12 px (2–200) and
+  `#111111` on `#F4F0E8`; bare 3/6-digit colours are normalised. The colour
+  simulator keeps the all-types view and the four named deficiencies.
+  `svg-optimizer` keeps `stripMetadata=true` and also reads the old
+  `removeMetadata` id. `word-count` keeps `wpm=200` (50–1000).
+  `hash-generate` keeps `source=auto`, `SHA-256` (the `SHA1`-style aliases are
+  accepted), the optional HMAC secret and the text/file choice. Encrypt and
+  decrypt keep the passphrase and the `LUTSIG1` container. `qr-scanner` keeps
+  the test-payload field and a 2048 px scan cap. `svg-to-png` keeps 512 × 512,
+  height `0` as the aspect-ratio fallback, transparency on and `#FFFFFF`.
+  `folder-inspector` keeps `sortBy=count` (`count`/`size`/`name`).
+  `pdf-to-images` keeps PNG, 150 DPI (36–600), `all` pages, quality 90
+  (10–100) and the `page` prefix. `pdf-compare` keeps `summary`, 96 DPI
+  (48–200), `includeUnchanged=false` and `comparison.pdf`.
+  `pdf-word-counter` uses the same 200 wpm (50–1000) rule. Every
+  `legacyOptions` clamps out-of-range strings to the documented ranges and
+  preserves the old `true/on/1` booleans.
+- **Outputs and chaining:** the five compute pages keep their text, CSS and
+  SVG outputs. The job outputs are one text receipt for hash, QR, folder map
+  and PDF word count; one file of the staged type for encrypt/decrypt; a JSON
+  text block for the EXIF viewer and a cleaned image for the remover; one PNG
+  for SVG-to-PNG; many images for PDF-to-Images; and one PDF for PDF-Compare.
+  `hash-generate` declares `accepts.min: 0` so text alone is runnable, and a
+  staged file wins in `auto` mode. `qr-scanner` and `svg-to-png` also accept
+  zero files: the payload field generates a test QR, and the pasted SVG field
+  is the default source. `pdf-compare` accepts one or more PDFs and compares a
+  lone file with itself so the report can be previewed.
+- **Host and inspection fixes:** `a0305ea` lets a zero-file job with fields
+  show its options panel in the empty state, so the hash text, QR test payload
+  and pasted SVG are editable before any file is staged. `1f216e7` gives the
+  three PDF jobs the shared page inspector, so a staged PDF reports its page
+  count instead of only its byte size.
+- **Thread routing and cleanup:** hash, encrypt, decrypt and both EXIF jobs run
+  in the pooled worker. `qr-scanner` stays on the main thread for a real
+  canvas and jsQR; `svg-to-png` stays on the main thread for image decoding and
+  canvas encoding; `folder-inspector` stays on the main thread because
+  `webkitRelativePath` is lost through worker structured cloning, so it reads
+  `relativePathOf(file)` before any work is delegated. The three PDF jobs run
+  on the main thread through lazily imported pdf.js. Every PDF loading task is
+  destroyed in a `finally`, SVG object URLs are revoked, and progress/abort
+  checks cover page rendering and text extraction.
+- **`word-count` compatibility:** the old `/word-count` URL stays a compute
+  page with its text fields, six-line receipt and `wpm` option. Both starter
+  recipes that end in `word-count` (`starter-redact-tidy` and
+  `starter-title-workshop`) and saved v1 text recipes therefore keep working.
+  `pdf-word-counter` is a separate job page with no `legacySlugs`; nothing
+  redirects `/word-count` to it. The receipt rules moved to
+  `_shared/textStats.ts` so the text and PDF counters cannot drift.
+- **The 145th page:** the old catalog had 144 URLs, and all fifteen candidates
+  kept theirs. The inventory maps its `pdf-word-counter` job row to the
+  existing `word-count` slug (`exists-renamed`), but a redirect would either
+  turn the text counter into a PDF job and break the two starter recipes and
+  saved text recipes, or leave the PDF job row without a page. An explicit
+  extra compatibility page `pdf-word-counter` is therefore required; the
+  resulting 145 pages is deliberate, not an alias leak.
+- **Known compatibility limits:** a `hash-generate` job cannot take upstream
+  flow text (it reads its own text field or a staged file); no starter recipe
+  chains into it. `svg-to-png` also no longer receives upstream flow text
+  directly because it is a job with a pasted-SVG field and optional `.svg`
+  staging; no starter recipe chains into it. `folder-inspector` requires the
+  folder drop that supplies relative paths, exactly as the legacy page did.
+- **Tests:** the sixteen implementation folders add 76 Vitest cases (3–7 each)
+  and the shared helpers add 14, for 90 new cases in `@liteutils/tools`.
+  `fixtures.test.ts` gained a default and non-default normalisation fixture for
+  all fifteen old slugs; `pdf-word-counter` has none because it is a new page.
+  `e2e/jobs.spec.ts` gained nine cases covering the PDF trio, hash, the
+  encrypt/decrypt round-trip, both EXIF pages, QR, SVG-to-PNG and the
+  two-folder-path inspector drop. The legacy file-tool loop automatically
+  dropped the nine moved file rows, `legacy-tools.spec.ts` now covers only the
+  voice-recorder workspace, and the moved QR and word-count cases were pointed
+  at their new hosts.
+- **Inventory join:** `docs/plan/tool-inventory.csv` has 563 rows; the join
+  uses `liteutils_slug` and falls back to `slug`. Of its 205 `job` rows, zero
+  resolve to a legacy page. Its 20 `workspace` rows resolve to
+  eight distinct legacy targets: `audio-trimmer`, `image-crop`,
+  `pdf-organizer`, `pdf-redact`, `pdf-sign`, `screenshot-studio`, `video-trim`
+  and `voice-recorder`. Those eight are the only remaining legacy pages.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm run catalog:check
+  # pages 145 · implementations 132 · legacy 8
+
+  pnpm check
+  # 18/18 Turbo tasks successful
+  # toolkit 85, tools 885, flow 34, machines 10, web 143, catalog 17
+  # = 1,174 passed, 0 failed or skipped (+90 over batch 4)
+
+  pnpm build
+  # 776 JS chunks and 330 HTML pages audited; static export audit passed
+  # entry 17.3 KB gzip (budget 20 KB), home 76.1 KB, largest 171.8 KB gzip
+
+  pnpm e2e
+  # 417 passed (8.4m), Chromium and dev projects
+  ```
+
+- **Bundle note:** the sixteen implementation chunks are 0.47–1.61 KB gzip
+  (`word-count` 0.47, `svg-optimizer` 0.70, `decrypt-file` 0.72,
+  `hash-generate` 0.80, `encrypt-file` 0.82, `exif-remover` 0.83,
+  `css-pattern-generator` 0.88, `pdf-word-counter` 0.89, `svg-to-png` 0.92,
+  `exif-viewer` 0.99, `pdf-to-images` 1.06, `base64` 1.12,
+  `color-blindness-simulator` 1.13, `pdf-compare` 1.50, `qr-scanner` 1.51,
+  `folder-inspector` 1.61). The shared helpers are `svg` 1.32, `exif` 3.41,
+  `pdfRender` 3.15, `encryptedFiles` 0.37 and `textStats` 0.64 KB gzip; the
+  lazy `jsQR` vendor is 45.24 KB and the pdf.js vendor 129.28 KB gzip. The
+  largest chunk is still the 171.8 KB Effect vendor.
+- **Deferred:** zero legacy job rows remain, so no Phase 5.4 job batch follows.
+  The eight workspace rows above stay frozen until Phase 8; no workspace port
+  was started. The `hash-generate` flow-text and `svg-to-png` flow-text limits
+  are recorded above rather than hidden behind alias pages.
+- **Commits:** `17f8ee3` helpers, the sixteen port commits above, `a0305ea`
+  shows options for zero-file jobs before staging, `1f216e7` inspects PDF page
+  counts for the three document jobs, `64991cd` adds the Batch 5 E2E coverage,
+  `5146615` updates the moved QR and word-count E2E selectors, then this
+  record.
