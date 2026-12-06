@@ -862,6 +862,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { mode: "change", percent: 12.5, value: 80, from: 100, to: 125 },
         input: { type: "none" },
       },
+      {
+        slug: "random-picker",
+        defaults: { items: "Alice\nBob\nCara", count: 1, showOrder: false },
+        nonDefault: { items: "A\nB", count: "2", showOrder: "true" },
+        nonDefaultValues: { items: "A\nB", count: 2, showOrder: true },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

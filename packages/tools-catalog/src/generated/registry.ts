@@ -121,6 +121,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/px-to-rem/meta"),
     load: () => import("@liteutils/tools/px-to-rem"),
   },
+  "random-picker": {
+    meta: () => import("@liteutils/tools/random-picker/meta"),
+    load: () => import("@liteutils/tools/random-picker"),
+  },
   "reading-time": {
     meta: () => import("@liteutils/tools/reading-time/meta"),
     load: () => import("@liteutils/tools/reading-time"),

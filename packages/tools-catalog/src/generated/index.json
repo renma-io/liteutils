@@ -2253,21 +2253,29 @@
   {
     "slug": "random-picker",
     "name": "Random Picker",
-    "description": "Pick winners or shuffle a list fairly.",
+    "description": "Pick one or more winners from a list with secure randomness, and optionally show the full shuffle.",
     "category": "utilities",
     "alsoIn": [],
-    "keywords": ["pick", "one", "random", "picker", "everyday"],
-    "icon": "compass",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "random picker",
+      "raffle picker",
+      "pick a winner",
+      "shuffle list",
+      "random choice"
+    ],
+    "icon": "dice",
+    "kind": "compute",
+    "impl": "random-picker",
     "accepts": [],
-    "featured": false,
+    "featured": true,
     "io": {
       "in": {
-        "type": "none"
+        "type": "text",
+        "formats": []
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
