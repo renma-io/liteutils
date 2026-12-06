@@ -3162,14 +3162,20 @@
   },
   {
     "slug": "vat-calculator",
-    "name": "VAT / GST / Sales Tax",
-    "description": "Add or remove VAT, GST, or sales tax.",
+    "name": "VAT / GST / Sales Tax Calculator",
+    "description": "Add or remove VAT, GST or sales tax from an amount and see the net, tax and gross totals.",
     "category": "business",
-    "alsoIn": [],
-    "keywords": ["tax", "add", "remove", "vat", "calculator", "ledger"],
-    "icon": "receipt",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["utilities"],
+    "keywords": [
+      "vat calculator",
+      "gst calculator",
+      "sales tax calculator",
+      "add tax",
+      "remove tax"
+    ],
+    "icon": "calculator",
+    "kind": "compute",
+    "impl": "vat-calculator",
     "accepts": [],
     "featured": false,
     "io": {
@@ -3177,7 +3183,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

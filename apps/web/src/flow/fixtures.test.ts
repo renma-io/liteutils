@@ -957,6 +957,13 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "none" },
       },
+      {
+        slug: "vat-calculator",
+        defaults: { amount: 100, rate: 20, mode: "add" },
+        nonDefault: { amount: "250", rate: "7.5", mode: "remove" },
+        nonDefaultValues: { amount: 250, rate: 7.5, mode: "remove" },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

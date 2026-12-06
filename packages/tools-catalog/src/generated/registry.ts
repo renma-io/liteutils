@@ -213,6 +213,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/uuid-generator/meta"),
     load: () => import("@liteutils/tools/uuid-generator"),
   },
+  "vat-calculator": {
+    meta: () => import("@liteutils/tools/vat-calculator/meta"),
+    load: () => import("@liteutils/tools/vat-calculator"),
+  },
 } as const
 
 export type ImplementationId = keyof typeof TOOL_REGISTRY
