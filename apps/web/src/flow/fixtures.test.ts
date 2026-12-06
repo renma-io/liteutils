@@ -1632,6 +1632,21 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { search: "PK", bytes: 64 },
         input: { type: "files", tokens: ["any"], count: 1 },
       },
+      {
+        slug: "file-inspector",
+        defaults: { mode: "inspect" },
+        nonDefault: {},
+        nonDefaultValues: { mode: "inspect" },
+        input: { type: "files", tokens: ["any"], count: 1 },
+      },
+      {
+        slug: "file-type-detector",
+        impl: "file-inspector",
+        defaults: { mode: "types" },
+        nonDefault: {},
+        nonDefaultValues: { mode: "types" },
+        input: { type: "files", tokens: ["any"], count: 2 },
+      },
     ]
 
     for (const fixture of fixtures) {

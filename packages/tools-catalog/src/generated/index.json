@@ -910,14 +910,15 @@
   {
     "slug": "file-inspector",
     "name": "File Inspector",
-    "description": "Type, signature, metadata, and hex for any file.",
+    "description": "Read a file's signature, MIME type, size and magic bytes without guessing.",
     "category": "files",
     "alsoIn": [],
-    "keywords": ["file", "peek", "inspector", "desk"],
-    "icon": "drawer",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["file inspector", "file type", "magic bytes", "file metadata"],
+    "icon": "eye",
+    "kind": "job",
+    "impl": "file-inspector",
     "accepts": ["any"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
@@ -926,21 +927,23 @@
         "arity": "many"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
   {
     "slug": "file-type-detector",
     "name": "File Type Detector",
-    "description": "Identify a file by its contents, not its name.",
+    "description": "Identify several files by their contents, even when the names have no extension.",
     "category": "files",
     "alsoIn": [],
-    "keywords": ["type", "sniff", "file", "detector", "desk"],
-    "icon": "drawer",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["file type detector", "identify file", "magic bytes", "mime detector"],
+    "icon": "eye",
+    "kind": "job",
+    "impl": "file-inspector",
     "accepts": ["any"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
@@ -949,7 +952,8 @@
         "arity": "many"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

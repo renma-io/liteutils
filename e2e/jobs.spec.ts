@@ -661,3 +661,31 @@ test("hex viewer dumps the sample bytes in a pooled worker", async ({ page }) =>
   await expect(page.getByTestId("job-result")).toContainText("Read-only preview")
   expect(await workerStarts(page), "the dump must run in a pooled worker").toBeGreaterThan(0)
 })
+
+test("file inspector reads the sample signature in a pooled worker", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/file-inspector")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.zip")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("File Peek · sample.zip")
+  await expect(page.getByTestId("job-result")).toContainText("Type: ZIP archive")
+  await expect(page.getByTestId("job-result")).toContainText("0x0000  50 4b 03 04")
+  expect(await workerStarts(page), "inspection must run in a pooled worker").toBeGreaterThan(0)
+})
+
+test("file type detector lists the sample content type in a pooled worker", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/file-type-detector")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.zip")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Type Sniff · content only")
+  await expect(page.getByTestId("job-result")).toContainText("1 file checked")
+  await expect(page.getByTestId("job-result")).toContainText("Type: ZIP archive")
+  expect(await workerStarts(page), "type sniffing must run in a pooled worker").toBeGreaterThan(0)
+})

@@ -105,6 +105,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/file-hash/meta"),
     load: () => import("@liteutils/tools/file-hash"),
   },
+  "file-inspector": {
+    meta: () => import("@liteutils/tools/file-inspector/meta"),
+    load: () => import("@liteutils/tools/file-inspector"),
+  },
   "find-replace": {
     meta: () => import("@liteutils/tools/find-replace/meta"),
     load: () => import("@liteutils/tools/find-replace"),
