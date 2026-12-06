@@ -607,6 +607,12 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { stripMetadata: false },
       },
       {
+        slug: "hash-generate",
+        defaults: { source: "auto", algorithm: "SHA-256", secret: "" },
+        nonDefault: { source: "file", algorithm: "SHA-512", secret: "pepper" },
+        nonDefaultValues: { source: "file", algorithm: "SHA-512", secret: "pepper" },
+      },
+      {
         slug: "word-count",
         defaults: { wpm: 200 },
         nonDefault: { wpm: "350" },

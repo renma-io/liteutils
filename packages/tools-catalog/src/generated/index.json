@@ -1157,24 +1157,26 @@
   },
   {
     "slug": "hash-generate",
-    "name": "Fingerprint",
-    "description": "SHA-1, SHA-256, SHA-384, SHA-512, and HMAC.",
+    "name": "Hash Generator",
+    "description": "Hash text or a file with SHA-1, SHA-256, SHA-384 or SHA-512, optionally as HMAC.",
     "category": "developer",
-    "alsoIn": [],
-    "keywords": ["fingerprint", "hash", "generate", "code"],
-    "icon": "terminal",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["csv", "json", "text"],
-    "featured": false,
+    "alsoIn": ["security"],
+    "keywords": ["hash generator", "sha256", "sha512", "checksum", "hmac", "file hash"],
+    "icon": "hash",
+    "kind": "job",
+    "impl": "hash-generate",
+    "accepts": [],
+    "acceptsMin": 0,
+    "featured": true,
     "io": {
       "in": {
         "type": "files",
-        "tokens": ["csv", "json", "text"],
-        "arity": "many"
+        "tokens": ["any"],
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
