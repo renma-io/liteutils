@@ -401,6 +401,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/zip-create/meta"),
     load: () => import("@liteutils/tools/zip-create"),
   },
+  "zip-tool": {
+    meta: () => import("@liteutils/tools/zip-tool/meta"),
+    load: () => import("@liteutils/tools/zip-tool"),
+  },
 } as const
 
 export type ImplementationId = keyof typeof TOOL_REGISTRY

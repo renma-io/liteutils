@@ -530,3 +530,27 @@ test("zip creator keeps a dropped folder path on the main thread", async ({ page
   expect(bytes.subarray(0, 2).toString()).toBe("PK")
   expect(zipEntryNames(bytes)).toEqual(["trip/notes.txt"])
 })
+
+test("zip extractor writes selected sample entries in a pooled worker", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/zip-tool")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.zip")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Zip Open · sample.zip")
+  await expect(page.getByTestId("job-result")).toContainText("3 files · 2 folders")
+  expect(await workerStarts(page), "extraction must run in a pooled worker").toBeGreaterThan(0)
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("sample-selected.zip")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-selected.zip"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect([...zipEntryNames(bytes)].sort()).toEqual([
+    "data/people.csv",
+    "notes/readme.txt",
+    "notes/recipe.txt",
+  ])
+})

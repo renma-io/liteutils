@@ -1568,6 +1568,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { archiveName: "desk-bundle.zip", level: "9" },
         input: { type: "files", tokens: ["any"], count: 2 },
       },
+      {
+        slug: "zip-tool",
+        defaults: { entries: "" },
+        nonDefault: { entries: "[x] notes/readme.txt" },
+        nonDefaultValues: { entries: "[x] notes/readme.txt" },
+        input: { type: "files", tokens: ["zip"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

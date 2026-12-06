@@ -3617,23 +3617,26 @@
   {
     "slug": "zip-tool",
     "name": "ZIP Extractor",
-    "description": "Browse a ZIP and extract selected files.",
+    "description": "Pick entries from a ZIP and download just those files as a smaller archive.",
     "category": "files",
     "alsoIn": [],
-    "keywords": ["zip", "open", "tool", "desk"],
-    "icon": "drawer",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["any"],
-    "featured": true,
+    "keywords": ["extract zip", "open zip", "unzip online", "zip extractor"],
+    "icon": "archive",
+    "kind": "job",
+    "impl": "zip-tool",
+    "accepts": ["zip"],
+    "acceptsMin": 1,
+    "featured": false,
     "io": {
       "in": {
         "type": "files",
-        "tokens": ["any"],
-        "arity": "many"
+        "tokens": ["zip"],
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["zip"],
+        "arity": "one"
       }
     }
   }

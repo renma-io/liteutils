@@ -143,6 +143,11 @@ export const extensionOf = (name: string): string => {
   return index === -1 ? "" : name.slice(index).toLowerCase()
 }
 
+export const baseNameOf = (name: string): string => {
+  const index = name.lastIndexOf(".")
+  return index === -1 ? name : name.slice(0, index)
+}
+
 /**
  * Expected bad input becomes a notice block, while an abort still cancels the
  * job and an unexpected error still fails it.
