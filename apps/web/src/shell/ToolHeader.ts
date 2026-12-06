@@ -12,6 +12,12 @@ import { Icon } from "../Icon.ts"
 import { toolIcon } from "../toolIcons.ts"
 import { Badge, IconButton, buttonClassName } from "../ui/index.ts"
 
+export interface ChainCrumb {
+  readonly id: string
+  readonly tool: string
+  readonly name: string
+}
+
 export interface ToolHeaderProps<Msg> {
   readonly tool: CatalogTool
   /** Whether this tool is in the local favorites list. */
@@ -20,6 +26,8 @@ export interface ToolHeaderProps<Msg> {
   readonly statusLabel?: string | undefined
   /** The primary and secondary actions for the current host. */
   readonly actions?: View.Input<Msg> | undefined
+  /** The active chain session, from the eager shell state. */
+  readonly chain?: ReadonlyArray<ChainCrumb> | undefined
 }
 
 const relatedHrefs = (
@@ -116,9 +124,49 @@ const relatedMenu = <Msg>(h: Html.H<Msg>, tool: CatalogTool) => {
  * share, related menu, the host's actions slot and a state pill. The header
  * never carries the privacy statement; that belongs to the status line.
  */
+const breadcrumb = <Msg>(h: Html.H<Msg>, chain: ReadonlyArray<ChainCrumb>) =>
+  h.nav
+    .class("flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0 text-[11px] text-ink-3")
+    .attr("aria-label", "Chain")
+    .attr("data-testid", "chain-breadcrumb")
+    .children(
+      ...chain.flatMap((crumb, index) => {
+        const current = index === chain.length - 1
+        const link = current
+          ? h.span
+              .key(crumb.id)
+              .class("inline-flex min-w-0 items-center gap-1 font-medium text-ink")
+              .attr("aria-current", "page")
+              .children(
+                h.span.class("text-accent").attr("aria-hidden", "true").children("◉"),
+                h.span.class("truncate").children(crumb.name),
+              )
+          : h.a
+              .key(crumb.id)
+              .class("truncate text-ink-3 no-underline hover:text-ink hover:underline")
+              .attr("href", toolHref(crumb.tool))
+              .attr("data-chain-crumb", crumb.id)
+              .children(crumb.name)
+        return index === 0
+          ? [link]
+          : [
+              h.span
+                .key(`separator-${crumb.id}`)
+                .class("shrink-0 text-ink-4")
+                .attr("aria-hidden", "true")
+                .children("›"),
+              link,
+            ]
+      }),
+    )
+
 export const ToolHeader = <Msg>(h: Html.H<Msg>, props: ToolHeaderProps<Msg>) => {
   const { tool } = props
   const category = getCategory(tool.category)
+  const chain =
+    props.chain !== undefined && props.chain.length > 1 && props.chain.at(-1)?.tool === tool.slug
+      ? props.chain
+      : []
   return h.header
     .class(
       "tool-header sticky top-14 z-30 border-b border-hairline bg-canvas/95 backdrop-blur-md lg:top-0",
@@ -141,6 +189,7 @@ export const ToolHeader = <Msg>(h: Html.H<Msg>, props: ToolHeaderProps<Msg>) => 
             )
             .children(Icon(h, toolIcon(tool), "size-5")),
           h.div.class("flex min-w-0 flex-1 flex-col").children(
+            chain.length === 0 ? null : breadcrumb(h, chain),
             h.a
               .class(
                 "truncate text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 no-underline hover:text-ink",

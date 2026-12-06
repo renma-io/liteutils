@@ -146,6 +146,62 @@ test("transform steps run, save, and survive a share link", async ({ page }) => 
   await expect(page.getByTestId("recipe-step-kind-2")).toHaveValue("output")
 })
 
+test("Then → JSON to CSV starts a chain and saves it as a recipe", async ({ page }) => {
+  const input = '{"name":"Ada","age":36}'
+  const formatted = '{\n  "name": "Ada",\n  "age": 36\n}'
+
+  await page.goto("/tools/json-formatter")
+  await expect(page.locator('[data-compute-ready="true"]')).toHaveCount(1)
+  await page.getByRole("textbox", { name: "JSON" }).fill(input)
+
+  await page
+    .getByTestId("chain-bar")
+    .getByRole("button", { name: "JSON to CSV", exact: true })
+    .click()
+
+  await expect(page).toHaveURL(/\/tools\/json-to-csv\/?$/)
+  await expect(page.locator('[data-compute-ready="true"]')).toHaveCount(1)
+  const breadcrumb = page.getByTestId("chain-breadcrumb")
+  await expect(breadcrumb).toContainText("JSON Formatter")
+  await expect(breadcrumb).toContainText("JSON to CSV")
+  await expect(page.getByRole("textbox", { name: "JSON" })).toHaveValue(formatted)
+
+  await page.getByTestId("chain-save-recipe").click()
+  await expect(page.getByText(/Saved “JSON Formatter → JSON to CSV” to Recipes\./)).toBeVisible()
+
+  await page.goto("/recipes")
+  await page.getByRole("button", { name: /JSON Formatter → JSON to CSV/ }).click()
+  await page.getByTestId("recipe-input").fill(input)
+  await page.getByTestId("run-recipe").click()
+
+  await expect(page.locator(".recipe-log .log-done")).toHaveCount(2, { timeout: 60_000 })
+  const result = await page.getByTestId("recipe-result").textContent()
+  expect(result).toContain("name,age")
+  expect(result).toContain("Ada,36")
+})
+
+test("a chain survives reload but not a new tab", async ({ page, context }) => {
+  await page.goto("/tools/json-formatter")
+  await expect(page.locator('[data-compute-ready="true"]')).toHaveCount(1)
+  await page.getByRole("textbox", { name: "JSON" }).fill('{"name":"Ada"}')
+  await page
+    .getByTestId("chain-bar")
+    .getByRole("button", { name: "JSON to CSV", exact: true })
+    .click()
+  await expect(page.getByTestId("chain-breadcrumb")).toContainText("JSON to CSV")
+
+  await page.reload()
+  await expect(page.locator('[data-compute-ready="true"]')).toHaveCount(1)
+  await expect(page.getByTestId("chain-breadcrumb")).toContainText("JSON Formatter")
+  await expect(page.getByRole("textbox", { name: "JSON" })).toHaveValue('{\n  "name": "Ada"\n}')
+
+  const other = await context.newPage()
+  await other.goto("/tools/json-to-csv")
+  await expect(other.locator('[data-compute-ready="true"]')).toHaveCount(1)
+  await expect(other.getByTestId("chain-breadcrumb")).toHaveCount(0)
+  await other.close()
+})
+
 test("the Publish-ready screenshot starter runs a staged SVG", async ({ page }) => {
   await page.goto("/recipes")
   await page.getByRole("button", { name: /Publish-ready screenshot/ }).click()

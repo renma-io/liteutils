@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest"
 import { it as effectIt } from "@effect/vitest"
 import { Effect, Layer } from "effect"
+import { Router } from "effect/ui"
 import { HtmlServer } from "effect/ui/html"
 import { HtmlPlay } from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
@@ -19,15 +20,24 @@ import { CopyText } from "../commands/CopyText.ts"
 import { DeskSave } from "../commands/Desk.ts"
 import { DownloadSvgPng } from "../commands/DownloadSvgPng.ts"
 import { HistoryRecordTool } from "../commands/History.ts"
+import { StageFiles } from "../commands/StageFiles.ts"
 import { pipelineActivationCount, resetPipelineActivations } from "../layers/pipelineAudit.ts"
+import { AppRoute } from "../routes.ts"
 import compound from "@liteutils/tools/compound-interest"
 import { makeComputeHost } from "./ComputeHost.ts"
+
+const RouterLive = Router.memory({
+  routes: AppRoute,
+  url: "/tools/compound-interest",
+})
 
 const Live = Layer.mergeAll(
   CopyText.layer,
   DeskSave.layer,
   DownloadSvgPng.layer,
   HistoryRecordTool.layer,
+  StageFiles.layer,
+  RouterLive,
 ).pipe(Layer.provideMerge(PrerenderStatic))
 
 const renderHost = <F extends Fields>(

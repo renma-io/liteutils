@@ -1,6 +1,8 @@
 import { Effect, Schema, Stream } from "effect"
-import { Command, Component, Subscription, UiSchema } from "effect/ui"
+import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
+import { WorkspaceFile } from "@liteutils/domain"
+import { getTool } from "@liteutils/tools-catalog"
 import {
   decodeValues,
   type Block,
@@ -16,19 +18,67 @@ import { CopyButton } from "../blocks/CopyButton.ts"
 import { ResultBlocks } from "../blocks/ResultBlocks.ts"
 import { DeskSave } from "../commands/Desk.ts"
 import { HistoryRecordTool } from "../commands/History.ts"
+import { StageFiles } from "../commands/StageFiles.ts"
+import { ChainBar } from "../flow/ChainBar.ts"
+import {
+  chainFilesFromWorkspace,
+  chainHandoffFor,
+  chainOutputFormat,
+  chainStepInput,
+  chooseChainTarget,
+  ensureChainCurrent,
+  saveChainAsRecipe,
+} from "../flow/chainSession.ts"
+import {
+  adoptChainValues,
+  chainSeedFor,
+  consumeChainStaged,
+  recordChainValues,
+} from "../flow/chainStorage.ts"
 import { FieldControl } from "../fields/index.ts"
 import { rawValues } from "../fields/model.ts"
+import { AppRoute } from "../routes.ts"
 import { StatusLine } from "../shell/StatusLine.ts"
 import { Button } from "../ui/index.ts"
 import { readUrlState, urlStateFor } from "./computeUrl.ts"
 
 const RawValues = Schema.Record(Schema.String, Schema.Unknown)
 
+const ChainFile = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  size: Schema.Finite,
+  mime: Schema.String,
+  lastModified: Schema.Finite,
+})
+
+const ChainStaged = Schema.Union([
+  Schema.Struct({
+    type: Schema.Literal("text"),
+    text: Schema.String,
+    format: Schema.String,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("files"),
+    files: Schema.Array(ChainFile),
+  }),
+])
+
+const ChainSeed = Schema.Struct({
+  values: RawValues,
+  staged: Schema.NullOr(ChainStaged),
+  text: Schema.NullOr(Schema.String),
+  files: Schema.Array(ChainFile),
+})
+
 const Message = UiSchema.TaggedEnum({
   FieldChanged: { field: Schema.String, value: Schema.Unknown },
   Reset: {},
   /** The client-only subscription that reads the URL and marks hydration. */
-  Mounted: { values: RawValues },
+  Mounted: { values: RawValues, chain: Schema.NullOr(ChainSeed) },
+  ChainChosen: { slug: Schema.String },
+  ChainFilesStaged: { target: Schema.String, files: Schema.Array(WorkspaceFile) },
+  ChainSaved: {},
   Regenerate: {},
   ActionRequested: { id: Schema.String },
   ActionFinished: { name: Schema.String },
@@ -167,6 +217,16 @@ export const makeComputeHost = <F extends Fields>(
     ...preset.defaults,
     ...preset.locked,
   })
+  const primaryFieldKey =
+    Object.entries(fields).find(
+      ([, field]) => field.type === "text" && field.primary === true,
+    )?.[0] ?? (fields["text"] === undefined ? undefined : "text")
+
+  const chainStep = (raw: Readonly<Record<string, unknown>>) => {
+    const entry = getTool(presetSlug)
+    if (entry === undefined) return undefined
+    return chainStepInput(entry, raw, meta.version ?? 1)
+  }
 
   const computeSafely = (values: ValuesOf<F>): Result => {
     try {
@@ -245,6 +305,7 @@ export const makeComputeHost = <F extends Fields>(
         const valid = issueCount(decoded.issues) === 0
         const result =
           meta.nondeterministic && valid ? computeSafely(decoded.values) : $.model.result
+        if (valid) recordChainValues(presetSlug, raw)
         return $.set({
           ...$.model,
           raw,
@@ -260,6 +321,7 @@ export const makeComputeHost = <F extends Fields>(
           meta.nondeterministic && issueCount(decoded.issues) === 0
             ? computeSafely(decoded.values)
             : $.model.result
+        recordChainValues(presetSlug, defaults)
         return $.set({
           ...$.model,
           raw: defaults,
@@ -269,12 +331,32 @@ export const makeComputeHost = <F extends Fields>(
           deskNote: null,
         }).run(WriteUrl.make({ raw: defaults }))
       },
-      Mounted: ($, { values }) => {
-        const raw = { ...$.model.raw, ...values }
+      Mounted: ($, { values, chain }) => {
+        let raw = { ...$.model.raw, ...values }
+        if (chain !== null) {
+          raw = { ...defaults, ...chain.values }
+          if (
+            chain.staged !== null &&
+            chain.staged.type === "text" &&
+            primaryFieldKey !== undefined
+          ) {
+            raw = { ...raw, [primaryFieldKey]: chain.staged.text }
+          } else if (chain.text !== null && primaryFieldKey !== undefined) {
+            raw = { ...raw, [primaryFieldKey]: chain.text }
+          }
+        }
         const decoded = decodeValues(fields, raw)
         const valid = issueCount(decoded.issues) === 0
         const result =
           meta.nondeterministic && valid ? computeSafely(decoded.values) : $.model.result
+        if (chain !== null) {
+          adoptChainValues(presetSlug, raw, {
+            impl: meta.id,
+            kind: "compute",
+            v: meta.version ?? 1,
+          })
+          consumeChainStaged(presetSlug)
+        }
         return $.set({
           ...$.model,
           raw,
@@ -306,6 +388,78 @@ export const makeComputeHost = <F extends Fields>(
       },
       ActionFinished: ($, { name }) => ({ ...$.model, actionNote: `Downloaded ${name}.` }),
       ActionFailed: ($, { message }) => ({ ...$.model, actionNote: message }),
+      ChainChosen: ($, { slug }) => {
+        const from = chainStep($.model.raw)
+        const target = getTool(slug)
+        if (from === undefined || target === undefined) {
+          return { ...$.model, actionNote: "That next tool is not available." }
+        }
+        const decoded = decodeValues(fields, $.model.raw)
+        if (issueCount(decoded.issues) > 0) {
+          return { ...$.model, actionNote: "Fix the highlighted field before continuing." }
+        }
+        const current =
+          meta.nondeterministic && resultOf($.model.result) !== undefined
+            ? resultOf($.model.result)
+            : computeSafely(decoded.values)
+        if (current === undefined) {
+          return { ...$.model, actionNote: "There is no result to pass on yet." }
+        }
+        ensureChainCurrent(from)
+        const handoff = chainHandoffFor(
+          slug,
+          current,
+          chainOutputFormat(getTool(presetSlug), meta.output ?? "text"),
+        )
+        if (!handoff.ok) return { ...$.model, actionNote: handoff.message }
+        if (handoff.type === "text") {
+          const pushed = chooseChainTarget(from, slug, handoff.staged)
+          if (!pushed.ok) return { ...$.model, actionNote: pushed.message }
+          return $.set({ ...$.model, actionNote: null }).run(
+            Router.Push.make({
+              route: AppRoute.Tool({ params: { slug } }),
+            }).pipe(Command.asNoop),
+          )
+        }
+        return $.set({ ...$.model, actionNote: null }).run(
+          StageFiles.make({ files: [...handoff.files] }).pipe(
+            Command.map((files) =>
+              Message.ChainFilesStaged({
+                target: slug,
+                files: files.map((file) => ({ ...file })),
+              }),
+            ),
+          ),
+        )
+      },
+      ChainFilesStaged: ($, { target, files }) => {
+        const from = chainStep($.model.raw)
+        if (from === undefined) {
+          return { ...$.model, actionNote: "The current step could not be recorded." }
+        }
+        const pushed = chooseChainTarget(from, target, {
+          type: "files",
+          files: chainFilesFromWorkspace(files),
+        })
+        if (!pushed.ok) return { ...$.model, actionNote: pushed.message }
+        return $.set({ ...$.model, actionNote: null }).run(
+          Router.Push.make({
+            route: AppRoute.Tool({ params: { slug: target } }),
+          }).pipe(Command.asNoop),
+        )
+      },
+      ChainSaved: ($) => {
+        const from = chainStep($.model.raw)
+        if (from === undefined) {
+          return { ...$.model, actionNote: "This tool is not part of a chain." }
+        }
+        ensureChainCurrent(from)
+        const saved = saveChainAsRecipe()
+        return {
+          ...$.model,
+          actionNote: saved.message,
+        }
+      },
       SaveRequested: ($, { files }) =>
         $.set({ ...$.model, deskBusy: true, deskNote: null }).run(
           DeskSave.make({ files: [...files] }).pipe(
@@ -335,6 +489,7 @@ export const makeComputeHost = <F extends Fields>(
                 locked,
                 typeof window === "undefined" ? "" : window.location.search,
               ),
+              chain: chainSeedFor(presetSlug),
             }),
           ),
         ),
@@ -533,6 +688,15 @@ export const makeComputeHost = <F extends Fields>(
                   .attr("role", "status")
                   .children(note),
             ResultBlocks(h, result),
+            stale
+              ? null
+              : ChainBar(h, {
+                  current: presetSlug,
+                  out: getTool(presetSlug)?.io?.out ?? null,
+                  onChoose: (slug) => Message.ChainChosen({ slug }),
+                  onSave: () => Message.ChainSaved(),
+                  note: null,
+                }),
           )
       }
 

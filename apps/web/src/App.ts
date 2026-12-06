@@ -6,6 +6,7 @@ import { inputModeUsesFiles } from "@liteutils/domain"
 import { CATEGORIES, TOOL_MANIFESTS, getCategory, getTool } from "@liteutils/tools-catalog"
 import { subscribeSnapshots } from "@liteutils/ui-bridge"
 import { StageFiles } from "./commands/StageFiles.ts"
+import { CHAIN_CHANGED_EVENT, CHAIN_FILES_EVENT, chainSummary } from "./flow/chainStorage.ts"
 import { FAVORITES_CHANGED_EVENT, listFavorites } from "./favoritesStore.ts"
 import { HISTORY_CHANGED_EVENT, listHistory, HistoryState } from "./historyStore.ts"
 import { preloadLegacyHost } from "./hosts/LegacyHost.ts"
@@ -198,6 +199,12 @@ const StagedFile = Schema.Struct({
   size: Schema.Finite,
 })
 
+const ChainCrumb = Schema.Struct({
+  id: Schema.String,
+  tool: Schema.String,
+  name: Schema.String,
+})
+
 const Model = Schema.Struct({
   route: AppRoute,
   paletteOpen: Schema.Boolean,
@@ -207,6 +214,8 @@ const Model = Schema.Struct({
   updateReady: Schema.Boolean,
   installAvailable: Schema.Boolean,
   staged: Schema.Array(StagedFile),
+  /** The tab's active chain session, shown as the tool header breadcrumb. */
+  chain: Schema.Array(ChainCrumb),
   toast: Schema.NullOr(Schema.String),
   /** Starred tool slugs, newest first; read from localStorage after mount. */
   favorites: Schema.Array(Schema.String),
@@ -230,6 +239,8 @@ const Message = UiSchema.TaggedEnum({
   },
   FilesPicked: { files: Schema.Array(Schema.instanceOf(File)) },
   FilesStaged: { files: Schema.Array(StagedFile) },
+  ChainFilesStaged: { files: Schema.Array(StagedFile) },
+  ChainChanged: { steps: Schema.Array(ChainCrumb) },
   FilesRejected: { reason: Schema.String },
   HomeToolChosen: { slug: Schema.String },
   DismissedToast: {},
@@ -424,6 +435,7 @@ export const App = Html.component({
     updateReady: false,
     installAvailable: false,
     staged: [],
+    chain: [],
     toast: null,
     favorites: [],
     history: { tools: [], files: [] },
@@ -496,6 +508,14 @@ export const App = Html.component({
           staged: [...model.staged, ...message.files],
           toast: `${message.files.length} file${message.files.length === 1 ? "" : "s"} staged locally. Nothing was uploaded.`,
         }
+      case "ChainFilesStaged": {
+        const known = new Set(model.staged.map((file) => file.id))
+        const fresh = message.files.filter((file) => !known.has(file.id))
+        if (fresh.length === 0) return model
+        return { ...model, staged: [...model.staged, ...fresh] }
+      }
+      case "ChainChanged":
+        return { ...model, chain: [...message.steps] }
       case "FilesRejected":
         return { ...model, toast: message.reason }
       case "HomeToolChosen": {
@@ -537,8 +557,42 @@ export const App = Html.component({
     // The builder runs when the stream starts, never during prerender, so the
     // first client read is the browser's localStorage and not the server's.
     Subscription.make("local-lists", 0, () => Stream.fromEffect(Effect.sync(localListsMessage))),
+    Subscription.make("chain-session", 0, () =>
+      Stream.fromEffect(Effect.sync(() => Message.ChainChanged({ steps: [...chainSummary()] }))),
+    ),
     HtmlSubscription.onCustomEvent(FAVORITES_CHANGED_EVENT, () => localListsMessage()),
     HtmlSubscription.onCustomEvent(HISTORY_CHANGED_EVENT, () => localListsMessage()),
+    HtmlSubscription.onCustomEvent(CHAIN_CHANGED_EVENT, () =>
+      Message.ChainChanged({ steps: [...chainSummary()] }),
+    ),
+    HtmlSubscription.onCustomEvent(CHAIN_FILES_EVENT, (payload) => {
+      const detail: unknown = payload.detail
+      if (typeof detail !== "object" || detail === null || !("files" in detail)) return undefined
+      const files = (detail as { readonly files?: unknown }).files
+      if (!Array.isArray(files)) return undefined
+      const staged = files.flatMap((file) => {
+        if (
+          typeof file !== "object" ||
+          file === null ||
+          !("id" in file) ||
+          !("name" in file) ||
+          !("size" in file)
+        ) {
+          return []
+        }
+        const candidate = file as {
+          readonly id?: unknown
+          readonly name?: unknown
+          readonly size?: unknown
+        }
+        return typeof candidate.id === "string" &&
+          typeof candidate.name === "string" &&
+          typeof candidate.size === "number"
+          ? [{ id: candidate.id, name: candidate.name, size: candidate.size }]
+          : []
+      })
+      return staged.length === 0 ? undefined : Message.ChainFilesStaged({ files: staged })
+    }),
     Router.subscription(AppRoute, model.route, (route) => Message.ChangedRoute({ route })),
     HtmlSubscription.shortcuts([
       {
@@ -599,6 +653,7 @@ export const App = Html.component({
                         ? ToolPage(h, {
                             slug: route.params.slug,
                             staged: model.staged,
+                            chain: model.chain,
                             favorite: model.favorites.includes(route.params.slug),
                             actions:
                               tool !== undefined && inputModeUsesFiles(tool.inputMode)

@@ -6114,3 +6114,93 @@ pnpm --filter @liteutils/web exec vitest run src/flow/fixtures.test.ts
   chunk to split yet, and the ZIP writer is already outside the entry chunk.
 - **Commit:** `feat(stacks): deliver outputs`. The tree was clean before the
   change; this record and the implementation are committed together.
+
+## Phase 6.5: Chain bar and chain session
+
+- **Date:** 2026-12-07. **Starting point:** HEAD `c49a9a2`
+  (`feat(stacks): deliver outputs`), clean tree. This step is UI_SPEC §7.1,
+  CONTRACTS §11.1-6 and the §8.4 chain check. The recipe editor (§7.2) is not
+  part of it.
+- **Session:** `apps/web/src/flow/chainStorage.ts` keeps one chain per tab in
+  `sessionStorage` under `liteutils-chain-session-v1`. A step records the tool,
+  name, impl, kind, definition version and the typed values the host decoded,
+  so a reload can restore the exact options rather than defaults. A one-shot
+  `staged` value carries the handoff into a newly opened step, and `files`
+  keeps only workspace ids, names, sizes, MIME types and timestamps; file bytes
+  never enter storage. A session holds at most 12 steps and is removed when its
+  last step is dropped. Every write dispatches `liteutils:chain-changed`;
+  legacy file staging uses `liteutils:chain-files`. Both are dispatched on
+  `document`, because `HtmlSubscription.onCustomEvent` listens there; the
+  first attempt used `window` and the breadcrumb stayed empty after navigation.
+- **Suggestions:** `chainSession.ts` asks the flow planner, not the catalog
+  description, whether a candidate accepts the previous `io.out` port. Text
+  output fits tools whose input accepts text, files fit matching file tokens,
+  and an unknown legacy port fits anything that is not first-only. The row
+  shows four suggestions plus **More…**, ordered by built-in follow count
+  (empty until Phase 6.8), featured, same category, compute before legacy, then
+  name. `ChainBar.ts` is the shared "Then →" row with **Save as recipe**.
+- **Handoff:** a text target receives the previous result's primary text
+  (falling back to `toText`) as staged text. A file target receives the result
+  files, or the primary text written as `result.<format extension>` when the
+  planner's `text-to-file` edge requires it. Files go through the existing
+  `StageFiles` command so the target resolves them from the workspace.
+- **ComputeHost:** mount seeds defaults from the session, applies staged or
+  remembered text to the primary field, decodes, adopts the values and
+  consumes the one-shot input. Field edits and Reset record the new typed
+  values, but only while the page is the session's last step, so ordinary tool
+  use never creates a chain. The bar sits under a fresh result and is hidden
+  while the result is stale. A handoff re-plans against the current result;
+  save records the current page first when it is not already in a session.
+- **JobHost:** mount restores options and the workspace-file metadata carried
+  by a compute handoff, then adopts and consumes the staged input. Option edits
+  record typed values. The bar appears after a completed run and carries the
+  result files or its summary text; `Save as recipe` keeps the job's options.
+- **Legacy host:** `ToolPageFrame.ts` stays frozen. `LegacyChainBar.ts` is a
+  lazy sibling that reads the rendered result and labelled option controls from
+  the DOM, applies restored text to `#tool-text-input`, and stages files
+  through `StageFiles` plus the shell event. `LegacyHost` preloads the frame
+  and this bar together before hydration; preloading only the frame produced
+  `no instance adopted the server's nodes under this path`, because the server
+  tree already contained both.
+- **Breadcrumb:** the App model holds the tab's crumbs. `ToolHeader` renders
+  them only when the chain's last step is the current tool: earlier names are
+  links, the current name is `aria-current`. `entry-client.ts` intercepts a
+  crumb click, truncates the session after that step and lets the router follow
+  the link, so going back keeps the earlier result and drops the rest.
+- **Save as recipe:** the chain becomes a schema-v2 user recipe with a fresh
+  `crypto.randomUUID()`, a unique name (the second save appends ` 2`), the
+  chain's typed values and `DEFAULT_OUTPUT`. A plan issue blocks the save with
+  its message. This uses the existing recipe store only; no editor is added.
+- **Tests:** `flow/chainSession.test.ts` has five cases: text and file fit,
+  unknown legacy ports, planner ordering and unique recipe names/save. The
+  compute host tests now provide `StageFiles` and memory routing because the
+  host composes them. `e2e/recipes.spec.ts` adds the §8.4 chain: JSON Formatter
+  formats an object, **Then → JSON to CSV** carries the formatted text, the
+  breadcrumb shows both names, **Save as recipe** stores it, and the saved
+  recipe runs from `/recipes` to `name,age` / `Ada,36`. A second case reloads
+  the tab and finds the breadcrumb and restored JSON, then opens a new tab and
+  finds no chain.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  TURBO_FORCE=true pnpm check
+  # 18/18 tasks, 0 cached; typecheck, lint, XState guard, toolkit boundary
+  # guard and all 1,214 tests passed
+  # toolkit 85, flow 34, machines 22, tools 885, web 171, catalog 17
+
+  TURBO_FORCE=true pnpm build
+  # 799 JS chunks and 330 HTML pages audited; static export audit passed
+  # entry assets/index-CJo_t2gi.js 19.0 KB gzip (budget 20 KB)
+  # home 77.6 KB; largest chunk 172.8 KB gzip
+
+  pnpm e2e
+  # 428 passed (9.1m), Chromium and dev projects
+  ```
+
+- **Deferred:** built-in recipe follow counts wait for Phase 6.8; a
+  `setChainFollowCounts` seam is in place. There is no recipe editor yet
+  (6.6). Because only file metadata is stored, a reload restores the chain and
+  its text, but a staged file still depends on the tab's in-memory workspace;
+  no file bytes are persisted. No dependency was added.
+- **Commit:** `feat(recipes): chain tools from a result`. The tree was clean
+  before the change; this record and the implementation are committed together.

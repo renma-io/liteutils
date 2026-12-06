@@ -11,8 +11,13 @@ const ToolPageFrameLazy = Component.lazy("ToolPageFrame", () =>
   import("../ToolPageFrame.ts").then((module) => module.ToolPageFrame),
 )
 
-/** Warm the frozen workbench chunk before hydration, as the old App did. */
-export const preloadLegacyHost = (): Promise<void> => ToolPageFrameLazy.preload()
+const LegacyChainBarLazy = Component.lazy("LegacyChainBar", () =>
+  import("../flow/LegacyChainBar.ts").then((module) => module.LegacyChainBar),
+)
+
+/** Warm the frozen workbench and its chain bar before hydration. */
+export const preloadLegacyHost = (): Promise<void> =>
+  Promise.all([ToolPageFrameLazy.preload(), LegacyChainBarLazy.preload()]).then(() => undefined)
 
 export interface LegacyHostProps {
   readonly slug: string
@@ -43,15 +48,22 @@ const fallback = <Msg>(h: Html.H<Msg>) =>
  * WorkspaceHost; until then every tool page keeps its current behaviour.
  */
 export const LegacyHost = <Msg>(h: Html.H<Msg>, props: LegacyHostProps) =>
-  ToolPageFrameLazy(h, {
-    key: props.slug,
-    props: {
-      slug: props.slug,
-      engineId: props.engineId,
-      archetype: props.archetype,
-      inputMode: props.inputMode,
-      timeoutMs: props.timeoutMs ?? TOOL_TIMEOUT_MS,
-      staged: props.staged,
-    },
-    fallback: () => fallback(h),
-  })
+  h.div.class("flex flex-col gap-4").children(
+    ToolPageFrameLazy(h, {
+      key: props.slug,
+      props: {
+        slug: props.slug,
+        engineId: props.engineId,
+        archetype: props.archetype,
+        inputMode: props.inputMode,
+        timeoutMs: props.timeoutMs ?? TOOL_TIMEOUT_MS,
+        staged: props.staged,
+      },
+      fallback: () => fallback(h),
+    }),
+    LegacyChainBarLazy(h, {
+      key: `${props.slug}-chain`,
+      props: { slug: props.slug },
+      fallback: () => h.span.class("hidden"),
+    }),
+  )

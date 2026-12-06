@@ -92,7 +92,7 @@ export const DevJobPage = Html.component({
   update: ($) => $.model,
   view: (h) =>
     FixtureJobHost(h, {
-      props: { slug: "dev-job", favorite: false, staged: [] },
+      props: { slug: "dev-job", favorite: false, staged: [], chain: [] },
       fallback: () => fallback(h),
     }),
 })

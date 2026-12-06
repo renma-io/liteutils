@@ -21,6 +21,23 @@ import { StageSample } from "../commands/StageSample.ts"
 import { DeskList, DeskSave, DeskStageFile } from "../commands/Desk.ts"
 import { CreateStack, CreateStackResult, type CreateStackItem } from "../commands/StackCreate.ts"
 import { HistoryRecordTool } from "../commands/History.ts"
+import { ChainBar } from "../flow/ChainBar.ts"
+import {
+  chainFilesFromWorkspace,
+  chainHandoffFor,
+  chainOutputFormat,
+  chainStepInput,
+  chooseChainTarget,
+  ensureChainCurrent,
+  saveChainAsRecipe,
+} from "../flow/chainSession.ts"
+import {
+  adoptChainFiles,
+  adoptChainValues,
+  chainSeedFor,
+  consumeChainStaged,
+  recordChainValues,
+} from "../flow/chainStorage.ts"
 import { FolderPick } from "../files/FolderPick.ts"
 import { AppRoute } from "../routes.ts"
 import {
@@ -71,10 +88,36 @@ const StagedFile = Schema.Struct({
 })
 type StagedFile = typeof StagedFile.Type
 
+const ChainCrumb = Schema.Struct({
+  id: Schema.String,
+  tool: Schema.String,
+  name: Schema.String,
+})
+
+const ChainStaged = Schema.Union([
+  Schema.Struct({
+    type: Schema.Literal("text"),
+    text: Schema.String,
+    format: Schema.String,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("files"),
+    files: Schema.Array(WorkspaceFile),
+  }),
+])
+
+const ChainSeed = Schema.Struct({
+  values: Schema.Record(Schema.String, Schema.Unknown),
+  staged: Schema.NullOr(ChainStaged),
+  text: Schema.NullOr(Schema.String),
+  files: Schema.Array(WorkspaceFile),
+})
+
 const JobProps = Schema.Struct({
   slug: Schema.String,
   favorite: Schema.Boolean,
   staged: Schema.Array(StagedFile),
+  chain: Schema.Array(ChainCrumb),
 })
 type JobProps = typeof JobProps.Type
 
@@ -123,7 +166,10 @@ const Model = Schema.Struct({
 type Model = typeof Model.Type
 
 const Message = UiSchema.TaggedEnum({
-  Mounted: {},
+  Mounted: { chain: Schema.NullOr(ChainSeed) },
+  ChainChosen: { slug: Schema.String },
+  ChainFilesStaged: { target: Schema.String, files: Schema.Array(WorkspaceFile) },
+  ChainSaved: {},
   FilesPicked: { files: Schema.Array(Schema.instanceOf(File)) },
   FilesRejected: { reason: Schema.String },
   FilesStaged: { files: Schema.Array(WorkspaceFile) },
@@ -405,6 +451,9 @@ const buildJobHost = <F extends Fields>(
   const tool = options.tool ?? getTool(pageSlug)
   const pageName = tool?.name ?? preset.name
 
+  const chainStep = (raw: Readonly<Record<string, unknown>>) =>
+    tool === undefined ? undefined : chainStepInput(tool, raw, meta.version ?? 1)
+
   const JobHostView = Html.component({
     name: "JobHost",
     props: JobProps,
@@ -500,9 +549,31 @@ const buildJobHost = <F extends Fields>(
 
       switch (message._tag) {
         case "Mounted": {
-          const ids = $.model.files.map((file) => file.id)
+          let next = $.model
+          const seed = message.chain
+          if (seed !== null) {
+            next = { ...next, raw: { ...defaults, ...seed.values } }
+            const incoming = [
+              ...seed.files,
+              ...(seed.staged !== null && seed.staged.type === "files" ? seed.staged.files : []),
+            ]
+            if (incoming.length > 0) {
+              next = appendFiles(next, incoming).model
+              adoptChainFiles(
+                presetSlug,
+                incoming.map((file) => ({ ...file })),
+              )
+            }
+            adoptChainValues(presetSlug, next.raw, {
+              impl: meta.id,
+              kind: "job",
+              v: meta.version ?? 1,
+            })
+            consumeChainStaged(presetSlug)
+          }
+          const ids = next.files.map((file) => file.id)
           const inspect = requestInspect(ids)
-          return $.set({ ...$.model }).run(
+          return $.set(next).run(
             DeskList.make({}).pipe(Command.map((entries) => Message.DeskLoaded({ entries }))),
             HistoryRecordTool.make({ slug: presetSlug, name: pageName }).pipe(
               Command.map(() => Message.HistoryRecorded()),
@@ -706,6 +777,7 @@ const buildJobHost = <F extends Fields>(
         }
         case "FieldChanged": {
           const raw = { ...$.model.raw, [message.field]: message.value }
+          recordChainValues(presetSlug, raw)
           const decoded = decodeValues(meta.fields, raw)
           const ready =
             issueCount(decoded.issues) === 0 && $.model.files.length >= (meta.accepts.min ?? 1)
@@ -726,6 +798,7 @@ const buildJobHost = <F extends Fields>(
           }
         }
         case "ResetOptions": {
+          recordChainValues(presetSlug, defaults)
           const decoded = decodeValues(meta.fields, defaults)
           const livePending =
             meta.live === true &&
@@ -800,6 +873,68 @@ const buildJobHost = <F extends Fields>(
             deskNote: null,
             creatingStack: false,
           }).run(ToolPipelineDispatch.make({ event: { type: "RESET" } }))
+        }
+        case "ChainChosen": {
+          const result = resultOf($.model.result)
+          const from = chainStep($.model.raw)
+          if (result === undefined || from === undefined || $.model.status !== "completed") {
+            return { ...$.model, notice: "Run the job before continuing the chain." }
+          }
+          const target = getTool(message.slug)
+          if (target === undefined) {
+            return { ...$.model, notice: "That next tool is not available." }
+          }
+          ensureChainCurrent(from)
+          const printable =
+            result.primaryText === undefined && $.model.resultText.trim().length > 0
+              ? { ...result, primaryText: $.model.resultText }
+              : result
+          const handoff = chainHandoffFor(message.slug, printable, chainOutputFormat(tool, "text"))
+          if (!handoff.ok) return { ...$.model, notice: handoff.message }
+          if (handoff.type === "text") {
+            const pushed = chooseChainTarget(from, message.slug, handoff.staged)
+            if (!pushed.ok) return { ...$.model, notice: pushed.message }
+            return $.set({ ...$.model, notice: null }).run(
+              Router.Push.make({
+                route: AppRoute.Tool({ params: { slug: message.slug } }),
+              }).pipe(Command.asNoop),
+            )
+          }
+          return $.set({ ...$.model, notice: null }).run(
+            StageFiles.make({ files: [...handoff.files] }).pipe(
+              Command.map((files) =>
+                Message.ChainFilesStaged({
+                  target: message.slug,
+                  files: files.map((file) => ({ ...file })),
+                }),
+              ),
+            ),
+          )
+        }
+        case "ChainFilesStaged": {
+          const from = chainStep($.model.raw)
+          if (from === undefined) {
+            return { ...$.model, notice: "The current step could not be recorded." }
+          }
+          const pushed = chooseChainTarget(from, message.target, {
+            type: "files",
+            files: chainFilesFromWorkspace(message.files),
+          })
+          if (!pushed.ok) return { ...$.model, notice: pushed.message }
+          return $.set({ ...$.model, notice: null }).run(
+            Router.Push.make({
+              route: AppRoute.Tool({ params: { slug: message.target } }),
+            }).pipe(Command.asNoop),
+          )
+        }
+        case "ChainSaved": {
+          const from = chainStep($.model.raw)
+          if (from === undefined) {
+            return { ...$.model, notice: "This job is not part of a chain." }
+          }
+          ensureChainCurrent(from)
+          const saved = saveChainAsRecipe()
+          return { ...$.model, notice: saved.message }
         }
         case "ToggleOptions":
           return { ...$.model, optionsOpen: !$.model.optionsOpen }
@@ -886,7 +1021,9 @@ const buildJobHost = <F extends Fields>(
         canRunLive(model.files, ready)
       return [
         Subscription.make("job-host-mounted", 0, () =>
-          Stream.fromEffect(Effect.sync(() => Message.Mounted())),
+          Stream.fromEffect(
+            Effect.sync(() => Message.Mounted({ chain: chainSeedFor(presetSlug) })),
+          ),
         ),
         live
           ? Subscription.make("job-live-run", model.liveRevision, () =>
@@ -1067,6 +1204,7 @@ const buildJobHost = <F extends Fields>(
           : ToolHeader(h, {
               tool,
               favorite: h.props.favorite,
+              chain: h.props.chain,
               statusLabel: running
                 ? `${Math.round(model.progress)}%`
                 : model.status === "completed"
@@ -1536,6 +1674,13 @@ const buildJobHost = <F extends Fields>(
                 ResultBlocks(h, result, {
                   fileUrl: (block) =>
                     model.outputUrls[outputKey(block.name, block.mime, block.data.size)],
+                }),
+                ChainBar(h, {
+                  current: presetSlug,
+                  out: tool?.io?.out ?? null,
+                  onChoose: (slug) => Message.ChainChosen({ slug }),
+                  onSave: () => Message.ChainSaved(),
+                  note: null,
                 }),
               )
           : null

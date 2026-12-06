@@ -7,6 +7,7 @@ import { preloadToolModule } from "@liteutils/tools-catalog/loaders"
 import { getTool } from "@liteutils/tools-catalog"
 import { registerSW } from "virtual:pwa-register"
 import { App, preloadRoute } from "./App.ts"
+import { truncateChainTo } from "./flow/chainStorage.ts"
 import { listFavorites, toggleFavorite } from "./favoritesStore.ts"
 import { WebLive } from "./layers/WebLive.ts"
 import { StackQueueHost } from "./stacks/stackQueueHost.ts"
@@ -128,6 +129,15 @@ const applyFavorites = (): void => {
 document.addEventListener("click", (event) => {
   const target = event.target
   if (!(target instanceof Element)) return
+
+  // A breadcrumb goes back to an earlier step with its result intact; drop
+  // the steps after it before the router follows the link.
+  const crumb = target.closest("[data-chain-crumb]")
+  if (crumb !== null) {
+    const id = crumb.getAttribute("data-chain-crumb")
+    if (id !== null) truncateChainTo(id)
+    return
+  }
 
   const favorite = target.closest("[data-favorite-tool]")
   if (favorite !== null) {

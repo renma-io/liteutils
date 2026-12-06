@@ -24,6 +24,11 @@ export interface ToolPageProps<Msg> {
     readonly name: string
     readonly size: number
   }>
+  readonly chain?: ReadonlyArray<{
+    readonly id: string
+    readonly tool: string
+    readonly name: string
+  }>
   readonly actions?: View.Input<Msg> | undefined
 }
 
@@ -237,6 +242,7 @@ export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
           slug: tool.slug,
           favorite: props.favorite,
           staged: props.staged,
+          chain: props.chain === undefined ? [] : [...props.chain],
         },
         fallback: () => hostFallback(h),
       }),
@@ -250,6 +256,7 @@ export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
       favorite: props.favorite,
       statusLabel: status.label,
       actions: props.actions,
+      chain: props.chain,
     }),
     compute
       ? hostFor(h, tool, props.staged)
