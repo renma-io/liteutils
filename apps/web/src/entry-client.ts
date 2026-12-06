@@ -232,6 +232,9 @@ if (toolMatch?.[1] !== undefined) {
   await preloadRoute(AppRoute.Desk())
 } else if (path === "/stacks" || path === "/stacks/") {
   await preloadRoute(AppRoute.Stacks())
+} else if (/^\/stacks\/[^/]+\/?$/.test(path)) {
+  const id = decodeURIComponent(path.split("/").filter(Boolean)[1] ?? "")
+  await preloadRoute(AppRoute.StackDetail({ params: { id } }))
 } else if (path === "/recipes" || path === "/recipes/") {
   await preloadRoute(AppRoute.Recipes())
 } else if (import.meta.env.DEV && (path === "/dev/blocks" || path === "/dev/blocks/")) {
@@ -240,6 +243,11 @@ if (toolMatch?.[1] !== undefined) {
   await preloadRoute(AppRoute.DevFields())
 } else if (import.meta.env.DEV && (path === "/dev/job" || path === "/dev/job/")) {
   await preloadRoute(AppRoute.DevJob())
+} else if (
+  (import.meta.env.DEV || import.meta.env.MODE === "e2e") &&
+  (path === "/dev/stacks" || path === "/dev/stacks/")
+) {
+  await preloadRoute(AppRoute.DevStacks())
 }
 
 const RouterLive = BrowserRouter.layer({ routes: AppRoute })
@@ -249,6 +257,6 @@ const AppLive = HtmlHydrate.hydrate(App, Router.props(AppRoute), container, stat
 // tool page use the same worker pool (one slot stays foreground). The queue's
 // machine and store are dynamic imports; this merge only adds the host layer.
 const ServiceLive = Layer.merge(WebLive, RouterLive)
-const ClientLive = Layer.merge(AppLive, StackQueueHost).pipe(Layer.provide(ServiceLive))
+const ClientLive = AppLive.pipe(Layer.provideMerge(StackQueueHost), Layer.provide(ServiceLive))
 
 Effect.runFork(Layer.launch(ClientLive))

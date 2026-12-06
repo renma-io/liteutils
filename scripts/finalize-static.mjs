@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, stat } from "node:fs/promises"
+import { appendFile, copyFile, mkdir, readFile, stat } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import path from "node:path"
 import { CATEGORIES } from "../packages/domain/src/categories.ts"
@@ -21,7 +21,7 @@ const copyIfPresent = async (from, to) => {
 }
 
 let copied = 0
-for (const route of ["desk", "stacks", "recipes"]) {
+for (const route of ["desk", "stacks", "recipes", "dev/stacks"]) {
   const source = path.join(dist, `${route}.html`)
   const destination = path.join(dist, route, "index.html")
   if (await copyIfPresent(source, destination)) copied += 1
@@ -39,3 +39,10 @@ for (const tool of index) {
 }
 
 console.log(`[liteutils] finalized ${copied} nested route(s) as index.html`)
+
+// A stack id is not known at build time. The inbox shell reads the id from
+// the address bar, so every detail URL gets that shell rather than a 404.
+await appendFile(
+  path.join(dist, "_redirects"),
+  "/stacks/* /stacks/index.html 200\n",
+)

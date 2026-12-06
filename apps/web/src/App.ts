@@ -38,8 +38,14 @@ const RecentPageLazy = Component.lazy("RecentPage", () =>
 const PrivacyPageLazy = Component.lazy("PrivacyPage", () =>
   import("./pages/PrivacyPage.ts").then((module) => module.PrivacyPage),
 )
-const StackPageLazy = Component.lazy("StackPage", () =>
-  import("./pages/StackPage.ts").then((module) => module.StackPage),
+const StacksInboxLazy = Component.lazy("StacksInbox", () =>
+  import("./pages/StacksInbox.ts").then((module) => module.StacksInbox),
+)
+const StackDetailLazy = Component.lazy("StackDetail", () =>
+  import("./pages/StackDetail.ts").then((module) => module.StackDetail),
+)
+const StackTrayLazy = Component.lazy("StackTray", () =>
+  import("./shell/StackTray.ts").then((module) => module.StackTray),
 )
 const RecipePageLazy = Component.lazy("RecipePage", () =>
   import("./pages/RecipePage.ts").then((module) => module.RecipePage),
@@ -61,6 +67,12 @@ const DevJobRouteLazy = import.meta.env.DEV
       import("./dev/DevJobRoute.ts").then((module) => module.DevJobPage),
     )
   : undefined
+const DevStacksRouteLazy =
+  import.meta.env.DEV || import.meta.env.MODE === "e2e"
+    ? Component.lazy("DevStacksRoute", () =>
+        import("./dev/DevStacksPage.ts").then((module) => module.DevStacksPage),
+      )
+    : undefined
 
 /**
  * The shell's FileDrop sees files before a route can. New job pages need the
@@ -117,7 +129,9 @@ export const preloadRoute = (route: typeof AppRoute.Type): Promise<void> => {
     case "Privacy":
       return PrivacyPageLazy.preload()
     case "Stacks":
-      return StackPageLazy.preload()
+      return StacksInboxLazy.preload()
+    case "StackDetail":
+      return StackDetailLazy.preload()
     case "Recipes":
       return RecipePageLazy.preload()
     case "Dev":
@@ -132,6 +146,8 @@ export const preloadRoute = (route: typeof AppRoute.Type): Promise<void> => {
       return import.meta.env.DEV && DevJobRouteLazy !== undefined
         ? DevJobRouteLazy.preload()
         : Promise.resolve()
+    case "DevStacks":
+      return DevStacksRouteLazy !== undefined ? DevStacksRouteLazy.preload() : Promise.resolve()
     default:
       return Promise.resolve()
   }
@@ -162,8 +178,16 @@ const devJobPage = (h: Html.H<Message>) =>
     ? DevJobRouteLazy(h, { fallback: () => pageFallback(h) })
     : NotFoundPage(h)
 
+const devStacksPage = (h: Html.H<Message>) =>
+  DevStacksRouteLazy !== undefined
+    ? DevStacksRouteLazy(h, { fallback: () => pageFallback(h) })
+    : NotFoundPage(h)
+
 const canonicalPath = (route: typeof AppRoute.Type): string =>
-  (route._tag === "Dev" || route._tag === "DevFields" || route._tag === "DevJob") &&
+  (route._tag === "Dev" ||
+    route._tag === "DevFields" ||
+    route._tag === "DevJob" ||
+    route._tag === "DevStacks") &&
   !import.meta.env.DEV
     ? "/404"
     : pathOf(route)
@@ -247,7 +271,9 @@ const titleOf = (route: typeof AppRoute.Type): string => {
     case "Desk":
       return "The Desk — local file shelf — Liteutils"
     case "Stacks":
-      return "Stacks — batch tools — Liteutils"
+      return "Stacks — background runs — Liteutils"
+    case "StackDetail":
+      return "Stack — background run — Liteutils"
     case "Recipes":
       return "Recipes — saved tool chains — Liteutils"
     case "Dev":
@@ -262,6 +288,10 @@ const titleOf = (route: typeof AppRoute.Type): string => {
       return import.meta.env.DEV
         ? "Job host fixture (development) — Liteutils"
         : "Page not found — Liteutils"
+    case "DevStacks":
+      return DevStacksRouteLazy === undefined
+        ? "Page not found — Liteutils"
+        : "Stack fixtures (development) — Liteutils"
     case "NotFound":
       return "Page not found — Liteutils"
     default:
@@ -307,6 +337,10 @@ const descriptionOf = (route: typeof AppRoute.Type): string => {
       return import.meta.env.DEV
         ? "A development-only job page that exercises the empty, running, cancelled, failed and done states. Development only."
         : "The page you requested does not exist."
+    case "DevStacks":
+      return DevStacksRouteLazy === undefined
+        ? "The page you requested does not exist."
+        : "Development-only stack fixtures that create real persisted queue records."
     case "NotFound":
       return "The page you requested does not exist."
     default:
@@ -588,16 +622,23 @@ export const App = Html.component({
                         : route._tag === "Desk"
                           ? DeskPageLazy(h, { fallback: () => pageFallback(h) })
                           : route._tag === "Stacks"
-                            ? StackPageLazy(h, { fallback: () => pageFallback(h) })
-                            : route._tag === "Recipes"
-                              ? RecipePageLazy(h, { fallback: () => pageFallback(h) })
-                              : route._tag === "Dev"
-                                ? devPage(h)
-                                : route._tag === "DevFields"
-                                  ? devFieldsPage(h)
-                                  : route._tag === "DevJob"
-                                    ? devJobPage(h)
-                                    : NotFoundPage(h)
+                            ? StacksInboxLazy(h, { fallback: () => pageFallback(h) })
+                            : route._tag === "StackDetail"
+                              ? StackDetailLazy(h, {
+                                  props: { id: route.params.id },
+                                  fallback: () => pageFallback(h),
+                                })
+                              : route._tag === "Recipes"
+                                ? RecipePageLazy(h, { fallback: () => pageFallback(h) })
+                                : route._tag === "Dev"
+                                  ? devPage(h)
+                                  : route._tag === "DevFields"
+                                    ? devFieldsPage(h)
+                                    : route._tag === "DevJob"
+                                      ? devJobPage(h)
+                                      : route._tag === "DevStacks"
+                                        ? devStacksPage(h)
+                                        : NotFoundPage(h)
 
         return drop.root(h.div.class("app-shell")).children(
           Sidebar(h, {
@@ -639,6 +680,7 @@ export const App = Html.component({
           ),
           commandPalette(h, model),
           Toast(h, model),
+          StackTrayLazy(h, { fallback: () => h.span.class("hidden") }),
         )
       },
     })

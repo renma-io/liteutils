@@ -53,19 +53,18 @@ test("a Desk file stages into a tool and the output comes back", async ({ page }
   await expect(page.locator(".desk-list")).toContainText("shelf-paper-compressed")
 })
 
-test("a stack processes two images and downloads one ZIP", async ({ page }) => {
-  await page.goto("/stacks")
-  await page.getByTestId("stack-file-input").setInputFiles([
-    { name: "one.svg", mimeType: "image/svg+xml", buffer: png("#E4572E") },
-    { name: "two.svg", mimeType: "image/svg+xml", buffer: png("#2A9D8F") },
-  ])
-  await expect(page.locator(".stack-summary")).toContainText("2 files")
-  await page.getByTestId("run-stack").click()
-  await expect(page.getByTestId("stack-zip")).toBeVisible({ timeout: 60_000 })
+test("a queue stack runs six images and downloads one ZIP", async ({ page }) => {
+  await page.goto("/dev/stacks")
+  await page.getByTestId("seed-six").click()
+  await expect(page.getByTestId("seed-result")).toBeVisible()
+  await page.getByRole("button", { name: "Open detail" }).click()
+  await expect(page).toHaveURL(/\/stacks\/[^/]+$/)
+  await expect(page.getByTestId("stack-item-row")).toHaveCount(6, { timeout: 60_000 })
+  await expect(page.locator('[data-status="done"]')).toHaveCount(6, { timeout: 60_000 })
+
   const download = page.waitForEvent("download")
-  await page.getByTestId("stack-zip").click()
-  expect((await download).suggestedFilename()).toMatch(/stack\.zip$/)
-  await expect(page.locator(".stack-status.status-done")).toHaveCount(2)
+  await page.getByTestId("stack-download-all").click()
+  expect((await download).suggestedFilename()).toMatch(/\.zip$/)
 })
 
 test("a three-step recipe runs, saves, and survives a reload", async ({ page }) => {

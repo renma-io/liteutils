@@ -284,7 +284,12 @@ export const SidebarContent = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) =>
         .attr("aria-label", "Your files")
         .children(
           link("/desk", "Desk", "folder", props.route._tag === "Desk"),
-          link("/stacks", "Stacks", "layers", props.route._tag === "Stacks"),
+          link(
+            "/stacks",
+            "Stacks",
+            "layers",
+            props.route._tag === "Stacks" || props.route._tag === "StackDetail",
+          ),
           link("/recipes", "Recipes", "list", props.route._tag === "Recipes"),
         ),
       h.div.class("my-3 border-t border-hairline"),

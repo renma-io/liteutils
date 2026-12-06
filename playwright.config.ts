@@ -69,7 +69,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        "pnpm --filter @liteutils/web build && pnpm --filter @liteutils/web exec vite preview --port 4173 --host 127.0.0.1",
+        "pnpm --filter @liteutils/web build --mode e2e && pnpm --filter @liteutils/web exec vite preview --port 4173 --host 127.0.0.1",
       url: "http://127.0.0.1:4173",
       reuseExistingServer: true,
       timeout: 300_000,

@@ -35,6 +35,7 @@ import {
   HistoryRecordTool,
 } from "./commands/History.ts"
 import { PwaLifecycleStatic } from "./layers/PwaLifecycleActor.ts"
+import { StackRuntimeStatic } from "./stacks/stackQueueHost.ts"
 import { AppRoute } from "./routes.ts"
 
 const TestLive = Layer.mergeAll(
@@ -63,7 +64,7 @@ const TestLive = Layer.mergeAll(
   RecipeSave.layer,
   RecipeDelete.layer,
   RecipeRun.layer,
-).pipe(Layer.provideMerge(Layer.merge(PrerenderStatic, PwaLifecycleStatic)))
+).pipe(Layer.provideMerge(Layer.mergeAll(PrerenderStatic, PwaLifecycleStatic, StackRuntimeStatic)))
 
 const routerAt = (route: typeof AppRoute.Type) =>
   Router.memory({ routes: AppRoute, url: AppRoute.print(route) })

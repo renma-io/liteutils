@@ -30,6 +30,7 @@ import {
   HistoryRecordTool,
 } from "./commands/History.ts"
 import { PwaLifecycleStatic } from "./layers/PwaLifecycleActor.ts"
+import { StackRuntimeStatic } from "./stacks/stackQueueHost.ts"
 import { AppRoute, PRERENDER_PATHS } from "./routes.ts"
 
 // Lazy pages must be resident before the prerender request runs, so their
@@ -40,6 +41,7 @@ await Promise.all([
   preloadRoute(AppRoute.Favorites()),
   preloadRoute(AppRoute.Recent()),
   preloadRoute(AppRoute.Privacy()),
+  ...(import.meta.env.MODE === "e2e" ? [preloadRoute(AppRoute.DevStacks())] : []),
 ])
 
 /**
@@ -85,7 +87,7 @@ const Runtime = Layer.mergeAll(
   RecipeSave.layer,
   RecipeDelete.layer,
   RecipeRun.layer,
-).pipe(Layer.provideMerge(Layer.merge(PrerenderStatic, PwaLifecycleStatic)))
+).pipe(Layer.provideMerge(Layer.mergeAll(PrerenderStatic, PwaLifecycleStatic, StackRuntimeStatic)))
 
 export default Pages.pipe(Layer.provide(Runtime))
 

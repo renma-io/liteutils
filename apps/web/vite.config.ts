@@ -41,6 +41,24 @@ const localOnlyCsp = {
   },
 }
 
+/**
+ * A stack id is not known at build time, so its static shell is the inbox
+ * page. The browser applies the id from `location.pathname`; the server state
+ * only supplies the shell. Production hosts use the same rule from
+ * `_redirects`.
+ */
+const stackDetailShell = {
+  name: "liteutils-stack-detail-shell",
+  configurePreviewServer(server: { middlewares: { use: (handler: (req: { url?: string }, res: unknown, next: () => void) => void) => void } }) {
+    server.middlewares.use((req, _res, next) => {
+      if (req.url !== undefined && /^\/stacks\/[^/?#]+\/?(\?|#|$)/.test(req.url)) {
+        req.url = "/stacks/index.html"
+      }
+      next()
+    })
+  },
+}
+
 export default defineConfig({
   plugins: [
     tailwindcss(),
@@ -48,6 +66,7 @@ export default defineConfig({
       entry: "/src/entry-server.ts",
     }),
     localOnlyCsp,
+    stackDetailShell,
     VitePWA({
       registerType: "prompt",
       includeAssets: ["favicon.svg"],

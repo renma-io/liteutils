@@ -25,6 +25,9 @@ export const AppRoute = Route.union({
   Privacy: Route.make("/privacy"),
   Desk: Route.make("/desk"),
   Stacks: Route.make("/stacks"),
+  StackDetail: Route.make("/stacks/:id", {
+    params: { id: Schema.String },
+  }),
   Recipes: Route.make("/recipes"),
   Category: Route.make("/category/:category", {
     params: { category: CategoryParam },
@@ -36,6 +39,7 @@ export const AppRoute = Route.union({
   Dev: Route.make("/dev/blocks"),
   DevFields: Route.make("/dev/fields"),
   DevJob: Route.make("/dev/job"),
+  DevStacks: Route.make("/dev/stacks"),
   NotFound: Route.make("/*"),
 })
 
@@ -50,5 +54,8 @@ export const PRERENDER_PATHS: ReadonlyArray<string> = [
   AppRoute.Recipes.href(),
   ...ALL_CATEGORY_SLUGS.map((category) => categoryHref(category)),
   ...ALL_TOOL_SLUGS.map((slug) => toolHref(slug)),
+  // The e2e build keeps one development seed route available; the production
+  // build never emits this page or its chunk.
+  ...(import.meta.env.MODE === "e2e" ? [AppRoute.DevStacks.href()] : []),
   "/404",
 ]

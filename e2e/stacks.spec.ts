@@ -1,204 +1,225 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 
-const svg = (color: string, width = 160, height = 100) =>
-  Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="${color}"/></svg>`,
-  )
+type Scenario =
+  | "six"
+  | "twenty"
+  | "many"
+  | "corrupt"
+  | "interrupted"
+  | "paused"
+  | "blocked"
 
-const zipText = async (download: import("@playwright/test").Download): Promise<string> => {
-  const stream = await download.createReadStream()
-  if (stream === null) throw new Error("The ZIP download did not expose a stream.")
-  const chunks: Array<Buffer> = []
-  for await (const chunk of stream) chunks.push(chunk as Buffer)
-  return Buffer.concat(chunks).toString("latin1")
+const seed = async (page: Page, scenario: Scenario): Promise<string> => {
+  await page.goto("/dev/stacks")
+  await page.getByTestId(`seed-${scenario}`).click()
+  await expect(page.getByTestId("seed-result")).toBeVisible()
+  const id = (await page.getByTestId("seed-id").textContent())?.trim()
+  expect(id).toBeTruthy()
+  return id ?? ""
 }
 
-test("a stack runs two images one at a time and downloads one ZIP", async ({ page }) => {
-  await page.goto("/stacks")
-  await expect(page.getByTestId("cancel-stack")).toBeDisabled()
+const openDetail = async (page: Page): Promise<void> => {
+  await page.getByRole("button", { name: "Open detail" }).click()
+  await expect(page).toHaveURL(/\/stacks\/[^/]+$/)
+  await expect(page.getByTestId("stack-detail")).toBeVisible()
+}
 
-  await page.getByTestId("stack-file-input").setInputFiles([
-    { name: "stack-one.svg", mimeType: "image/svg+xml", buffer: svg("#E4572E") },
-    { name: "stack-two.svg", mimeType: "image/svg+xml", buffer: svg("#2A9D8F") },
-  ])
-  await expect(page.locator(".stack-summary")).toContainText("2 files")
-  await expect(page.getByTestId("stack-estimate")).toContainText("2 expected outputs")
-  await expect(page.getByTestId("stack-estimate")).toContainText("2 total")
+const openInbox = async (page: Page): Promise<void> => {
+  await page.getByRole("button", { name: "Open inbox" }).click()
+  await expect(page).toHaveURL(/\/stacks$/)
+  await expect(page.getByTestId("stacks-inbox")).toBeVisible()
+}
 
-  await page.getByTestId("run-stack").click()
-  await expect(page.getByTestId("stack-zip")).toBeVisible({ timeout: 60_000 })
-  await expect(page.locator(".stack-status.status-done")).toHaveCount(2)
-  await expect(page.locator(".stack-status.status-queued")).toHaveCount(0)
-  await expect(page.locator(".stack-status.status-running")).toHaveCount(0)
-  await expect(page.getByTestId("stack-notice")).toContainText("2/2 finished")
+const rowStatus = (page: Page, status: string) =>
+  page.locator(`[data-testid="stack-item-row"][data-status="${status}"]`)
 
-  const download = page.waitForEvent("download")
-  await page.getByTestId("stack-zip").click()
-  const zip = await download
-  expect(zip.suggestedFilename()).toMatch(/stack\.zip$/)
-  const archive = await zipText(zip)
-  expect(archive).toContain("stack-one")
-  expect(archive).toContain("stack-two")
+test("the empty inbox explains where stacks start and no tray is shown", async ({ page }) => {
+  const response = await page.goto("/stacks")
+  expect(response?.status()).toBe(200)
+  await expect(page.getByTestId("stacks-inbox")).toBeVisible()
+  await expect(page.locator("h1")).toHaveText("Stacks")
+  await expect(page.getByText("No stacks yet")).toBeVisible()
+  await expect(page.getByText(/Stage two or more files/)).toBeVisible()
+  await expect(page.getByTestId("stack-tray")).toBeHidden()
 })
 
-test("a stack saves the selected tool as a recipe that survives a reload", async ({ page }) => {
-  const name = "Stack recipe E2E"
-  await page.goto("/stacks")
+test("a running stack survives navigation, follows the tray and finishes", async ({ page }) => {
+  await seed(page, "many")
+  await expect(page.getByTestId("stack-tray")).toBeVisible()
+  await expect(page.getByTestId("stack-tray-pill")).toContainText("60 files")
 
-  await page.getByTestId("save-stack-recipe").click()
-  await expect(page.locator(".tool-error")).toContainText("Add at least one file")
+  await page.getByRole("link", { name: "Home", exact: true }).click()
+  await expect(page).toHaveURL("/")
+  await expect(page.getByTestId("stack-tray")).toBeVisible()
+  await expect(page.getByTestId("stack-tray-pill")).toContainText(/Compress Image · 60 files · \d+\/60/)
+  await expect(page).toHaveTitle(/^\(\d+\/60\)/)
 
-  await page.getByTestId("stack-file-input").setInputFiles({
-    name: "recipe-source.svg",
-    mimeType: "image/svg+xml",
-    buffer: svg("#264653"),
+  await expect(page.getByTestId("stack-tray")).toContainText("Stack done: 60 files", {
+    timeout: 120_000,
   })
-  await page.getByTestId("save-stack-recipe").click()
-  await expect(page.locator(".tool-error")).toContainText("name")
-
-  await page.getByTestId("stack-recipe-name").fill(name)
-  await page.getByTestId("save-stack-recipe").click()
-  await expect(page.getByTestId("stack-recipe-notice")).toContainText(name)
-  await expect(page.getByTestId("stack-recipe-notice")).toContainText("Saved")
-  await expect(page.getByTestId("stack-recipe-link")).toBeVisible()
-
-  await page.getByTestId("stack-recipe-link").click()
-  await expect(page).toHaveURL(/\/recipes$/)
-  await page.reload()
-  await expect(page.locator(".recipe-link", { hasText: name })).toBeVisible()
+  await page.getByTestId("stack-tray-pill").click()
+  await expect(page.getByTestId("stack-tray-row")).toHaveCount(1)
+  await page.getByTestId("stack-tray-open").click()
+  await expect(page).toHaveURL(/\/stacks\/[^/]+$/)
+  await expect(page.getByTestId("stack-detail")).toBeVisible()
+  await expect(rowStatus(page, "done")).toHaveCount(60, { timeout: 120_000 })
 })
 
-test("a saved recipe runs every step on every stacked file", async ({ page }) => {
-  await page.goto("/stacks")
-  await page.getByTestId("stack-file-input").setInputFiles([
-    { name: "recipe-one.svg", mimeType: "image/svg+xml", buffer: svg("#E4572E", 200, 120) },
-    { name: "recipe-two.svg", mimeType: "image/svg+xml", buffer: svg("#2A9D8F", 200, 120) },
-  ])
-  await page
-    .getByTestId("stack-recipe-select")
-    .selectOption({ label: "Publish-ready screenshot (3 steps)" })
-  await expect(page.locator(".stack-recipe-steps li")).toHaveCount(3)
-  await expect(page.locator(".stack-recipe-steps")).toContainText("Image Resizer")
-  await expect(page.locator(".stack-recipe-steps")).toContainText("Image Compressor")
-
-  await page.getByTestId("run-stack").click()
-  await expect(page.getByTestId("stack-zip")).toBeVisible({ timeout: 60_000 })
-  await expect(page.locator(".stack-status.status-done")).toHaveCount(2)
-
-  const download = page.waitForEvent("download")
-  await page.getByTestId("stack-zip").click()
-  const archive = await zipText(await download)
-  expect(archive).toContain("recipe-one")
-  expect(archive).toContain("recipe-two")
-  expect(archive).toContain(".webp")
-})
-
-test("a stack recipe output step names its per-file text file", async ({ page }) => {
-  const name = "Stack output E2E"
-  await page.goto("/recipes")
-  await page.getByRole("button", { name: "New" }).click()
-  await page.getByTestId("recipe-name").fill(name)
-  await page.getByLabel("Step 1 tool").selectOption("word-count")
-  await page.getByTestId("add-transform-step").click()
-  await page.getByTestId("recipe-transform-operation-1").selectOption("uppercase")
-  await page.getByTestId("add-output-step").click()
-  await page.getByTestId("recipe-output-name-2").fill("stack-counts.txt")
-  await page.getByTestId("save-recipe").click()
-  await expect(page.locator(".recipe-link", { hasText: name })).toBeVisible()
-
-  await page.goto("/stacks")
-  await page.getByTestId("stack-recipe-select").selectOption({ label: `${name} (3 steps)` })
-  await expect(page.locator(".stack-recipe-steps")).toContainText("Transform · Uppercase")
-  await page.getByTestId("stack-file-input").setInputFiles([
-    { name: "first.txt", mimeType: "text/plain", buffer: Buffer.from("first file") },
-    { name: "second.txt", mimeType: "text/plain", buffer: Buffer.from("second file") },
-  ])
-  await page.getByLabel("Shared text").fill("Two files, one recipe")
-
-  await page.getByTestId("run-stack").click()
-  await expect(page.getByTestId("stack-zip")).toBeVisible({ timeout: 60_000 })
-  const done = page.locator(".stack-status.status-done")
-  await expect(done).toHaveCount(2)
-  await expect(done.first()).toContainText("stack-counts.txt")
-  await expect(done.nth(1)).toContainText("stack-counts.txt")
-
-  const download = page.waitForEvent("download")
-  await page.getByTestId("stack-zip").click()
-  const archive = await zipText(await download)
-  expect(archive).toContain("stack-counts.txt")
-  expect(archive).toContain("stack/01-first/")
-  expect(archive).toContain("stack/02-second/")
-})
-
-test("a corrupt file fails alone, retries, and clears without losing the good output", async ({
+test("reloading after a stack finishes keeps every output on the detail page", async ({
   page,
 }) => {
-  await page.goto("/stacks")
-  await page.getByTestId("stack-file-input").setInputFiles([
-    { name: "good-image.svg", mimeType: "image/svg+xml", buffer: svg("#2A9D8F") },
-    {
-      name: "broken-image.png",
-      mimeType: "image/png",
-      buffer: Buffer.from("this is not really a PNG, just a text file pretending"),
-    },
-  ])
-  await expect(page.locator(".stack-summary")).toContainText("2 files")
+  await seed(page, "six")
+  await openDetail(page)
+  await expect(page.getByTestId("stack-item-row")).toHaveCount(6)
+  await expect(rowStatus(page, "done")).toHaveCount(6, { timeout: 60_000 })
 
-  await page.getByTestId("run-stack").click()
-  await expect(page.getByTestId("stack-zip")).toBeVisible({ timeout: 60_000 })
-  await expect(page.locator(".stack-status.status-done")).toHaveCount(1)
-  await expect(page.locator(".stack-status.status-done")).toContainText("good-image.svg")
-  const failedRow = page.locator(".stack-status.status-failed")
-  await expect(failedRow).toHaveCount(1)
-  await expect(failedRow).toContainText("broken-image.png")
-  await expect(failedRow).not.toContainText("file-2")
+  await page.reload()
+  await expect(page.getByTestId("stack-detail")).toBeVisible()
+  await expect(page.locator("h1")).toContainText("Compress Image · 6 files")
+  await expect(page.getByTestId("stack-item-row")).toHaveCount(6)
+  await expect(rowStatus(page, "done")).toHaveCount(6)
+  await expect(page.getByTestId("stack-summary-size")).toContainText("→")
+  await expect(page.getByTestId("stack-output-download").first()).toBeVisible()
 
   const download = page.waitForEvent("download")
-  await page.getByTestId("stack-zip").click()
-  const archive = await zipText(await download)
-  expect(archive).toContain("good-image")
-  expect(archive).not.toContain("broken-image")
-
-  const retry = page.getByTestId("retry-failed")
-  await expect(retry).toBeVisible()
-  await expect(retry).toBeEnabled()
-  await retry.click()
-  await expect(page.getByTestId("stack-notice")).toContainText("Retried the failed files", {
-    timeout: 60_000,
-  })
-  await expect(page.getByTestId("stack-zip")).toBeVisible()
-  await expect(page.locator(".stack-status.status-done")).toHaveCount(1)
-  await expect(failedRow).toContainText("broken-image.png")
-
-  await failedRow.getByRole("button", { name: "Remove" }).click()
-  await expect(page.locator(".stack-status.status-failed")).toHaveCount(0)
-  await expect(page.locator(".stack-status.status-done")).toHaveCount(1)
-  await expect(page.getByTestId("stack-zip")).toBeVisible()
-
-  await expect(page.getByTestId("clear-completed")).toBeVisible()
-  await page.getByTestId("clear-completed").click()
-  await expect(page.locator(".stack-status")).toHaveCount(0)
-  await expect(page.getByTestId("stack-zip")).toBeHidden()
-  await expect(page.getByTestId("stack-notice")).toContainText("Cleared")
+  await page.getByTestId("stack-download-all").click()
+  const archive = await download
+  expect(archive.suggestedFilename()).toMatch(/\.zip$/)
 })
 
-test("cancel is only armed during a run and skips the rest of the queue", async ({ page }) => {
-  await page.goto("/stacks")
-  const files = Array.from({ length: 12 }, (_, index) => ({
-    name: `cancel-${index + 1}.svg`,
-    mimeType: "image/svg+xml",
-    buffer: svg(index % 2 === 0 ? "#E4572E" : "#264653"),
-  }))
-  await page.getByTestId("stack-file-input").setInputFiles(files)
-  await expect(page.locator(".stack-summary")).toContainText("12 files")
+test("reloading during a run interrupts the in-flight item and Retry resumes it", async ({
+  page,
+}) => {
+  await seed(page, "twenty")
+  await openDetail(page)
+  await expect(page.getByTestId("stack-item-row")).toHaveCount(20)
+  await expect
+    .poll(async () => rowStatus(page, "done").count(), { timeout: 30_000 })
+    .toBeGreaterThan(0)
 
-  const cancel = page.getByTestId("cancel-stack")
-  await expect(cancel).toBeDisabled()
-  await page.getByTestId("run-stack").click()
-  await expect(cancel).toBeEnabled()
-  await cancel.click()
-  await expect(cancel).toBeDisabled()
-  await expect(page.locator(".stack-status.status-running")).toHaveCount(0)
-  await expect(page.locator(".stack-status.status-skipped").first()).toBeVisible()
-  await expect(page.getByTestId("stack-notice")).toContainText("Cancelled")
+  await page.reload()
+  await expect(page.getByTestId("stack-detail")).toBeVisible()
+  await expect
+    .poll(async () => rowStatus(page, "interrupted").count(), { timeout: 15_000 })
+    .toBeGreaterThan(0)
+  await expect(page.getByText("Interrupted").first()).toBeVisible()
+  await expect(page.getByTestId("stack-retry-item").first()).toBeVisible()
+
+  await page.getByTestId("stack-retry-failed").click()
+  await expect(rowStatus(page, "done")).toHaveCount(20, { timeout: 120_000 })
+  await expect(rowStatus(page, "interrupted")).toHaveCount(0)
+})
+
+test("a corrupt file fails alone, filters narrow the table, previews open and only it retries", async ({
+  page,
+}) => {
+  await seed(page, "corrupt")
+  await openDetail(page)
+  await expect(page.getByTestId("stack-item-row")).toHaveCount(2)
+  await expect(rowStatus(page, "failed")).toHaveCount(1, { timeout: 60_000 })
+  await expect(rowStatus(page, "done")).toHaveCount(1)
+  await expect(rowStatus(page, "failed")).toContainText(/broken-image|not|image/i)
+
+  await page.getByTestId("stack-filter-failed").click()
+  await expect(page.getByTestId("stack-item-row")).toHaveCount(1)
+  await page.getByTestId("stack-filter-done").click()
+  await expect(page.getByTestId("stack-item-row")).toHaveCount(1)
+  await page.getByTestId("stack-output-preview").first().click()
+  await expect(page.getByRole("dialog")).toBeVisible()
+  await expect(page.locator('[data-block-kind="file"]')).toBeVisible()
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+
+  await page.getByTestId("stack-filter-all").click()
+  await expect(page.getByTestId("stack-item-row")).toHaveCount(2)
+  await page.getByTestId("stack-retry-item").click()
+  await expect(page.getByTestId("stack-notice")).toContainText("Retrying that file")
+  await expect(rowStatus(page, "failed")).toHaveCount(1, { timeout: 60_000 })
+  await expect(rowStatus(page, "done")).toHaveCount(1)
+})
+
+test("Pause, Resume and Cancel are visible on the detail page", async ({ page }) => {
+  await seed(page, "twenty")
+  await openDetail(page)
+  await expect(page.getByTestId("stack-pause")).toBeVisible()
+  await page.getByTestId("stack-pause").click()
+  await expect(page.getByTestId("stack-resume")).toBeVisible()
+  await expect(page.locator("h1")).toContainText("Compress Image")
+  await expect(page.getByTestId("stack-detail")).toContainText("Paused")
+
+  await page.getByTestId("stack-resume").click()
+  await expect(page.getByTestId("stack-pause")).toBeVisible()
+  await page.getByTestId("stack-cancel").click()
+  await expect(page.getByTestId("stack-detail")).toContainText("Cancelled")
+  await expect
+    .poll(async () => rowStatus(page, "cancelled").count(), { timeout: 15_000 })
+    .toBeGreaterThan(0)
+  await expect(rowStatus(page, "running")).toHaveCount(0)
+})
+
+test("the tray pauses, resumes and cancels a stack without leaving the page", async ({
+  page,
+}) => {
+  await seed(page, "many")
+  await page.getByRole("link", { name: "Home", exact: true }).click()
+  await expect(page.getByTestId("stack-tray-pill")).toBeVisible()
+  await page.getByTestId("stack-tray-pill").click()
+  await expect(page.getByTestId("stack-tray-row")).toHaveCount(1)
+  await page.getByTestId("stack-tray-pause").click()
+  await expect(page.getByTestId("stack-tray-pause")).toContainText("Resume")
+  await page.getByTestId("stack-tray-pause").click()
+  await expect(page.getByTestId("stack-tray-pause")).toContainText("Pause")
+  await page.getByTestId("stack-tray-cancel").click()
+  await expect(page.getByTestId("stack-tray")).toContainText("Stack cancelled", {
+    timeout: 30_000,
+  })
+})
+
+test("a blocked fan-in offers Retry failed and Continue without them", async ({ page }) => {
+  await seed(page, "blocked")
+  await openDetail(page)
+  await expect(page.getByTestId("stack-blocked")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("stack-blocked")).toContainText(/input failed/i)
+  await expect(page.getByTestId("stack-retry-failed")).toBeVisible()
+  await expect(page.getByTestId("stack-continue-without")).toBeVisible()
+
+  await page.getByTestId("stack-continue-without").click()
+  await expect(page.getByTestId("stack-combined-row")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("stack-combined-row")).toContainText("Combined output")
+})
+
+test("a twenty-image stack keeps main-thread long tasks under 200 ms", async ({ page }) => {
+  await page.addInitScript(() => {
+    // oxlint-disable-next-line typescript/no-explicit-any -- browser test probe
+    const probe = window as any
+    probe.__stackLongTasks = []
+    if (PerformanceObserver.supportedEntryTypes?.includes("longtask")) {
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) probe.__stackLongTasks.push(entry.duration)
+      }).observe({ entryTypes: ["longtask"] })
+    }
+  })
+  await seed(page, "twenty")
+  await expect(page.getByTestId("stack-tray")).toContainText("Stack done: 20 files", {
+    timeout: 120_000,
+  })
+  // oxlint-disable-next-line typescript/no-explicit-any -- browser test probe
+  const durations = (await page.evaluate(() => (window as any).__stackLongTasks as number[])) ?? []
+  const total = durations.reduce((sum, duration) => sum + duration, 0)
+  expect(total).toBeLessThan(200)
+})
+
+test("the inbox lists a finished stack with counts, totals, age and Open", async ({ page }) => {
+  await seed(page, "six")
+  await openInbox(page)
+  await expect(page.getByTestId("stack-inbox-row")).toHaveCount(1)
+  const row = page.getByTestId("stack-inbox-row").first()
+  await expect(row).toContainText("Compress Image · 6 files")
+  await expect(row).toContainText("Compress Image")
+  await expect(row).toContainText("done")
+  await expect(row).toContainText("→")
+  await expect(row).toContainText(/just now|m ago/)
+  await page.getByTestId("stack-inbox-open").click()
+  await expect(page).toHaveURL(/\/stacks\/[^/]+$/)
+  await expect(page.getByTestId("stack-detail")).toBeVisible()
 })
