@@ -607,6 +607,12 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { stripMetadata: false },
       },
       {
+        slug: "word-count",
+        defaults: { wpm: 200 },
+        nonDefault: { wpm: "350" },
+        nonDefaultValues: { wpm: 350 },
+      },
+      {
         slug: "base64",
         defaults: { mode: "encode", urlSafe: false, dataUrl: false },
         nonDefault: { mode: "decode", urlSafe: "true", dataUrl: "on" },

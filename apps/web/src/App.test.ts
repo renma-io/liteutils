@@ -129,7 +129,7 @@ describe("App", () => {
     ),
   )
 
-  it.effect("a tool page mounts its own pipeline workbench", () =>
+  it.effect("a compute tool page mounts its own compute host", () =>
     Effect.gen(function* () {
       yield* Effect.promise(() => preloadRoute(AppRoute.Tool({ params: { slug: "word-count" } })))
       const rendered = yield* Ssr.ssr(
@@ -137,11 +137,10 @@ describe("App", () => {
         { route: AppRoute.Tool({ params: { slug: "word-count" } }) },
         { static: true },
       )
-      assert.isTrue(rendered.html.includes("tool-workbench"))
-      assert.isTrue(rendered.html.includes("runs in your browser"))
-      assert.isTrue(rendered.html.includes("Text transform"))
-      assert.isTrue(rendered.html.includes("Run locally"))
-      assert.isTrue(rendered.html.includes("tool-text-input"))
+      assert.isTrue(rendered.html.includes("compute-host"))
+      assert.isTrue(rendered.html.includes("Options"))
+      assert.isTrue(rendered.html.includes("Word Counter"))
+      assert.isTrue(rendered.html.includes("Words:"))
       assert.isFalse(rendered.html.includes("No files yet"))
     }).pipe(
       Effect.provide(

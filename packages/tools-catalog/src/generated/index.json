@@ -3597,14 +3597,14 @@
   },
   {
     "slug": "word-count",
-    "name": "PDF Word Counter",
-    "description": "Words, characters, sentences, and reading time.",
+    "name": "Word Counter",
+    "description": "Count words, characters, sentences and paragraphs, with a reading-time estimate.",
     "category": "text",
-    "alsoIn": [],
-    "keywords": ["word", "tally", "count", "words"],
-    "icon": "text",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["data"],
+    "keywords": ["word counter", "character count", "sentence count", "reading time"],
+    "icon": "type",
+    "kind": "compute",
+    "impl": "word-count",
     "accepts": ["text", "markdown"],
     "featured": true,
     "io": {
@@ -3613,7 +3613,8 @@
         "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
