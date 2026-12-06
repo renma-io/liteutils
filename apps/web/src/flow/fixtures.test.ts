@@ -518,6 +518,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { mode: "passphrase", words: 6, separator: " ", capitalize: true },
         input: { type: "none" },
       },
+      {
+        slug: "baking-pan-converter",
+        defaults: { shape: "round", diameter: 20, depth: 5 },
+        nonDefault: { shape: "square", diameter: "23", depth: "7.5" },
+        nonDefaultValues: { shape: "square", diameter: 23, depth: 7.5 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

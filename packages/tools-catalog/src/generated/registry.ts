@@ -5,6 +5,10 @@
  * by recipes and migration; `load` is the implementation module.
  */
 export const TOOL_REGISTRY = {
+  "baking-pan-converter": {
+    meta: () => import("@liteutils/tools/baking-pan-converter/meta"),
+    load: () => import("@liteutils/tools/baking-pan-converter"),
+  },
   "bmi-calculator": {
     meta: () => import("@liteutils/tools/bmi-calculator/meta"),
     load: () => import("@liteutils/tools/bmi-calculator"),
