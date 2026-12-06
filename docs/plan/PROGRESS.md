@@ -5275,4 +5275,5 @@ recorded in Batch 7b.
   zero-legacy-jobs target is not claimed.
 - **Commits:** `2825f9a` helpers, nine port commits in the table,
   `9962889` corrects the hex E2E assertion to the small sample's
-  "Whole file shown." branch, then this record.
+  "Whole file shown." branch, `1298ced` applies the repo Prettier style to the
+  batch, then this record.
