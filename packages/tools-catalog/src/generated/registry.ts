@@ -193,6 +193,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/timezone-converter/meta"),
     load: () => import("@liteutils/tools/timezone-converter"),
   },
+  "tip-split": {
+    meta: () => import("@liteutils/tools/tip-split/meta"),
+    load: () => import("@liteutils/tools/tip-split"),
+  },
   "type-scale": {
     meta: () => import("@liteutils/tools/type-scale/meta"),
     load: () => import("@liteutils/tools/type-scale"),

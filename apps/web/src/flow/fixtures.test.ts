@@ -971,6 +971,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { cost: 45, price: 90 },
         input: { type: "none" },
       },
+      {
+        slug: "tip-split",
+        defaults: { bill: 120, tipPercent: 18, people: 4, taxPercent: 0 },
+        nonDefault: { bill: "85", tipPercent: "15", people: "3", taxPercent: "8.5" },
+        nonDefaultValues: { bill: 85, tipPercent: 15, people: 3, taxPercent: 8.5 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

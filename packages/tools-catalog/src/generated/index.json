@@ -2947,13 +2947,19 @@
   {
     "slug": "tip-split",
     "name": "Bill Split",
-    "description": "Tip, total, and fair per-person amounts.",
+    "description": "Split a bill with tip and tax between any number of people, with the per-person total and tip per person.",
     "category": "business",
     "alsoIn": [],
-    "keywords": ["bill", "split", "tip", "ledger"],
+    "keywords": [
+      "bill split",
+      "tip calculator",
+      "split the bill",
+      "per person amount",
+      "restaurant bill"
+    ],
     "icon": "receipt",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "tip-split",
     "accepts": [],
     "featured": false,
     "io": {
@@ -2961,7 +2967,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
