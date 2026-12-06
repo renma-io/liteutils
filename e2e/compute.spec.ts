@@ -718,3 +718,188 @@ for (const fixture of batchThreeInteractions) {
     expect(await pipelineActivations(page)).toBe(0)
   })
 }
+
+/**
+ * Batch 4 ports: same first-preset check as earlier batches. The random
+ * picker is nondeterministic, so it has no prerendered answer; the age
+ * calculator's default "as of today" is only checked for its fixed birth date.
+ */
+const batchFourComputeCases: ReadonlyArray<BatchComputeCase> = [
+  {
+    slug: "age-calculator",
+    name: "Age Calculator",
+    expected: "Born 1990-04-12",
+    prerender: true,
+  },
+  {
+    slug: "date-difference",
+    name: "Date Difference",
+    expected: "31 days",
+    prerender: true,
+  },
+  {
+    slug: "fuel-economy-converter",
+    name: "Fuel Economy Converter",
+    expected: "12.75 km/L",
+    prerender: true,
+  },
+  {
+    slug: "pace-calculator",
+    name: "Pace Calculator",
+    expected: "5:00 /km",
+    prerender: true,
+  },
+  {
+    slug: "percentage-calculator",
+    name: "Percentage Calculator",
+    expected: "20% of 250",
+    prerender: true,
+  },
+  {
+    slug: "random-picker",
+    name: "Random Picker",
+    expected: "Browser crypto",
+  },
+  {
+    slug: "roi-calculator",
+    name: "ROI Calculator",
+    expected: "50.00%",
+    prerender: true,
+  },
+  {
+    slug: "roman-numeral-converter",
+    name: "Roman Numeral Converter",
+    expected: "MMXXVI",
+    prerender: true,
+  },
+  {
+    slug: "salary-calculator",
+    name: "Salary Calculator",
+    expected: "$62,400.00",
+    prerender: true,
+  },
+  {
+    slug: "savings-goal",
+    name: "Savings Goal Calculator",
+    expected: "$132.42",
+    prerender: true,
+  },
+]
+
+for (const fixture of batchFourComputeCases) {
+  test(`${fixture.name} is a compute page with a default answer`, async ({ page, request }) => {
+    if (fixture.prerender === true) {
+      const response = await request.get(`/tools/${fixture.slug}`)
+      expect(response.ok()).toBe(true)
+      const html = await response.text()
+      expect(html).toContain(fixture.expected)
+      expect(html).toContain("data-compute-result")
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await expect(page.locator("h1")).toHaveText(fixture.name)
+    await expect(page.locator("[data-compute-result]")).toContainText(fixture.expected)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
+
+const batchFourInteractions: ReadonlyArray<BatchTwoInteraction> = [
+  {
+    slug: "age-calculator",
+    name: "Age Calculator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "As of" }).fill("2026-12-04")
+    },
+    expected: "36y 7m 22d",
+  },
+  {
+    slug: "date-difference",
+    name: "Date Difference",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "End date" }).fill("2026-01-15")
+    },
+    expected: "14 days",
+  },
+  {
+    slug: "fuel-economy-converter",
+    name: "Fuel Economy Converter",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Consumption" }).fill("40")
+    },
+    expected: "17.01 km/L",
+  },
+  {
+    slug: "pace-calculator",
+    name: "Pace Calculator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Minutes" }).fill("40")
+    },
+    expected: "4:00 /km",
+  },
+  {
+    slug: "percentage-calculator",
+    name: "Percentage Calculator",
+    change: async (page) => {
+      await page.getByRole("button", { name: "Percent change", exact: true }).click()
+    },
+    expected: "25%",
+  },
+  {
+    slug: "random-picker",
+    name: "Random Picker",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Entries" }).fill("A\nB")
+    },
+    expected: "2 entered",
+  },
+  {
+    slug: "roi-calculator",
+    name: "ROI Calculator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Initial investment" }).fill("2000")
+      await page.getByRole("textbox", { name: "Final value" }).fill("3000")
+      await page.getByRole("textbox", { name: "Holding period" }).fill("5")
+    },
+    expected: "8.45%",
+  },
+  {
+    slug: "roman-numeral-converter",
+    name: "Roman Numeral Converter",
+    change: async (page) => {
+      await page.getByRole("button", { name: "Roman → number", exact: true }).click()
+      await page.getByRole("textbox", { name: "Value" }).fill("MMXXVI")
+    },
+    expected: "2026",
+  },
+  {
+    slug: "salary-calculator",
+    name: "Salary Calculator",
+    change: async (page) => {
+      await page.getByRole("button", { name: "Annual salary", exact: true }).click()
+      await page.getByRole("textbox", { name: "Annual salary" }).fill("80000")
+    },
+    expected: "$80,000.00",
+  },
+  {
+    slug: "savings-goal",
+    name: "Savings Goal Calculator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Annual rate" }).fill("0")
+    },
+    expected: "$150.00",
+  },
+]
+
+for (const fixture of batchFourInteractions) {
+  test(`${fixture.name} updates from a field change`, async ({ page }) => {
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await fixture.change(page)
+    const result = page.locator("[data-compute-result]")
+    await expect(result).toContainText(fixture.expected)
+    if (fixture.check !== undefined) await fixture.check(result)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}

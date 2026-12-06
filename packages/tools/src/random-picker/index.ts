@@ -1,9 +1,12 @@
 import { B, defineCompute } from "@liteutils/toolkit"
 import { meta } from "./meta.ts"
 
-const randomIndex = (maxExclusive: number, random: () => number): number => {
-  const unit = Math.min(0.9999999999999999, Math.max(0, random()))
-  return Math.min(maxExclusive - 1, Math.floor(unit * maxExclusive))
+const secureRandomInt = (maxExclusive: number, random: () => number): number => {
+  const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive
+  for (;;) {
+    const raw = Math.min(0xffffffff, Math.max(0, Math.floor(random() * 0x100000000)))
+    if (raw < limit) return raw % maxExclusive
+  }
 }
 
 const parseItems = (text: string): ReadonlyArray<string> => {
@@ -50,7 +53,7 @@ export default defineCompute(meta, {
 
     const shuffled = [...items]
     for (let index = shuffled.length - 1; index > 0; index -= 1) {
-      const swapIndex = randomIndex(index + 1, ctx.random)
+      const swapIndex = secureRandomInt(index + 1, ctx.random)
       const current = shuffled[index] ?? ""
       shuffled[index] = shuffled[swapIndex] ?? ""
       shuffled[swapIndex] = current

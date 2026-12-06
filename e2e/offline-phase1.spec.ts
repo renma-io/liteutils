@@ -14,6 +14,7 @@ interface Catalog {
 interface IndexEntry {
   slug: string
   kind: string
+  legacySlugs?: ReadonlyArray<string>
 }
 
 const PHASE_ONE_SLUGS = [
@@ -27,7 +28,7 @@ const PHASE_ONE_SLUGS = [
   "compound-interest",
   "savings-goal",
   "tip-split",
-  "salary-converter",
+  "salary-calculator",
   "vat-calculator",
   "recipe-scaler",
   "baking-pan-converter",
@@ -54,6 +55,14 @@ const computeSlugs = new Set(
 )
 
 const toolBySlug = new Map(catalog.tools.map((tool) => [tool.slug, tool]))
+// A renamed page keeps the frozen manifest under its old slug. Resolve it by
+// the generated index so the offline check can visit the current URL.
+for (const entry of index) {
+  const legacyTool = (entry.legacySlugs ?? [])
+    .map((legacySlug) => toolBySlug.get(legacySlug))
+    .find((tool) => tool !== undefined)
+  if (legacyTool !== undefined) toolBySlug.set(entry.slug, legacyTool)
+}
 
 // One saved recipe per Phase 1 drawer proves that recipes, not only tool
 // pages, survive airplane mode after the shell has been installed.

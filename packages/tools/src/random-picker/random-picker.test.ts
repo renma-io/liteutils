@@ -29,8 +29,8 @@ describe("random-picker", () => {
     const result = results[0]
     if (result === undefined) throw new Error("the preset produced no result")
 
-    expect(result.primaryText).toBe("Alice")
-    expect(listOf(result.blocks).items).toEqual([{ primary: "Alice" }])
+    expect(result.primaryText).toBe("Bob")
+    expect(listOf(result.blocks).items).toEqual([{ primary: "Bob" }])
     expect(statsOf(result.blocks).items).toEqual([
       { label: "Entered", value: "3" },
       { label: "Picked", value: "1" },
@@ -50,19 +50,31 @@ describe("random-picker", () => {
     expect(listOf(result.blocks).items).toEqual([{ primary: "Bob" }])
   })
 
+  it("rejects a 32-bit value outside the unbiased range", () => {
+    let calls = 0
+    const random = () => {
+      calls += 1
+      return calls === 1 ? 0.9999999999999999 : 0.5
+    }
+    const result = computeWith(definition, { count: 3 }, { random })
+
+    expect(calls).toBe(3)
+    expect(result.primaryText).toBe("Bob\nAlice\nCara")
+  })
+
   it("shows the full shuffle when every entry is a winner", () => {
     const result = computeWith(definition, { count: 3 }, { random: () => 0.5 })
 
-    expect(result.primaryText).toBe("Alice\nCara\nBob")
+    expect(result.primaryText).toBe("Bob\nAlice\nCara")
     expect(listOf(result.blocks).items).toEqual([
+      { primary: "Bob" },
       { primary: "Alice" },
       { primary: "Cara" },
-      { primary: "Bob" },
     ])
     expect(tableOf(result.blocks).rows).toEqual([
-      ["1", "Alice"],
-      ["2", "Cara"],
-      ["3", "Bob"],
+      ["1", "Bob"],
+      ["2", "Alice"],
+      ["3", "Cara"],
     ])
   })
 
@@ -78,11 +90,11 @@ describe("random-picker", () => {
   it("can show the full order for a partial draw", () => {
     const result = computeWith(definition, { count: 2, showOrder: true }, { random: () => 0.5 })
 
-    expect(result.primaryText).toBe("Alice\nCara")
+    expect(result.primaryText).toBe("Bob\nAlice")
     expect(tableOf(result.blocks).rows).toEqual([
-      ["1", "Alice"],
-      ["2", "Cara"],
-      ["3", "Bob"],
+      ["1", "Bob"],
+      ["2", "Alice"],
+      ["3", "Cara"],
     ])
   })
 

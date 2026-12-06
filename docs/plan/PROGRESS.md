@@ -3494,3 +3494,139 @@ transforms`). This record and the E2E updates are in the final verification
   the `diff-checker` implementation id alignment and this record are in the
   final verification commit; its hash is reported in the handoff because a
   commit cannot embed its own hash.
+
+## Phase 4.6: Batch 4 inventory ports
+
+- **Scope:** the next 10 legacy rows, with 10 implementations and 10 presets.
+  Batch 5 was not started. Beginning from `0bffc1c`
+  (`pages 144 · implementations 40 · legacy 102`), the generated catalog now
+  reports **`pages 144 · implementations 50 · legacy 92`**: 52 preset pages
+  and 92 frozen legacy pages.
+
+  | Inventory row(s)          | Preset(s)               | Old slug           | Commit    |
+  | ------------------------- | ----------------------- | ------------------ | --------- |
+  | `age-calculator`          | Age Calculator          | same               | `f36c57a` |
+  | `date-difference`         | Date Difference         | same               | `2e0a411` |
+  | `fuel-economy-converter`  | Fuel Economy Converter  | same               | `a457242` |
+  | `pace-calculator`         | Pace Calculator         | same               | `175e1d1` |
+  | `percentage-calculator`   | Percentage Calculator   | same               | `d97b393` |
+  | `random-picker`           | Random Picker           | same               | `8852e60` |
+  | `roi-calculator`          | ROI Calculator          | same               | `1ab7d0a` |
+  | `roman-numeral-converter` | Roman Numeral Converter | same               | `7a9c2b0` |
+  | `salary-calculator`       | Salary Calculator       | `salary-converter` | `69513bd` |
+  | `savings-goal`            | Savings Goal Calculator | same               | `cdf7307` |
+
+- **Grouping and split decisions:** the batch ships the ten rows without adding
+  the proposed `add-days`, `percentage-change` or `roman-numerals` pages yet.
+  - `date-difference` and `percentage-calculator` keep their current ids as the
+    home for the future `add-days` and `percentage-change` presets, but adding
+    those presets now would duplicate a field set and a result contract that
+    already answer the old page. The same applies to a future `number-tools`
+    umbrella for `roman-numeral-converter`: the converter stays standalone, and
+    the `roman-numerals` inventory row remains deferred.
+  - `random-picker` is its own implementation instead of the proposed
+    `random-generator` mode. The picker owns the entry-list, winner-count and
+    full-shuffle fields; future dice or number modes can be added as presets
+    without moving this page or its URL.
+  - `salary-calculator` is the current slug. `salary-converter` is declared in
+    `legacySlugs`, so the old page becomes a generated 301 redirect and old
+    options keep normalising through the same implementation.
+  - Plain names replace the inventory's brand names: Fuel Economy Converter
+    (Fuel Sheet), Pace Calculator (Running Pace Calculator), Roman Numeral
+    Converter (Roman Sheet) and Salary Calculator (Pay Converter).
+- **Legacy behaviour kept:**
+  - Age Calculator copies the frozen year/month/day difference, short-month
+    clamp, 29 February fallback and next-birthday countdown. A blank As of uses
+    the browser's today; `YYYY-MM-DD` text fields preserve the legacy
+    non-padded parsing instead of the newer date field.
+  - Date Difference keeps the positive difference, reversed-range caption and
+    note, calendar breakdown and optional weekday-only business count. Public
+    holidays remain unknown to the browser.
+  - Fuel Economy Converter keeps `235.214583`, `282.480936`, the US/UK gallon
+    constants and the miles conversion. Negative legacy distance and price are
+    clamped to zero; the field itself rejects them with `min: 0`.
+  - Pace Calculator keeps the finish-time and target-pace directions, the
+    kilometre/mile pace unit, speed in both units and even splits for 5K, 10K,
+    half marathon and marathon. The even-effort notice is unchanged.
+  - Percentage Calculator keeps the four legacy questions, the absolute
+    starting value in percent change, and the zero-denominator notices.
+  - Random Picker uses the compute context's cryptographic source for a
+    Fisher-Yates shuffle, with 32-bit rejection sampling to remove modulo bias.
+    It is the only Batch 4 page with `nondeterministic: true`, so it alone has
+    no prerendered answer and gets a Regenerate action. Comma-separated and
+    newline input are both accepted.
+  - ROI Calculator keeps total ROI and compound annualized ROI, the gain/loss
+    tone and the holding-period label. The notice explains that inflation,
+    fees and taxes are excluded.
+  - Roman Numeral Converter covers 1–3999, reads case-insensitively and accepts
+    only the standard subtractive form. Non-canonical strings such as `IIII`
+    return a notice naming the canonical spelling.
+  - Salary Calculator keeps the hourly/annual directions, paid hours per week,
+    paid weeks per year and weekly/monthly/annual amounts. The old
+    `salary-converter` defaults and field ids are unchanged; all figures are
+    gross pay before deductions.
+  - Savings Goal Calculator keeps monthly compounding, end-of-month
+    contributions, the zero-rate division path and a zero contribution when
+    the target is already covered. The interest split between the starting
+    balance and contributions is preserved.
+  - The shared frozen date math lives in `packages/tools/src/_shared/date.ts`;
+    no legacy implementation file was copied into the new package.
+- **Presets, fields and copy:** all 10 presets have original descriptions, at
+  least three keywords, FAQ copy, three how-to steps, `legacyOptions` and
+  chainable text output. Field ids and defaults match the old manifests, with
+  tested aliases for blank dates, invalid choices and missing legacy values.
+  Age, date, fuel, pace, percentage, random and roman sit in `utilities`; pace
+  also appears under `health`; salary, ROI and savings also appear under
+  `business`.
+- **Normalization fixtures:** every old slug has a default-options and
+  non-default fixture in `apps/web/src/flow/fixtures.test.ts`. The
+  `salary-converter` fixture maps to the `salary-calculator` implementation and
+  still plans without issues; all new fixtures normalize twice identically.
+- **Tests:** each implementation covers its preset defaults, at least two
+  known-value cases, malformed or zero inputs, `legacyOptions`, the
+  preset/copy contract and its block contract. The age/date tests pin the
+  shared date rules, the random test injects a deterministic `random` source,
+  and the salary test covers both field directions and the renamed slug.
+- **Frozen files:** `packages/tools-catalog/src/impl/everyday.ts`,
+  `ledger.ts`, `body.ts`, `scripts/catalog/legacy-names.ts`,
+  `apps/web/src/recipeTransforms.ts`, `apps/web/src/pages/RecipePage.ts`,
+  `apps/web/src/pages/StackPage.ts` and `apps/web/src/ToolPageFrame.ts` are
+  untouched. Only the generated catalog, the generated `_redirects` and the
+  new implementation folders changed.
+- **Deferred:** Batch 5 and the remaining inventory rows are untouched. The
+  proposed `add-days`, `percentage-change`, `roman-numerals`, `number-tools`
+  and richer `random-generator` modes stay for later batches.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm run catalog:check
+  # pages 144 · implementations 50 · legacy 92
+
+  pnpm --filter @liteutils/tools test
+  # Test Files 50 passed (50), Tests 355 passed (355)
+
+  pnpm check
+  # typecheck and lint/boundary guards passed
+  # toolkit 85, tools 355, flow 31, machines 5, web 115, catalog 17
+  # = 608 passed, 0 failed or skipped
+
+  pnpm build
+  # 212 JS chunks, 328 HTML pages, largest chunk 171.3 KB gzip
+  # entry 16.5 KB gzip, home 75.0 KB; static export audit passed
+
+  pnpm e2e
+  # 382 passed (3.4m); every suite, including offline, catalog, recipes,
+  # stacks and the remaining legacy tools
+  ```
+
+  `e2e/compute.spec.ts` adds a default-answer case and a field-change case for
+  every Batch 4 page. Nine pages are checked in the prerendered HTML; Random
+  Picker is the only nondeterministic page, and Age Calculator's as-of-today
+  default is checked through its fixed birth-date caption. The offline suite
+  now visits `/tools/salary-calculator` and resolves its frozen manifest
+  through the generated `legacySlugs` alias.
+
+- **Commits:** one implementation per commit as listed above. The E2E cases,
+  the offline salary lookup and this record are in the final verification
+  commit; its hash is reported in the handoff because a commit cannot embed its
+  own hash.
