@@ -85,6 +85,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/encryptor/meta"),
     load: () => import("@liteutils/tools/encryptor"),
   },
+  "favicon-generator": {
+    meta: () => import("@liteutils/tools/favicon-generator/meta"),
+    load: () => import("@liteutils/tools/favicon-generator"),
+  },
   "find-replace": {
     meta: () => import("@liteutils/tools/find-replace/meta"),
     load: () => import("@liteutils/tools/find-replace"),

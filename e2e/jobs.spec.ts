@@ -286,6 +286,43 @@ test("remove background lifts the sample and downloads a transparent PNG", async
   expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
 })
 
+test("favicon generator builds a letter fallback ZIP with no file", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/favicon-generator")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("from the letter L.")
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("letter-L-icons.zip")
+})
+
+test("favicon generator builds a sample icon ZIP and downloads it", async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto("/tools/favicon-generator")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("640 × 420")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("from sample.png.")
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("sample-icons.zip")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-icons.zip"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 2).toString()).toBe("PK")
+  expect([...zipEntryNames(bytes)].sort()).toEqual([
+    "favicon-16.png",
+    "favicon-32.png",
+    "favicon-48.png",
+    "favicon.ico",
+    "icon-192.png",
+    "icon-512.png",
+    "site.webmanifest",
+  ])
+})
+
 test("pdf merge runs in a pooled worker without main-thread long tasks", async ({ page }) => {
   test.setTimeout(180_000)
   await page.goto("/tools/pdf-merge")

@@ -829,23 +829,26 @@
   {
     "slug": "favicon-generator",
     "name": "Favicon Generator",
-    "description": "Generate favicon and PWA icons from a logo or letter.",
+    "description": "Generate favicon PNGs, an ICO and a web manifest from a logo or a letter.",
     "category": "images",
-    "alsoIn": [],
-    "keywords": ["tiny", "icon", "favicon", "generator", "snapshots"],
-    "icon": "camera",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["design", "developer"],
+    "keywords": ["favicon generator", "site icon", "app icons", "ico maker"],
+    "icon": "square",
+    "kind": "job",
+    "impl": "favicon-generator",
     "accepts": ["image", "svg"],
+    "acceptsMin": 0,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["image", "svg"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["zip"],
+        "arity": "one"
       }
     }
   },

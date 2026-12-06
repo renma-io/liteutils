@@ -1547,6 +1547,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { tolerance: 42 },
         input: { type: "files", tokens: ["image"], count: 1 },
       },
+      {
+        slug: "favicon-generator",
+        defaults: { letter: "L", background: "#E4572E", shape: "rounded" },
+        nonDefault: { letter: "ACME", background: "#e4572e", shape: "circle" },
+        nonDefaultValues: { letter: "ACME", background: "#E4572E", shape: "circle" },
+        input: { type: "files", tokens: ["image"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {
