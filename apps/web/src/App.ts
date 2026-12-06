@@ -48,6 +48,11 @@ const RecipePageLazy = Component.lazy("RecipePage", () =>
 const DevRouteLazy = import.meta.env.DEV
   ? Component.lazy("DevRoute", () => import("./dev/DevRoute.ts").then((module) => module.DevRoute))
   : undefined
+const DevFieldsRouteLazy = import.meta.env.DEV
+  ? Component.lazy("DevFieldsRoute", () =>
+      import("./dev/DevFieldsRoute.ts").then((module) => module.DevFieldsRoute),
+    )
+  : undefined
 
 /**
  * The browser entry calls this before hydrating a prerendered route, so the
@@ -76,6 +81,10 @@ export const preloadRoute = (route: typeof AppRoute.Type): Promise<void> => {
       return import.meta.env.DEV && DevRouteLazy !== undefined
         ? DevRouteLazy.preload()
         : Promise.resolve()
+    case "DevFields":
+      return import.meta.env.DEV && DevFieldsRouteLazy !== undefined
+        ? DevFieldsRouteLazy.preload()
+        : Promise.resolve()
     default:
       return Promise.resolve()
   }
@@ -96,8 +105,15 @@ const devPage = (h: Html.H<Message>) =>
     ? DevRouteLazy(h, { fallback: () => pageFallback(h) })
     : NotFoundPage(h)
 
+const devFieldsPage = (h: Html.H<Message>) =>
+  import.meta.env.DEV && DevFieldsRouteLazy !== undefined
+    ? DevFieldsRouteLazy(h, { fallback: () => pageFallback(h) })
+    : NotFoundPage(h)
+
 const canonicalPath = (route: typeof AppRoute.Type): string =>
-  route._tag === "Dev" && !import.meta.env.DEV ? "/404" : pathOf(route)
+  (route._tag === "Dev" || route._tag === "DevFields") && !import.meta.env.DEV
+    ? "/404"
+    : pathOf(route)
 
 const StagedFile = Schema.Struct({
   id: Schema.String,
@@ -185,6 +201,10 @@ const titleOf = (route: typeof AppRoute.Type): string => {
       return import.meta.env.DEV
         ? "Result block gallery (development) — Liteutils"
         : "Page not found — Liteutils"
+    case "DevFields":
+      return import.meta.env.DEV
+        ? "Field gallery (development) — Liteutils"
+        : "Page not found — Liteutils"
     case "NotFound":
       return "Page not found — Liteutils"
     default:
@@ -221,6 +241,10 @@ const descriptionOf = (route: typeof AppRoute.Type): string => {
     case "Dev":
       return import.meta.env.DEV
         ? "Every typed result block from the toolkit, rendered by one ResultBlocks renderer. Development only."
+        : "The page you requested does not exist."
+    case "DevFields":
+      return import.meta.env.DEV
+        ? "Every FieldSpec control, with inline issues and keyboard operation. Development only."
         : "The page you requested does not exist."
     case "NotFound":
       return "The page you requested does not exist."
@@ -503,7 +527,9 @@ export const App = Html.component({
                               ? RecipePageLazy(h, { fallback: () => pageFallback(h) })
                               : route._tag === "Dev"
                                 ? devPage(h)
-                                : NotFoundPage(h)
+                                : route._tag === "DevFields"
+                                  ? devFieldsPage(h)
+                                  : NotFoundPage(h)
 
         return drop.root(h.div.class("app-shell")).children(
           Sidebar(h, {

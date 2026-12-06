@@ -32,8 +32,9 @@ export const AppRoute = Route.union({
   Tool: Route.make("/tools/:slug", {
     params: { slug: Schema.String },
   }),
-  /** Development-only renderer gallery. Never added to PRERENDER_PATHS. */
+  /** Development-only renderer galleries. Never added to PRERENDER_PATHS. */
   Dev: Route.make("/dev/blocks"),
+  DevFields: Route.make("/dev/fields"),
   NotFound: Route.make("/*"),
 })
 

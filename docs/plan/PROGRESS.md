@@ -2561,3 +2561,125 @@ known "Local only" line and archetype copy.
 - **Commit:** `feat(web): add typed result block renderers`. This record is
   part of that commit; the final hash is reported in the handoff because a
   commit cannot embed its own hash.
+
+### 4.2 Field controls
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `a7b9e75`
+  (`feat(web): add typed result block renderers`); Phase 4.1 was signed off
+  and Phase 4.2 had not started.
+- **What landed:**
+  - `apps/web/src/fields/` now renders every `FieldSpec` type from UI_SPEC
+    §3 with the effect/ui kit: `number.ts` (`NumberField`, and `Slider` for
+    `control: "slider"`), `text.ts` (`Input`/textarea, primary pane and a
+    local `ReadTextFile` command for dropped `.txt`/`.md` files), `choice.ts`
+    (`ToggleGroup` for up to four choices, segmented control and chips, plus
+    a stateful kit `Select` wrapper), `toggle.ts` (`Switch`), `color.ts`
+    (native swatch, hex input, alpha `Slider` and an optional `EyeDropper`
+    command with an unsupported-browser notice), `date.ts` (`DateField` and,
+    with `withTime`, `TimeField`) and `list.ts` (`SortableList` rows with add,
+    remove and keyboard reorder). `index.ts` is the exhaustive
+    `FieldControl` dispatch; `shared.ts` holds the label, hint, input and
+    error classes; `types.ts` the render options.
+  - `model.ts` keeps the raw-value model: numbers stay strings while they are
+    half-typed, toggles are booleans, list values are arrays of raw row
+    records, and `rawValues` seeds every default. List rows carry an internal
+    `__liteutilsRowId` so `SortableList` keeps a stable identity; toolkit
+    decoding ignores the extra key. The same file normalises dates, hex and
+    alpha values and exposes `issueAt` for inline issues.
+  - Every control renders its issue with `aria-invalid="true"` on the
+    offending control and a `role="alert"` message, wired through the kit
+    `Field` described/invalid props. Help text stays smaller than the label
+    (`text-xs leading-relaxed text-ink-3` against `text-sm font-medium
+text-ink`).
+  - `apps/web/src/dev/fieldsFixture.ts` has a live fixture with one of every
+    type (both number controls, text/multiline/primary, three choice layouts,
+    toggle, alpha color, date with and without time, and an editable list) and
+    an issue fixture that starts invalid for all seven types, including
+    host-level messages the toolkit cannot produce for text and toggle.
+  - `apps/web/src/pages/DevFieldsPage.ts` is the `/dev/fields` gallery: a
+    live evidence section with the current raw values and decoded issue list,
+    the issue gallery, and a reset action. `apps/web/src/dev/DevFieldsRoute.ts`
+    is the lazy dev-only wrapper; `App.ts` guards it with
+    `import.meta.env.DEV`, falls back to `NotFoundPage` with canonical `/404`
+    in production, and `entry-client.ts` preloads it only in development.
+    `routes.ts` adds `DevFields` but no `PRERENDER_PATHS` entry;
+    `routes.test.ts` asserts the route is not prerendered.
+  - `apps/web/src/fields/controls.test.ts` has 10 unit tests for the gallery
+    and the view/event mapping: every type and issue renders, every control
+    has a name, raw defaults normalise, number input preserves half-typed
+    values, list add/update/remove/move keeps row identity, dates split into
+    calendar parts, and color hex/alpha round-trip.
+  - `e2e/dev/fields.spec.ts` drives the gallery with the keyboard only: Tab
+    reaches each control, number typing, slider `End`, choice arrow and Space,
+    select Enter/ArrowDown/Enter, switch Space, color text, date typing and
+    Enter, list typing, add and reorder all work, and no console or page error
+    occurs. `e2e/fields.spec.ts` asserts the production preview 404s without
+    app markup and that the route is absent from the export.
+- **Verification (Node `v24.22.3`, pnpm `12.26.0`, Vite `8.4.1`, Playwright
+  `1.65.2`):**
+
+  ```sh
+  pnpm check
+  # exit 0
+  # typecheck: 13/13 tasks successful
+  # lint: 0 errors (existing warning baseline only); XState/Effect guard passed;
+  #       toolkit boundary guard passed
+  # test: 16/16 tasks successful
+  #       85 toolkit (4 files) + 9 tools (1 file) + 5 machines (3 files)
+  #       + 90 web (17 files) = 189 passed
+  # catalog: 12 passed (1 file)
+  # total: 201 passed, 0 failed or skipped
+  ```
+
+  The web run includes `controls.test.ts` (10), `routes.test.ts` (1),
+  `ResultBlocks.test.ts` (3) and the existing suites. The new files add no
+  lint errors or warnings; `model.ts` no longer spreads a string, `withAlpha`
+  uses a module-scope channel helper, and the unused message aliases are gone.
+
+  ```sh
+  pnpm build
+  # exit 0 in 5.386 s
+  # [liteutils] wrote 3 static files for 167 prerender paths (144 tools, 14 categories)
+  # [liteutils] finalized 161 nested route(s) as index.html
+  # [liteutils] audited 51 JS chunks and 328 HTML pages for local-only resources
+  # [liteutils] largest chunk assets/es-2R1mB6im.js at 171.3 KB gzip
+  # [liteutils] entry assets/index-C_sEsUaD.js at 16.8 KB gzip (budget 20 KB)
+  # [liteutils] home index.html at 73.5 KB (budget 120 KB)
+  # [liteutils] static export audit passed
+  ```
+
+  The export has no `dev/fields/index.html` or `dev/fields.html`; a grep for
+  `dev/fields` in `apps/web/dist/sitemap.xml` printed `0`, and no JS or HTML
+  file contains "Field gallery". The entry stays at 16.8 KB gzip and keeps
+  3.2 KiB of headroom under the 20 KB budget.
+
+  ```sh
+  pnpm exec playwright test --project=dev e2e/dev/fields.spec.ts \
+    --project=chromium e2e/fields.spec.ts
+  # Running 2 tests using 1 worker
+  # ✓ [chromium] the development field gallery is absent from the production export
+  # ✓ [dev] the development field gallery shows every type and its issue state
+  # 2 passed (21.7 s), exit 0
+  ```
+
+  The production server rebuilt the export and reran the audit during the run;
+  the output matched the build above. The dev project reused the Vite server
+  on :4174. The keyboard test also asserts at least seven `aria-invalid`
+  controls and seven alerts in the issue gallery, and waits briefly before
+  asserting that no console or page error was collected.
+
+- **Runtime dependencies:** none added, removed or upgraded; any browser
+  `EyeDropper` is feature-detected, and the control otherwise renders the
+  native color input.
+- **Frozen legacy:** `apps/web/src/ToolFields.ts` was read for field
+  semantics but was not edited, and `ToolPageFrame.ts` is unchanged. The new
+  controls are not mounted in the legacy workbench; Phase 4.3's `ComputeHost`
+  is the first production host.
+- **Deferred:** URL state, synchronous compute, stale-result handling and the
+  production form layout are Phase 4.3. The full `pnpm e2e` suite and UI_SPEC
+  §6 sign-off wait for the Phase 4 sign-off. The gallery has no screenshots
+  because it is dev-only and intentionally absent from production. Nested list
+  rows and multi-page date pickers rely on the kit components as shipped.
+- **Commit:** `feat(web): add typed field controls`. This record is part of
+  that commit; the final hash is reported in the handoff because a commit
+  cannot embed its own hash.
