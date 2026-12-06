@@ -1364,6 +1364,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { mode: "chunks", ranges: "2-4", chunkSize: 5 },
         input: { type: "files", tokens: ["pdf"], count: 1 },
       },
+      {
+        slug: "pdf-compress",
+        defaults: { level: "balanced", outputName: "compressed.pdf" },
+        nonDefault: { level: "smallest", outputName: "lean.pdf" },
+        nonDefaultValues: { level: "smallest", outputName: "lean.pdf" },
+        input: { type: "files", tokens: ["pdf"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

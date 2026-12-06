@@ -1917,23 +1917,26 @@
   {
     "slug": "pdf-compress",
     "name": "Compress PDF",
-    "description": "Shrink a PDF while keeping its text selectable.",
+    "description": "Shrink a PDF's file structure while keeping its text selectable.",
     "category": "pdf",
     "alsoIn": [],
-    "keywords": ["paper", "press", "pdf", "compress", "paperwork"],
-    "icon": "folder",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["compress pdf", "reduce pdf size", "shrink pdf", "pdf compressor"],
+    "icon": "compress",
+    "kind": "job",
+    "impl": "pdf-compress",
     "accepts": ["pdf"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["pdf"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
       }
     }
   },

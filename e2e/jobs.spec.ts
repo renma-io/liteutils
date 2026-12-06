@@ -132,3 +132,21 @@ test("pdf split writes one PDF per range from a sample", async ({ page }) => {
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
 })
+
+test("pdf compress keeps text selectable and downloads the new file", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/pdf-compress")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("Pages: 3")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Compressed sample.pdf:")
+  await expect(page.getByTestId("job-result")).toContainText("Text stays selectable.")
+  expect(await workerStarts(page), "compression must run in a pooled worker").toBeGreaterThan(0)
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="compressed.pdf"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+})
