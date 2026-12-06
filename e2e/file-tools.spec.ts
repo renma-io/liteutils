@@ -52,10 +52,11 @@ for (const tool of fileTools) {
 
 test("qr-scanner actually decodes its generated sample", async ({ page }) => {
   await page.goto("/tools/qr-scanner")
-  await page.getByTestId("use-example").click()
-  await expect(page.locator(".staged-list li")).toHaveCount(1)
-  await page.getByTestId("run-tool").click()
-  await expect(page.getByTestId("tool-result")).toContainText(
+  await page
+    .locator('[data-field-path="payload"] input')
+    .fill("https://liteutils.site/liteutils-qr-sample")
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toContainText(
     "https://liteutils.site/liteutils-qr-sample",
     { timeout: 60_000 },
   )

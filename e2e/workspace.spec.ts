@@ -145,9 +145,10 @@ test("the installed shell runs a tool offline", async ({ page, context }) => {
   try {
     await page.reload()
     await expect(page.locator("h1")).toBeVisible()
-    await page.getByTestId("use-example").click()
-    await page.getByTestId("run-tool").click()
-    await expect(page.getByTestId("tool-result")).toContainText("a", { timeout: 30_000 })
+    await page.locator('[data-field-path="text"] textarea').fill("a")
+    await expect(page.locator("[data-compute-result]")).toContainText("Words: 1", {
+      timeout: 30_000,
+    })
   } finally {
     await context.setOffline(false)
   }
