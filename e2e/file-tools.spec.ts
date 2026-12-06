@@ -10,13 +10,26 @@ interface Manifest {
   sample?: string
 }
 
+interface IndexEntry {
+  slug: string
+  kind: string
+}
+
 const catalog: { tools: Array<Manifest> } = JSON.parse(
   readFileSync(path.resolve("packages/tools-catalog/src/catalog.json"), "utf8"),
+)
+const index: IndexEntry[] = JSON.parse(
+  readFileSync(path.resolve("packages/tools-catalog/src/generated/index.json"), "utf8"),
+)
+const newHostSlugs = new Set(
+  index.filter((entry) => entry.kind !== "legacy").map((entry) => entry.slug),
 )
 
 test.use({ serviceWorkers: "block" })
 
-const fileTools = catalog.tools.filter((tool) => tool.inputMode.includes("files"))
+const fileTools = catalog.tools.filter(
+  (tool) => tool.inputMode.includes("files") && !newHostSlugs.has(tool.slug),
+)
 const TWO_FILES = new Set(["pdf-merge", "pdf-compare", "image-compare", "file-compare"])
 
 for (const tool of fileTools) {

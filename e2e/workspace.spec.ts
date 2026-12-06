@@ -38,7 +38,7 @@ test("a Desk file stages into a tool and the output comes back", async ({ page }
   })
   await expect(page.locator(".desk-card")).toContainText("shelf-paper.svg")
 
-  await page.goto("/tools/image-resize")
+  await page.goto("/tools/image-compress")
   const shelfItem = page.locator(".desk-shelf-list li", { hasText: "shelf-paper.svg" })
   await expect(shelfItem).toBeVisible()
   await shelfItem.getByRole("button", { name: "Stage" }).click()
@@ -52,7 +52,7 @@ test("a Desk file stages into a tool and the output comes back", async ({ page }
 
   await page.goto("/desk")
   await expect(page.locator(".desk-card")).toHaveCount(2)
-  await expect(page.locator(".desk-list")).toContainText("shelf-paper-800x")
+  await expect(page.locator(".desk-list")).toContainText("shelf-paper-compressed")
 })
 
 test("a stack processes two images and downloads one ZIP", async ({ page }) => {

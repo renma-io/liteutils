@@ -1310,11 +1310,12 @@
     "description": "Resize by pixels or percentage with the aspect ratio locked.",
     "category": "images",
     "alsoIn": [],
-    "keywords": ["snapshot", "resize", "image", "snapshots"],
-    "icon": "camera",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["resize image", "image resizer", "scale image", "change image size"],
+    "icon": "resize",
+    "kind": "job",
+    "impl": "image-resize",
     "accepts": ["image", "svg"],
+    "acceptsMin": 1,
     "featured": true,
     "io": {
       "in": {
@@ -1323,7 +1324,9 @@
         "arity": "many"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "many"
       }
     }
   },
