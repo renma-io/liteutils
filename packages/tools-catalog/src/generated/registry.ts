@@ -77,6 +77,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/diff-checker/meta"),
     load: () => import("@liteutils/tools/diff-checker"),
   },
+  encryptor: {
+    meta: () => import("@liteutils/tools/encryptor/meta"),
+    load: () => import("@liteutils/tools/encryptor"),
+  },
   "find-replace": {
     meta: () => import("@liteutils/tools/find-replace/meta"),
     load: () => import("@liteutils/tools/find-replace"),

@@ -645,22 +645,23 @@
   {
     "slug": "decrypt-text",
     "name": "Decrypt Text",
-    "description": "Read a message encrypted with Text Lock.",
+    "description": "Unlock an enc1 message with its passphrase and read the original text in this tab.",
     "category": "security",
-    "alsoIn": [],
-    "keywords": ["text", "unlock", "decrypt", "aes", "gcm", "passphrase", "signal"],
+    "alsoIn": ["text"],
+    "keywords": ["decrypt text", "text unlock", "enc1", "aes gcm", "passphrase"],
     "icon": "lock",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": [],
+    "kind": "compute",
+    "impl": "encryptor",
+    "accepts": ["text"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": []
+        "formats": ["text"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
@@ -713,22 +714,23 @@
   {
     "slug": "encrypt-text",
     "name": "Encrypt Text",
-    "description": "Password-protected text as Base64.",
+    "description": "Lock text into a passphrase-protected enc1 message that only the same passphrase can unlock.",
     "category": "security",
-    "alsoIn": [],
-    "keywords": ["text", "lock", "encrypt", "aes", "gcm", "password", "signal"],
+    "alsoIn": ["text"],
+    "keywords": ["encrypt text", "text lock", "aes gcm", "passphrase", "enc1"],
     "icon": "lock",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": [],
+    "kind": "compute",
+    "impl": "encryptor",
+    "accepts": ["text"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": []
+        "formats": ["text"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

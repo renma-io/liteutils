@@ -1153,6 +1153,32 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { weight: 85, exercise: 30, climate: "hot" },
         input: { type: "none" },
       },
+      {
+        slug: "encrypt-text",
+        impl: "encryptor",
+        defaults: { text: "", passphrase: "" },
+        nonDefault: {
+          text: "A launch code for the archive.",
+          passphrase: "another paper lantern",
+        },
+        nonDefaultValues: {
+          text: "A launch code for the archive.",
+          passphrase: "another paper lantern",
+        },
+      },
+      {
+        slug: "decrypt-text",
+        impl: "encryptor",
+        defaults: { text: "", passphrase: "" },
+        nonDefault: {
+          text: "enc1:V3UaMAwV2QBociZiIfMMfDfPgJMwIc9VgFoFqxEVRt0bDWbxs22F3isuS7npf+NPmEAvh2T5/ki4anKSsY3EHG9oG3WjiXfiQfT5Imnv5yKiEfnnXbcgdpAN3bmIZemx7A==",
+          passphrase: "paper lantern",
+        },
+        nonDefaultValues: {
+          text: "enc1:V3UaMAwV2QBociZiIfMMfDfPgJMwIc9VgFoFqxEVRt0bDWbxs22F3isuS7npf+NPmEAvh2T5/ki4anKSsY3EHG9oG3WjiXfiQfT5Imnv5yKiEfnnXbcgdpAN3bmIZemx7A==",
+          passphrase: "paper lantern",
+        },
+      },
     ]
 
     for (const fixture of fixtures) {
