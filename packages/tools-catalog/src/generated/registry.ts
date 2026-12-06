@@ -269,6 +269,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/tip-split/meta"),
     load: () => import("@liteutils/tools/tip-split"),
   },
+  "totp-generator": {
+    meta: () => import("@liteutils/tools/totp-generator/meta"),
+    load: () => import("@liteutils/tools/totp-generator"),
+  },
   "type-scale": {
     meta: () => import("@liteutils/tools/type-scale/meta"),
     load: () => import("@liteutils/tools/type-scale"),

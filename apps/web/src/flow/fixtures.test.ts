@@ -1204,6 +1204,13 @@ describe("v1 recipe fixtures", () => {
           secret: "another demo secret",
         },
       },
+      {
+        slug: "totp-generator",
+        defaults: { secret: "JBSWY3DPEHPK3PXP" },
+        nonDefault: { secret: "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ" },
+        nonDefaultValues: { secret: "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ" },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

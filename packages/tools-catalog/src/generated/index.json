@@ -3085,22 +3085,28 @@
   {
     "slug": "totp-generator",
     "name": "2FA Code Generator (TOTP)",
-    "description": "Live authenticator codes from a secret or otpauth link.",
+    "description": "Generate the current and next six-digit TOTP code from a Base32 secret or an otpauth link.",
     "category": "security",
-    "alsoIn": [],
-    "keywords": ["totp", "generator", "2fa", "otp", "authenticator", "otpauth", "code", "signal"],
+    "alsoIn": ["developer"],
+    "keywords": [
+      "totp generator",
+      "2fa code",
+      "authenticator code",
+      "otpauth",
+      "one time password"
+    ],
     "icon": "lock",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "totp-generator",
     "accepts": [],
     "featured": false,
     "io": {
       "in": {
-        "type": "text",
-        "formats": []
+        "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
