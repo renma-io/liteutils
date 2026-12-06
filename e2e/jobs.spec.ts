@@ -250,6 +250,24 @@ test("image compare builds a side-by-side sample and downloads it", async ({ pag
   expect(bytes.readUInt32BE(20)).toBe(420)
 })
 
+test("image palette pulls swatches and CSS from the sample", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/image-palette")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("640 × 420")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 30_000 })
+  const result = page.getByTestId("job-result")
+  const swatches = result.locator('[data-block-kind="swatches"]')
+  await expect(swatches).toHaveCount(1)
+  expect(await swatches.locator("button").count()).toBeGreaterThanOrEqual(2)
+  await expect(result).toContainText("#")
+  const css = result.locator('[data-block-kind="code"]')
+  await expect(css).toContainText(":root {")
+  await expect(css).toContainText("--palette-1")
+})
+
 test("pdf merge runs in a pooled worker without main-thread long tasks", async ({ page }) => {
   test.setTimeout(180_000)
   await page.goto("/tools/pdf-merge")

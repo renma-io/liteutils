@@ -1296,23 +1296,25 @@
   {
     "slug": "image-palette",
     "name": "Palette from Image",
-    "description": "Pull a CSS-ready palette from a photo.",
+    "description": "Pull up to six dominant colors from a photo and copy the CSS.",
     "category": "images",
-    "alsoIn": [],
-    "keywords": ["palette", "pull", "image", "snapshots"],
-    "icon": "camera",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["design"],
+    "keywords": ["image palette", "color extractor", "palette from photo", "css colors"],
+    "icon": "palette",
+    "kind": "job",
+    "impl": "image-palette",
     "accepts": ["image", "svg"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["image", "svg"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["css"]
       }
     }
   },

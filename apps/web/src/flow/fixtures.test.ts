@@ -1533,6 +1533,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { mode: "difference", gap: 0 },
         input: { type: "files", tokens: ["image"], count: 2 },
       },
+      {
+        slug: "image-palette",
+        defaults: { colors: 6 },
+        nonDefault: { colors: "3" },
+        nonDefaultValues: { colors: 3 },
+        input: { type: "files", tokens: ["image"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {
