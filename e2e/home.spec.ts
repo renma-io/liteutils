@@ -6,6 +6,7 @@ test("a PDF dropped on home suggests Merge PDF and arrives staged", async ({ pag
   const externalRequests: Array<string> = []
   page.on("request", (request) => {
     const url = new URL(request.url())
+    if (url.protocol !== "http:" && url.protocol !== "https:") return
     if (!["127.0.0.1", "localhost", "::1", "[::1]"].includes(url.hostname)) {
       externalRequests.push(request.url())
     }
