@@ -5571,3 +5571,294 @@ recorded in Batch 7b.
   counts for the three document jobs, `64991cd` adds the Batch 5 E2E coverage,
   `5146615` updates the moved QR and word-count E2E selectors, then this
   record.
+
+## Phase 5 sign-off
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `7394d10`
+  (`docs(plan): record phase 5.4 batch 5`); Phase 5.1-5.4 and every Batch 5 port
+  were complete, and Phase 6 had not started.
+- **Scope:** a full-tree audit of the Phase 5 Done-whens in REARCHITECTURE
+  §5.1-§5.4 against the worker machines, pool and host tests, the JobHost state
+  machine and E2E coverage, the flow split/each/merge test, the generated
+  catalog, the inventory join, the prerendered export and the complete E2E
+  suite. No source, test or config change was needed; only this record changes
+  in the sign-off commit.
+- **Rule applied:** REARCHITECTURE §1.4: `pnpm check` before the commit, plus
+  `pnpm build` (with `scripts/audit-build.mjs`) and the full `pnpm e2e` before
+  phase sign-off. `TURBO_FORCE=true` was used for `check` and `build`, so
+  neither came from the Turbo cache. Commands ran under Node `v26.14.0`, pnpm
+  `12.26.0`, Vite `8.4.1` and Playwright `1.65.2`.
+
+### Step audit
+
+- **5.1 Worker host and pool:** the Done-when holds.
+  `packages/machines/test/workerSlot.test.ts` has **6** cases: progress plus a
+  stored result; channel reuse for a second job; a failed job returning the
+  slot to `ready`; cancel aborting then terminating; a crash that only moves
+  that slot to `crashed` and recovers after `RETRY`; and 60-second idle
+  eviction followed by a lazy restart. `apps/web/src/workers/JobPool.test.ts`
+  has **4** cases: the `max(1, min(4, hardwareConcurrency - 1))` clamp,
+  foreground slot 0 versus background slot 1, single-slot foreground priority,
+  and crash isolation across a three-slot pool. `jobRunner.test.ts` has **3**
+  cases: preset merge/decode with progress and result, a typed failure, and an
+  early stream stop aborting the job signal. The pool keeps one slot for the
+  page, evicts idle workers after 60 s, and restarts only the crashed slot. The
+  PDF merge proof below confirms the worker path in Chromium.
+- **5.2 JobHost:** the Done-when holds for the automatable UI_SPEC §6 clauses,
+  with the same two pre-existing shell gaps recorded at the end of this
+  section. `apps/web/src/hosts/jobHostModel.test.ts` has **15** cases covering
+  accept copy, matching, byte/page summaries, run labels, the live cap, output
+  counts and ZIP naming. `e2e/dev/job.spec.ts` has **6** cases: empty → sample
+  → run → ZIP download → Save to Desk → Start over; drop → inspect → reorder →
+  remove; a live re-run after a field change; cancel; a failure followed by
+  Retry; and the 390×844 choose-files/options layout. `e2e/jobs.spec.ts` runs
+  the real host on every job page, and `e2e/shell.spec.ts` applies UI_SPEC §6 to
+  the ported `/tools/pdf-merge` page: the workspace starts within 120 px, the
+  privacy proof appears once, the legacy workbench is absent, and the 390 px
+  Choose files button is visible without scrolling. The ZIP, Desk, Start over,
+  cancel and Retry states are host-level behaviour shared by every job page.
+- **5.3 Job step runner and one-step flow:** the Done-when holds.
+  `packages/flow/src/engine.test.ts` has **7** cases, including the explicit
+  split → each → merge case: one seed file becomes `alpha.txt` and `beta.txt`,
+  `each` runs once per branch, and the `all` merge sees both results. The two
+  adapter cases prove text becomes a named `File` before a step and a
+  text-like file becomes a decoded text item. `apps/web/src/flow/stepRunner.test.ts`
+  has **6** cases: a worker job through a fake pool (request, lane, progress
+  and result items), a main-thread job with decoded values, text naming, a
+  failure mapped to `StepFailure`, a missing pool and the legacy fallback.
+  `/tools/image-resize` is the real one-step proof in `e2e/jobs.spec.ts`:
+  sample → run → resized result → download. At the 5.3 commit the
+  Publish-ready screenshot starter mixed ported `image-resize` with the
+  then-legacy `image-convert` and `image-compress`; Batch 5 ported those, so
+  the current tree has no legacy job left to mix. The stronger end state is
+  every job step on the new runner, and `e2e/recipes.spec.ts` and
+  `e2e/stacks.spec.ts` still pass with the three-step starter.
+- **5.4 Every legacy job port:** the Done-when holds. The generated catalog
+  reports **145 pages, 132 implementations and 8 legacy pages**. The **48** job
+  pages cover all **52** existing job inventory rows: **47** rows resolve to a
+  job page (the 48th job page is the extra `pdf-word-counter` companion) and the
+  five rows the audit reclassified to compute (`base64`,
+  `color-blindness-simulator`, `css-pattern-generator`, `pdf-word-counter` →
+  `word-count`, `svg-optimizer`) resolve to compute pages. No existing job row
+  resolves to a legacy page. `e2e/jobs.spec.ts` has **47** cases, references all
+  48 job pages, and checks the result/download signatures plus the
+  worker/main-thread routing assertions. The job portion of
+  `e2e/file-tools.spec.ts` is replaced by `e2e/jobs.spec.ts`; the file now
+  generates only the seven remaining file-bearing workspace rows and keeps one
+  redundant QR smoke test until Phase 8 gives the workspaces their own suite.
+  `e2e/catalog.spec.ts` walks all 145 pages and passes.
+
+### Inventory join
+
+The explicit join reads `docs/plan/tool-inventory.csv` (563 rows), uses
+`liteutils_slug` when present and falls back to `slug`, then resolves the
+generated entry through `apps/web/public/_redirects` when the row is
+`exists-renamed`. Rows with status `new` are future tools and are excluded from
+the candidate check. The 144 candidate rows produce:
+
+```text
+inventory rows: 563
+  proposed_kind: 205 job, 338 compute, 20 workspace
+candidate rows (exists / exists-renamed / liteutils-only): 144
+  compute: 84 resolved, 0 legacy, 84 compute-page targets
+  job:     52 resolved, 0 legacy, 47 job pages + 5 additional compute pages
+  workspace: 8 resolved, 8 legacy
+unresolved candidates: 0
+candidate rows resolving to a legacy page: 8
+  workspace/exists: audio-trimmer, image-crop, pdf-organizer, pdf-redact,
+                    pdf-sign, screenshot-studio, video-trim, voice-recorder
+non-workspace candidate rows resolving to a legacy page: 0
+legacy pages not represented by a workspace/exists row: 0
+```
+
+All **205** inventory `job` rows (including the 153 future `new` rows) have
+zero legacy targets. The 84 compute-row targets plus the five job rows
+reclassified to compute give the **89** compute pages in the generated index;
+the 47 job-row targets plus the extra `pdf-word-counter` page give the **48**
+job pages. The three renamed compute rows resolve through generated redirects:
+`json-formatter` → `/tools/json-format` → `json-formatter`,
+`salary-calculator` → `/tools/salary-converter` → `salary-calculator`, and
+`temperature-converter` → `/tools/oven-temperature-converter` →
+`temperature-converter`. The remaining eight legacy pages are exactly the eight
+`workspace/exists` rows, so the phase's "zero legacy job rows" target is
+complete without claiming any workspace port.
+
+### Page count and word-count continuity
+
+- **145 pages reconciled:** the 144 candidate rows resolve one-to-one to 144
+  generated pages (no row duplicates another row's target). The only generated
+  page with no candidate row is the deliberate extra `pdf-word-counter` job
+  page, so 144 + 1 = **145**. The index has 145 unique slugs: **89 compute, 48
+  job, 0 workspace and 8 legacy**. There are no duplicate slugs, redirect
+  sources or sitemap URLs; the export has 145 `dist/tools/*` directories and
+  the sitemap has 168 URLs (145 tools, 14 categories and 9 app routes).
+  `package.json` still describes the original **144 tools**; the 145th page is
+  the compatibility page, not a new catalog tool.
+- **`word-count` stays compute:** the old `/word-count` URL keeps the text
+  counter, its six-line receipt and the `wpm` option. `pdf-word-counter` is a
+  separate job page with no `legacySlugs`; neither slug redirects to the other.
+  The two starter recipes that end in `word-count`
+  (`starter-redact-tidy` and `starter-title-workshop`) still normalize, plan
+  and produce byte-for-byte the v1 runner's text. The normalization fixture
+  covers `wpm=200` and the clamped non-default `350`, and
+  `_shared/textStats.ts` is shared by the text and PDF counters so their rules
+  cannot drift. The inventory row `pdf-word-counter` still maps to `word-count`
+  as `exists-renamed` for saved-recipe compatibility; the extra job page is
+  keyed separately and is not an alias.
+- **No hidden duplicate alias:** `word-count` and `pdf-word-counter` have
+  distinct names, implementations, kinds and H1s. `_redirects` contains
+  `/category/words → /category/text`, three pre-catalog tool aliases and the
+  three `exists-renamed` tool redirects, but no `/tools/word-count` or
+  `/tools/pdf-word-counter` entry. The generator's duplicate-slug,
+  duplicate-name and `legacySlugs` collision rules are covered by the 17
+  generator tests, which passed.
+
+### Commands and counts
+
+```sh
+pnpm run catalog:check
+# pages 145 · implementations 132 · legacy 8
+# exit 0
+
+pnpm run catalog:check
+# same output; exit 0; git status --porcelain=v1 empty
+
+sha256sum packages/tools-catalog/src/generated/index.json \
+  packages/tools-catalog/src/generated/registry.ts \
+  packages/tools-catalog/src/catalog.json
+# f190ccd3… index.json
+# 27777fd3… registry.ts
+# 87d58e4c… catalog.json
+```
+
+```sh
+TURBO_FORCE=true pnpm check
+# typecheck: 14/14 successful, 0 cached
+# lint: 0 errors (warnings only); XState and toolkit boundary guards passed
+# tests: 18/18 Turbo tasks successful, 0 cached
+#   toolkit 85, machines 10, flow 34, tools 885, web 143, catalog 17
+#   1,174 passed, 0 failed or skipped
+```
+
+```sh
+TURBO_FORCE=true pnpm build
+# 145 tools, 14 categories, 168 prerender paths
+# 776 JS chunks and 330 HTML pages audited for local-only resources
+# entry assets/index-B8MY1kUn.js 17.3 KB gzip (budget 20 KB)
+# home index.html 76.1 KB (budget 120 KB)
+# largest chunk assets/es-DrkbAfv4.js 171.8 KB gzip
+# static export audit passed
+
+pnpm audit:build
+# same audit output; exit 0
+```
+
+The implementation budget was checked against the source maps and the emitted
+chunks, not just the whole-bundle headline:
+
+```text
+all 132 implementations have an index.ts chunk
+largest implementation chunk: sql-formatter 2.65 KiB gzip
+implementation range: 0.47-2.65 KiB gzip
+over 60 KB: 0
+Batch 5's 16 implementations: 0.47-1.66 KiB gzip
+  (word-count 0.47, svg-optimizer 0.72, decrypt-file 0.74, hash-generate 0.79,
+   encrypt-file 0.82, exif-remover 0.83, css-pattern-generator 0.89,
+   pdf-word-counter 0.90, svg-to-png 0.94, exif-viewer 1.00, pdf-to-images 1.07,
+   base64 1.15, color-blindness-simulator 1.16, qr-scanner 1.62,
+   pdf-compare 1.62, folder-inspector 1.66)
+```
+
+```sh
+pnpm e2e --project=chromium e2e/jobs.spec.ts
+# 47 passed (1.5m)
+
+pnpm e2e --project=chromium e2e/jobs.spec.ts \
+  --grep "pdf merge runs in a pooled worker without main-thread long tasks"
+# 1 passed (3.1s)
+
+pnpm e2e
+# 417 passed (8.1m), Chromium and dev projects
+```
+
+The targeted PDF proof records **1 worker start** and an independent passive
+`PerformanceObserver` probe measured **no longtask entries** during the merge
+(`totalMs: 0`), well under the 200 ms Done-when. The full suite includes the 47
+job cases, the six dev JobHost cases, the 145-page catalog walk, the recipes,
+stacks, workspace, offline and PWA suites.
+
+Focused phase-5 unit runs were also executed:
+
+```sh
+pnpm --filter @liteutils/machines exec vitest run test/workerSlot.test.ts
+# 6 passed
+
+pnpm --filter @liteutils/web exec vitest run src/workers/JobPool.test.ts \
+  src/workers/jobRunner.test.ts src/flow/stepRunner.test.ts \
+  src/hosts/jobHostModel.test.ts
+# 4 files, 28 passed
+
+pnpm --filter @liteutils/flow exec vitest run src/engine.test.ts
+# 7 passed
+
+pnpm --filter @liteutils/web exec vitest run src/flow/fixtures.test.ts
+# 9 passed
+```
+
+### Budgets and limitations
+
+| Measurement                  | Value                                                    |
+| ---------------------------- | -------------------------------------------------------- |
+| Entry chunk                  | 17.3 KB gzip (20 KB budget)                              |
+| Home HTML                    | 76.1 KB (120 KB budget)                                  |
+| Implementation chunks        | 132, **0.47-2.65 KiB gzip**, 0 over 60 KB                |
+| Largest implementation chunk | `sql-formatter` 2.65 KiB gzip                            |
+| Batch 5 implementations      | 16, 0.47-1.66 KiB gzip                                   |
+| Largest JS chunk             | existing Effect vendor, 171.8 KB gzip                    |
+| Shared generated registry    | 61.08 kB by Vite's gzip display (60,742 bytes, 59.3 KiB) |
+
+- **Shared registry watch:** the generated registry chunk is eager and grew
+  from the Phase 4 sign-off's 53.70 kB to 61.08 kB by Vite's decimal display
+  (59.3 KiB). It is a shared chunk, not an implementation chunk, so the 60 KB
+  implementation budget still holds for all 132 implementations; this is the
+  same watch item Phase 4 recorded for the next implementation batches, not a
+  Phase 5 job regression.
+- **UI_SPEC §6 first control:** the same pre-existing shell gap remains. A Tab
+  probe on `/tools/pdf-merge` starts with the shell/sidebar controls, so the
+  workspace's first control is not within three Tabs after the H1. Phase 3.2
+  and the Phase 4 sign-off already recorded this; the JobHost did not introduce
+  it.
+- **UI_SPEC §6 axe/Lighthouse:** Lighthouse is not a repo dependency and the
+  Phase 0 accessibility baseline was not rerun after the shell and job-host
+  changes. This remains the same recorded baseline gap as Phases 3 and 4.
+- **`e2e/file-tools.spec.ts`:** the job loop is gone; the remaining generated
+  cases are the seven legacy file-bearing workspaces (plus one redundant QR
+  smoke). Their kind-specific suite is Phase 8, so the file stays as the
+  workspace bridge rather than being deleted before those ports.
+- **Flow-text limits:** `hash-generate` cannot take upstream flow text (it
+  reads its own text field or a staged file) and `svg-to-png` no longer
+  receives upstream text directly because it is a job with a pasted-SVG field.
+  No current starter recipe chains into either; these limits were recorded in
+  Batch 5 rather than hidden behind alias pages.
+- **Thread routing:** `image-resize`, `images-to-pdf`, the image/canvas/media
+  jobs, `qr-scanner`, `svg-to-png`, `folder-inspector` and the three document
+  jobs stay on the main thread for browser capabilities; the pure PDF, archive,
+  file, crypto and media-worker-safe jobs use the pool. The PDF merge long-task
+  proof covers the pooled path; the main-thread jobs are covered by their E2E
+  result checks and the download signatures.
+
+### Outcome
+
+- **Phase 5 sign-off passed.** The 5.1, 5.2, 5.3 and 5.4 Done-whens hold. The
+  worker pool, JobHost, one-step flow runner, split/each/merge engine,
+  inventory migration and job suite are all covered by passing tests; the page
+  count is reconciled as 144 inventory pages plus the deliberate
+  `pdf-word-counter` compatibility page; and the eight remaining legacy pages
+  are exactly the eight workspace rows.
+- **No source, test or config file needed a change for this sign-off, and no
+  check was weakened.** The tree was clean before and after the runs; only this
+  record changes in the sign-off commit.
+- **No Phase 6 work was started.** Workspaces remain frozen for Phase 8.
+- **Commit:** `docs(plan): record Phase 5 sign-off`. This record cannot embed
+  its own hash; the final hash is reported in the handoff because a commit
+  cannot embed its own hash.
