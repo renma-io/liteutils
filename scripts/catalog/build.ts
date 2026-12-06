@@ -35,11 +35,14 @@ import {
 } from "@liteutils/domain"
 import {
   ICON_NAMES,
+  TEXT_FORMAT_FOR_TOKEN,
   decodeValues,
   type AcceptToken,
   type Fields,
   type IconName,
+  type Io,
   type Kind,
+  type Port,
   type Preset,
   type TextFormat,
 } from "@liteutils/toolkit"
@@ -378,6 +381,96 @@ const acceptsForMeta = (meta: AnyMeta, where: string): ReadonlyArray<AcceptToken
   return [...accept.tokens]
 }
 
+const isPrimaryTextField = (field: Fields[string]): boolean =>
+  field.type === "text" && field.primary === true
+
+const primaryTextField = (fields: Fields): string | undefined => {
+  for (const [key, field] of Object.entries(fields)) {
+    if (isPrimaryTextField(field)) return key
+  }
+  return undefined
+}
+
+const textFormatsForAccepts = (accepts: ReadonlyArray<AcceptToken>): ReadonlyArray<TextFormat> => {
+  const formats = new Set<TextFormat>()
+  for (const token of accepts) {
+    const format = TEXT_FORMAT_FOR_TOKEN[token]
+    if (format !== null) formats.add(format)
+  }
+  return [...formats]
+}
+
+const portFromProduces = (produces: ProducesLike | undefined, where: string): Port => {
+  if (produces === undefined) return fail(`${where} has no produces declaration.`)
+  if (produces.type === "text") {
+    if (produces.format === undefined) fail(`${where}.format is required for text output.`)
+    return { type: "text", formats: [produces.format] }
+  }
+  const tokens = produces.tokens ?? []
+  if (tokens.length === 0) fail(`${where}.tokens must not be empty.`)
+  if (produces.arity !== "one" && produces.arity !== "many") {
+    fail(`${where}.arity must be "one" or "many".`)
+  }
+  return { type: "files", tokens, arity: produces.arity }
+}
+
+/**
+ * Derive the chain ports from a definition's meta (CONTRACTS §11.1). Nobody
+ * writes `io` by hand: the generated index and the planner must agree.
+ */
+export const deriveIo = (
+  meta: AnyMeta,
+  accepts: ReadonlyArray<AcceptToken>,
+  where = `implementation "${meta.id}"`,
+): Io | null => {
+  if (meta.chain === false) return null
+
+  switch (meta.kind) {
+    case "compute": {
+      if (primaryTextField(meta.fields) === undefined) {
+        return {
+          in: { type: "none" },
+          out:
+            meta.output === undefined ? { type: "none" } : { type: "text", formats: [meta.output] },
+        }
+      }
+      return {
+        in: { type: "text", formats: textFormatsForAccepts(accepts) },
+        out: { type: "text", formats: [meta.output ?? "text"] },
+      }
+    }
+    case "job": {
+      if (meta.accepts === undefined || Array.isArray(meta.accepts)) {
+        fail(`${where}.accepts is required for a job.`)
+      }
+      return {
+        in: {
+          type: "files",
+          tokens: accepts.length > 0 ? [...accepts] : ["any"],
+          arity: meta.accepts.multiple ? "many" : "one",
+        },
+        out: portFromProduces(meta.produces, `${where}.produces`),
+      }
+    }
+    case "workspace": {
+      if (meta.produces === undefined) return null
+      if (meta.accepts === undefined || Array.isArray(meta.accepts)) {
+        fail(`${where}.accepts is required when a workspace has produces.`)
+      }
+      return {
+        in: {
+          type: "files",
+          tokens: accepts.length > 0 ? [...accepts] : ["any"],
+          arity: meta.accepts.multiple ? "many" : "one",
+        },
+        out: portFromProduces(meta.produces, `${where}.produces`),
+      }
+    }
+    default:
+      return fail(`${where}.kind must be compute, job or workspace.`)
+  }
+}
+
 const validateMeta = (implementation: LoadedImplementation): void => {
   const { directory, meta } = implementation
   const where = `implementation "${directory}"`
@@ -422,6 +515,10 @@ const validateMeta = (implementation: LoadedImplementation): void => {
     validateFileAccept(meta.accepts, `${where}.accepts`)
   }
   if (meta.kind === "workspace" && meta.produces !== undefined) {
+    if (!isRecord(meta.accepts)) {
+      fail(`${where}.accepts is required when a workspace declares produces.`)
+    }
+    validateFileAccept(meta.accepts, `${where}.accepts`)
     validateProduces(meta.produces, `${where}.produces`)
   }
   acceptsForMeta(meta, where)
@@ -563,6 +660,38 @@ export const legacyAccepts = (manifest: ToolManifest): ReadonlyArray<AcceptToken
   return ACCEPT_TOKEN_ORDER.filter((token) => tokens.has(token))
 }
 
+/**
+ * Derive the ports of a frozen legacy tool. Its `out` stays `unknown` until a
+ * port supplies a typed replacement, so the planner lets old steps through and
+ * the run checks them. File tools take every staged item at once, matching the
+ * old recipe runner, so `arity` is `many`.
+ */
+export const legacyIo = (manifest: ToolManifest): Io => {
+  const accepts = legacyAccepts(manifest)
+  const filesPort = (): Port => ({
+    type: "files",
+    tokens: accepts.length > 0 ? [...accepts] : ["any"],
+    arity: "many",
+  })
+  const textPort = (): Port => ({
+    type: "text",
+    formats: textFormatsForAccepts(accepts),
+  })
+  const out: Port = { type: "unknown" }
+  switch (manifest.inputMode) {
+    case "none":
+      return { in: { type: "none" }, out }
+    case "text":
+      return { in: textPort(), out }
+    case "files":
+      return { in: accepts.length > 0 ? filesPort() : { type: "none" }, out }
+    case "files+text":
+      return { in: accepts.length > 0 ? filesPort() : textPort(), out }
+    default:
+      return { in: { type: "none" }, out }
+  }
+}
+
 const claimSlug = (claims: Map<string, string>, slug: string, owner: string): void => {
   const existing = claims.get(slug)
   if (existing !== undefined) {
@@ -644,7 +773,7 @@ const legacyEntry = (tool: ToolManifest, name: string, category: CategoryId): In
     impl: "legacy",
     accepts: [...legacyAccepts(tool)],
     featured: tool.featured,
-    io: null,
+    io: legacyIo(tool),
   }
 }
 
@@ -736,8 +865,11 @@ export const buildEntries = ({
     kind: meta.kind,
     impl: meta.id,
     accepts: [...accepts],
+    ...(meta.kind !== "compute" && !Array.isArray(meta.accepts) && meta.accepts?.min !== undefined
+      ? { acceptsMin: meta.accepts.min }
+      : {}),
     featured: preset.featured ?? false,
-    io: null,
+    io: deriveIo(meta, accepts, `preset "${preset.slug}"`),
   }))
 
   const legacyTools = validateLegacyCatalog(legacyCatalog, legacyNames)

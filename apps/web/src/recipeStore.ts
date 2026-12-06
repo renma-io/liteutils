@@ -1,6 +1,14 @@
 import { Schema } from "effect"
-import { gunzipSync, gzipSync } from "fflate"
+import { gzipSync } from "fflate"
 import { getTool } from "@liteutils/tools-catalog"
+import {
+  RecipeSchema as RecipeV2Schema,
+  decodeShare,
+  legacyRecipeToRecipe,
+  recipeToLegacyView,
+  type LegacyRecipe,
+  type Recipe as RecipeV2,
+} from "@liteutils/flow"
 
 export const RecipeStepKind = Schema.Literals(["tool", "transform", "output"])
 
@@ -20,7 +28,9 @@ export const Recipe = Schema.Struct({
 })
 export type Recipe = typeof Recipe.Type
 
-const STORAGE_KEY = "liteutils-recipes-v1"
+/** The v2 store (CONTRACTS §11.5). v1 data is read once and migrated. */
+export const STORAGE_KEY = "liteutils-recipes-v2"
+export const LEGACY_STORAGE_KEY = "liteutils-recipes-v1"
 
 const step = (toolSlug: string): RecipeStep => {
   const tool = getTool(toolSlug)
@@ -76,22 +86,22 @@ export const STARTER_RECIPES: ReadonlyArray<Recipe> = [
 
 const hasStorage = (): boolean => typeof localStorage !== "undefined"
 
-export const listRecipes = (): ReadonlyArray<Recipe> => {
-  if (!hasStorage()) return STARTER_RECIPES
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw === null) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(STARTER_RECIPES))
-      return STARTER_RECIPES
-    }
-    const decoded = Schema.decodeUnknownSync(Schema.Array(Recipe))(JSON.parse(raw))
-    return decoded
-  } catch {
-    return STARTER_RECIPES
-  }
-}
+const decodeV2 = (raw: string): ReadonlyArray<RecipeV2> =>
+  Schema.decodeUnknownSync(Schema.Array(RecipeV2Schema))(JSON.parse(raw))
 
-const persist = (recipes: ReadonlyArray<Recipe>): void => {
+const toV2 = (recipe: Recipe): RecipeV2 =>
+  legacyRecipeToRecipe(
+    {
+      id: recipe.id,
+      name: recipe.name,
+      steps: recipe.steps,
+      createdAt: recipe.createdAt,
+    },
+    getTool,
+    { origin: "user" },
+  )
+
+const persistV2 = (recipes: ReadonlyArray<RecipeV2>): void => {
   if (!hasStorage()) return
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes))
@@ -100,21 +110,56 @@ const persist = (recipes: ReadonlyArray<Recipe>): void => {
   }
 }
 
+const seedV2 = (): ReadonlyArray<RecipeV2> => {
+  const recipes = STARTER_RECIPES.map(toV2)
+  persistV2(recipes)
+  return recipes
+}
+
+/** Read the canonical v2 recipes, migrating the v1 key on first use. */
+export const readRecipesV2 = (): ReadonlyArray<RecipeV2> => {
+  if (!hasStorage()) return STARTER_RECIPES.map(toV2)
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw !== null) return decodeV2(raw)
+  } catch {
+    // A corrupt v2 value falls through to the v1 read path.
+  }
+  try {
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY)
+    if (legacy !== null) {
+      const recipes = Schema.decodeUnknownSync(Schema.Array(Recipe))(JSON.parse(legacy))
+      const migrated = recipes.map(toV2)
+      persistV2(migrated)
+      return migrated
+    }
+  } catch {
+    // A corrupt v1 value falls through to the starter set.
+  }
+  return seedV2()
+}
+
+export const writeRecipesV2 = (recipes: ReadonlyArray<RecipeV2>): void => persistV2(recipes)
+
+/** The frozen v1 view the old RecipePage still renders. */
+export const listRecipes = (): ReadonlyArray<Recipe> => readRecipesV2().map(recipeToLegacyView)
+
 export const saveRecipe = (recipe: Recipe): ReadonlyArray<Recipe> => {
-  const existing = listRecipes()
+  const existing = readRecipesV2()
+  const saved = toV2(recipe)
   const index = existing.findIndex((candidate) => candidate.id === recipe.id)
   const next =
     index === -1
-      ? [...existing, recipe]
-      : existing.map((candidate) => (candidate.id === recipe.id ? recipe : candidate))
-  persist(next)
-  return next
+      ? [...existing, saved]
+      : existing.map((candidate) => (candidate.id === recipe.id ? saved : candidate))
+  persistV2(next)
+  return next.map(recipeToLegacyView)
 }
 
 export const deleteRecipe = (id: string): ReadonlyArray<Recipe> => {
-  const next = listRecipes().filter((recipe) => recipe.id !== id)
-  persist(next)
-  return next
+  const next = readRecipesV2().filter((recipe) => recipe.id !== id)
+  persistV2(next)
+  return next.map(recipeToLegacyView)
 }
 
 export const newRecipe = (): Recipe => ({
@@ -135,13 +180,6 @@ const toBase64Url = (bytes: Uint8Array): string => {
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")
 }
 
-const fromBase64Url = (value: string): Uint8Array => {
-  const base64 = value.replaceAll("-", "+").replaceAll("_", "/")
-  const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4)
-  const binary = atob(padded)
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0))
-}
-
 const recipePayload = (recipe: Recipe): string =>
   JSON.stringify({
     name: recipe.name,
@@ -153,6 +191,10 @@ const recipePayload = (recipe: Recipe): string =>
     })),
   })
 
+/**
+ * The old page still writes v1 `gz.` links. The flow share codec owns the new
+ * `r2.` links and decodes both v1 forms; see `decodeShare`.
+ */
 export const encodeRecipe = (recipe: Recipe): string => {
   const compressed = gzipSync(new TextEncoder().encode(recipePayload(recipe)), { level: 6 })
   return `${PAYLOAD_VERSION}${toBase64Url(compressed)}`
@@ -191,12 +233,27 @@ export const parseRecipeJson = (value: string): Recipe | null => {
 
 export const decodeRecipe = (value: string): Recipe | null => {
   try {
-    if (value.startsWith(PAYLOAD_VERSION)) {
-      const bytes = gunzipSync(fromBase64Url(value.slice(PAYLOAD_VERSION.length)))
-      return parseRecipeJson(new TextDecoder().decode(bytes))
+    const decoded = decodeShare(value)
+    if (decoded === null) {
+      // Keep the pre-compression plain base64 fallback for values that are not
+      // wrapped in the recipe hash.
+      return parseRecipeJson(decodeURIComponent(escape(atob(value))))
     }
-    // Shared links made before compression used plain base64.
-    return parseRecipeJson(decodeURIComponent(escape(atob(value))))
+    if (decoded.format === "r2") {
+      return recipeToLegacyView(decoded.recipe as RecipeV2)
+    }
+    const legacy = decoded.recipe as LegacyRecipe
+    return {
+      id: legacy.id ?? crypto.randomUUID(),
+      name: legacy.name,
+      steps: legacy.steps.map((entry, index) => ({
+        id: entry.id ?? `step-${index}`,
+        kind: entry.kind ?? "tool",
+        toolSlug: entry.toolSlug,
+        options: entry.options,
+      })),
+      createdAt: legacy.createdAt ?? Date.now(),
+    }
   } catch {
     return null
   }

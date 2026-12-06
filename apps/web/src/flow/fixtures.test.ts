@@ -1,0 +1,312 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from "vitest"
+import { Effect, Stream } from "effect"
+import { gzipSync } from "fflate"
+import {
+  decodeShare,
+  normalizeRecipe,
+  plan as planFlow,
+  runFlow,
+  textItem,
+  type FlowEvent,
+  type FlowInput,
+  type Recipe,
+  type RecipeStep,
+  StepRunner,
+} from "@liteutils/flow"
+import { ToolExecutionError } from "@liteutils/domain"
+import { getTool, TOOL_INDEX } from "@liteutils/tools-catalog"
+import { loadToolModule } from "@liteutils/tools-catalog/loaders"
+import type { ToolExecutorApi } from "@liteutils/services"
+import { recipeCatalog } from "./catalog.ts"
+import { makeStepRunner } from "./stepRunner.ts"
+import { applyTransform } from "../recipeTransforms.ts"
+import { STARTER_RECIPES, type RecipeStep as V1Step } from "../recipeStore.ts"
+
+const asInput = (recipe: Recipe): FlowInput => {
+  const first = recipe.steps.find((step) => step.off !== true)
+  if (first === undefined) return { type: "none" }
+  if (first.impl === "legacy-transform") return { type: "text" }
+  const entry = getTool(first.tool)
+  const port = entry?.io?.in
+  if (port?.type === "files") {
+    return { type: "files", tokens: [...port.tokens], count: 1 }
+  }
+  if (port?.type === "none") return { type: "none" }
+  return { type: "text" }
+}
+
+const valuesOf = (recipe: Recipe): ReadonlyMap<string, Readonly<Record<string, unknown>>> =>
+  new Map(recipe.steps.map((step) => [step.id, step.values]))
+
+const realExecutor: ToolExecutorApi = {
+  run: (input) =>
+    Stream.unwrap(
+      Effect.gen(function* () {
+        const module = yield* Effect.promise(() => loadToolModule(input.toolSlug))
+        if (module === undefined) {
+          return Stream.fail(
+            new ToolExecutionError({
+              toolSlug: input.toolSlug,
+              message: "The legacy tool is not available in this test.",
+            }),
+          )
+        }
+        return module.run(input)
+      }),
+    ),
+}
+
+const runRecipe = async (
+  recipe: Recipe,
+  input: FlowInput,
+  executor: ToolExecutorApi,
+  text = "The cat sat. Cat, sat!",
+): Promise<ReadonlyArray<FlowEvent>> => {
+  const plan = planFlow(recipe.steps, getTool, input)
+  expect(plan.issues).toEqual([])
+  const items = input.type === "text" ? [textItem({ text })] : input.type === "files" ? [] : []
+  return Effect.runPromise(
+    runFlow(plan, valuesOf(recipe), items, { fanIn: "stop" }).pipe(
+      Stream.runCollect,
+      Effect.provideService(StepRunner, makeStepRunner(executor)),
+    ),
+  )
+}
+
+const doneText = (events: ReadonlyArray<FlowEvent>): string => {
+  const done = events.findLast((event) => event.type === "StepDone")
+  return done?.type === "StepDone" ? (done.result.primaryText ?? "") : ""
+}
+
+const v1Text = async (steps: ReadonlyArray<V1Step>, text: string): Promise<string> => {
+  let current = text
+  for (const step of steps) {
+    if ((step.kind ?? "tool") === "transform") {
+      current = applyTransform(step.options, current)
+      continue
+    }
+    if ((step.kind ?? "tool") === "output") continue
+    const tool = getTool(step.toolSlug)
+    if (tool === undefined) throw new Error(`missing ${step.toolSlug}`)
+    const events = await Effect.runPromise(
+      Stream.runCollect(
+        realExecutor.run({
+          toolSlug: step.toolSlug,
+          engineId: tool.engineId,
+          files: [],
+          text: current,
+          options: { text: current, ...step.options },
+        }),
+      ),
+    )
+    for (const event of events) {
+      if (event.type === "OUTPUTS") current = event.text
+    }
+  }
+  return current
+}
+
+const normalized = async (steps: ReadonlyArray<V1Step>): Promise<Recipe> =>
+  normalizeRecipe(
+    {
+      name: "fixture",
+      steps: steps.map((step) => ({
+        id: step.id,
+        kind: step.kind,
+        toolSlug: step.toolSlug,
+        options: step.options,
+      })),
+      createdAt: 0,
+    },
+    recipeCatalog,
+  )
+
+describe("v1 recipe fixtures", () => {
+  it("normalizes every starter and plans it without issues", async () => {
+    for (const starter of STARTER_RECIPES) {
+      const recipe = await normalized(starter.steps)
+      const input = asInput(recipe)
+      const plan = planFlow(recipe.steps, getTool, input)
+      expect(plan.issues, starter.name).toEqual([])
+      expect(recipe.steps.length, starter.name).toBe(starter.steps.length)
+    }
+  })
+
+  it("keeps text starters byte-for-byte equal to the v1 runner", async () => {
+    const textStarters = STARTER_RECIPES.filter(
+      (starter) =>
+        starter.id !== "starter-publish-screenshot" &&
+        starter.id !== "starter-redact-flatten" &&
+        starter.id !== "starter-podcast-episode",
+    )
+    const sample: Readonly<Record<string, string>> = {
+      "starter-clean-dataset": "name,age\nAda,36\nGrace,37",
+      "starter-json-handoff": '{"name":"Ada","age":36}',
+      "starter-redact-tidy": "The cat sat. Cat, sat!",
+      "starter-title-workshop": "The cat sat. Cat, sat!",
+    }
+    for (const starter of textStarters) {
+      const recipe = await normalized(starter.steps)
+      const text = sample[starter.id] ?? "The cat sat. Cat, sat!"
+      const events = await runRecipe(recipe, { type: "text" }, realExecutor, text)
+      const expected = await v1Text(starter.steps, text)
+      expect(doneText(events), starter.name).toBe(expected)
+    }
+  })
+
+  it("normalizes a transform and output fixture and matches the v1 transform runner", async () => {
+    const steps: ReadonlyArray<V1Step> = [
+      {
+        id: "s1",
+        kind: "transform",
+        toolSlug: "",
+        options: { operation: "replace", find: "cat", replace: "dog" },
+      },
+      {
+        id: "s2",
+        kind: "transform",
+        toolSlug: "",
+        options: { operation: "uppercase" },
+      },
+      { id: "s3", kind: "output", toolSlug: "", options: { filename: "story.txt" } },
+    ]
+    const recipe = await normalized(steps)
+    expect(recipe.output).toEqual({ naming: "story.txt", deliver: "files" })
+    const plan = planFlow(recipe.steps, getTool, { type: "text" })
+    expect(plan.issues).toEqual([])
+    const events = await runRecipe(
+      recipe,
+      { type: "text" },
+      {
+        run: (input) =>
+          Stream.fail(
+            new ToolExecutionError({
+              toolSlug: input.toolSlug,
+              message: "The transform fixture must not call a tool.",
+            }),
+          ),
+      },
+    )
+    expect(doneText(events)).toBe("THE DOG SAT. CAT, SAT!")
+    const expected = applyTransform(
+      { operation: "uppercase" },
+      applyTransform(steps[0]!.options, "The cat sat. Cat, sat!"),
+    )
+    expect(doneText(events)).toBe(expected)
+  })
+
+  it("normalizes v1 gz and plain links and plans them", async () => {
+    const starter = STARTER_RECIPES[0]!
+    const payload = JSON.stringify({
+      name: starter.name,
+      createdAt: starter.createdAt,
+      steps: starter.steps.map((step) => ({
+        kind: step.kind ?? "tool",
+        toolSlug: step.toolSlug,
+        options: step.options,
+      })),
+    })
+    const gz = gzipSync(new TextEncoder().encode(payload))
+    let binary = ""
+    for (const byte of gz) binary += String.fromCharCode(byte)
+    const gzLink = `gz.${btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/u, "")}`
+    const decodedGz = decodeShare(gzLink)
+    expect(decodedGz?.format).toBe("v1-gz")
+
+    const plainBytes = new TextEncoder().encode(payload)
+    let plainBinary = ""
+    for (const byte of plainBytes) plainBinary += String.fromCharCode(byte)
+    const decodedPlain = decodeShare(btoa(plainBinary))
+    expect(decodedPlain?.format).toBe("v1-base64")
+
+    for (const decoded of [decodedGz, decodedPlain]) {
+      if (decoded === null) throw new Error("link did not decode")
+      const recipe = await normalizeRecipe(decoded.recipe, recipeCatalog)
+      expect(recipe.name).toBe(starter.name)
+      expect(planFlow(recipe.steps, getTool, asInput(recipe)).issues).toEqual([])
+    }
+  })
+
+  it("runs a compute step through the web StepRunner", async () => {
+    const plan = planFlow(
+      [
+        {
+          id: "compute",
+          tool: "compound-interest",
+          impl: "compound-interest",
+          v: 1,
+          values: {},
+        },
+      ],
+      getTool,
+      { type: "none" },
+    )
+    expect(plan.issues).toEqual([])
+    const events = await Effect.runPromise(
+      runFlow(plan, new Map([["compute", {}]]), [], { fanIn: "stop" }).pipe(
+        Stream.runCollect,
+        Effect.provideService(StepRunner, makeStepRunner(realExecutor)),
+      ),
+    )
+    const done = events.findLast((event) => event.type === "StepDone")
+    expect(done?.type).toBe("StepDone")
+    if (done?.type === "StepDone") {
+      expect(done.result.primaryText).toContain("$144")
+      expect(done.items[0]?.type).toBe("text")
+    }
+  })
+
+  it("reports an unknown slug as unknown-tool and is idempotent", async () => {
+    const unknown = await normalized([
+      { id: "s1", kind: "tool", toolSlug: "not-a-real-tool", options: {} },
+    ])
+    expect(planFlow(unknown.steps, getTool, { type: "text" }).issues[0]?.code).toBe("unknown-tool")
+
+    for (const starter of STARTER_RECIPES) {
+      const once = await normalized(starter.steps)
+      const twice = await normalizeRecipe(once, recipeCatalog)
+      expect(twice, starter.name).toEqual(once)
+    }
+  })
+})
+
+describe("random real-index chains", () => {
+  it("plans 200 random 1-5 step chains without throwing", () => {
+    let seed = 0x5eed
+    const random = () => {
+      seed = (seed * 16_807) % 2_147_483_647
+      return (seed - 1) / 2_147_483_646
+    }
+    const inputs: ReadonlyArray<FlowInput> = [
+      { type: "text" },
+      { type: "none" },
+      { type: "files", tokens: ["image"], count: 3 },
+      { type: "files", tokens: ["pdf"], count: 2 },
+      { type: "files", tokens: ["audio"], count: 1 },
+    ]
+    for (let run = 0; run < 200; run += 1) {
+      const length = 1 + Math.floor(random() * 5)
+      const steps: Array<RecipeStep> = []
+      for (let index = 0; index < length; index += 1) {
+        const entry = TOOL_INDEX[Math.floor(random() * TOOL_INDEX.length)]
+        if (entry === undefined) continue
+        steps.push({
+          id: `run-${run}-step-${index}`,
+          tool: entry.slug,
+          impl: entry.impl,
+          v: 1,
+          values: {},
+          ...(random() < 0.2
+            ? { mode: random() < 0.5 ? ("each" as const) : ("all" as const) }
+            : {}),
+        })
+      }
+      const input = inputs[Math.floor(random() * inputs.length)] ?? { type: "none" }
+      expect(() => planFlow(steps, getTool, input)).not.toThrow()
+      const plan = planFlow(steps, getTool, input)
+      expect(Array.isArray(plan.issues)).toBe(true)
+      expect(plan.output).toBeDefined()
+    }
+  })
+})

@@ -11,7 +11,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "audio-converter",
@@ -25,7 +32,16 @@
     "impl": "legacy",
     "accepts": ["video", "audio"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["video", "audio"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "audio-trimmer",
@@ -39,7 +55,16 @@
     "impl": "legacy",
     "accepts": ["video", "audio"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["video", "audio"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "audio-waveform",
@@ -53,7 +78,16 @@
     "impl": "legacy",
     "accepts": ["video", "audio"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["video", "audio"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "baking-pan-converter",
@@ -67,7 +101,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "base64",
@@ -81,7 +122,15 @@
     "impl": "legacy",
     "accepts": ["csv", "json", "text"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "json", "text"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "batch-images",
@@ -95,7 +144,16 @@
     "impl": "legacy",
     "accepts": ["any"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["any"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "batch-rename",
@@ -109,7 +167,16 @@
     "impl": "legacy",
     "accepts": ["any"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["any"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "bmi-calculator",
@@ -123,7 +190,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "body-fat-calculator",
@@ -137,7 +211,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "border-radius",
@@ -151,7 +232,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "brine-calculator",
@@ -165,7 +253,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "butter-converter",
@@ -179,7 +274,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "case-converter",
@@ -193,7 +295,15 @@
     "impl": "legacy",
     "accepts": ["text", "markdown"],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text", "markdown"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "coffee-ratio",
@@ -207,7 +317,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "color-blindness-simulator",
@@ -221,7 +338,15 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["svg"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "color-tools",
@@ -235,7 +360,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "compound-interest",
@@ -249,7 +381,15 @@
     "impl": "compound-interest",
     "accepts": [],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
   },
   {
     "slug": "contrast-checker",
@@ -263,7 +403,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "cooking-time",
@@ -277,7 +424,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "css-pattern-generator",
@@ -291,7 +445,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "css-shadow",
@@ -305,7 +466,15 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["svg"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "csv-cleaner",
@@ -319,7 +488,15 @@
     "impl": "legacy",
     "accepts": ["csv", "json", "text"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "json", "text"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "csv-to-json",
@@ -333,7 +510,15 @@
     "impl": "legacy",
     "accepts": ["csv", "json", "text"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "json", "text"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "date-difference",
@@ -347,7 +532,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "decrypt-file",
@@ -361,7 +553,16 @@
     "impl": "legacy",
     "accepts": ["text", "any"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["text", "any"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "decrypt-text",
@@ -375,7 +576,15 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": []
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "duplicate-files",
@@ -389,7 +598,16 @@
     "impl": "legacy",
     "accepts": ["any"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["any"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "encrypt-file",
@@ -403,7 +621,16 @@
     "impl": "legacy",
     "accepts": ["any"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["any"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "encrypt-text",
@@ -417,7 +644,15 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": []
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "exif-remover",
@@ -441,7 +676,16 @@
     "impl": "legacy",
     "accepts": ["image"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "exif-viewer",
@@ -465,7 +709,16 @@
     "impl": "legacy",
     "accepts": ["image"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "extract-audio",
@@ -479,7 +732,16 @@
     "impl": "legacy",
     "accepts": ["video", "audio"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["video", "audio"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "favicon-generator",
@@ -493,7 +755,16 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "file-compare",
@@ -507,7 +778,16 @@
     "impl": "legacy",
     "accepts": ["any"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["any"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "file-hash",
@@ -521,7 +801,16 @@
     "impl": "legacy",
     "accepts": ["any"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["any"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "file-inspector",
@@ -535,7 +824,16 @@
     "impl": "legacy",
     "accepts": ["any"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["any"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "file-type-detector",
@@ -549,7 +847,16 @@
     "impl": "legacy",
     "accepts": ["any"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["any"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "find-replace",
@@ -563,7 +870,15 @@
     "impl": "legacy",
     "accepts": ["text", "markdown"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text", "markdown"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "flashcards",
@@ -577,7 +892,15 @@
     "impl": "legacy",
     "accepts": ["text", "markdown"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text", "markdown"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "folder-inspector",
@@ -591,7 +914,16 @@
     "impl": "legacy",
     "accepts": ["any"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["any"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "fuel-economy-converter",
@@ -605,7 +937,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "gif-frames",
@@ -619,7 +958,16 @@
     "impl": "legacy",
     "accepts": ["video", "audio"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["video", "audio"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "gradient-generator",
@@ -633,7 +981,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "grocery-scaler",
@@ -647,7 +1002,15 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": []
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "hash-generate",
@@ -661,7 +1024,16 @@
     "impl": "legacy",
     "accepts": ["csv", "json", "text"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["csv", "json", "text"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "heart-rate-zones",
@@ -675,7 +1047,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "hex-viewer",
@@ -689,7 +1068,16 @@
     "impl": "legacy",
     "accepts": ["any"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["any"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "image-compare",
@@ -703,7 +1091,16 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "image-compress",
@@ -717,7 +1114,16 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "image-convert",
@@ -731,7 +1137,16 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "image-crop",
@@ -745,7 +1160,16 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "image-palette",
@@ -759,7 +1183,16 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "image-resize",
@@ -773,7 +1206,16 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "image-rotate",
@@ -787,7 +1229,16 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "image-to-base64",
@@ -801,7 +1252,16 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "image-watermark",
@@ -815,7 +1275,16 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "images-to-pdf",
@@ -829,7 +1298,16 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "ingredient-converter",
@@ -843,7 +1321,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "invoice-generator",
@@ -857,7 +1342,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "json-format",
@@ -871,7 +1363,15 @@
     "impl": "legacy",
     "accepts": ["csv", "json", "text"],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "json", "text"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "json-to-csv",
@@ -885,7 +1385,15 @@
     "impl": "legacy",
     "accepts": ["csv", "json", "text"],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "json", "text"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "jwt-decoder",
@@ -899,7 +1407,15 @@
     "impl": "legacy",
     "accepts": ["csv", "json", "text"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "json", "text"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "jwt-inspect",
@@ -913,7 +1429,15 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": []
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "loan-calculator",
@@ -927,7 +1451,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "lorem-ipsum",
@@ -941,7 +1472,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "macro-calculator",
@@ -955,7 +1493,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "markdown-preview",
@@ -969,7 +1514,15 @@
     "impl": "legacy",
     "accepts": ["text", "markdown"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text", "markdown"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "markdown-to-html",
@@ -983,7 +1536,15 @@
     "impl": "legacy",
     "accepts": ["text", "markdown"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text", "markdown"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "mute-video",
@@ -997,7 +1558,16 @@
     "impl": "legacy",
     "accepts": ["video", "audio"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["video", "audio"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "normalize-audio",
@@ -1011,7 +1581,16 @@
     "impl": "legacy",
     "accepts": ["video", "audio"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["video", "audio"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "number-base-converter",
@@ -1025,7 +1604,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "one-rep-max",
@@ -1039,7 +1625,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "oven-temperature-converter",
@@ -1053,7 +1646,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "pace-calculator",
@@ -1067,7 +1667,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "palette-generator",
@@ -1081,7 +1688,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "passphrase-generator",
@@ -1104,7 +1718,15 @@
     "impl": "legacy",
     "accepts": [],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": []
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "password-generator",
@@ -1118,7 +1740,15 @@
     "impl": "legacy",
     "accepts": [],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": []
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "pdf-compare",
@@ -1132,7 +1762,16 @@
     "impl": "legacy",
     "accepts": ["pdf"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "pdf-compress",
@@ -1146,7 +1785,16 @@
     "impl": "legacy",
     "accepts": ["pdf"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "pdf-flatten",
@@ -1160,7 +1808,16 @@
     "impl": "legacy",
     "accepts": ["pdf"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "pdf-merge",
@@ -1174,7 +1831,16 @@
     "impl": "legacy",
     "accepts": ["pdf"],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "pdf-organizer",
@@ -1188,7 +1854,16 @@
     "impl": "legacy",
     "accepts": ["pdf"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "pdf-page-numbers",
@@ -1202,7 +1877,16 @@
     "impl": "legacy",
     "accepts": ["pdf"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "pdf-redact",
@@ -1216,7 +1900,16 @@
     "impl": "legacy",
     "accepts": ["pdf"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "pdf-sign",
@@ -1230,7 +1923,16 @@
     "impl": "legacy",
     "accepts": ["pdf"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "pdf-split",
@@ -1244,7 +1946,16 @@
     "impl": "legacy",
     "accepts": ["pdf"],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "pdf-to-images",
@@ -1258,7 +1969,16 @@
     "impl": "legacy",
     "accepts": ["pdf"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "pdf-watermark",
@@ -1272,7 +1992,16 @@
     "impl": "legacy",
     "accepts": ["pdf"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "percentage-calculator",
@@ -1286,7 +2015,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "pizza-dough",
@@ -1300,7 +2036,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "pregnancy-due-date",
@@ -1314,7 +2057,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "profit-margin",
@@ -1328,7 +2078,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "px-to-rem",
@@ -1342,7 +2099,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "qr-generator",
@@ -1356,7 +2120,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "qr-scanner",
@@ -1370,7 +2141,16 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "quote-generator",
@@ -1384,7 +2164,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "random-picker",
@@ -1398,7 +2185,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "reading-time",
@@ -1412,7 +2206,15 @@
     "impl": "legacy",
     "accepts": ["text", "markdown"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text", "markdown"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "receipt-generator",
@@ -1426,7 +2228,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "recipe-scaler",
@@ -1440,7 +2249,15 @@
     "impl": "legacy",
     "accepts": [],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": []
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "regex-tester",
@@ -1454,7 +2271,15 @@
     "impl": "legacy",
     "accepts": ["csv", "json", "text"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "json", "text"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "remove-background",
@@ -1468,7 +2293,16 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "remove-duplicate-lines",
@@ -1482,7 +2316,15 @@
     "impl": "legacy",
     "accepts": ["text", "markdown"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text", "markdown"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "roi-calculator",
@@ -1496,7 +2338,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "roman-numeral-converter",
@@ -1510,7 +2359,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "salary-converter",
@@ -1524,7 +2380,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "savings-goal",
@@ -1538,7 +2401,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "screenshot-studio",
@@ -1552,7 +2422,16 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "serving-planner",
@@ -1566,7 +2445,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "sleep-calculator",
@@ -1580,7 +2466,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "slug-generator",
@@ -1594,7 +2487,15 @@
     "impl": "legacy",
     "accepts": ["text", "markdown"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text", "markdown"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "sort-lines",
@@ -1608,7 +2509,15 @@
     "impl": "legacy",
     "accepts": ["text", "markdown"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text", "markdown"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "sourdough-hydration",
@@ -1622,7 +2531,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "sql-formatter",
@@ -1636,7 +2552,15 @@
     "impl": "legacy",
     "accepts": ["csv", "json", "text"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "json", "text"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "step-stride",
@@ -1650,7 +2574,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "svg-optimizer",
@@ -1664,7 +2595,15 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["svg"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "svg-to-png",
@@ -1678,7 +2617,15 @@
     "impl": "legacy",
     "accepts": ["image", "svg"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["svg"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "tdee-calculator",
@@ -1692,7 +2639,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "text-cleaner",
@@ -1706,7 +2660,15 @@
     "impl": "legacy",
     "accepts": ["text", "markdown"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text", "markdown"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "text-diff",
@@ -1720,7 +2682,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "text-redactor",
@@ -1744,7 +2713,15 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": []
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "timezone-converter",
@@ -1758,7 +2735,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "tip-split",
@@ -1772,7 +2756,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "totp-generator",
@@ -1786,7 +2777,15 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": []
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "type-scale",
@@ -1800,7 +2799,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "typography-converter",
@@ -1814,7 +2820,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "unit-converter",
@@ -1828,7 +2841,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "unit-price",
@@ -1842,7 +2862,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "url-decoder",
@@ -1856,7 +2883,15 @@
     "impl": "legacy",
     "accepts": ["csv", "json", "text"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "json", "text"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "url-encoder",
@@ -1870,7 +2905,15 @@
     "impl": "legacy",
     "accepts": ["csv", "json", "text"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "json", "text"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "uuid-generator",
@@ -1884,7 +2927,15 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": []
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "vat-calculator",
@@ -1898,7 +2949,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "video-converter",
@@ -1912,7 +2970,16 @@
     "impl": "legacy",
     "accepts": ["video", "audio"],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["video", "audio"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "video-resize",
@@ -1926,7 +2993,16 @@
     "impl": "legacy",
     "accepts": ["video", "audio"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["video", "audio"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "video-to-gif",
@@ -1940,7 +3016,16 @@
     "impl": "legacy",
     "accepts": ["video", "audio"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["video", "audio"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "video-trim",
@@ -1954,7 +3039,16 @@
     "impl": "legacy",
     "accepts": ["video", "audio"],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["video", "audio"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "voice-recorder",
@@ -1968,7 +3062,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "waist-to-height",
@@ -1982,7 +3083,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "water-intake",
@@ -1996,7 +3104,14 @@
     "impl": "legacy",
     "accepts": [],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "word-count",
@@ -2010,7 +3125,15 @@
     "impl": "legacy",
     "accepts": ["text", "markdown"],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text", "markdown"]
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "zip-browser",
@@ -2024,7 +3147,16 @@
     "impl": "legacy",
     "accepts": ["any"],
     "featured": false,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["any"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "zip-create",
@@ -2038,7 +3170,16 @@
     "impl": "legacy",
     "accepts": ["any"],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["any"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   },
   {
     "slug": "zip-tool",
@@ -2052,6 +3193,15 @@
     "impl": "legacy",
     "accepts": ["any"],
     "featured": true,
-    "io": null
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["any"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "unknown"
+      }
+    }
   }
 ]

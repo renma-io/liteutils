@@ -22,6 +22,7 @@
     "@liteutils/engine-media": "workspace:*",
     "@liteutils/engine-pdf": "workspace:*",
     "@liteutils/engine-text": "workspace:*",
+    "@liteutils/flow": "workspace:*",
     "@liteutils/machines": "workspace:*",
     "@liteutils/services": "workspace:*",
     "@liteutils/toolkit": "workspace:*",

@@ -2825,3 +2825,118 @@ text-ink`).
 - **Commit:** `feat(web): add compute host`. This record is part of that
   commit; the final hash is reported in the handoff because a commit cannot
   embed its own hash.
+
+### 4.4 Flow core
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `bff0a20`
+  (`feat(web): add compute host`); Phase 4.3 was signed off and Phase 4.4 had
+  not started.
+- **What landed:**
+  - The catalog generator derives `io` for every one of the 144 index entries:
+    one compute implementation and 143 legacy tools. Compute ports follow the
+    primary-field rule and `meta.output`; job and workspace ports come from
+    `accepts` and the now-validated `produces`; legacy ports come from the old
+    manifest input mode and accept tokens, with `out: unknown` and the frozen
+    one-run-with-all-files arity. `accepts.min` is carried as `acceptsMin` for
+    the planner's `too-few` rule. A workspace that declares `produces` must now
+    declare `accepts` too, and every job must declare `produces`.
+  - `packages/flow` is a new dependency-light package containing `Item`,
+    `plan`, `runFlow`, the `StepRunner` service, the recipe v2 schemas and
+    `normalizeRecipe` (all seven CONTRACTS §11.5 rules), the `r2.` share codec
+    with both v1 decoders, and `legacyTransforms.ts`. Flow imports the toolkit
+    and domain only; it never imports the catalog or the web app.
+  - `apps/web/src/flow/` provides the `StepRunner` layer. It runs compute steps
+    through `loadToolDefinition`, decodes their values with the toolkit, and
+    gives the primary text field the item text; legacy steps keep using
+    `ToolExecutor` with the old string options. Unmapped v1 transforms run
+    through a frozen copy of `applyTransform` in `frozenTransforms.ts`.
+  - `commands/Recipe.ts` and `commands/Stack.ts` are now normalize/plan/runFlow
+    adapters. Command names, arguments and result schemas are unchanged, so
+    `RecipePage`, `StackPage` and the `ToolPageFrame` recipe panel were not
+    edited. Whole-chain mode stays text-only, as before.
+  - `recipeStore.ts` writes the canonical `liteutils-recipes-v2` key, reads and
+    migrates the v1 key on first use, and exposes v1-shaped list/save/delete
+    functions so the old pages keep working. The old page still writes `gz.`
+    links; `decodeShare` accepts `r2.`, `gz.` and the original plain base64.
+  - `e2e/recipes.spec.ts` and `e2e/stacks.spec.ts` were not changed.
+- **Fixtures and tests:**
+  - `packages/flow/src/plan.test.ts` (14 tests) covers every §11.3 port pair
+    (text/text, text/files, files/text, files/files, unknown, none), open and
+    mismatched formats, text-to-file and file-to-text adaptation, `needs-input`,
+    first-only, not-chainable, mode selection and overrides, `too-few`, fixes
+    (featured first, capped at three) and unknown tools.
+  - `packages/flow/src/engine.test.ts` (4 tests) covers each/all execution, a
+    failing lineage with `stop` and `skip-failed`, and a generator first step
+    with no input items.
+  - `packages/flow/src/recipe.test.ts` (8 tests) covers normalization rules 1-7,
+    the `legacySlugs` retarget and value migration, the frozen transform
+    fallback (including planning it), output-step removal and the v1 view,
+    unknown slugs, and idempotence.
+  - `packages/flow/src/share.test.ts` (5 tests) round-trips `r2.`, omits recipe
+    identity/timestamps/origin, leaves private text values out unless asked,
+    and decodes a `gz.` link and the original plain base64 link.
+  - `apps/web/src/flow/fixtures.test.ts` (7 tests) normalizes every v1 starter
+    (`clean-dataset`, `redact-tidy`, `title-workshop`, `json-handoff`,
+    `publish-screenshot`, `redact-flatten`, `podcast-episode`) with no plan
+    issues, compares the text starters with the frozen v1 runner, checks a
+    replace + uppercase + output fixture byte-for-byte against the v1 transform
+    runner, decodes v1 `gz.` and plain links through the web catalog, proves an
+    unknown slug reports `unknown-tool`, checks idempotence for every starter,
+    runs a real compute step through the web `StepRunner`, and plans 200 random
+    1-5 step chains over the real `TOOL_INDEX`.
+  - `apps/web/src/recipeStore.test.ts` (5 tests) keeps the v1 transform/output
+    round trips and adds v1-key migration, starter seeding and v2 save/delete.
+  - `scripts/catalog/build.test.ts` (17 tests) covers derived compute, job,
+    workspace and legacy ports, `acceptsMin`, and `produces` validation.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`, Playwright
+  `1.65.2`):**
+
+  ```sh
+  pnpm catalog:check
+  # pages 144 · implementations 1 · legacy 143
+
+  pnpm check
+  # exit 0
+  # typecheck: 14/14 packages successful
+  # lint: exit 0; XState/Effect and toolkit boundary guards passed
+  # tests: toolkit 85, machines 5, tools 9, flow 31, web 113, catalog 17
+  #        = 260 passed, 0 failed or skipped
+  ```
+
+  ```sh
+  pnpm build
+  # exit 0 in 2.928 s
+  # [liteutils] finalized 161 nested route(s) as index.html
+  # [liteutils] audited 59 JS chunks and 328 HTML pages for local-only resources
+  # [liteutils] largest chunk assets/es-2R1mB6im.js at 171.3 KB gzip
+  # [liteutils] entry assets/index-Va-6zbmE.js at 16.5 KB gzip (budget 20 KB)
+  # [liteutils] home index.html at 73.7 KB (budget 120 KB)
+  # [liteutils] static export audit passed
+  ```
+
+  ```sh
+  pnpm e2e
+  # 344 passed (3.3m)
+  ```
+
+  The unchanged recipe and stack suites are included in the full run. No
+  runtime request leaves the page: the flow runner is pure Effect code and the
+  compute step uses the already-bundled implementation chunk.
+- **Runtime dependencies:** none added, removed or upgraded. `@liteutils/flow`
+  is a new workspace package (with `effect` and `fflate`, both already pinned
+  in the workspace) and is wired into the web app's package dependencies,
+  tsconfig path and Vite `noExternal` list. No network runtime was introduced.
+- **Frozen legacy:** `RecipePage.ts`, `StackPage.ts`, `ToolPageFrame.ts`,
+  `recipeTransforms.ts` and the legacy catalog are unchanged. The frozen
+  transform copy is production code in `apps/web/src/flow/`, not an edit to
+  the legacy module. The old page keeps its `gz.` share links.
+- **Deferred:** Phase 4.5 maps the transform pseudo-steps to ported presets and
+  removes the `applyTransform` fallback. Job and workspace steps still route
+  through the legacy executor until their worker-pool host lands, and
+  `normalizeRecipe` is called on run rather than eagerly on every store read;
+  the old page continues to use its v1-shaped store API until Phase 6 replaces
+  it. `commands/Recipe.ts` and `commands/Stack.ts` keep enough adapter code to
+  preserve the frozen result schemas; they no longer contain tool logic.
+- **Commit:** `feat(flow): add flow core and recipe v2 adapters`. This record
+  is part of that commit; the final hash is reported in the handoff because a
+  commit cannot embed its own hash.

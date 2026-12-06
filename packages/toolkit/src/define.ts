@@ -2,41 +2,9 @@ import type { CategoryId, ToolSampleKind } from "@liteutils/domain"
 import type { Block, Result } from "./blocks.ts"
 import type { Fields, ValuesOf } from "./fields.ts"
 import type { IconName } from "./icons.ts"
+import type { AcceptToken, TextFormat } from "./ports.ts"
 
 export type Kind = "compute" | "job" | "workspace"
-
-export type AcceptToken =
-  | "image"
-  | "pdf"
-  | "video"
-  | "audio"
-  | "zip"
-  | "font"
-  | "svg"
-  | "csv"
-  | "json"
-  | "text"
-  | "markdown"
-  | "any"
-
-/**
- * Text formats understood by the chain planner (CONTRACTS §11.1). The port
- * module lands with the flow engine; `define.ts` needs the vocabulary now for
- * `ComputeMeta.output` and `Produces`.
- */
-export type TextFormat =
-  | "text"
-  | "json"
-  | "csv"
-  | "tsv"
-  | "markdown"
-  | "html"
-  | "xml"
-  | "yaml"
-  | "css"
-  | "js"
-  | "sql"
-  | "svg"
 
 /** Existing sample kinds from `@liteutils/domain`. */
 export type SampleKind = ToolSampleKind

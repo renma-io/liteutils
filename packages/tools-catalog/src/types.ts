@@ -1,10 +1,10 @@
 import type { CategoryId } from "@liteutils/domain"
-import type { AcceptToken, IconName, Kind } from "@liteutils/toolkit"
+import type { AcceptToken, IconName, Io, Kind } from "@liteutils/toolkit"
 
 /**
  * One row of the eager generated catalog (CONTRACTS §7). The search index
- * carries only what navigation, search and the future planner need; fields,
- * FAQ and example copy stay in the legacy manifest or the implementation.
+ * carries only what navigation, search and the planner need; fields, FAQ and
+ * example copy stay in the legacy manifest or the implementation.
  */
 export type IndexKind = Kind | "legacy" | "recipe"
 
@@ -19,7 +19,8 @@ export interface IndexEntry {
   readonly kind: IndexKind
   readonly impl: string
   readonly accepts: ReadonlyArray<AcceptToken>
+  readonly acceptsMin?: number
   readonly featured: boolean
-  readonly io: null
+  readonly io: Io | null
   readonly steps?: ReadonlyArray<string>
 }

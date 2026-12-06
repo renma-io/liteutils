@@ -78,7 +78,10 @@ describe("catalog generator", () => {
     expect(result.summary).toEqual({ pages: 1, implementations: 1, legacy: 0 })
     expect(result.entries.map((entry) => entry.slug)).toEqual(["demo"])
     expect(result.registry).toEqual(["demo"])
-    expect(result.entries[0]?.io).toBeNull()
+    expect(result.entries[0]?.io).toEqual({
+      in: { type: "none" },
+      out: { type: "none" },
+    })
   })
 
   it("registers each implementation once and points every preset at it", () => {
@@ -123,6 +126,124 @@ describe("catalog generator", () => {
   it("records legacySlug redirects", () => {
     const result = build(presetMeta({ legacySlugs: ["older-demo"] }))
     expect(result.redirects.get("older-demo")).toBe("demo")
+  })
+})
+
+describe("flow ports", () => {
+  const primaryMeta = {
+    ...baseMeta,
+    output: "json",
+    accepts: ["json", "csv"],
+    fields: { text: { type: "text", label: "Text", default: "", primary: true } },
+  }
+
+  it("derives text ports for a compute tool with a primary field", () => {
+    const result = build(primaryMeta)
+    expect(result.entries[0]?.io).toEqual({
+      in: { type: "text", formats: ["json", "csv"] },
+      out: { type: "text", formats: ["json"] },
+    })
+  })
+
+  it("derives a first-only input for a compute tool without a primary field", () => {
+    const result = build({ ...baseMeta, output: "text" })
+    expect(result.entries[0]?.io).toEqual({
+      in: { type: "none" },
+      out: { type: "text", formats: ["text"] },
+    })
+  })
+
+  it("derives job ports and validates produces", () => {
+    const jobMeta = {
+      ...baseMeta,
+      kind: "job",
+      primaryAction: "Merge",
+      accepts: {
+        tokens: ["pdf"],
+        mimes: ["application/pdf"],
+        extensions: [".pdf"],
+        multiple: true,
+        min: 2,
+      },
+      produces: { type: "files", tokens: ["pdf"], arity: "one" },
+    }
+    const result = build(jobMeta)
+    expect(result.entries[0]?.io).toEqual({
+      in: { type: "files", tokens: ["pdf"], arity: "many" },
+      out: { type: "files", tokens: ["pdf"], arity: "one" },
+    })
+    expect(result.entries[0]?.acceptsMin).toBe(2)
+
+    expect(() => build({ ...jobMeta, produces: undefined })).toThrow(/produces/)
+    expect(() =>
+      build({ ...jobMeta, produces: { type: "files", tokens: [], arity: "one" } }),
+    ).toThrow(/at least 1 entries/)
+    expect(() => build({ ...jobMeta, produces: { type: "text", format: "not-a-format" } })).toThrow(
+      /not a TextFormat/,
+    )
+  })
+
+  it("keeps workspaces chainable only with a batch produces declaration", () => {
+    const workspace = {
+      ...baseMeta,
+      kind: "workspace",
+      accepts: {
+        tokens: ["pdf"],
+        mimes: ["application/pdf"],
+        extensions: [".pdf"],
+        multiple: false,
+      },
+    }
+    expect(build(workspace).entries[0]?.io).toBeNull()
+    expect(
+      build({
+        ...workspace,
+        produces: { type: "files", tokens: ["pdf"], arity: "one" },
+      }).entries[0]?.io,
+    ).toEqual({
+      in: { type: "files", tokens: ["pdf"], arity: "one" },
+      out: { type: "files", tokens: ["pdf"], arity: "one" },
+    })
+  })
+
+  it("honours chain: false and derives legacy ports from the manifest", () => {
+    expect(build({ ...baseMeta, chain: false }).entries[0]?.io).toBeNull()
+
+    const legacy = { tools: [legacyTool({ inputMode: "text" })] }
+    const names = { old: "Old Tool" }
+    const text = build(baseMeta, legacy, names).entries.find((entry) => entry.slug === "old")
+    expect(text?.io).toEqual({
+      in: { type: "text", formats: [] },
+      out: { type: "unknown" },
+    })
+
+    const files = build(
+      baseMeta,
+      {
+        tools: [
+          legacyTool({
+            inputMode: "files",
+            acceptMimes: ["image/*"],
+            acceptExtensions: [".png"],
+          }),
+        ],
+      },
+      names,
+    ).entries.find((entry) => entry.slug === "old")
+    expect(files?.io).toEqual({
+      in: { type: "files", tokens: ["image"], arity: "many" },
+      out: { type: "unknown" },
+    })
+
+    const none = build(
+      baseMeta,
+      { tools: [legacyTool({ inputMode: "none" })] },
+      names,
+    ).entries.find((entry) => entry.slug === "old")
+    expect(none?.io).toEqual({
+      in: { type: "none" },
+      out: { type: "unknown" },
+    })
   })
 })
 

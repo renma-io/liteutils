@@ -1,17 +1,28 @@
 import { Command } from "effect/ui"
-import { Cause, Effect, Option, Result, Schema, Stream } from "effect"
-import { FileArtifact, ToolError, ToolExecutionError, errorMessage } from "@liteutils/domain"
+import { Cause, Effect, Option, Result, Schema } from "effect"
+import { FileArtifact, ToolError, errorMessage } from "@liteutils/domain"
 import { getTool } from "@liteutils/tools-catalog"
 import { artifactFile } from "@liteutils/tools-catalog/artifacts"
 import { artifactOf, baseName } from "@liteutils/tools-catalog/core"
+import { FileWorkspace, ToolExecutor, type FileWorkspaceApi } from "@liteutils/services"
+import { RecipeStep } from "../recipeStore.ts"
 import {
-  FileWorkspace,
-  ToolExecutor,
-  type FileWorkspaceApi,
-  type ToolExecutorApi,
-} from "@liteutils/services"
-import { RecipeStep, outputFileFor } from "../recipeStore.ts"
-import { applyTransform } from "../recipeTransforms.ts"
+  fileItem,
+  legacyRecipeToRecipe,
+  normalizeRecipe,
+  textItem,
+  type FlowEvent,
+  type Item,
+} from "@liteutils/flow"
+import { recipeCatalog } from "../flow/catalog.ts"
+import {
+  firstFailure,
+  flowInputFor,
+  outputName,
+  planRecipe,
+  resultText,
+  runPlan,
+} from "../flow/legacy.ts"
 
 /**
  * One file in a stack run. `artifacts` keeps the serializable metadata for the
@@ -76,10 +87,6 @@ const describeCause = (cause: Cause.Cause<unknown>): string => {
 
 const pathPart = (value: string): string =>
   value.trim().length === 0 ? "file" : value.replaceAll("/", "-").replaceAll("\\", "-")
-
-const isOutputStep = (step: RecipeStep): boolean => (step.kind ?? "tool") === "output"
-const isTransformStep = (step: RecipeStep): boolean => (step.kind ?? "tool") === "transform"
-const isToolStep = (step: RecipeStep): boolean => !isOutputStep(step) && !isTransformStep(step)
 
 /**
  * Turn finished stack outputs into one downloadable ZIP. This only reads the
@@ -151,76 +158,63 @@ interface StackArgs {
   readonly steps?: ReadonlyArray<RecipeStep> | undefined
 }
 
-interface StepOutcome {
-  readonly text: string
-  readonly artifacts: ReadonlyArray<FileArtifact>
-  readonly outputNames: ReadonlyArray<string>
+const textArtifact = (text: string, name: string): FileArtifact =>
+  artifactOf(new File([text], pathPart(name) || "result.txt", { type: "text/plain" }))
+
+const outputArtifacts = (
+  events: ReadonlyArray<FlowEvent>,
+  output: { readonly naming: string; readonly deliver: string },
+  text: string,
+  sourceName: string,
+  index: number,
+): ReadonlyArray<FileArtifact> => {
+  if (output.deliver === "files") {
+    return [textArtifact(text, outputName(output.naming, sourceName, index))]
+  }
+  const done = events.findLast((event) => event.type === "FlowDone")
+  const items = done?.type === "FlowDone" ? done.items : []
+  const files = items.flatMap((item: Item) => (item.type === "file" ? [item.file] : []))
+  const artifacts = files.map((file) => artifactOf(file))
+  if (artifacts.length > 0) return artifacts
+  if (text.length > 0) return [textArtifact(text, "result.txt")]
+  return []
 }
 
-const runStack = (args: StackArgs, workspace: FileWorkspaceApi, executor: ToolExecutorApi) =>
+const runStack = (
+  args: StackArgs,
+  workspace: FileWorkspaceApi,
+  executor: import("@liteutils/services").ToolExecutorApi,
+) =>
   Effect.gen(function* () {
-    const chain = args.steps !== undefined && args.steps.length > 0 ? args.steps : null
-    if (chain === null && getTool(args.slug) === undefined) {
-      return failureResult("Choose a file tool or a saved recipe first.", args.ids[0] ?? "")
-    }
-    if (chain !== null) {
-      const missing = chain.find((step) => isToolStep(step) && getTool(step.toolSlug) === undefined)
+    const v1Steps: ReadonlyArray<RecipeStep> =
+      args.steps !== undefined && args.steps.length > 0
+        ? args.steps
+        : [
+            {
+              id: "stack-tool",
+              kind: "tool",
+              toolSlug: args.slug,
+              options: args.values,
+            },
+          ]
+    if (args.steps !== undefined && args.steps.length > 0) {
+      const missing = args.steps.find(
+        (step) => (step.kind ?? "tool") === "tool" && getTool(step.toolSlug) === undefined,
+      )
       if (missing !== undefined) {
         return failureResult(
           `The recipe includes an unknown tool: ${missing.toolSlug}.`,
           args.ids[0] ?? "",
         )
       }
+    } else if (args.steps === undefined && getTool(args.slug) === undefined) {
+      return failureResult("Choose a file tool or a saved recipe first.", args.ids[0] ?? "")
     }
 
-    const runStep = (
-      stepSlug: string,
-      label: string,
-      stepFiles: ReadonlyArray<File>,
-      stepText: string,
-      options: Readonly<Record<string, string>>,
-    ) =>
-      Effect.gen(function* () {
-        const stepTool = getTool(stepSlug)
-        if (stepTool === undefined) {
-          return yield* new ToolExecutionError({
-            toolSlug: stepSlug,
-            message: `${label} uses an unknown tool: ${stepSlug}.`,
-          })
-        }
-        const events = yield* executor
-          .run({
-            toolSlug: stepSlug,
-            engineId: stepTool.engineId,
-            files: stepFiles,
-            text: stepText,
-            options: { text: stepText, ...options },
-          })
-          .pipe(
-            Stream.runCollect,
-            Effect.catchCause((cause) =>
-              Effect.fail(
-                new ToolExecutionError({
-                  toolSlug: stepSlug,
-                  message: `${label} failed. ${describeCause(cause)}`,
-                }),
-              ),
-            ),
-          )
-
-        let text = stepText
-        let artifacts: ReadonlyArray<FileArtifact> = []
-        for (const event of events) {
-          if (event.type !== "OUTPUTS") continue
-          text = event.text
-          artifacts = event.outputs
-        }
-        return {
-          text,
-          artifacts,
-          outputNames: artifacts.map((artifact) => artifact.name),
-        } satisfies StepOutcome
-      })
+    const flowRecipe = yield* Effect.promise(async () => {
+      const base = legacyRecipeToRecipe({ name: "", steps: v1Steps }, getTool)
+      return normalizeRecipe(base, recipeCatalog)
+    })
 
     const runOne = (id: string, index: number) =>
       Effect.gen(function* () {
@@ -234,74 +228,40 @@ const runStack = (args: StackArgs, workspace: FileWorkspaceApi, executor: ToolEx
           )
         }
 
-        const fileName = file.name
-        return yield* Effect.gen(function* () {
-          let currentFiles: ReadonlyArray<File> = files
-          let currentText = args.text
-          let result: StepOutcome = { text: args.text, artifacts: [], outputNames: [] }
-
-          if (chain === null) {
-            result = yield* runStep(args.slug, "The tool", currentFiles, currentText, args.values)
-          } else {
-            for (const [stepIndex, step] of chain.entries()) {
-              if (isTransformStep(step)) {
-                result = {
-                  text: applyTransform(step.options, currentText),
-                  artifacts: [],
-                  outputNames: [],
-                }
-              } else if (isOutputStep(step)) {
-                const artifact = artifactOf(outputFileFor(step, currentText))
-                result = {
-                  text: currentText,
-                  artifacts: [artifact],
-                  outputNames: [artifact.name],
-                }
-              } else {
-                const tool = getTool(step.toolSlug)
-                const label = `Step ${stepIndex + 1}${tool === undefined ? "" : ` (${tool.name})`}`
-                result = yield* runStep(
-                  step.toolSlug,
-                  label,
-                  currentFiles,
-                  currentText,
-                  step.options,
-                )
-              }
-              currentText = result.text
-              currentFiles = result.artifacts.flatMap((artifact) => {
-                const output = artifactFile(artifact.id)
-                return output === undefined ? [] : [output]
-              })
-            }
-          }
-
-          let artifacts = result.artifacts
-          let outputNames = [...result.outputNames]
-          if (result.text.length > 0 && artifacts.length === 0) {
-            const textArtifact = artifactOf(
-              new File([result.text], "result.txt", { type: "text/plain" }),
-            )
-            artifacts = [textArtifact]
-            outputNames = [textArtifact.name]
-          }
-
-          return {
-            fileId: id,
-            name: fileName,
-            status: "done" as const,
-            detail:
-              outputNames.length > 0
-                ? `${outputNames.length} output${outputNames.length === 1 ? "" : "s"}`
-                : "Finished with no outputs",
-            outputNames,
-            artifacts,
-          }
-        }).pipe(
-          Effect.catchCause((cause) =>
-            Effect.succeed(failureItem(id, fileName, describeCause(cause))),
-          ),
-        )
+        const input = flowInputFor(flowRecipe.steps, args.text, [id])
+        const items: ReadonlyArray<Item> =
+          input.type === "text"
+            ? [textItem({ text: args.text, source: id, path: file.name })]
+            : input.type === "files"
+              ? [fileItem({ file, source: id, path: file.name })]
+              : []
+        const flowPlan = planRecipe(flowRecipe, input)
+        const issue = flowPlan.issues[0]
+        if (issue !== undefined) {
+          return failureItem(id, file.name, issue.message)
+        }
+        const events = yield* runPlan(executor, flowPlan, flowRecipe, items, args.text)
+        const failure = firstFailure(events)
+        if (failure !== undefined) {
+          return failureItem(id, file.name, failure)
+        }
+        const done = events.findLast((event) => event.type === "StepDone")
+        if (done?.type !== "StepDone") {
+          return failureItem(id, file.name, "The tool did not report a result for this file.")
+        }
+        const text = resultText(done.result)
+        const artifacts = outputArtifacts(events, flowRecipe.output, text, file.name, index)
+        return {
+          fileId: id,
+          name: file.name,
+          status: "done" as const,
+          detail:
+            artifacts.length > 0
+              ? `${artifacts.length} output${artifacts.length === 1 ? "" : "s"}`
+              : "Finished with no outputs",
+          outputNames: artifacts.map((artifact) => artifact.name),
+          artifacts,
+        }
       }).pipe(
         Effect.catchCause((cause) =>
           Effect.succeed(failureItem(id, `file-${index + 1}`, describeCause(cause))),
