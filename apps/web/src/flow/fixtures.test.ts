@@ -855,6 +855,13 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "none" },
       },
+      {
+        slug: "percentage-calculator",
+        defaults: { mode: "of", percent: 20, value: 250, from: 80, to: 100 },
+        nonDefault: { mode: "change", percent: "12.5", value: "80", from: "100", to: "125" },
+        nonDefaultValues: { mode: "change", percent: 12.5, value: 80, from: 100, to: 125 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

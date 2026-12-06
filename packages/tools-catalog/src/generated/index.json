@@ -2075,21 +2075,28 @@
   {
     "slug": "percentage-calculator",
     "name": "Percentage Calculator",
-    "description": "Percent of, what percent, change, and difference.",
+    "description": "Find a percent of a number, what percent one value is, a reverse percentage or a percent change.",
     "category": "utilities",
-    "alsoIn": [],
-    "keywords": ["percent", "sheet", "percentage", "calculator", "everyday"],
-    "icon": "compass",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["business"],
+    "keywords": [
+      "percentage calculator",
+      "percent of",
+      "percent change",
+      "reverse percentage",
+      "percentage increase"
+    ],
+    "icon": "calculator",
+    "kind": "compute",
+    "impl": "percentage-calculator",
     "accepts": [],
-    "featured": false,
+    "featured": true,
     "io": {
       "in": {
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
