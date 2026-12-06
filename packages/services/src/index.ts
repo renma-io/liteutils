@@ -4,6 +4,16 @@ export {
   staticLayer as browserSignalsStaticLayer,
 } from "./BrowserSignals.ts"
 export { ClipboardService, type ClipboardServiceApi } from "./ClipboardService.ts"
+export {
+  JobWorkerHost,
+  JobWorkerRequest,
+  LegacyWorkerRequest,
+  WorkerJobRequest,
+  type JobWorkerChannel,
+  type JobWorkerEvent,
+  type JobWorkerHostApi,
+} from "./JobWorkerHost.ts"
+export { staticLayer as jobWorkerHostStaticLayer } from "./JobWorkerHost.ts"
 export { FileWorkspace, type FileWorkspaceApi } from "./FileWorkspace.ts"
 export { MagicSniffer, type DetectedFile, type MagicSnifferApi } from "./MagicSniffer.ts"
 export { SnapshotStore, type SnapshotStoreApi } from "./SnapshotStore.ts"

@@ -1,68 +1,137 @@
-import { Cause, Effect, Schema, Stream } from "effect"
+import { Cause, Effect, Option, Schema, Stream } from "effect"
 import { createEffectEventStreamLogic, createEffectLogic, setupEffect } from "@xstate/effect"
-import { WasmLoader, WorkerPool } from "@liteutils/services"
+import { ToolError, errorMessage } from "@liteutils/domain"
+import { JobWorkerHost, WorkerJobRequest } from "@liteutils/services"
 
-const loadEngine = createEffectEventStreamLogic({
+const describeCause = (cause: Cause.Cause<unknown>): string => {
+  const failure = Cause.findErrorOption(cause)
+  if (Option.isSome(failure)) {
+    const error = failure.value
+    if (Schema.is(ToolError)(error)) return errorMessage(error)
+    if (error instanceof Error && error.message.trim().length > 0) return error.message
+  }
+  return Cause.pretty(cause)
+}
+
+const runJob = createEffectEventStreamLogic({
   schemas: {
-    input: Schema.Struct({ engineId: Schema.String }),
+    input: Schema.Struct({
+      slotId: Schema.String,
+      job: WorkerJobRequest,
+    }),
   },
   stream: ({ input }) =>
     Stream.unwrap(
       Effect.gen(function* () {
-        const loader = yield* WasmLoader
-        return loader.load(input.engineId).pipe(
-          Stream.map((pct) => ({
-            type: "LOAD_PROGRESS" as const,
-            pct: Math.round(pct * 100),
-          })),
+        const host = yield* JobWorkerHost
+        const channel = host.open(input.slotId)
+        return channel.run(input.job).pipe(
+          Stream.map((event) => {
+            switch (event.type) {
+              case "progress":
+                return {
+                  type: "PROGRESS" as const,
+                  pct: event.pct,
+                  stage: event.stage,
+                }
+              case "result":
+                return { type: "JOB_RESULT" as const, result: event.result }
+              case "failed":
+                return { type: "JOB_FAILED" as const, message: event.message }
+              default: {
+                const exhaustive: never = event
+                return exhaustive
+              }
+            }
+          }),
         )
       }),
     ),
 })
 
-const terminateEngine = createEffectLogic({
+const cancelJob = createEffectLogic({
   schemas: {
-    input: Schema.Struct({ engineId: Schema.String }),
+    input: Schema.Struct({ slotId: Schema.String }),
   },
   effect: ({ input }) =>
     Effect.gen(function* () {
-      const loader = yield* WasmLoader
-      const pool = yield* WorkerPool
-      yield* loader.terminate(input.engineId)
-      yield* pool.terminate(input.engineId)
+      const host = yield* JobWorkerHost
+      const channel = host.open(input.slotId)
+      yield* channel.abort
+      yield* channel.terminate
     }),
 })
 
-export const WorkerSlotContext = Schema.Struct({
-  engineId: Schema.String,
+const terminateJob = createEffectLogic({
+  schemas: {
+    input: Schema.Struct({ slotId: Schema.String }),
+  },
+  effect: ({ input }) =>
+    Effect.gen(function* () {
+      const host = yield* JobWorkerHost
+      yield* host.open(input.slotId).terminate
+    }),
+})
+
+export const WorkerSlotInput = Schema.Struct({
+  slotId: Schema.String,
   idleTtlMs: Schema.Finite,
+})
+export type WorkerSlotInput = typeof WorkerSlotInput.Type
+
+export const WorkerSlotContext = Schema.Struct({
+  slotId: Schema.String,
+  idleTtlMs: Schema.Finite,
+  job: Schema.NullOr(WorkerJobRequest),
+  pending: Schema.NullOr(WorkerJobRequest),
   progress: Schema.Finite,
+  stage: Schema.String,
+  result: Schema.Unknown,
   error: Schema.NullOr(Schema.String),
 })
 export type WorkerSlotContext = typeof WorkerSlotContext.Type
 
-export const WorkerSlotInput = Schema.Struct({
-  engineId: Schema.String,
-  idleTtlMs: Schema.Finite,
+const clear = {
+  job: null,
+  pending: null,
+  progress: 0,
+  stage: "",
+  result: null,
+  error: null,
+} as const
+
+const beginRun = (job: WorkerJobRequest) => ({
+  job,
+  pending: null,
+  progress: 0,
+  stage: "Starting",
+  result: null,
+  error: null,
 })
-export type WorkerSlotInput = typeof WorkerSlotInput.Type
+
+const requireJob = (context: WorkerSlotContext): WorkerJobRequest => {
+  const job = context.job ?? context.pending
+  if (job === null) {
+    throw new Error("A worker slot entered running without a job.")
+  }
+  return job
+}
 
 export const workerSlotMachine = setupEffect({
   schemas: {
     input: WorkerSlotInput,
     context: WorkerSlotContext,
     events: {
-      LOAD: Schema.Struct({}),
-      ACQUIRE: Schema.Struct({}),
-      RELEASE: Schema.Struct({}),
-      TERMINATE: Schema.Struct({}),
-      RETRY: Schema.Struct({}),
-      CRASHED: Schema.Struct({ reason: Schema.String }),
+      RUN: Schema.Struct({ job: WorkerJobRequest }),
+      PROGRESS: Schema.Struct({ pct: Schema.Finite, stage: Schema.String }),
+      JOB_RESULT: Schema.Struct({ result: Schema.Unknown }),
+      JOB_FAILED: Schema.Struct({ message: Schema.String }),
       CANCEL: Schema.Struct({}),
-      LOAD_PROGRESS: Schema.Struct({ pct: Schema.Finite }),
+      RETRY: Schema.Struct({}),
+      TERMINATE: Schema.Struct({}),
     },
   },
-  actors: { loadEngine, terminateEngine },
+  actors: { runJob, cancelJob, terminateJob },
   delays: {
     idleTtl: ({ context }) => context.idleTtlMs,
   },
@@ -70,76 +139,100 @@ export const workerSlotMachine = setupEffect({
   id: "workerSlot",
   initial: "cold",
   context: ({ input }) => ({
-    engineId: input.engineId,
+    slotId: input.slotId,
     idleTtlMs: input.idleTtlMs,
+    job: null,
+    pending: null,
     progress: 0,
+    stage: "",
+    result: null,
     error: null,
   }),
   states: {
     cold: {
       on: {
-        LOAD: {
-          target: "loading",
-          context: { progress: 0, error: null },
-        },
+        RUN: ({ event }) => ({ target: "running", context: beginRun(event.job) }),
       },
     },
-    loading: {
+    running: {
       invoke: {
-        src: "loadEngine",
-        input: ({ context }) => ({ engineId: context.engineId }),
+        src: "runJob",
+        input: ({ context }) => ({
+          slotId: context.slotId,
+          job: requireJob(context),
+        }),
         onDone: { target: "ready" },
         onError: ({ event }) => ({
           target: "crashed",
-          context: { error: Cause.pretty(event.error.cause) },
+          context: { error: describeCause(event.error.cause) },
         }),
       },
       on: {
-        LOAD_PROGRESS: { context: ({ event }) => ({ progress: event.pct }) },
-        CANCEL: { target: "cold" },
+        PROGRESS: {
+          context: ({ event }) => ({
+            progress: Math.max(0, Math.min(100, event.pct)),
+            stage: event.stage,
+          }),
+        },
+        JOB_RESULT: {
+          target: "ready",
+          context: ({ event }) => ({
+            progress: 100,
+            stage: "Done",
+            result: event.result,
+            error: null,
+          }),
+        },
+        JOB_FAILED: {
+          target: "ready",
+          context: ({ event }) => ({ result: null, error: event.message }),
+        },
+        CANCEL: { target: "cancelling" },
       },
     },
     ready: {
       after: {
-        idleTtl: { target: "terminating" },
+        idleTtl: { target: "stopping" },
       },
       on: {
-        ACQUIRE: { target: "busy" },
-        TERMINATE: { target: "terminating" },
-        CRASHED: ({ event }) => ({
-          target: "crashed",
-          context: { error: event.reason },
-        }),
+        RUN: ({ event }) => ({ target: "running", context: beginRun(event.job) }),
+        TERMINATE: { target: "stopping" },
       },
     },
-    busy: {
-      on: {
-        RELEASE: { target: "ready" },
-        TERMINATE: { target: "terminating" },
-        CRASHED: ({ event }) => ({
-          target: "crashed",
-          context: { error: event.reason },
-        }),
-      },
-    },
-    terminating: {
+    cancelling: {
       invoke: {
-        src: "terminateEngine",
-        input: ({ context }) => ({ engineId: context.engineId }),
-        onDone: { target: "cold" },
+        src: "cancelJob",
+        input: ({ context }) => ({ slotId: context.slotId }),
+        onDone: { target: "cold", context: clear },
         onError: ({ event }) => ({
           target: "crashed",
-          context: { error: Cause.pretty(event.error.cause) },
+          context: { error: describeCause(event.error.cause) },
+        }),
+      },
+    },
+    stopping: {
+      invoke: {
+        src: "terminateJob",
+        input: ({ context }) => ({ slotId: context.slotId }),
+        onDone: ({ context }) =>
+          context.pending === null
+            ? { target: "cold", context: clear }
+            : { target: "running", context: beginRun(context.pending) },
+        onError: ({ event }) => ({
+          target: "crashed",
+          context: { error: describeCause(event.error.cause) },
+        }),
+      },
+      on: {
+        RUN: ({ event }) => ({
+          context: { pending: event.job },
         }),
       },
     },
     crashed: {
       on: {
-        RETRY: {
-          target: "cold",
-          context: { progress: 0, error: null },
-        },
-        TERMINATE: { target: "cold" },
+        RETRY: { target: "cold", context: clear },
+        TERMINATE: { target: "cold", context: clear },
       },
     },
   },

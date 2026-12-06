@@ -198,6 +198,8 @@ export const ToolOutputsEvent = Schema.Struct({
   type: Schema.Literal("OUTPUTS"),
   outputs: Schema.Array(FileArtifact),
   text: Schema.String,
+  /** The typed result for catalog jobs; the legacy route leaves it absent. */
+  result: Schema.optional(Schema.Unknown),
 })
 export type ToolOutputsEvent = typeof ToolOutputsEvent.Type
 

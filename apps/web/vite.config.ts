@@ -107,6 +107,11 @@ export default defineConfig({
       },
     }),
   ],
+  worker: {
+    // The pooled job host is `new Worker(new URL(...), { type: "module" })`.
+    // ES output keeps its registry imports as normal chunks.
+    format: "es",
+  },
   server: {
     host: devHost,
     headers: isolationHeaders,

@@ -35,7 +35,12 @@ const services = Layer.mergeAll(
     run: () =>
       Stream.make(
         { type: "PROGRESS" as const, pct: 55, stage: "Formatting" },
-        { type: "OUTPUTS" as const, outputs: [artifact], text: "" },
+        {
+          type: "OUTPUTS" as const,
+          outputs: [artifact],
+          text: "ok",
+          result: { blocks: [], primaryText: "ok" },
+        },
       ),
   }),
 )
@@ -58,6 +63,7 @@ describe("toolPipelineMachine", () => {
 
       assert.strictEqual(snapshot.context.progress, 100)
       assert.strictEqual(snapshot.context.outputs[0]?.name, "formatted.json")
+      assert.deepStrictEqual(snapshot.context.result, { blocks: [], primaryText: "ok" })
       assert.strictEqual(snapshot.context.error, null)
     }).pipe(Effect.provide(services), Effect.scoped),
   )

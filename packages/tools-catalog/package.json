@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./loaders": "./src/loaders.ts",
+    "./registry": "./src/registry.ts",
     "./artifacts": "./src/impl/artifactStore.ts",
     "./core": "./src/impl/core.ts"
   },

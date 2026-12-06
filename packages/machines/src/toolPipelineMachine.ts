@@ -54,6 +54,7 @@ export const ToolPipelineContext = Schema.Struct({
   stage: Schema.String,
   outputs: Schema.Array(FileArtifact),
   resultText: Schema.String,
+  result: Schema.NullOr(Schema.Unknown),
   error: Schema.NullOr(Schema.String),
 })
 export type ToolPipelineContext = typeof ToolPipelineContext.Type
@@ -69,6 +70,7 @@ export const ToolPipelineEvent = Schema.Union([
     type: Schema.Literal("OUTPUTS"),
     outputs: Schema.Array(FileArtifact),
     text: Schema.String,
+    result: Schema.NullOr(Schema.Unknown),
   }),
   Schema.Struct({ type: Schema.Literal("CANCEL") }),
   Schema.Struct({ type: Schema.Literal("RETRY") }),
@@ -104,6 +106,7 @@ const beginRun = ({ context, event, guards }: RunTransitionInput) => {
     stage: "Starting",
     outputs: [],
     resultText: "",
+    result: null,
     error: null,
   } as const
 
@@ -129,6 +132,7 @@ export const toolPipelineMachine = setupEffect({
       OUTPUTS: Schema.Struct({
         outputs: Schema.Array(FileArtifact),
         text: Schema.String,
+        result: Schema.NullOr(Schema.Unknown),
       }),
       CANCEL: Schema.Struct({}),
       RETRY: Schema.Struct({}),
@@ -155,6 +159,7 @@ export const toolPipelineMachine = setupEffect({
     stage: "",
     outputs: [],
     resultText: "",
+    result: null,
     error: null,
   }),
   states: {
@@ -204,6 +209,7 @@ export const toolPipelineMachine = setupEffect({
           context: ({ event }) => ({
             outputs: event.outputs,
             resultText: event.text,
+            result: event.result,
             progress: 100,
           }),
         },
@@ -225,6 +231,7 @@ export const toolPipelineMachine = setupEffect({
             stage: "Retrying",
             outputs: [],
             resultText: "",
+            result: null,
             error: null,
           } as const
           return guards.needsWasmEngine(context.engineId)

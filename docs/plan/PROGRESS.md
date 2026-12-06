@@ -4688,3 +4688,113 @@ recorded in Batch 7b.
 - **Commit:** `docs(plan): record Phase 4 sign-off`. This record cannot embed
   its own hash; the final hash is reported in the handoff because a commit
   cannot embed its own hash.
+
+## Phase 5.1: Worker job host and pooled executor
+
+- **Date:** 2026-12-06. **Starting point:** HEAD `f53ab90`
+  (`docs(plan): record Phase 4 sign-off`). This batch is the generic job
+  transport only: it adds no job ports, no JobHost UI and no dependency. The
+  frozen legacy route stays in place, so the remaining job/workspace pages
+  still open through `LegacyHost`.
+- **Scope:** a `JobWorkerHost` service, a pooled worker layer built on
+  `workerSlotMachine`, worker and main-thread runners for catalog jobs, and
+  executor routing in `WebLive`. The only legacy page moved onto the new
+  transport is `pdf-merge`, used as the long-task proof; Phase 5.4 replaces
+  that bridge with a ported job.
+- **Pool shape:** `poolSizeFor` implements
+  `max(1, min(4, hardwareConcurrency - 1))`, with `undefined` treated as one
+  core. With two or more slots, slot 0 is reserved for foreground/tool-page
+  runs and slots 1..N-1 serve the background/stack lane. With one slot both
+  lanes share it, and the scheduler drains waiters by lane rank before arrival
+  order, so a page run goes before the next background item. `JobPool.run`
+  takes an optional lane (default `foreground`) and exposes `activeCount`.
+- **Slot lifecycle:** each slot is one `workerSlotMachine` actor. It starts
+  cold, runs one job at a time, keeps the physical worker open in `ready`,
+  evicts it after the configurable 60 s idle TTL, and returns to `cold` after
+  cancel. A crash moves only that slot to `crashed`; `RETRY` clears it and the
+  next run opens a fresh worker. A successful or failed job leaves the slot
+  reusable with the same worker. Cancellation asks the worker to abort and
+  then terminates it; a legacy run has no cooperative signal, so termination
+  is the guarantee.
+- **Worker transport:** `SlotHost` lazily constructs
+  `new Worker(new URL("./jobHost.worker.ts", import.meta.url))` with
+  `{ type: "module" }` per slot and caches it. `vite.config.ts` sets
+  `worker.format: "es"`. Messages carry `jobId` plus `type: "job" | "legacy"`;
+  catalog requests are exactly `{ implId, files, values, presetSlug }` with
+  the correlation id. The worker answers with `progress`, one final `result`,
+  or a typed failure. Crash, message-decode failure and termination fail the
+  channel with `WorkerCrashedError`; cancellation uses `CancelledError`.
+- **Catalog implementation loading:** the worker calls
+  `loadRegistered` from the new `@liteutils/tools-catalog/registry` subpath,
+  which resolves against the static generated `TOOL_REGISTRY`. The worker then
+  validates the definition, merges preset defaults and locked values, decodes
+  raw field values, runs the job with an `AbortSignal` and streams its
+  progress and `Result`. The same merge/decode helpers are shared with the
+  main-thread route.
+- **Main-thread route:** `runJobOnMain` emits the same progress/result events
+  for `runsIn: "main"` jobs. It uses the stream scope's `AbortSignal`, so
+  stopping the stream early aborts the job, and it validates the returned
+  `Result` before emitting it.
+- **Pipeline result:** `ToolOutputsEvent` gains an optional `result` for the
+  legacy/streaming boundary; the tool pipeline's `OUTPUTS` event now requires
+  `result: unknown | null`, stores it in context, and keeps
+  `resultText = event.text`. Catalog job outputs set
+  `text = toText(result)`, so History and the existing result UI keep their
+  current text path.
+- **Legacy bridge:** `pdf-merge` is the only entry in the temporary
+  `LEGACY_WORKER_SAFE` set. The worker runs the frozen legacy module,
+  rehydrates its artifact files with `artifactOf`, and returns the old
+  files/text pair; the page receives the same `OUTPUTS` events. Every other
+  legacy tool still runs on the main thread. The legacy main route synthesizes
+  a minimal `Result` so the pipeline contract is uniform.
+- **Tests:**
+  - `packages/machines/test/workerSlot.test.ts` now has six cases: progress
+    plus success, channel reuse for a second job, a failed job returning the
+    slot to `ready`, cancel aborting and terminating, a crash restricted to
+    one slot followed by `RETRY`, and 60 s idle eviction followed by a lazy
+    restart.
+  - `apps/web/src/workers/JobPool.test.ts` has four cases: size clamps,
+    foreground slot 0 versus background slot 1, single-slot foreground
+    priority, and crash isolation across a three-slot pool (the healthy slot
+    finishes, the crashed slot restarts on the next run).
+  - `apps/web/src/workers/jobRunner.test.ts` has three cases: preset
+    merge/decode with progress and result, a thrown job error becoming a
+    typed failure, and early stream stop aborting the job signal.
+  - The existing machine pipeline test and the executor actor test were
+    updated for the new `result` field.
+- **E2E proof:** `e2e/jobs.spec.ts` stages two sample PDFs on
+  `/tools/pdf-merge`, starts a `PerformanceObserver` for `longtask`, runs the
+  merge and asserts the observed main-thread long-task total is under 200 ms.
+  It also asserts `globalThis.__liteutilsJobWorkerStarts > 0`, proving the
+  merge used a pooled worker rather than the main thread. The test passed.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm check
+  # typecheck, lint and both boundary guards passed
+  # toolkit 85, flow 31, machines 10, tools 572, web 122, catalog 17
+  # = 837 passed, 0 failed or skipped
+
+  pnpm build
+  # 496 JS chunks and 328 HTML pages audited; static export audit passed
+  # entry 19.5 KB gzip (budget 20 KB), home 75.5 KB, largest 171.8 KB gzip
+  # jobHost.worker is a 374.07 kB raw ES worker chunk
+
+  pnpm e2e --grep "pdf merge runs in a pooled worker"
+  # 1 passed (1.2s test, 14.2s including the build/preview startup)
+
+  pnpm e2e
+  # 416 passed (8.3m), including legacy-tools, offline, recipes, stacks,
+  # file tools, workspace, shell and the dev galleries
+  ```
+
+- **Budget note:** the eager entry grew from 16.5 KB to 19.5 KB gzip because
+  the host, pool and slot machine are imported by `WebLive`. It still passes
+  the 20 KB audit, leaving 0.5 KB. If Phase 5.2+ adds eagerly loaded job code,
+  split `JobPool`/`jobWorkerHostLayer` behind a lazy layer before adding more.
+- **Deferred to later phases:** no catalog job implementation is ported yet;
+  the `runsIn: "worker"` path is exercised through the legacy PDF bridge.
+  Phase 5.2 supplies the JobHost UI, 5.3 routes flow steps through the pool,
+  and 5.4 removes `LEGACY_WORKER_SAFE` when `pdf-merge` becomes a job port.
+- **Commit:** `feat(workers/web/machines)`. The tree was clean before the
+  change; this record and the implementation are committed together.
