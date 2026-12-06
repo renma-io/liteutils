@@ -3023,22 +3023,22 @@
   {
     "slug": "uuid-generator",
     "name": "UUID Generator",
-    "description": "UUID v4 and time-ordered v7.",
-    "category": "security",
-    "alsoIn": [],
-    "keywords": ["uuid", "stamp", "generator", "guid", "v4", "v7", "identifier", "signal"],
-    "icon": "lock",
-    "kind": "legacy",
-    "impl": "legacy",
+    "description": "Generate random v4 or time-ordered v7 UUIDs locally, ready to copy as a list or one per line.",
+    "category": "developer",
+    "alsoIn": ["security"],
+    "keywords": ["uuid generator", "guid generator", "uuid v4", "uuid v7", "unique id"],
+    "icon": "stamp",
+    "kind": "compute",
+    "impl": "uuid-generator",
     "accepts": [],
     "featured": false,
     "io": {
       "in": {
-        "type": "text",
-        "formats": []
+        "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

@@ -610,6 +610,13 @@ describe("v1 recipe fixtures", () => {
           plusAsSpace: false,
         },
       },
+      {
+        slug: "uuid-generator",
+        defaults: { version: "v4", count: 5 },
+        nonDefault: { version: "v7", count: "3" },
+        nonDefaultValues: { version: "v7", count: 3 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

@@ -113,6 +113,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/url-encoder/meta"),
     load: () => import("@liteutils/tools/url-encoder"),
   },
+  "uuid-generator": {
+    meta: () => import("@liteutils/tools/uuid-generator/meta"),
+    load: () => import("@liteutils/tools/uuid-generator"),
+  },
 } as const
 
 export type ImplementationId = keyof typeof TOOL_REGISTRY
