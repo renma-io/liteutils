@@ -461,14 +461,20 @@
   },
   {
     "slug": "cooking-time",
-    "name": "Cook Timer",
-    "description": "Time per weight for common roasts and grains.",
+    "name": "Cooking Time Calculator",
+    "description": "Estimate roasting time from meat weight and oven temperature, with a safe internal temperature for each food.",
     "category": "kitchen",
     "alsoIn": [],
-    "keywords": ["cook", "timer", "cooking", "time", "kitchen"],
-    "icon": "pot",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "cooking time",
+      "roast timer",
+      "meat cooking time",
+      "oven time",
+      "safe temperature"
+    ],
+    "icon": "flame",
+    "kind": "compute",
+    "impl": "cooking-time",
     "accepts": [],
     "featured": false,
     "io": {
@@ -476,7 +482,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

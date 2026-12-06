@@ -999,6 +999,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { coffee: 22, ratio: "1:17", water: 400 },
         input: { type: "none" },
       },
+      {
+        slug: "cooking-time",
+        defaults: { food: "chicken", weight: 1.5, temperature: 200 },
+        nonDefault: { food: "lamb", weight: "2.2", temperature: "180" },
+        nonDefaultValues: { food: "lamb", weight: 2.2, temperature: 180 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

@@ -49,6 +49,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/contrast-checker/meta"),
     load: () => import("@liteutils/tools/contrast-checker"),
   },
+  "cooking-time": {
+    meta: () => import("@liteutils/tools/cooking-time/meta"),
+    load: () => import("@liteutils/tools/cooking-time"),
+  },
   "css-shadow": {
     meta: () => import("@liteutils/tools/css-shadow/meta"),
     load: () => import("@liteutils/tools/css-shadow"),
