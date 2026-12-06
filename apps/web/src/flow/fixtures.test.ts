@@ -614,6 +614,13 @@ describe("v1 recipe fixtures", () => {
         input: { type: "files", tokens: ["image"], count: 1 },
       },
       {
+        slug: "exif-remover",
+        defaults: {},
+        nonDefault: {},
+        nonDefaultValues: {},
+        input: { type: "files", tokens: ["image"], count: 1 },
+      },
+      {
         slug: "decrypt-file",
         defaults: { passphrase: "" },
         nonDefault: { passphrase: "hunter2" },

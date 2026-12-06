@@ -121,6 +121,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/encryptor/meta"),
     load: () => import("@liteutils/tools/encryptor"),
   },
+  "exif-remover": {
+    meta: () => import("@liteutils/tools/exif-remover/meta"),
+    load: () => import("@liteutils/tools/exif-remover"),
+  },
   "exif-viewer": {
     meta: () => import("@liteutils/tools/exif-viewer/meta"),
     load: () => import("@liteutils/tools/exif-viewer"),

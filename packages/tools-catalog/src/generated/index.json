@@ -778,33 +778,32 @@
   {
     "slug": "exif-remover",
     "name": "EXIF Remover",
-    "description": "Remove location and camera metadata.",
+    "description": "Strip EXIF, GPS, comments and PNG text from a JPEG or PNG without re-encoding it.",
     "category": "security",
-    "alsoIn": [],
+    "alsoIn": ["images"],
     "keywords": [
-      "exif",
-      "wipe",
-      "remover",
-      "metadata",
-      "strip",
-      "gps",
-      "photo",
-      "privacy",
-      "signal"
+      "remove exif",
+      "strip metadata",
+      "remove gps from photo",
+      "wipe exif",
+      "photo privacy"
     ],
-    "icon": "lock",
-    "kind": "legacy",
-    "impl": "legacy",
+    "icon": "shield",
+    "kind": "job",
+    "impl": "exif-remover",
     "accepts": ["image"],
-    "featured": false,
+    "acceptsMin": 1,
+    "featured": true,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["image"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
