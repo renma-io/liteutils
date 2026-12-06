@@ -1502,13 +1502,13 @@
   {
     "slug": "lorem-ipsum",
     "name": "Lorem Ipsum",
-    "description": "Placeholder paragraphs, sentences, or words.",
+    "description": "Generate classic Lorem Ipsum paragraphs with a chosen sentence count, ready to paste into a layout.",
     "category": "text",
     "alsoIn": [],
-    "keywords": ["placeholder", "text", "lorem", "ipsum", "words"],
+    "keywords": ["lorem ipsum", "placeholder text", "filler text", "dummy text", "design copy"],
     "icon": "text",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "lorem-ipsum",
     "accepts": [],
     "featured": false,
     "io": {
@@ -1516,7 +1516,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

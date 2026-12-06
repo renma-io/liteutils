@@ -668,6 +668,13 @@ describe("v1 recipe fixtures", () => {
         nonDefault: { separator: "::" },
         nonDefaultValues: { separator: "::" },
       },
+      {
+        slug: "lorem-ipsum",
+        defaults: { paragraphs: 3, sentencesPerParagraph: 4 },
+        nonDefault: { paragraphs: "2", sentencesPerParagraph: "6" },
+        nonDefaultValues: { paragraphs: 2, sentencesPerParagraph: 6 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

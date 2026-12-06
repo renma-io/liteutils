@@ -57,6 +57,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/loan-calculator/meta"),
     load: () => import("@liteutils/tools/loan-calculator"),
   },
+  "lorem-ipsum": {
+    meta: () => import("@liteutils/tools/lorem-ipsum/meta"),
+    load: () => import("@liteutils/tools/lorem-ipsum"),
+  },
   "number-base-converter": {
     meta: () => import("@liteutils/tools/number-base-converter/meta"),
     load: () => import("@liteutils/tools/number-base-converter"),
