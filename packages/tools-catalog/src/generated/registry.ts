@@ -141,6 +141,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/percentage-calculator/meta"),
     load: () => import("@liteutils/tools/percentage-calculator"),
   },
+  "pizza-dough": {
+    meta: () => import("@liteutils/tools/pizza-dough/meta"),
+    load: () => import("@liteutils/tools/pizza-dough"),
+  },
   "profit-margin": {
     meta: () => import("@liteutils/tools/profit-margin/meta"),
     load: () => import("@liteutils/tools/profit-margin"),

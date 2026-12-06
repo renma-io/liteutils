@@ -1020,6 +1020,19 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { ingredient: "sugar", amount: 2, unit: "tbsp" },
         input: { type: "none" },
       },
+      {
+        slug: "pizza-dough",
+        defaults: { balls: 4, ballWeight: 250, hydration: 65, salt: 2.5, yeast: 0.5 },
+        nonDefault: {
+          balls: "6",
+          ballWeight: "280",
+          hydration: "70",
+          salt: "2",
+          yeast: "0.3",
+        },
+        nonDefaultValues: { balls: 6, ballWeight: 280, hydration: 70, salt: 2, yeast: 0.3 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

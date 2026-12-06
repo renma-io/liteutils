@@ -2138,14 +2138,20 @@
   },
   {
     "slug": "pizza-dough",
-    "name": "Dough Math",
-    "description": "Flour, water, salt, and yeast for dough balls.",
+    "name": "Pizza Dough Calculator",
+    "description": "Scale pizza dough by ball count and weight, with flour, water, salt and instant yeast for any hydration.",
     "category": "kitchen",
     "alsoIn": [],
-    "keywords": ["dough", "math", "pizza", "kitchen"],
+    "keywords": [
+      "pizza dough calculator",
+      "dough ball weight",
+      "pizza hydration",
+      "dough recipe scaler",
+      "yeast percentage"
+    ],
     "icon": "pot",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "pizza-dough",
     "accepts": [],
     "featured": false,
     "io": {
@@ -2153,7 +2159,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
