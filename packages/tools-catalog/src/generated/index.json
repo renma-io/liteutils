@@ -811,33 +811,25 @@
   {
     "slug": "exif-viewer",
     "name": "EXIF Viewer",
-    "description": "See exactly what your photos reveal.",
+    "description": "Read camera, date, orientation, GPS and PNG text metadata from a JPEG or PNG.",
     "category": "security",
-    "alsoIn": [],
-    "keywords": [
-      "exif",
-      "peek",
-      "viewer",
-      "metadata",
-      "camera",
-      "gps",
-      "photo",
-      "privacy",
-      "signal"
-    ],
-    "icon": "lock",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["images"],
+    "keywords": ["exif viewer", "photo metadata", "gps exif", "camera metadata", "png text chunks"],
+    "icon": "eye",
+    "kind": "job",
+    "impl": "exif-viewer",
     "accepts": ["image"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["image"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["json"]
       }
     }
   },

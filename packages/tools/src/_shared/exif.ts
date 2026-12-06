@@ -650,3 +650,9 @@ export const stripImageMetadata = (
   const result = stripPng(bytes)
   return { ...result, format: "PNG" }
 }
+
+/** `photo.jpg` → `photo-clean.jpg`; `photo` → `photo-clean`. */
+export const cleanedImageName = (name: string): string => {
+  const dot = name.lastIndexOf(".")
+  return dot <= 0 ? `${name}-clean` : `${name.slice(0, dot)}-clean${name.slice(dot)}`
+}
