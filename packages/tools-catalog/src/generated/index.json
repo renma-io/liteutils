@@ -2110,14 +2110,14 @@
   },
   {
     "slug": "px-to-rem",
-    "name": "px ⇄ rem / em Converter",
-    "description": "Convert px, rem, and em for any root size.",
-    "category": "design",
+    "name": "Pixel to Rem Converter",
+    "description": "Convert pixels, rem and em against a custom root or parent size, with points and copy-ready CSS.",
+    "category": "developer",
     "alsoIn": [],
-    "keywords": ["pixel", "to", "rem", "px", "studio"],
-    "icon": "palette",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["px to rem", "rem to px", "em converter", "css units", "root font size"],
+    "icon": "ruler",
+    "kind": "compute",
+    "impl": "px-to-rem",
     "accepts": [],
     "featured": false,
     "io": {
@@ -2125,7 +2125,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

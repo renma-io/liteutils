@@ -61,6 +61,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/password-generator/meta"),
     load: () => import("@liteutils/tools/password-generator"),
   },
+  "px-to-rem": {
+    meta: () => import("@liteutils/tools/px-to-rem/meta"),
+    load: () => import("@liteutils/tools/px-to-rem"),
+  },
   "recipe-scaler": {
     meta: () => import("@liteutils/tools/recipe-scaler/meta"),
     load: () => import("@liteutils/tools/recipe-scaler"),

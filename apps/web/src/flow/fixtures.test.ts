@@ -552,6 +552,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { value: "ff", fromBase: 16, toBase: 2 },
         input: { type: "none" },
       },
+      {
+        slug: "px-to-rem",
+        defaults: { value: 16, unit: "px", root: 16, parent: 16 },
+        nonDefault: { value: "2", unit: "rem", root: "20", parent: "24" },
+        nonDefaultValues: { value: 2, unit: "rem", root: 20, parent: 24 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {
