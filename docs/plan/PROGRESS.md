@@ -4974,3 +4974,101 @@ recorded in Batch 7b.
   decoder exists. Phase 5.4 ports the remaining job implementations.
 - **Commit:** `feat(flow/web): route job steps through the flow runner`. This
   record and the implementation are committed together.
+
+## Phase 5.4: PDF job batch (batch 1)
+
+- **Date:** 2026-12-06. **Starting point:** HEAD `677f54d`
+  (`feat(flow/web): route job steps through the flow runner`). The tree was
+  clean and Phase 5.3 was signed off. This batch ports the seven legacy PDF
+  jobs named by the phase plan, one implementation per commit, before the
+  remaining image, media and archive job batches.
+- **Ports (old slug → implementation, commit):**
+
+  | Preset slug        | Name             | Commit    |
+  | ------------------ | ---------------- | --------- |
+  | `pdf-merge`        | Merge PDF        | `2803dd5` |
+  | `pdf-split`        | Split PDF        | `fd3e340` |
+  | `pdf-compress`     | Compress PDF     | `ae34263` |
+  | `pdf-flatten`      | Flatten PDF Form | `140c715` |
+  | `pdf-page-numbers` | Add Page Numbers | `b8ddb6c` |
+  | `pdf-watermark`    | Add Watermark    | `ce8c6c4` |
+  | `images-to-pdf`    | Images to PDF    | `42b8a35` |
+
+- **Shared helpers:** `packages/tools/src/_shared/pdf.ts` carries the copied
+  pdf-lib load/save, document-info clearing, output naming, range parsing,
+  page labels/slugs, hex colour parsing, byte formatting, page inspection and
+  the `PdfInputError`/`catchPdfInput` notice path. Expected bad input (missing
+  or empty files, non-PDFs, protected/corrupt PDFs, bad ranges, start pages
+  outside the document, empty watermark text, unreadable images) returns a
+  `notice` block and never throws out of a job. `_shared/pdfFixtures.ts`
+  builds PDFs, forms, PNG/JPEG files and a `JobContext` in Node for the tests.
+- **Legacy bridge removal:** the Phase 5.1 temporary bridge is gone, not just
+  its `LEGACY_WORKER_SAFE` flag. `WebLive` no longer has a legacy worker run
+  path, `jobHost.worker.ts` accepts only catalog jobs, and the services
+  package dropped `LegacyWorkerRequest`; `WorkerJobRequest` is now an alias
+  for the catalog `JobWorkerRequest`. Tests that used `pdf-merge` as a legacy
+  page moved to the still-legacy `pdf-redact`, and the home drop test now
+  checks the real JobHost file card.
+- **Option fidelity:** every old option id, default, range and fallback is
+  preserved. Split keeps `ranges`, `each`, `chunks`, the `1-2, 3` range
+  default, chunk size `2` (1–500) and the 200-file cap. Compress keeps the
+  balanced/smallest document-info rule and `compressed.pdf`. Flatten keeps
+  `updateAppearances` and `removeMetadata` with boolean string conversion.
+  Page numbers keep the `{page}`/`{pages}` grammar, six positions, start
+  page/number, font size 6–36, margin 0–120, `#211D17` and
+  `numbered.pdf`. Watermark keeps `DRAFT`, angle ±90, opacity 1–100, size
+  8–300, `#B23A2E` and the frozen fitting loop. Images to PDF keeps
+  A4/Letter/fit, auto/portrait/landscape, contain/cover, margin 0–120,
+  `#FFFFFF` and `images.pdf`, including the multi-file naming suffix and the
+  12,000 px / 40,000,000 px render guard.
+- **Worker routing:** merge, split, compress, flatten, page numbers and
+  watermark are pure pdf-lib jobs and run in the pooled worker. Images to PDF
+  runs on the main thread because SVG and some older containers decode through
+  `<img>` plus a 2D canvas; PNG/JPEG still embed directly, so the common case
+  never rasterizes.
+- **Tests:** each implementation folder adds a Vitest suite (5–6 tests) with
+  known-value outputs, edge cases and bad-input notices using pdf-lib-generated
+  Node files. `fixtures.test.ts` gained a default and non-default
+  normalization fixture for every old slug. `e2e/jobs.spec.ts` now runs all
+  seven pages through sample → action → result block → download, checks
+  `%PDF-`, asserts a pooled worker start for the six worker jobs, keeps the
+  merge long-task budget under 200 ms, and covers Images to PDF on the main
+  thread. `pnpm check` passes: toolkit 85, flow 34, machines 10, tools 618 and
+  web 143 tests, plus 17 catalog generator tests (907 total).
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm run catalog:check
+  # pages 144 · implementations 88 · legacy 52
+
+  pnpm check
+  # 18/18 Turbo tasks successful
+  # toolkit 85, flow 34, machines 10, tools 618, web 143, catalog 17
+  # = 907 passed, 0 failed or skipped
+
+  pnpm build
+  # 525 JS chunks and 328 HTML pages audited; static export audit passed
+  # entry 17.3 KB gzip (budget 20 KB), home 75.7 KB, largest 171.8 KB gzip
+
+  pnpm e2e --project=chromium e2e/jobs.spec.ts
+  # 8 passed (the resizer and all seven PDF jobs)
+
+  pnpm e2e
+  # 421 passed (6.9m), Chromium and dev projects
+  ```
+
+- **Bundle note:** the seven implementation chunks are 0.80–2.37 KB gzip
+  (`pdf-compress` 0.80, `pdf-merge` 0.88, `pdf-split` 1.14, `pdf-flatten`
+  1.26, `pdf-page-numbers` 1.28, `pdf-watermark` 1.29, `images-to-pdf` 2.37).
+  The shared `pdf` vendor chunk is 133.62 KB gzip and is excluded from the
+  per-implementation budget. The frozen
+  `packages/tools-catalog/src/impl/pdf.ts` and
+  `scripts/catalog-data/paperwork.mjs` were not edited; only the generated
+  catalog index/registry changed.
+- **Deferred:** this batch completes seven of the phase's job tools. The
+  remaining legacy job tools (for example `pdf-redact`, `pdf-to-images`,
+  `image-convert`, media and archive jobs) stay in `e2e/file-tools.spec.ts`
+  until their own Phase 5.4 batches, so the phase-level zero-legacy-jobs
+  target is not claimed yet. File-tools still generates 45 legacy file-tool
+  sample tests.
+- **Commit:** the seven implementation commits above, then this record.
