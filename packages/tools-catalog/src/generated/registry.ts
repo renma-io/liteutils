@@ -201,6 +201,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/reading-time/meta"),
     load: () => import("@liteutils/tools/reading-time"),
   },
+  "receipt-generator": {
+    meta: () => import("@liteutils/tools/receipt-generator/meta"),
+    load: () => import("@liteutils/tools/receipt-generator"),
+  },
   "recipe-scaler": {
     meta: () => import("@liteutils/tools/recipe-scaler/meta"),
     load: () => import("@liteutils/tools/recipe-scaler"),

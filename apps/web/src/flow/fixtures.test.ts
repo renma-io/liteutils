@@ -1200,6 +1200,31 @@ describe("v1 recipe fixtures", () => {
         input: { type: "none" },
       },
       {
+        slug: "receipt-generator",
+        defaults: {
+          payer: "Jordan Lee",
+          amount: 250,
+          date: "2026-12-04",
+          method: "card",
+          note: "Payment in full for December.",
+        },
+        nonDefault: {
+          payer: "Riley Chen",
+          amount: "1250.50",
+          date: "2027-03-09",
+          method: "bank transfer",
+          note: "Balance settled.",
+        },
+        nonDefaultValues: {
+          payer: "Riley Chen",
+          amount: 1250.5,
+          date: "2027-03-09",
+          method: "bank transfer",
+          note: "Balance settled.",
+        },
+        input: { type: "none" },
+      },
+      {
         slug: "step-stride",
         defaults: { steps: 10000, stride: 0.75, strideUnit: "m", height: 175, outputUnit: "km" },
         nonDefault: {
