@@ -2588,22 +2588,29 @@
   {
     "slug": "sql-formatter",
     "name": "SQL Formatter",
-    "description": "Format SQL for many dialects.",
+    "description": "Format SQL with clause breaks, indentation and uppercased keywords without running the query.",
     "category": "developer",
     "alsoIn": [],
-    "keywords": ["query", "polish", "sql", "formatter", "code"],
+    "keywords": [
+      "sql formatter",
+      "format query",
+      "sql beautifier",
+      "sql indentation",
+      "readable sql"
+    ],
     "icon": "terminal",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["csv", "json", "text"],
+    "kind": "compute",
+    "impl": "sql-formatter",
+    "accepts": ["text", "markdown", "json", "csv"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": ["csv", "json", "text"]
+        "formats": ["text", "markdown", "json", "csv"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["sql"]
       }
     }
   },

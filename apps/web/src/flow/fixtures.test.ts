@@ -571,6 +571,12 @@ describe("v1 recipe fixtures", () => {
         nonDefault: { separator: "_" },
         nonDefaultValues: { separator: "_" },
       },
+      {
+        slug: "sql-formatter",
+        defaults: {},
+        nonDefault: {},
+        nonDefaultValues: {},
+      },
     ]
 
     for (const fixture of fixtures) {
