@@ -773,6 +773,13 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "none" },
       },
+      {
+        slug: "type-scale",
+        defaults: { base: 16, ratio: 1.25, steps: 6 },
+        nonDefault: { base: "18", ratio: "1.333", steps: "8" },
+        nonDefaultValues: { base: 18, ratio: 1.333, steps: 8 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

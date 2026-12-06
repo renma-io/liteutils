@@ -2923,13 +2923,19 @@
   {
     "slug": "type-scale",
     "name": "Type Scale",
-    "description": "A modular typographic scale as CSS.",
+    "description": "Generate a modular typographic scale in pixels and rem, with CSS custom properties and utility classes.",
     "category": "design",
     "alsoIn": [],
-    "keywords": ["type", "scale", "studio"],
-    "icon": "palette",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "type scale",
+      "modular scale",
+      "typography scale",
+      "font size scale",
+      "css type scale"
+    ],
+    "icon": "type",
+    "kind": "compute",
+    "impl": "type-scale",
     "accepts": [],
     "featured": false,
     "io": {
@@ -2937,7 +2943,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["css"]
       }
     }
   },
