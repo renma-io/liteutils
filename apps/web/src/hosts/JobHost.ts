@@ -775,6 +775,9 @@ const buildJobHost = <F extends Fields>(
         !isRunStatus(model.status) &&
         canRunLive(model.files, ready)
       return [
+        Subscription.make("job-host-mounted", 0, () =>
+          Stream.fromEffect(Effect.sync(() => Message.Mounted())),
+        ),
         live
           ? Subscription.make("job-live-run", model.liveRevision, () =>
               Stream.fromEffect(Effect.delay(Effect.void, "300 millis")).pipe(

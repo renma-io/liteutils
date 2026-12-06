@@ -39,16 +39,14 @@ test("a Desk file stages into a tool and the output comes back", async ({ page }
   await expect(page.locator(".desk-card")).toContainText("shelf-paper.svg")
 
   await page.goto("/tools/image-compress")
-  const shelfItem = page.locator(".desk-shelf-list li", { hasText: "shelf-paper.svg" })
-  await expect(shelfItem).toBeVisible()
-  await shelfItem.getByRole("button", { name: "Stage" }).click()
-  await expect(page.locator(".staged-list")).toContainText("shelf-paper.svg")
-  await expect(page.getByTestId("desk-notice")).toContainText("Staged")
+  await expect(page.getByTestId("job-empty")).toBeVisible()
+  await page.getByTestId("job-desk-stage").click()
+  await expect(page.getByTestId("job-file")).toContainText("shelf-paper.svg")
 
-  await page.getByTestId("run-tool").click()
-  await expect(page.getByTestId("save-to-desk")).toBeVisible({ timeout: 60_000 })
-  await page.getByTestId("save-to-desk").click()
-  await expect(page.getByTestId("desk-notice")).toContainText("Saved 1 file to the Desk")
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await page.getByTestId("job-save-desk").click()
+  await expect(page.getByTestId("job-desk-note")).toContainText("Saved 1 file to the Desk")
 
   await page.goto("/desk")
   await expect(page.locator(".desk-card")).toHaveCount(2)
