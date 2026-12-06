@@ -1574,13 +1574,19 @@
   {
     "slug": "markdown-to-html",
     "name": "Markdown to HTML",
-    "description": "Convert Markdown to clean HTML.",
+    "description": "Convert Markdown into a complete, sanitized HTML document with readable page styles and a chosen title.",
     "category": "text",
     "alsoIn": [],
-    "keywords": ["markdown", "to", "web", "html", "words"],
-    "icon": "text",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "markdown to html",
+      "markdown converter",
+      "md to html",
+      "html document",
+      "markdown export"
+    ],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "markdown-to-html",
     "accepts": ["text", "markdown"],
     "featured": false,
     "io": {
@@ -1589,7 +1595,8 @@
         "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["html"]
       }
     }
   },

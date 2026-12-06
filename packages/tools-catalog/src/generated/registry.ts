@@ -65,6 +65,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/markdown-preview/meta"),
     load: () => import("@liteutils/tools/markdown-preview"),
   },
+  "markdown-to-html": {
+    meta: () => import("@liteutils/tools/markdown-to-html/meta"),
+    load: () => import("@liteutils/tools/markdown-to-html"),
+  },
   "number-base-converter": {
     meta: () => import("@liteutils/tools/number-base-converter/meta"),
     load: () => import("@liteutils/tools/number-base-converter"),

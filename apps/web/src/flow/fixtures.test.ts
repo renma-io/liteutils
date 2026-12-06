@@ -681,6 +681,12 @@ describe("v1 recipe fixtures", () => {
         nonDefault: {},
         nonDefaultValues: {},
       },
+      {
+        slug: "markdown-to-html",
+        defaults: { title: "Field Notes" },
+        nonDefault: { title: "Release Notes" },
+        nonDefaultValues: { title: "Release Notes" },
+      },
     ]
 
     for (const fixture of fixtures) {
