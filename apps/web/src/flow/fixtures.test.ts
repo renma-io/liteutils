@@ -434,6 +434,18 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { units: "imperial", height: 69, weight: 154 },
         input: { type: "none" },
       },
+      {
+        slug: "loan-calculator",
+        defaults: { principal: 300000, annualRate: 6, years: 30, extraPayment: 0 },
+        nonDefault: {
+          principal: "250000",
+          annualRate: "4.5",
+          years: "15",
+          extraPayment: "100",
+        },
+        nonDefaultValues: { principal: 250000, annualRate: 4.5, years: 15, extraPayment: 100 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

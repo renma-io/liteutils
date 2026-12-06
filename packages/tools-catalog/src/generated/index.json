@@ -1470,13 +1470,13 @@
   {
     "slug": "loan-calculator",
     "name": "Loan Calculator",
-    "description": "Monthly payment, total interest, and amortization for a fixed-rate loan.",
+    "description": "See the monthly payment, total interest, payoff time and amortization for a fixed-rate loan.",
     "category": "business",
-    "alsoIn": [],
-    "keywords": ["loan", "ledger", "calculator"],
-    "icon": "receipt",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["utilities"],
+    "keywords": ["loan calculator", "monthly payment", "amortization", "interest", "mortgage"],
+    "icon": "banknote",
+    "kind": "compute",
+    "impl": "loan-calculator",
     "accepts": [],
     "featured": true,
     "io": {
@@ -1484,7 +1484,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
