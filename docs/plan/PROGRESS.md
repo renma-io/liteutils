@@ -2955,3 +2955,10 @@ recipe v2 adapters`). The five inventory implementations are ported one
   camel, snake, kebab and constant-case helpers are copied from
   `impl/text.ts`; output is a first-block code surface and `primaryText`.
   Unit tests cover every mode, empty input, the stats and the preset contract.
+- **`find-replace`:** replaces the legacy page under its inventory name.
+  Fields are `find` (mapped from the old `search`), `replace`, `mode`,
+  `flags` (regex only) and `all`; `legacyOptions` uses the old option defaults
+  and boolean spellings. Literal replacement, regular expressions, capture
+  groups, first-only replacement, an empty search (a no-op, so the v1
+  transform with an empty find stays identical) and an unreadable pattern
+  (an error notice, not a throw) are covered by unit tests.

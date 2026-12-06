@@ -869,13 +869,19 @@
   {
     "slug": "find-replace",
     "name": "Find & Replace",
-    "description": "Replace text with plain or regex search.",
+    "description": "Replace text literally or with a regular expression, one match at a time or every match.",
     "category": "text",
     "alsoIn": [],
-    "keywords": ["find", "replace", "words"],
-    "icon": "text",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "find and replace",
+      "replace text",
+      "regex replace",
+      "search and replace",
+      "substitution"
+    ],
+    "icon": "replace",
+    "kind": "compute",
+    "impl": "find-replace",
     "accepts": ["text", "markdown"],
     "featured": false,
     "io": {
@@ -884,7 +890,8 @@
         "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

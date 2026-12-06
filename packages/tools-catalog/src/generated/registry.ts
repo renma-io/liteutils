@@ -13,6 +13,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/compound-interest/meta"),
     load: () => import("@liteutils/tools/compound-interest"),
   },
+  "find-replace": {
+    meta: () => import("@liteutils/tools/find-replace/meta"),
+    load: () => import("@liteutils/tools/find-replace"),
+  },
 } as const
 
 export type ImplementationId = keyof typeof TOOL_REGISTRY
