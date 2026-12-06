@@ -2,21 +2,28 @@
   {
     "slug": "age-calculator",
     "name": "Age Calculator",
-    "description": "Exact age in years, months, and days.",
+    "description": "Find an exact age in years, months and days, with total days and a next-birthday countdown.",
     "category": "utilities",
-    "alsoIn": [],
-    "keywords": ["age", "sheet", "calculator", "everyday"],
-    "icon": "compass",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["health"],
+    "keywords": [
+      "age calculator",
+      "birthday calculator",
+      "age in days",
+      "date of birth",
+      "next birthday"
+    ],
+    "icon": "clock",
+    "kind": "compute",
+    "impl": "age-calculator",
     "accepts": [],
-    "featured": false,
+    "featured": true,
     "io": {
       "in": {
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

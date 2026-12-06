@@ -782,6 +782,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { base: 18, ratio: 1.333, steps: 8 },
         input: { type: "none" },
       },
+      {
+        slug: "age-calculator",
+        defaults: { birthDate: "1990-04-12", asOf: "" },
+        nonDefault: { birthDate: "2000-02-29", asOf: "2026-12-04" },
+        nonDefaultValues: { birthDate: "2000-02-29", asOf: "2026-12-04" },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {
