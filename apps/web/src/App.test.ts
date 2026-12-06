@@ -131,10 +131,10 @@ describe("App", () => {
 
   it.effect("a tool page mounts its own pipeline workbench", () =>
     Effect.gen(function* () {
-      yield* Effect.promise(() => preloadRoute(AppRoute.Tool({ params: { slug: "json-format" } })))
+      yield* Effect.promise(() => preloadRoute(AppRoute.Tool({ params: { slug: "word-count" } })))
       const rendered = yield* Ssr.ssr(
         App,
-        { route: AppRoute.Tool({ params: { slug: "json-format" } }) },
+        { route: AppRoute.Tool({ params: { slug: "word-count" } }) },
         { static: true },
       )
       assert.isTrue(rendered.html.includes("tool-workbench"))
@@ -148,7 +148,7 @@ describe("App", () => {
         Layer.mergeAll(
           TestLive,
           TestHost.layer(),
-          routerAt(AppRoute.Tool({ params: { slug: "json-format" } })),
+          routerAt(AppRoute.Tool({ params: { slug: "word-count" } })),
         ),
       ),
       Effect.scoped,

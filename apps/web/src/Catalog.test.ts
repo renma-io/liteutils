@@ -341,7 +341,7 @@ describe("catalog integrity", () => {
 
   it.effect("derives the input surface from inputMode, not the archetype name", () =>
     Effect.sync(() => {
-      const textTool = getTool("json-format")
+      const textTool = getTool("word-count")
       const fileTool = getTool("pdf-merge")
       assert.isDefined(textTool)
       assert.isDefined(fileTool)

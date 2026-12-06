@@ -21,10 +21,10 @@ const syntheticSlugs = (
 
 describe("search ranking", () => {
   it("puts an exact name first, then a name prefix", () => {
-    expect(slugs("JSON Formatter")[0]).toBe("json-format")
-    expect(slugs("JSON")).toContain("json-format")
+    expect(slugs("JSON Formatter")[0]).toBe("json-formatter")
+    expect(slugs("JSON")).toContain("json-formatter")
     expect(slugs("JSON")).toContain("json-to-csv")
-    expect(slugs("js")[0]).toBe("json-format")
+    expect(slugs("js")[0]).toBe("json-formatter")
   })
 
   it("matches keywords and descriptions below names", () => {
@@ -34,7 +34,7 @@ describe("search ranking", () => {
 
   it("tolerates one edit in a token of four or more characters", () => {
     expect(slugs("passwod")).toContain("password-generator")
-    expect(slugs("jsoh")).toContain("json-format")
+    expect(slugs("jsoh")).toContain("json-formatter")
   })
 
   it("expands the UI spec synonyms", () => {

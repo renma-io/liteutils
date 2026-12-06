@@ -21,16 +21,16 @@ describe("favoritesStore", () => {
     expect(listFavorites()).toEqual([])
     localStorage.setItem(FAVORITES_KEY, "{not json")
     expect(listFavorites()).toEqual([])
-    expect(parseFavoritesValue(JSON.stringify({ favorite: "json-format" }))).toEqual([])
+    expect(parseFavoritesValue(JSON.stringify({ favorite: "json-formatter" }))).toEqual([])
     expect(parseFavoritesValue(JSON.stringify([null, 7, "", " ", "missing-tool"]))).toEqual([])
   })
 
   it("de-duplicates known tool slugs in their stored order", () => {
     expect(
       parseFavoritesValue(
-        JSON.stringify(["pdf-merge", "json-format", "pdf-merge", "missing-tool", "word-count"]),
+        JSON.stringify(["pdf-merge", "json-formatter", "pdf-merge", "missing-tool", "word-count"]),
       ),
-    ).toEqual(["pdf-merge", "json-format", "word-count"])
+    ).toEqual(["pdf-merge", "json-formatter", "word-count"])
   })
 
   it("keeps the list bounded", () => {
@@ -40,17 +40,17 @@ describe("favoritesStore", () => {
 
   it("adds the newest favorite first and removes it again", () => {
     expect(toggleFavorite("pdf-merge")).toBe(true)
-    expect(toggleFavorite("json-format")).toBe(true)
-    expect(listFavorites()).toEqual(["json-format", "pdf-merge"])
-    expect(isFavorite("json-format")).toBe(true)
+    expect(toggleFavorite("json-formatter")).toBe(true)
+    expect(listFavorites()).toEqual(["json-formatter", "pdf-merge"])
+    expect(isFavorite("json-formatter")).toBe(true)
     expect(JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? "[]")).toEqual([
-      "json-format",
+      "json-formatter",
       "pdf-merge",
     ])
 
-    expect(toggleFavorite("json-format")).toBe(false)
+    expect(toggleFavorite("json-formatter")).toBe(false)
     expect(listFavorites()).toEqual(["pdf-merge"])
-    expect(isFavorite("json-format")).toBe(false)
+    expect(isFavorite("json-formatter")).toBe(false)
   })
 
   it("announces changes and clears the list", () => {

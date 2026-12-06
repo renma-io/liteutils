@@ -1377,24 +1377,25 @@
     }
   },
   {
-    "slug": "json-format",
+    "slug": "json-formatter",
     "name": "JSON Formatter",
-    "description": "Beautify or minify JSON with your indentation.",
-    "category": "developer",
-    "alsoIn": [],
-    "keywords": ["json", "tidy", "format", "code"],
-    "icon": "terminal",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["csv", "json", "text"],
+    "description": "Beautify JSON with spaces or tabs, minify it in one click, and get a line and column when it is invalid.",
+    "category": "data",
+    "alsoIn": ["developer"],
+    "keywords": ["json formatter", "json beautifier", "minify json", "json tidy", "validate json"],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "json-formatter",
+    "accepts": ["json", "text", "csv"],
     "featured": true,
     "io": {
       "in": {
         "type": "text",
-        "formats": ["csv", "json", "text"]
+        "formats": ["json", "text", "csv"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["json"]
       }
     }
   },

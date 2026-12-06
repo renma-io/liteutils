@@ -16,7 +16,7 @@ import {
   StepRunner,
 } from "@liteutils/flow"
 import { ToolExecutionError } from "@liteutils/domain"
-import { getTool, TOOL_INDEX } from "@liteutils/tools-catalog"
+import { getLegacyManifest, getTool, TOOL_INDEX } from "@liteutils/tools-catalog"
 import { loadToolModule } from "@liteutils/tools-catalog/loaders"
 import type { ToolExecutorApi } from "@liteutils/services"
 import { recipeCatalog } from "./catalog.ts"
@@ -88,13 +88,13 @@ const v1Text = async (steps: ReadonlyArray<V1Step>, text: string): Promise<strin
       continue
     }
     if ((step.kind ?? "tool") === "output") continue
-    const tool = getTool(step.toolSlug)
-    if (tool === undefined) throw new Error(`missing ${step.toolSlug}`)
+    const manifest = getLegacyManifest(step.toolSlug)
+    if (manifest === undefined) throw new Error(`missing ${step.toolSlug}`)
     const events = await Effect.runPromise(
       Stream.runCollect(
         realExecutor.run({
           toolSlug: step.toolSlug,
-          engineId: tool.engineId,
+          engineId: manifest.engineId,
           files: [],
           text: current,
           options: { text: current, ...step.options },
@@ -318,6 +318,8 @@ describe("v1 recipe fixtures", () => {
       readonly nonDefault: Readonly<Record<string, string>>
       readonly nonDefaultValues: Readonly<Record<string, unknown>>
       readonly input?: FlowInput
+      readonly tool?: string
+      readonly impl?: string
     }> = [
       {
         slug: "case-converter",
@@ -417,6 +419,14 @@ describe("v1 recipe fixtures", () => {
         nonDefault: { delimiter: "semicolon" },
         nonDefaultValues: { delimiter: ";" },
       },
+      {
+        slug: "json-format",
+        tool: "json-formatter",
+        impl: "json-formatter",
+        defaults: { indent: "2", minify: false },
+        nonDefault: { indent: "4", minify: "true" },
+        nonDefaultValues: { indent: "4", minify: true },
+      },
     ]
 
     for (const fixture of fixtures) {
@@ -424,8 +434,8 @@ describe("v1 recipe fixtures", () => {
         { id: "s1", kind: "tool", toolSlug: fixture.slug, options: {} },
       ])
       expect(byDefault.steps[0], fixture.slug).toMatchObject({
-        tool: fixture.slug,
-        impl: fixture.slug,
+        tool: fixture.tool ?? fixture.slug,
+        impl: fixture.impl ?? fixture.slug,
         v: 1,
         values: fixture.defaults,
       })
@@ -434,8 +444,8 @@ describe("v1 recipe fixtures", () => {
         { id: "s1", kind: "tool", toolSlug: fixture.slug, options: fixture.nonDefault },
       ])
       expect(custom.steps[0], fixture.slug).toMatchObject({
-        tool: fixture.slug,
-        impl: fixture.slug,
+        tool: fixture.tool ?? fixture.slug,
+        impl: fixture.impl ?? fixture.slug,
         v: 1,
         values: fixture.nonDefaultValues,
       })

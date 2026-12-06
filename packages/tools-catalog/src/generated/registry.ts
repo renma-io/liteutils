@@ -29,6 +29,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/find-replace/meta"),
     load: () => import("@liteutils/tools/find-replace"),
   },
+  "json-formatter": {
+    meta: () => import("@liteutils/tools/json-formatter/meta"),
+    load: () => import("@liteutils/tools/json-formatter"),
+  },
   "json-to-csv": {
     meta: () => import("@liteutils/tools/json-to-csv/meta"),
     load: () => import("@liteutils/tools/json-to-csv"),
