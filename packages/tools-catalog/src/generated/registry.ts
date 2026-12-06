@@ -85,6 +85,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/diff-checker/meta"),
     load: () => import("@liteutils/tools/diff-checker"),
   },
+  "duplicate-files": {
+    meta: () => import("@liteutils/tools/duplicate-files/meta"),
+    load: () => import("@liteutils/tools/duplicate-files"),
+  },
   encryptor: {
     meta: () => import("@liteutils/tools/encryptor/meta"),
     load: () => import("@liteutils/tools/encryptor"),

@@ -112,6 +112,23 @@ const dropRelativeFile = async (
   await expect(page.getByTestId("job-file")).toHaveCount(1)
 }
 
+/** Drop two files with identical bytes, for duplicate and compare tests. */
+const dropIdenticalTextFiles = async (
+  page: Page,
+  names: readonly [string, string] = ["alpha.txt", "copy.txt"],
+): Promise<void> => {
+  await page.locator('[data-testid="tool-workspace"]').evaluate((target, fileNames) => {
+    const transfer = new DataTransfer()
+    for (const name of fileNames) {
+      transfer.items.add(new File(["same bytes\n"], name, { type: "text/plain" }))
+    }
+    target.dispatchEvent(
+      new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }),
+    )
+  }, names)
+  await expect(page.getByTestId("job-file")).toHaveCount(2)
+}
+
 const longTasks = async (
   page: Page,
   since: number,
@@ -588,4 +605,18 @@ test("batch rename writes renamed copies on the main thread", async ({ page }) =
   await block.locator('a[download="renamed.zip"]').click()
   const bytes = await downloadBytes(await downloadPromise)
   expect(zipEntryNames(bytes)).toEqual(["sample-001.zip"])
+})
+
+test("duplicate finder groups identical bytes in a pooled worker", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/duplicate-files")
+  await dropIdenticalTextFiles(page)
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("2 files checked · names never compared")
+  await expect(page.getByTestId("job-result")).toContainText("Found 1 duplicate group")
+  await expect(page.getByTestId("job-result")).toContainText("alpha.txt")
+  await expect(page.getByTestId("job-result")).toContainText("copy.txt")
+  expect(await workerStarts(page), "hashing must run in a pooled worker").toBeGreaterThan(0)
 })

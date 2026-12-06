@@ -674,14 +674,15 @@
   {
     "slug": "duplicate-files",
     "name": "Duplicate File Finder",
-    "description": "Find identical files by content hash.",
+    "description": "Find files with identical content and see how much space the extra copies use.",
     "category": "files",
     "alsoIn": [],
-    "keywords": ["duplicate", "hunt", "files", "desk"],
-    "icon": "drawer",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["duplicate files", "find duplicates", "duplicate finder", "same file"],
+    "icon": "copy",
+    "kind": "job",
+    "impl": "duplicate-files",
     "accepts": ["any"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
@@ -690,7 +691,8 @@
         "arity": "many"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

@@ -1604,6 +1604,13 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "files", tokens: ["any"], count: 2 },
       },
+      {
+        slug: "duplicate-files",
+        defaults: { algorithm: "SHA-256" },
+        nonDefault: { algorithm: "SHA-512" },
+        nonDefaultValues: { algorithm: "SHA-512" },
+        input: { type: "files", tokens: ["any"], count: 2 },
+      },
     ]
 
     for (const fixture of fixtures) {
