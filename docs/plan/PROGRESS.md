@@ -3193,3 +3193,156 @@ transforms`). This record and the E2E updates are in the final verification
   compatibility-adapter and this record are in the final verification commit;
   its hash is reported in the handoff because a commit cannot embed its own
   hash.
+
+## Phase 4.6: Batch 2 inventory ports
+
+- **Scope:** the next 11 legacy slugs, across 10 implementations and 11
+  presets. Batch 3 was not started. Beginning from `e66e1b9`
+  (`pages 144 · implementations 19 · legacy 124`), the generated catalog now
+  reports **`pages 144 · implementations 29 · legacy 113`**: 31 preset pages
+  and 113 frozen legacy pages.
+
+  | Inventory row(s)             | Preset(s)                | Old slug | Commit    |
+  | ---------------------------- | ------------------------ | -------- | --------- |
+  | `recipe-scaler`              | Recipe Scaler            | same     | `e658e24` |
+  | `tdee-calculator`            | TDEE Calculator          | same     | `2d154d1` |
+  | `number-base-converter`      | Number Base Converter    | same     | `c4ae55e` |
+  | `px-to-rem`                  | Pixel to Rem Converter   | same     | `8a91a9a` |
+  | `regex-tester`               | Regex Tester             | same     | `e0440a7` |
+  | `slug-generator`             | Slug Generator           | same     | `c09d45f` |
+  | `sql-formatter`              | SQL Formatter            | same     | `41be6ed` |
+  | `url-encoder`, `url-decoder` | URL Encoder, URL Decoder | same     | `7e02c40` |
+  | `uuid-generator`             | UUID Generator           | same     | `18c4a5b` |
+  | `csv-cleaner`                | CSV Cleaner              | same     | `c06412f` |
+
+- **Grouping decisions:** the inventory's `proposed_impl` was followed where
+  the result contract matched and re-checked where it did not:
+  - `url-encoder` and `url-decoder` share one implementation behind a locked
+    `direction` field. Each old slug keeps its own preset, defaults and copy;
+    only the toggle id differs (`spaceAsPlus` for encoding, `plusAsSpace` for
+    decoding), so old options map without a lookup table.
+  - `csv-cleaner` is a **compute** implementation, not the proposed
+    `csv-studio` workspace. The future workspace needs sheet interaction and a
+    different result contract; the port stays a text-to-text cleaner and
+    reuses `_shared/json.ts` for the CSV parser, so the two do not conflict
+    when the workspace arrives.
+  - `number-base-converter` is its own implementation rather than the proposed
+    `number-tools` umbrella. The unported rows in that group (number to words,
+    amount in words, Roman numerals) need different fields and answer blocks;
+    splitting now keeps this page focused and leaves those rows for their own
+    port. Only the existing `number-base-converter` row is in Batch 2.
+  - `regex-tester`, `sql-formatter` and `uuid-generator` are single-preset
+    implementations. The new `regex-library`, `sql-minifier` and
+    `nanoid-generator` inventory rows are not part of Phase 4.6 and stay
+    deferred.
+  - The featured pages are Recipe Scaler and TDEE Calculator. Their plain
+    names replace the brand names "Recipe Multiplier" and "Daily Burn".
+- **Legacy behaviour kept:**
+  - Recipe Scaler copies the legacy number-scanning regex and quantity
+    formatting, including comma decimals, blank lines and CRLF normalisation.
+    It returns the scaled ingredient list as `primaryText`; the answer metric
+    and scale-factor stats carry the receipt information.
+  - TDEE Calculator keeps Mifflin-St Jeor, the five activity multipliers and
+    the legacy validation ranges. The 30-year, 80 kg, 180 cm male at moderate
+    activity still gives 2,759 kcal/day.
+  - Number Base Converter keeps BigInt parsing, `0x`/`0b`/`0o` prefixes,
+    signs, spaces, underscores and case-insensitive digits, plus the four
+    common-base rows. A custom target base is appended to the table.
+  - Pixel to Rem keeps the px/rem/em math, the 1–256 root and parent clamps,
+    the legacy number trimming and the single-value CSS block. It adds points
+    and percent for the converter page.
+  - Regex Tester keeps JavaScript RegExp semantics: flags are deduplicated and
+    always made global for matching, unknown flags and invalid patterns become
+    notices, zero-length matches advance safely, capture groups are listed and
+    an empty replacement leaves the text untouched.
+  - Slug Generator copies the legacy ASCII fold (including ß, ligatures and
+    thorn), lowercases, turns `&` into "and", removes apostrophes and collapses
+    punctuation into the chosen separator.
+  - SQL Formatter copies the frozen tokenizer and writer, including quoted
+    strings and identifiers, comments, clause breaks, subquery indentation and
+    keyword casing. The default output is byte-identical to the legacy page.
+  - URL Encoder/Decoder keep `encodeURI`/`encodeURIComponent`, the full-URL
+    decoder, plus-as-space handling, broken escapes left unchanged, and the
+    query parameter table. Lone-surrogate encoding returns a notice.
+  - UUID Generator keeps v4 and v7 layout, version/variant bits and the 12-bit
+    monotonic v7 sequence. It uses the compute context clock and random source,
+    so the page is marked `nondeterministic`; the browser host still supplies
+    cryptographic randomness.
+  - CSV Cleaner reuses the frozen CSV parser and quoting, then applies the old
+    trim, drop-empty, dedupe, rename and split-column rules in the same order.
+    It adds input/output row, duplicate and empty-row stats; unclosed quotes are
+    notices rather than throws.
+- **Presets, fields and copy:** each preset keeps its old inventory slug and
+  has `legacySlugs: []`; there are no aliases or redirects for this batch. All
+  11 presets have original 20–120 character descriptions, at least three
+  keywords, FAQ copy and three how-to steps. Field ids and defaults match the
+  old manifests; every implementation has `legacyOptions`. URL Encoder and
+  Decoder lock `direction`, so the irrelevant toggle is hidden. Outputs are
+  `text` except SQL Formatter (`sql`) and CSV Cleaner (`csv`); every preset is
+  chainable and its generated `io` declares the right format.
+- **Normalization fixtures:** each of the 11 old slugs has a default-options
+  and non-default fixture in `apps/web/src/flow/fixtures.test.ts`. The URL
+  decoder fixture expects the shared `url-encoder` implementation. All
+  fixtures plan without issues and normalize twice identically.
+- **Tests:** each implementation has tests for preset defaults, at least two
+  known-value cases, an empty/zero/huge edge case, `legacyOptions` and the
+  preset/copy contract. SQL Formatter checks the exact frozen output for the
+  default query, a subquery and comments; CSV Cleaner checks the exact cleaned
+  output; Regex Tester checks captures, flags and replacement references;
+  UUID Generator checks v4/v7 shape, timestamp prefix and count clamps.
+- **Frozen files:** `packages/tools-catalog/src/impl/text.ts`,
+  `packages/tools-catalog/src/impl/code.ts`,
+  `packages/tools-catalog/src/impl/kitchen.ts`,
+  `packages/tools-catalog/src/impl/body.ts`,
+  `packages/tools-catalog/src/impl/everyday.ts`,
+  `packages/tools-catalog/src/impl/studio.ts`,
+  `packages/tools-catalog/src/impl/signal.ts`,
+  `apps/web/src/recipeTransforms.ts`, `apps/web/src/pages/RecipePage.ts`,
+  `apps/web/src/pages/StackPage.ts` and `apps/web/src/ToolPageFrame.ts` are
+  untouched. No runtime dependency was added.
+- **Deferred:** Batch 3 and the remaining inventory rows are untouched. The
+  future workspace `csv-studio`, plus the new `regex-library`, `sql-minifier`
+  and `nanoid-generator` rows, stay in their later phases. The downloadable
+  CSVs in this batch remain compute results, not workspace state.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm run catalog:check
+  # pages 144 · implementations 29 · legacy 113
+
+  pnpm --filter @liteutils/tools test
+  # Test Files 29 passed (29), Tests 209 passed (209)
+
+  pnpm check
+  # typecheck and lint/boundary guards passed
+  # toolkit 85, tools 209, flow 31, machines 5, web 115, catalog 17
+  # = 462 passed, 0 failed or skipped
+
+  pnpm build
+  # 147 JS chunks, 328 HTML pages, largest chunk 171.3 KB gzip
+  # entry 16.5 KB gzip, home 74.8 KB; static export audit passed
+  # new implementation chunks: 0.66-2.67 KB gzip
+  # (largest: sql-formatter 2.67 KB; no runtime dependency added)
+
+  pnpm exec playwright test e2e/compute.spec.ts
+  # 52 passed (50.2s)
+
+  pnpm exec playwright test e2e/offline-phase1.spec.ts \
+    e2e/recipes.spec.ts e2e/stacks.spec.ts e2e/tools.spec.ts
+  # 73 passed (1.7m)
+
+  pnpm e2e
+  # 361 passed (5.9m); every suite, including offline, recipes, stacks
+  # and the remaining legacy tools
+  ```
+
+  `e2e/compute.spec.ts` now adds a prerendered first-preset answer for all 10
+  deterministic pages (11 presets), a mounted default answer for UUID
+  Generator, and a field-change case for all 10 implementations. The unchanged
+  offline suite exercises the new Recipe Scaler recipe step and the
+  Number Base Converter and TDEE Calculator compute pages without assuming the
+  legacy forms.
+
+- **Commits:** one implementation per commit as listed above. The E2E cases and
+  this record are in the final verification commit; its hash is reported in
+  the handoff because a commit cannot embed its own hash.

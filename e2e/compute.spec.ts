@@ -344,3 +344,175 @@ test("Password Generator honours a new length", async ({ page }) => {
     .textContent()
   expect(secret?.trim()).toHaveLength(32)
 })
+
+/**
+ * Batch 2 ports: the same first-preset check as Batch 1. UUID Generator is
+ * nondeterministic, so its answer is only checked after mounting.
+ */
+const batchTwoComputeCases: ReadonlyArray<BatchComputeCase> = [
+  { slug: "recipe-scaler", name: "Recipe Scaler", expected: "300g flour", prerender: true },
+  { slug: "tdee-calculator", name: "TDEE Calculator", expected: "2,759 kcal/day", prerender: true },
+  {
+    slug: "number-base-converter",
+    name: "Number Base Converter",
+    expected: "255 in base 10 → base 16",
+    prerender: true,
+  },
+  { slug: "px-to-rem", name: "Pixel to Rem Converter", expected: "1rem", prerender: true },
+  {
+    slug: "regex-tester",
+    name: "Regex Tester",
+    expected: "Built in [2024], shipped in [2026]",
+    prerender: true,
+  },
+  {
+    slug: "slug-generator",
+    name: "Slug Generator",
+    expected: "creme-brulee-at-cafe-2026",
+    prerender: true,
+  },
+  { slug: "sql-formatter", name: "SQL Formatter", expected: "u.active = TRUE", prerender: true },
+  { slug: "url-encoder", name: "URL Encoder", expected: "a%20b%26c", prerender: true },
+  { slug: "url-decoder", name: "URL Decoder", expected: "a b+c", prerender: true },
+  { slug: "uuid-generator", name: "UUID Generator", expected: "5 UUIDs" },
+  { slug: "csv-cleaner", name: "CSV Cleaner", expected: "Ada Lovelace", prerender: true },
+]
+
+for (const fixture of batchTwoComputeCases) {
+  test(`${fixture.name} is a compute page with a default answer`, async ({ page, request }) => {
+    if (fixture.prerender === true) {
+      const response = await request.get(`/tools/${fixture.slug}`)
+      expect(response.ok()).toBe(true)
+      const html = await response.text()
+      expect(html).toContain(fixture.expected)
+      expect(html).toContain("data-compute-result")
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await expect(page.locator("h1")).toHaveText(fixture.name)
+    await expect(page.locator("[data-compute-result]")).toContainText(fixture.expected)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
+
+interface BatchTwoInteraction {
+  readonly slug: string
+  readonly name: string
+  readonly change: (page: Page) => Promise<void>
+  readonly expected: string
+  readonly check?: (result: Locator) => Promise<void>
+}
+
+const batchTwoInteractions: ReadonlyArray<BatchTwoInteraction> = [
+  {
+    slug: "recipe-scaler",
+    name: "Recipe Scaler",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "To servings" }).fill("8")
+    },
+    expected: "400g flour",
+  },
+  {
+    slug: "tdee-calculator",
+    name: "TDEE Calculator",
+    change: async (page) => {
+      await page.getByRole("combobox", { name: "Activity" }).click()
+      await page.getByRole("option", { name: "Active — 6–7 days a week" }).click()
+    },
+    expected: "3,071 kcal/day",
+  },
+  {
+    slug: "number-base-converter",
+    name: "Number Base Converter",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "To base" }).fill("2")
+    },
+    expected: "11111111",
+  },
+  {
+    slug: "px-to-rem",
+    name: "Pixel to Rem Converter",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Value", exact: true }).fill("32")
+    },
+    expected: "2rem",
+  },
+  {
+    slug: "regex-tester",
+    name: "Regex Tester",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Replace with" }).fill("<$&>")
+    },
+    expected: "Built in <2024>, shipped in <2026>",
+  },
+  {
+    slug: "slug-generator",
+    name: "Slug Generator",
+    change: async (page) => {
+      await page.getByRole("button", { name: "Underscore" }).click()
+    },
+    expected: "creme_brulee_at_cafe_2026",
+  },
+  {
+    slug: "sql-formatter",
+    name: "SQL Formatter",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "SQL" }).fill("select 1")
+    },
+    expected: "SELECT",
+    check: async (result) => {
+      await expect(result.locator('[data-block-kind="code"] code')).toHaveText(["SELECT", "  1"])
+    },
+  },
+  {
+    slug: "url-encoder",
+    name: "URL Encoder",
+    change: async (page) => {
+      await page.getByRole("switch", { name: "Spaces as +" }).click()
+    },
+    expected: "a+b%26c",
+  },
+  {
+    slug: "uuid-generator",
+    name: "UUID Generator",
+    change: async (page) => {
+      await page.getByRole("button", { name: "v7 — time-ordered" }).click()
+      await page.getByRole("textbox", { name: "How many" }).fill("2")
+    },
+    expected: "2 UUIDs",
+    check: async (result) => {
+      await expect(result).toContainText("v7 (time-ordered)")
+      await expect(result.locator('[data-block-kind="code"] code')).toHaveText([
+        /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
+        /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
+      ])
+    },
+  },
+  {
+    slug: "csv-cleaner",
+    name: "CSV Cleaner",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Rename columns" }).fill("person,role,city,tags")
+      await page.getByRole("textbox", { name: "Columns to split" }).fill("tags")
+    },
+    expected: "person",
+    check: async (result) => {
+      await expect(result).toContainText("tags 1")
+      await expect(result).toContainText("math")
+    },
+  },
+]
+
+for (const fixture of batchTwoInteractions) {
+  test(`${fixture.name} updates from a field change`, async ({ page }) => {
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await fixture.change(page)
+    const result = page.locator("[data-compute-result]")
+    await expect(result).toContainText(fixture.expected)
+    if (fixture.check !== undefined) await fixture.check(result)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
