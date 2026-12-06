@@ -1087,6 +1087,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { method: "max", age: 42, maxHr: 200, restingHr: 55 },
         input: { type: "none" },
       },
+      {
+        slug: "macro-calculator",
+        defaults: { calories: 2200, protein: 30, carbs: 40, fat: 30 },
+        nonDefault: { calories: "1800", protein: "40", carbs: "30", fat: "30" },
+        nonDefaultValues: { calories: 1800, protein: 40, carbs: 30, fat: 30 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

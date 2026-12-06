@@ -121,6 +121,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/lorem-ipsum/meta"),
     load: () => import("@liteutils/tools/lorem-ipsum"),
   },
+  "macro-calculator": {
+    meta: () => import("@liteutils/tools/macro-calculator/meta"),
+    load: () => import("@liteutils/tools/macro-calculator"),
+  },
   "markdown-preview": {
     meta: () => import("@liteutils/tools/markdown-preview/meta"),
     load: () => import("@liteutils/tools/markdown-preview"),
