@@ -61,6 +61,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/lorem-ipsum/meta"),
     load: () => import("@liteutils/tools/lorem-ipsum"),
   },
+  "markdown-preview": {
+    meta: () => import("@liteutils/tools/markdown-preview/meta"),
+    load: () => import("@liteutils/tools/markdown-preview"),
+  },
   "number-base-converter": {
     meta: () => import("@liteutils/tools/number-base-converter/meta"),
     load: () => import("@liteutils/tools/number-base-converter"),

@@ -675,6 +675,12 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { paragraphs: 2, sentencesPerParagraph: 6 },
         input: { type: "none" },
       },
+      {
+        slug: "markdown-preview",
+        defaults: {},
+        nonDefault: {},
+        nonDefaultValues: {},
+      },
     ]
 
     for (const fixture of fixtures) {

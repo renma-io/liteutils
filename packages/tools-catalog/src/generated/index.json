@@ -1545,13 +1545,19 @@
   {
     "slug": "markdown-preview",
     "name": "Markdown Preview",
-    "description": "Render Markdown full-width with a sanitized preview.",
+    "description": "Render Markdown as a sanitized page preview with headings, lists, tables, quotes and fenced code.",
     "category": "text",
     "alsoIn": [],
-    "keywords": ["markdown", "page", "preview", "words"],
-    "icon": "text",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "markdown preview",
+      "markdown viewer",
+      "render markdown",
+      "md preview",
+      "sanitized html"
+    ],
+    "icon": "eye",
+    "kind": "compute",
+    "impl": "markdown-preview",
     "accepts": ["text", "markdown"],
     "featured": false,
     "io": {
@@ -1560,7 +1566,8 @@
         "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["html"]
       }
     }
   },
