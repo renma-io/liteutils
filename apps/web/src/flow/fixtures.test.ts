@@ -1108,6 +1108,18 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { method: "conception", date: "2026-01-15" },
         input: { type: "none" },
       },
+      {
+        slug: "sleep-calculator",
+        defaults: { mode: "wake", wakeTime: "07:00", bedtime: "23:00", cycles: 6 },
+        nonDefault: {
+          mode: "bedtime",
+          wakeTime: "06:30",
+          bedtime: "22:30",
+          cycles: "5",
+        },
+        nonDefaultValues: { mode: "bedtime", wakeTime: "06:30", bedtime: "22:30", cycles: 5 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

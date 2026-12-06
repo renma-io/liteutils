@@ -213,6 +213,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/serving-planner/meta"),
     load: () => import("@liteutils/tools/serving-planner"),
   },
+  "sleep-calculator": {
+    meta: () => import("@liteutils/tools/sleep-calculator/meta"),
+    load: () => import("@liteutils/tools/sleep-calculator"),
+  },
   "slug-generator": {
     meta: () => import("@liteutils/tools/slug-generator/meta"),
     load: () => import("@liteutils/tools/slug-generator"),
