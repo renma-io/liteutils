@@ -2322,13 +2322,19 @@
   {
     "slug": "remove-duplicate-lines",
     "name": "Remove Duplicate Lines",
-    "description": "Keep the first of every repeated line.",
+    "description": "Keep the first copy of each repeated line, optionally trimming spaces or ignoring case.",
     "category": "text",
     "alsoIn": [],
-    "keywords": ["line", "dedupe", "remove", "duplicate", "lines", "words"],
-    "icon": "text",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "dedupe lines",
+      "remove duplicates",
+      "unique lines",
+      "duplicate lines",
+      "deduplicate text"
+    ],
+    "icon": "copy",
+    "kind": "compute",
+    "impl": "remove-duplicate-lines",
     "accepts": ["text", "markdown"],
     "featured": false,
     "io": {
@@ -2337,7 +2343,8 @@
         "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

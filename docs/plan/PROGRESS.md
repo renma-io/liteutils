@@ -2962,3 +2962,9 @@ recipe v2 adapters`). The five inventory implementations are ported one
   groups, first-only replacement, an empty search (a no-op, so the v1
   transform with an empty find stays identical) and an unreadable pattern
   (an error notice, not a throw) are covered by unit tests.
+- **`remove-duplicate-lines`:** replaces the legacy page under its inventory
+  name. `trim` and `ignoreCase` keep the old ids and false defaults, and
+  `legacyOptions` accepts all three old boolean spellings. The dedupe loop is
+  copied; output is answer-first with kept/removed line stats. Tests cover
+  trimming, case folding, both together, CRLF normalisation, repeated blank
+  lines, empty input and the preset contract.
