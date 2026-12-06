@@ -1,7 +1,8 @@
 /**
  * Frozen copy of the v1 `applyTransform` (apps/web/src/recipeTransforms.ts).
- * Transform pseudo-steps that no ported preset replaces yet run through this
- * exact implementation until Phase 4.5 maps them. The legacy file stays
+ * Every current v1 transform operation maps to a ported preset since Phase
+ * 4.5, so this only guards a malformed `legacy-transform` step until the old
+ * pages and this copy are deleted in Phase 6.9. The legacy file stays
  * untouched.
  */
 const OPERATIONS = new Set([

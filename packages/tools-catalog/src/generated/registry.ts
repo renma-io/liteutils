@@ -25,6 +25,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/sort-lines/meta"),
     load: () => import("@liteutils/tools/sort-lines"),
   },
+  "text-cleaner": {
+    meta: () => import("@liteutils/tools/text-cleaner/meta"),
+    load: () => import("@liteutils/tools/text-cleaner"),
+  },
 } as const
 
 export type ImplementationId = keyof typeof TOOL_REGISTRY

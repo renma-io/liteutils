@@ -151,7 +151,7 @@ const outputFromLegacy = (
 /**
  * Rule 1 and rule 6 of CONTRACTS §11.5: the frozen v1 shape becomes the v2
  * model, its output pseudo-step becomes a recipe setting, and transform steps
- * remain transitional pseudo-steps until Phase 4.5 ports their presets.
+ * keep a transitional pseudo-step shape that rule 5 maps to a ported preset.
  */
 export const legacyRecipeToRecipe = (
   recipe: LegacyRecipe,

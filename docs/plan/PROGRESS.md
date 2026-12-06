@@ -2974,3 +2974,12 @@ recipe v2 adapters`). The five inventory implementations are ported one
   collator, numeric extraction, grapheme-length comparison and stable tie
   behaviour are copied. Tests cover mixed case, case folding, natural and
   numeric order, length order in both directions, CRLF and empty input.
+- **`text-cleaner`:** replaces the legacy page under its inventory name.
+  `operation` selects the full six-toggle cleaner (`clean`, the preset
+  default) or one exact v1 whitespace transform (`trim`, `collapse-spaces`,
+  `remove-blank-lines`); the toggle fields keep the old ids and defaults and
+  are hidden for the narrow operations. `legacyOptions` pins `operation` to
+  `clean` and maps every old boolean. Tests cover the default sample,
+  punctuation folding, sorting/dedupe toggles, all three exact transforms
+  (including CRLF in `remove-blank-lines`), empty input for every operation and
+  the preset contract.

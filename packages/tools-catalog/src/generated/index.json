@@ -2674,22 +2674,29 @@
   {
     "slug": "text-cleaner",
     "name": "Text Cleaner",
-    "description": "Trim, dedupe, sort, and clean messy text.",
+    "description": "Trim edges, drop blank lines, straighten quotes and dashes, collapse spaces and dedupe lines.",
     "category": "text",
     "alsoIn": [],
-    "keywords": ["text", "cleaner", "words"],
-    "icon": "text",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["text", "markdown"],
+    "keywords": [
+      "clean text",
+      "remove blank lines",
+      "collapse spaces",
+      "smart quotes",
+      "tidy text"
+    ],
+    "icon": "sparkles",
+    "kind": "compute",
+    "impl": "text-cleaner",
+    "accepts": ["text", "markdown", "csv"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": ["text", "markdown"]
+        "formats": ["text", "markdown", "csv"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

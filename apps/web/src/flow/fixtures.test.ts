@@ -4,6 +4,7 @@ import { Effect, Stream } from "effect"
 import { gzipSync } from "fflate"
 import {
   decodeShare,
+  LEGACY_TRANSFORM_IMPL,
   normalizeRecipe,
   plan as planFlow,
   runFlow,
@@ -155,7 +156,7 @@ describe("v1 recipe fixtures", () => {
     }
   })
 
-  it("normalizes a transform and output fixture and matches the v1 transform runner", async () => {
+  it("normalizes a transform and output fixture into ported presets and matches the v1 transform runner", async () => {
     const steps: ReadonlyArray<V1Step> = [
       {
         id: "s1",
@@ -173,6 +174,15 @@ describe("v1 recipe fixtures", () => {
     ]
     const recipe = await normalized(steps)
     expect(recipe.output).toEqual({ naming: "story.txt", deliver: "files" })
+    expect(recipe.steps).toMatchObject([
+      {
+        tool: "find-replace",
+        impl: "find-replace",
+        values: { find: "cat", replace: "dog" },
+      },
+      { tool: "case-converter", impl: "case-converter", values: { mode: "upper" } },
+    ])
+    expect(recipe.steps.some((step) => step.impl === LEGACY_TRANSFORM_IMPL)).toBe(false)
     const plan = planFlow(recipe.steps, getTool, { type: "text" })
     expect(plan.issues).toEqual([])
     const events = await runRecipe(
@@ -194,6 +204,212 @@ describe("v1 recipe fixtures", () => {
       applyTransform(steps[0]!.options, "The cat sat. Cat, sat!"),
     )
     expect(doneText(events)).toBe(expected)
+  })
+
+  it("maps every v1 transform operation to a ported preset and matches the v1 runner", async () => {
+    const cases: ReadonlyArray<{
+      readonly options: Readonly<Record<string, string>>
+      readonly tool: string
+      readonly impl: string
+      readonly values: Readonly<Record<string, unknown>>
+      readonly text: string
+    }> = [
+      {
+        options: { operation: "trim" },
+        tool: "text-cleaner",
+        impl: "text-cleaner",
+        values: { operation: "trim" },
+        text: "  alpha \n beta  ",
+      },
+      {
+        options: { operation: "uppercase" },
+        tool: "case-converter",
+        impl: "case-converter",
+        values: { mode: "upper" },
+        text: "The cat sat. Cat, sat!",
+      },
+      {
+        options: { operation: "lowercase" },
+        tool: "case-converter",
+        impl: "case-converter",
+        values: { mode: "lower" },
+        text: "The CAT sat. Cat, SAT!",
+      },
+      {
+        options: { operation: "collapse-spaces" },
+        tool: "text-cleaner",
+        impl: "text-cleaner",
+        values: { operation: "collapse-spaces" },
+        text: "one \t  two\nthree   four",
+      },
+      {
+        options: { operation: "remove-blank-lines" },
+        tool: "text-cleaner",
+        impl: "text-cleaner",
+        values: { operation: "remove-blank-lines" },
+        text: "a\n\n b \n\t\nc",
+      },
+      {
+        options: { operation: "dedupe-lines" },
+        tool: "remove-duplicate-lines",
+        impl: "remove-duplicate-lines",
+        values: {},
+        text: "b\na\nb\nc\na",
+      },
+      {
+        options: { operation: "sort-lines" },
+        tool: "sort-lines",
+        impl: "sort-lines",
+        values: {},
+        text: "gamma\nalpha\nbeta",
+      },
+      {
+        options: { operation: "replace", find: "cat", replace: "dog" },
+        tool: "find-replace",
+        impl: "find-replace",
+        values: { find: "cat", replace: "dog" },
+        text: "The cat sat. Cat, sat!",
+      },
+      {
+        options: { operation: "replace", find: "", replace: "x" },
+        tool: "find-replace",
+        impl: "find-replace",
+        values: { find: "", replace: "x" },
+        text: "The cat sat.",
+      },
+    ]
+
+    for (const fixture of cases) {
+      const recipe = await normalized([
+        { id: "s1", kind: "transform", toolSlug: "", options: fixture.options },
+      ])
+      expect(recipe.steps[0], fixture.options["operation"]).toMatchObject({
+        tool: fixture.tool,
+        impl: fixture.impl,
+        values: fixture.values,
+      })
+      expect(recipe.steps[0]?.impl, fixture.options["operation"]).not.toBe(LEGACY_TRANSFORM_IMPL)
+      const plan = planFlow(recipe.steps, getTool, { type: "text" })
+      expect(plan.issues, fixture.options["operation"]).toEqual([])
+      const events = await runRecipe(
+        recipe,
+        { type: "text" },
+        {
+          run: (input) =>
+            Stream.fail(
+              new ToolExecutionError({
+                toolSlug: input.toolSlug,
+                message: "A mapped transform must not call the frozen fallback or a legacy tool.",
+              }),
+            ),
+        },
+        fixture.text,
+      )
+      expect(doneText(events), fixture.options["operation"]).toBe(
+        applyTransform(fixture.options, fixture.text),
+      )
+    }
+  })
+
+  it("normalizes every ported text tool slug with its defaults and a non-default option", async () => {
+    const fixtures: ReadonlyArray<{
+      readonly slug: string
+      readonly defaults: Readonly<Record<string, unknown>>
+      readonly nonDefault: Readonly<Record<string, string>>
+      readonly nonDefaultValues: Readonly<Record<string, unknown>>
+    }> = [
+      {
+        slug: "case-converter",
+        defaults: { mode: "title" },
+        nonDefault: { mode: "camel" },
+        nonDefaultValues: { mode: "camel" },
+      },
+      {
+        slug: "find-replace",
+        defaults: { find: "", replace: "", mode: "plain", flags: "gi", all: true },
+        nonDefault: {
+          search: "cat",
+          replace: "dog",
+          mode: "regex",
+          flags: "g",
+          all: "false",
+        },
+        nonDefaultValues: {
+          find: "cat",
+          replace: "dog",
+          mode: "regex",
+          flags: "g",
+          all: false,
+        },
+      },
+      {
+        slug: "remove-duplicate-lines",
+        defaults: { trim: false, ignoreCase: false },
+        nonDefault: { trim: "true", ignoreCase: "on" },
+        nonDefaultValues: { trim: true, ignoreCase: true },
+      },
+      {
+        slug: "sort-lines",
+        defaults: { order: "alphabetical", direction: "asc", ignoreCase: false },
+        nonDefault: { order: "natural", direction: "desc", ignoreCase: "true" },
+        nonDefaultValues: { order: "natural", direction: "desc", ignoreCase: true },
+      },
+      {
+        slug: "text-cleaner",
+        defaults: {
+          operation: "clean",
+          trim: true,
+          removeEmpty: true,
+          punctuation: true,
+          collapseSpaces: true,
+          dedupe: true,
+          sort: false,
+        },
+        nonDefault: {
+          trim: "false",
+          removeEmpty: "false",
+          punctuation: "false",
+          collapseSpaces: "true",
+          dedupe: "true",
+          sort: "true",
+        },
+        nonDefaultValues: {
+          operation: "clean",
+          trim: false,
+          removeEmpty: false,
+          punctuation: false,
+          collapseSpaces: true,
+          dedupe: true,
+          sort: true,
+        },
+      },
+    ]
+
+    for (const fixture of fixtures) {
+      const byDefault = await normalized([
+        { id: "s1", kind: "tool", toolSlug: fixture.slug, options: {} },
+      ])
+      expect(byDefault.steps[0], fixture.slug).toMatchObject({
+        tool: fixture.slug,
+        impl: fixture.slug,
+        v: 1,
+        values: fixture.defaults,
+      })
+
+      const custom = await normalized([
+        { id: "s1", kind: "tool", toolSlug: fixture.slug, options: fixture.nonDefault },
+      ])
+      expect(custom.steps[0], fixture.slug).toMatchObject({
+        tool: fixture.slug,
+        impl: fixture.slug,
+        v: 1,
+        values: fixture.nonDefaultValues,
+      })
+      expect(planFlow(custom.steps, getTool, { type: "text" }).issues, fixture.slug).toEqual([])
+
+      const twice = await normalizeRecipe(custom, recipeCatalog)
+      expect(twice, fixture.slug).toEqual(custom)
+    }
   })
 
   it("normalizes v1 gz and plain links and plans them", async () => {
