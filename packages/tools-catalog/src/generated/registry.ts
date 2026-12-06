@@ -117,6 +117,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/json-to-csv/meta"),
     load: () => import("@liteutils/tools/json-to-csv"),
   },
+  "jwt-decoder": {
+    meta: () => import("@liteutils/tools/jwt-decoder/meta"),
+    load: () => import("@liteutils/tools/jwt-decoder"),
+  },
   "loan-calculator": {
     meta: () => import("@liteutils/tools/loan-calculator/meta"),
     load: () => import("@liteutils/tools/loan-calculator"),

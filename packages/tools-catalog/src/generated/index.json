@@ -1518,44 +1518,46 @@
   {
     "slug": "jwt-decoder",
     "name": "JWT Decoder",
-    "description": "Decode a JWT header and claims.",
+    "description": "Decode a JWT header, payload and time claims, with an optional HS256, HS384 or HS512 signature check.",
     "category": "developer",
-    "alsoIn": [],
-    "keywords": ["token", "peek", "jwt", "decoder", "code"],
+    "alsoIn": ["security"],
+    "keywords": ["jwt decoder", "decode jwt", "jwt claims", "jwt signature", "token peek"],
     "icon": "terminal",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["csv", "json", "text"],
+    "kind": "compute",
+    "impl": "jwt-decoder",
+    "accepts": ["text", "json", "csv"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": ["csv", "json", "text"]
+        "formats": ["text", "json", "csv"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
   {
     "slug": "jwt-inspect",
     "name": "Token Inspector",
-    "description": "Check JWT claims and expiry before using a token.",
+    "description": "Inspect JWT time claims, expiry and HMAC signature status in one structured receipt before using a token.",
     "category": "security",
     "alsoIn": [],
-    "keywords": ["token", "inspect", "jwt", "claims", "expiry", "hmac", "decode", "signal"],
+    "keywords": ["token inspector", "jwt expiry", "jwt claims", "token check", "hmac verify"],
     "icon": "lock",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": [],
+    "kind": "compute",
+    "impl": "jwt-decoder",
+    "accepts": ["text", "json", "csv"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": []
+        "formats": ["text", "json", "csv"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

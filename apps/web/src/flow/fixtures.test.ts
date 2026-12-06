@@ -1179,6 +1179,31 @@ describe("v1 recipe fixtures", () => {
           passphrase: "paper lantern",
         },
       },
+      {
+        slug: "jwt-decoder",
+        defaults: { text: "", secret: "" },
+        nonDefault: {
+          text: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.c2ln",
+          secret: "liteutils-demo",
+        },
+        nonDefaultValues: {
+          text: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.c2ln",
+          secret: "liteutils-demo",
+        },
+      },
+      {
+        slug: "jwt-inspect",
+        impl: "jwt-decoder",
+        defaults: { text: "", secret: "" },
+        nonDefault: {
+          text: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZW1vLXVzZXIifQ.c2ln",
+          secret: "another demo secret",
+        },
+        nonDefaultValues: {
+          text: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZW1vLXVzZXIifQ.c2ln",
+          secret: "another demo secret",
+        },
+      },
     ]
 
     for (const fixture of fixtures) {
