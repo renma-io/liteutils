@@ -917,13 +917,13 @@
   {
     "slug": "flashcards",
     "name": "Study Cards",
-    "description": "Make a simple deck of question-and-answer cards.",
+    "description": "Turn one question and answer per line into a clean study deck preview with a skipped-line count.",
     "category": "text",
     "alsoIn": [],
-    "keywords": ["study", "cards", "flashcards", "words"],
-    "icon": "text",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["study cards", "flashcards", "question answer", "deck", "study notes"],
+    "icon": "copy",
+    "kind": "compute",
+    "impl": "flashcards",
     "accepts": ["text", "markdown"],
     "featured": false,
     "io": {
@@ -932,7 +932,8 @@
         "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

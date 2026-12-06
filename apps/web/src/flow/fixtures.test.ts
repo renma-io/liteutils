@@ -662,6 +662,12 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "none" },
       },
+      {
+        slug: "flashcards",
+        defaults: { separator: "|" },
+        nonDefault: { separator: "::" },
+        nonDefaultValues: { separator: "::" },
+      },
     ]
 
     for (const fixture of fixtures) {

@@ -41,6 +41,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/find-replace/meta"),
     load: () => import("@liteutils/tools/find-replace"),
   },
+  flashcards: {
+    meta: () => import("@liteutils/tools/flashcards/meta"),
+    load: () => import("@liteutils/tools/flashcards"),
+  },
   "json-formatter": {
     meta: () => import("@liteutils/tools/json-formatter/meta"),
     load: () => import("@liteutils/tools/json-formatter"),
