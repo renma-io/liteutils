@@ -193,6 +193,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/type-scale/meta"),
     load: () => import("@liteutils/tools/type-scale"),
   },
+  "typography-converter": {
+    meta: () => import("@liteutils/tools/typography-converter/meta"),
+    load: () => import("@liteutils/tools/typography-converter"),
+  },
   "unit-converter": {
     meta: () => import("@liteutils/tools/unit-converter/meta"),
     load: () => import("@liteutils/tools/unit-converter"),

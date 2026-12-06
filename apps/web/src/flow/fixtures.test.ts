@@ -917,6 +917,25 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { target: 25000, current: 500, annualRate: 6.5, years: 10 },
         input: { type: "none" },
       },
+      {
+        slug: "typography-converter",
+        defaults: { value: 16, fromUnit: "px", toUnit: "rem", rootSize: 16, parentSize: 16 },
+        nonDefault: {
+          value: "24",
+          fromUnit: "pt",
+          toUnit: "em",
+          rootSize: "20",
+          parentSize: "18",
+        },
+        nonDefaultValues: {
+          value: 24,
+          fromUnit: "pt",
+          toUnit: "em",
+          rootSize: 20,
+          parentSize: 18,
+        },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {
