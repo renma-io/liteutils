@@ -687,6 +687,12 @@ describe("v1 recipe fixtures", () => {
         nonDefault: { title: "Release Notes" },
         nonDefaultValues: { title: "Release Notes" },
       },
+      {
+        slug: "reading-time",
+        defaults: { wpm: 200, speakingWpm: 130 },
+        nonDefault: { wpm: "250", speakingWpm: "150" },
+        nonDefaultValues: { wpm: 250, speakingWpm: 150 },
+      },
     ]
 
     for (const fixture of fixtures) {

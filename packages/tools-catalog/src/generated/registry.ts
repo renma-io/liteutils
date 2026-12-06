@@ -85,6 +85,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/px-to-rem/meta"),
     load: () => import("@liteutils/tools/px-to-rem"),
   },
+  "reading-time": {
+    meta: () => import("@liteutils/tools/reading-time/meta"),
+    load: () => import("@liteutils/tools/reading-time"),
+  },
   "recipe-scaler": {
     meta: () => import("@liteutils/tools/recipe-scaler/meta"),
     load: () => import("@liteutils/tools/recipe-scaler"),

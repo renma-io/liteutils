@@ -2236,13 +2236,19 @@
   {
     "slug": "reading-time",
     "name": "Reading Time",
-    "description": "Estimate reading and speaking time.",
+    "description": "Estimate how long a piece takes to read and to speak, using adjustable words-per-minute speeds.",
     "category": "text",
-    "alsoIn": [],
-    "keywords": ["reading", "time", "words"],
-    "icon": "text",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["social"],
+    "keywords": [
+      "reading time",
+      "words to minutes",
+      "speaking time",
+      "read aloud estimate",
+      "wpm calculator"
+    ],
+    "icon": "clock",
+    "kind": "compute",
+    "impl": "reading-time",
     "accepts": ["text", "markdown"],
     "featured": false,
     "io": {
@@ -2251,7 +2257,8 @@
         "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
