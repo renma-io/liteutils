@@ -2291,22 +2291,29 @@
   {
     "slug": "regex-tester",
     "name": "Regex Tester",
-    "description": "Live matching, capture groups, and replace.",
+    "description": "Test a JavaScript regular expression, inspect every match and capture group, and preview a replacement.",
     "category": "developer",
     "alsoIn": [],
-    "keywords": ["pattern", "test", "regex", "tester", "code"],
-    "icon": "terminal",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["csv", "json", "text"],
+    "keywords": [
+      "regex tester",
+      "regular expression",
+      "capture groups",
+      "pattern match",
+      "regex replace"
+    ],
+    "icon": "search",
+    "kind": "compute",
+    "impl": "regex-tester",
+    "accepts": ["text", "markdown", "json", "csv"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": ["csv", "json", "text"]
+        "formats": ["text", "markdown", "json", "csv"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

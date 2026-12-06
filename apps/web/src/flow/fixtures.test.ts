@@ -559,6 +559,12 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { value: 2, unit: "rem", root: 20, parent: 24 },
         input: { type: "none" },
       },
+      {
+        slug: "regex-tester",
+        defaults: { pattern: "\\d{4}", flags: "g", replacement: "[$&]" },
+        nonDefault: { pattern: "(\\w+)", flags: "gi", replacement: "<$1>" },
+        nonDefaultValues: { pattern: "(\\w+)", flags: "gi", replacement: "<$1>" },
+      },
     ]
 
     for (const fixture of fixtures) {

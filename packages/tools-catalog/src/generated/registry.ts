@@ -69,6 +69,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/recipe-scaler/meta"),
     load: () => import("@liteutils/tools/recipe-scaler"),
   },
+  "regex-tester": {
+    meta: () => import("@liteutils/tools/regex-tester/meta"),
+    load: () => import("@liteutils/tools/regex-tester"),
+  },
   "remove-duplicate-lines": {
     meta: () => import("@liteutils/tools/remove-duplicate-lines/meta"),
     load: () => import("@liteutils/tools/remove-duplicate-lines"),
