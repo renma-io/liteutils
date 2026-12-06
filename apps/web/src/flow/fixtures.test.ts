@@ -985,6 +985,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { mode: "dry", water: 2, salt: 3.5, food: 1200 },
         input: { type: "none" },
       },
+      {
+        slug: "butter-converter",
+        defaults: { amount: 1, unit: "sticks" },
+        nonDefault: { amount: "2.5", unit: "tbsp" },
+        nonDefaultValues: { amount: 2.5, unit: "tbsp" },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

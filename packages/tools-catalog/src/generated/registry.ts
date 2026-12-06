@@ -25,6 +25,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/brine-calculator/meta"),
     load: () => import("@liteutils/tools/brine-calculator"),
   },
+  "butter-converter": {
+    meta: () => import("@liteutils/tools/butter-converter/meta"),
+    load: () => import("@liteutils/tools/butter-converter"),
+  },
   "case-converter": {
     meta: () => import("@liteutils/tools/case-converter/meta"),
     load: () => import("@liteutils/tools/case-converter"),

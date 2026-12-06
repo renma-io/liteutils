@@ -287,14 +287,20 @@
   },
   {
     "slug": "butter-converter",
-    "name": "Butter Stick",
-    "description": "Sticks, cups, grams, and tablespoons.",
+    "name": "Butter Converter",
+    "description": "Convert butter between US sticks, cups, grams and tablespoons, with every equivalent in one conversion.",
     "category": "kitchen",
     "alsoIn": [],
-    "keywords": ["butter", "stick", "converter", "kitchen"],
+    "keywords": [
+      "butter converter",
+      "sticks of butter",
+      "butter grams",
+      "cups to grams",
+      "tablespoons"
+    ],
     "icon": "pot",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "butter-converter",
     "accepts": [],
     "featured": false,
     "io": {
@@ -302,7 +308,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
