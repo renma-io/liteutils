@@ -5277,3 +5277,132 @@ recorded in Batch 7b.
   `9962889` corrects the hex E2E assertion to the small sample's
   "Whole file shown." branch, `1298ced` applies the repo Prettier style to the
   batch, then this record.
+
+## Phase 5.4: Media job batch (batch 4)
+
+- **Date:** 2026-12-06. **Starting point:** HEAD `a2daad4`
+  (`docs(plan): note the batch 3 formatting commit`), clean tree, archive batch
+  at 107 implementations / 32 legacy. The read-only media audit recommended
+  porting the nine standalone media rows rather than grouping them: each has
+  its own single-file pipeline and old option ids, and grouping would have
+  changed saved recipes. No Batch 5 work was started.
+- **Shared foundation:** `2140b7a` adds four `_shared` modules and 16 Vitest
+  cases. `media.ts` carries the frozen extension sets, media/GIF predicates,
+  range rules (`end = 0` means the rest), timecode/channel labels, canvas and
+  PNG helpers, and the `MediaInputError`/`catchMediaInput` notice path.
+  `audio.ts` carries source sample-rate detection (WAV/MP3/FLAC/Ogg/M4A/Opus),
+  Web Audio decode, resampling, slicing, peak/normalize loops, the exact 16-bit
+  WAV writer and the legacy audio receipt. `video.ts` carries `<video>` load,
+  duration discovery, seeking, canvas capture, `MediaRecorder` recording,
+  GIF encode/decode and the PNG-frames ZIP. Every wait accepts an
+  `AbortSignal`; every finally block stops the recorder and tracks, closes the
+  audio context and revokes the source URL.
+- **Dependencies:** `gifenc` joins `packages/tools` as a runtime dependency.
+  It is imported lazily by `_shared/video.ts`; the package publishes no
+  declarations, so the module surface is typed at the call site instead of
+  shipping an ambient shim that other packages' typecheck projects would not
+  see. The bundled `gifenc` chunk is **3.95 KB gzip** and is shared only by
+  the GIF-producing jobs. `fflate` was already a dependency and still writes
+  the frame ZIP.
+
+  | Package  | Version | Kind    | Why                                                                             |
+  | -------- | ------- | ------- | ------------------------------------------------------------------------------- |
+  | `gifenc` | `1.0.3` | runtime | Palette quantization and GIF framing for video-to-GIF; lazy 3.95 KB gzip chunk. |
+
+- **Ports (old slug → preset, commit):** every row keeps its old slug, fields,
+  defaults, ranges, output names and media accept surface.
+
+  | Old slug          | New preset          | Commit    |
+  | ----------------- | ------------------- | --------- |
+  | `audio-converter` | Audio Converter     | `35b1a5d` |
+  | `normalize-audio` | Audio Normalizer    | `9746a40` |
+  | `extract-audio`   | Audio Extractor     | `7f47f5b` |
+  | `audio-waveform`  | Waveform Image      | `c979732` |
+  | `gif-frames`      | GIF Frame Extractor | `d38cd44` |
+  | `video-to-gif`    | Video to GIF        | `ec76b00` |
+  | `mute-video`      | Video Muter         | `67f5d22` |
+  | `video-converter` | Video Converter     | `42a2a9f` |
+  | `video-resize`    | Video Resizer       | `c8f04be` |
+
+- **Option fidelity:** `audio-converter` keeps `keep/22050/44100/48000`
+  with `keep` as the default. `normalize-audio` keeps target peak -1 dB and
+  -60–0 dB. `extract-audio` keeps start/end 0 and 0.1-second steps.
+  `audio-waveform` keeps 1200 × 320, `#211D17`, `#F4F0E8` and transparency on.
+  `gif-frames` keeps a 120-frame cap (1–600) and 2 fps for videos (1–15).
+  `video-to-gif` keeps 0–1.5 s, 10 fps, 320 px, looping on and the 300-frame
+  cap. `mute-video` keeps quality/30 fps; `video-converter` keeps
+  WebM/medium/30 fps; `video-resize` keeps 320 × 180, 24 fps and medium.
+  Every `legacyOptions` clamps out-of-range saved strings to the documented
+  range and preserves old booleans (`true/on/1`).
+- **Outputs and chaining:** all nine declare the exact legacy accept mimes
+  (`audio/*`, `video/*`), the nine extensions and a single file. Audio jobs
+  produce one WAV (`audio`), the waveform one PNG (`image`), GIF conversion
+  one GIF (`image`), and the three video jobs one WebM/MP4 (`video`).
+  `gif-frames` advertises one ZIP (`zip`) because that is the normal output;
+  a one-frame GIF, including the first-frame fallback, returns that single PNG
+  directly and the preset FAQ documents the exception.
+- **Thread routing and resource cleanup:** every row is `runsIn: "main"`;
+  Web Audio, canvas, `<video>` and `MediaRecorder` are not available in the
+  pooled worker. Progress is cooperative: decode/channel copy, resample,
+  normalize, WAV write, waveform columns, GIF frames, video seeks and
+  real-time playback all check the signal and report stages. Expected bad
+  input or unsupported browser features return a `notice`; an abort throws
+  `AbortError` and the recording teardown still runs.
+- **Feature detection:** `gif-frames` keeps the `ImageDecoder` check and the
+  first-frame fallback notice. A secure localhost exposes `ImageDecoder`, so
+  the E2E case hides it explicitly to prove the fallback branch and still
+  checks the normal video → frames ZIP path first.
+- **Audio-bearing fixture:** the app's global video sample is intentionally
+  silent, so `extract-audio`'s E2E case generates a short WebM with an
+  oscillator track in the test browser, drops it, and asserts the extracted
+  WAV contains non-zero PCM. No app sample or shipped binary fixture changed.
+- **Tests:** each implementation folder adds five Vitest cases (meta,
+  `legacyOptions`, missing/wrong-file notices, decoded values), 45 in total.
+  `_shared` adds 16 pure helper cases, including WAV header/round-trip,
+  resample/slice/normalize arithmetic, container detection, GIF output and
+  gifenc loading. `fixtures.test.ts` gained a default and non-default fixture
+  for all nine old slugs. `e2e/jobs.spec.ts` gained nine cases: sample → run →
+  result → download signature for WAV, PNG, ZIP, GIF and WebM, the GIF
+  fallback, and the oscillator-soundtrack extraction. The legacy file-tools
+  loop automatically drops the nine moved rows.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm run catalog:check
+  # pages 144 · implementations 116 · legacy 23
+
+  pnpm check
+  # 18/18 Turbo tasks successful
+  # toolkit 85, tools 795, flow 34, machines 10, web 143, catalog 17
+  # = 1,084 passed, 0 failed or skipped (+61 over batch 3)
+
+  pnpm build
+  # 683 JS chunks and 328 HTML pages audited; static export audit passed
+  # entry 17.3 KB gzip (budget 20 KB), home 75.7 KB, largest 171.8 KB gzip
+
+  pnpm e2e --project=chromium e2e/jobs.spec.ts
+  # 38 passed (1.5m), including all nine media pages
+
+  pnpm e2e --project=chromium e2e/offline-phase1.spec.ts
+  # 1 passed (48.3s)
+
+  pnpm e2e
+  # 422 passed (8.6m), Chromium and dev projects
+  ```
+
+- **Bundle note:** the nine implementation chunks are 0.67–1.46 KB gzip
+  (`mute-video` 0.67, `video-resize` 0.68, `video-converter` 0.68,
+  `audio-converter` 0.77, `extract-audio` 0.82, `normalize-audio` 0.86,
+  `audio-waveform` 1.15, `video-to-gif` 1.33, `gif-frames` 1.46). The shared
+  `media` helper is 1.43 KB gzip, `audio` 2.47 KB, `video` 4.43 KB and the
+  lazy `gifenc` vendor 3.95 KB. The frozen
+  `packages/tools-catalog/src/impl/media.ts` and
+  `scripts/catalog-data/motion.mjs` were not edited; only the generated
+  catalog index/registry changed.
+- **Deferred:** 23 legacy implementations remain (the audio trimmer, voice
+  recorder, video trimmer and the remaining file/document rows). The
+  phase-level zero-legacy-jobs target is not claimed. No Batch 5 row was
+  started.
+- **Commits:** `2140b7a` helpers, the nine port commits above, `1249e00`
+  types `gifenc` at the shared boundary, `9b4e337` adds the GIF fallback E2E
+  path, `b67c8f5` applies the repo Prettier style, then this record.
