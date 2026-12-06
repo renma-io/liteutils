@@ -1420,6 +1420,34 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "files", tokens: ["pdf"], count: 1 },
       },
+      {
+        slug: "pdf-watermark",
+        defaults: {
+          text: "DRAFT",
+          angle: 45,
+          opacity: 20,
+          size: 64,
+          color: "#B23A2E",
+          outputName: "watermarked.pdf",
+        },
+        nonDefault: {
+          text: "CONFIDENTIAL",
+          angle: "-30",
+          opacity: "60",
+          size: "48",
+          color: "#1F3A68",
+          outputName: "stamped.pdf",
+        },
+        nonDefaultValues: {
+          text: "CONFIDENTIAL",
+          angle: -30,
+          opacity: 60,
+          size: 48,
+          color: "#1F3A68",
+          outputName: "stamped.pdf",
+        },
+        input: { type: "files", tokens: ["pdf"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

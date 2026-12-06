@@ -187,3 +187,21 @@ test("pdf page numbers stamp the sample and download the copy", async ({ page })
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
 })
+
+test("pdf watermark stamps the sample and downloads the copy", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/pdf-watermark")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("Pages: 3")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Stamped “DRAFT” across 3 pages")
+  await expect(page.getByTestId("job-result")).toContainText("watermarked.pdf")
+  expect(await workerStarts(page), "stamping must run in a pooled worker").toBeGreaterThan(0)
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="watermarked.pdf"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+})

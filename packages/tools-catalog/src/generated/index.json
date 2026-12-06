@@ -2139,23 +2139,26 @@
   {
     "slug": "pdf-watermark",
     "name": "Add Watermark",
-    "description": "Add text or a logo across every page.",
+    "description": "Stamp text across every page at the angle, size and opacity you choose.",
     "category": "pdf",
     "alsoIn": [],
-    "keywords": ["paper", "stamp", "pdf", "watermark", "paperwork"],
-    "icon": "folder",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["add watermark", "pdf watermark", "stamp pdf", "draft watermark"],
+    "icon": "stamp",
+    "kind": "job",
+    "impl": "pdf-watermark",
     "accepts": ["pdf"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["pdf"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
       }
     }
   },

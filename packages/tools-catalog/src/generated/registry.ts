@@ -189,6 +189,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-split/meta"),
     load: () => import("@liteutils/tools/pdf-split"),
   },
+  "pdf-watermark": {
+    meta: () => import("@liteutils/tools/pdf-watermark/meta"),
+    load: () => import("@liteutils/tools/pdf-watermark"),
+  },
   "percentage-calculator": {
     meta: () => import("@liteutils/tools/percentage-calculator/meta"),
     load: () => import("@liteutils/tools/percentage-calculator"),
