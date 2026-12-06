@@ -910,6 +910,13 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "none" },
       },
+      {
+        slug: "savings-goal",
+        defaults: { target: 10000, current: 1000, annualRate: 4, years: 5 },
+        nonDefault: { target: "25000", current: "500", annualRate: "6.5", years: "10" },
+        nonDefaultValues: { target: 25000, current: 500, annualRate: 6.5, years: 10 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

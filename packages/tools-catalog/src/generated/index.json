@@ -2527,13 +2527,19 @@
   {
     "slug": "savings-goal",
     "name": "Savings Goal Calculator",
-    "description": "How much to save each month to hit a target.",
+    "description": "Find the monthly contribution needed to reach a savings target, with interest and a projected balance.",
     "category": "business",
-    "alsoIn": [],
-    "keywords": ["savings", "goal", "ledger"],
-    "icon": "receipt",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["utilities"],
+    "keywords": [
+      "savings goal",
+      "monthly savings",
+      "savings calculator",
+      "compound interest",
+      "savings target"
+    ],
+    "icon": "banknote",
+    "kind": "compute",
+    "impl": "savings-goal",
     "accepts": [],
     "featured": false,
     "io": {
@@ -2541,7 +2547,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

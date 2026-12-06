@@ -153,6 +153,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/salary-calculator/meta"),
     load: () => import("@liteutils/tools/salary-calculator"),
   },
+  "savings-goal": {
+    meta: () => import("@liteutils/tools/savings-goal/meta"),
+    load: () => import("@liteutils/tools/savings-goal"),
+  },
   "slug-generator": {
     meta: () => import("@liteutils/tools/slug-generator/meta"),
     load: () => import("@liteutils/tools/slug-generator"),
