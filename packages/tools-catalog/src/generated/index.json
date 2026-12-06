@@ -2326,10 +2326,10 @@
     "description": "Price quotes with validity dates.",
     "category": "business",
     "alsoIn": [],
-    "keywords": ["quote", "pad", "generator", "ledger"],
+    "keywords": ["quote", "quote generator", "estimate", "price quote", "validity date"],
     "icon": "receipt",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "quote-generator",
     "accepts": [],
     "featured": false,
     "io": {
@@ -2337,7 +2337,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

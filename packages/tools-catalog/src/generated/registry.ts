@@ -189,6 +189,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/qr-generator/meta"),
     load: () => import("@liteutils/tools/qr-generator"),
   },
+  "quote-generator": {
+    meta: () => import("@liteutils/tools/quote-generator/meta"),
+    load: () => import("@liteutils/tools/quote-generator"),
+  },
   "random-picker": {
     meta: () => import("@liteutils/tools/random-picker/meta"),
     load: () => import("@liteutils/tools/random-picker"),

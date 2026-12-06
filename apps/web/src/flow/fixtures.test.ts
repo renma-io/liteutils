@@ -1159,6 +1159,47 @@ describe("v1 recipe fixtures", () => {
         input: { type: "none" },
       },
       {
+        slug: "quote-generator",
+        defaults: {
+          clientName: "Acme Studio",
+          quoteNumber: "Q-104",
+          date: "2026-12-04",
+          validityDays: 30,
+          lineItems: [
+            { description: "Website redesign", quantity: 1, unitPrice: 4800 },
+            { description: "Copywriting", quantity: 6, unitPrice: 150 },
+            { description: "Launch support", quantity: 2, unitPrice: 300 },
+          ],
+          taxPercent: 0,
+          discountPercent: 0,
+          notes: "Prices are valid until the date above.",
+        },
+        nonDefault: {
+          clientName: "Northwind",
+          quoteNumber: "Q 7",
+          date: "2027-01-31",
+          validityDays: "45",
+          lineItems: "Discovery | 3 | 250\nRetainer | 1 | 900",
+          taxPercent: "8.25",
+          discountPercent: "10",
+          notes: "Includes two revision rounds.",
+        },
+        nonDefaultValues: {
+          clientName: "Northwind",
+          quoteNumber: "Q 7",
+          date: "2027-01-31",
+          validityDays: 45,
+          lineItems: [
+            { description: "Discovery", quantity: 3, unitPrice: 250 },
+            { description: "Retainer", quantity: 1, unitPrice: 900 },
+          ],
+          taxPercent: 8.25,
+          discountPercent: 10,
+          notes: "Includes two revision rounds.",
+        },
+        input: { type: "none" },
+      },
+      {
         slug: "step-stride",
         defaults: { steps: 10000, stride: 0.75, strideUnit: "m", height: 175, outputUnit: "km" },
         nonDefault: {
