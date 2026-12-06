@@ -89,10 +89,7 @@ describe("brine-calculator", () => {
       body: "A dry brine needs the food weight to calculate the salt.",
     })
 
-    const clamped = definition.compute(
-      { mode: "wet", water: -1, salt: 5, food: -100 },
-      context,
-    )
+    const clamped = definition.compute({ mode: "wet", water: -1, salt: 5, food: -100 }, context)
     expect(clamped.primaryText).toBe("0 g salt · 5% wet brine")
     expect(metricOf(clamped.blocks).caption).toContain("0 L water")
   })

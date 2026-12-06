@@ -59,7 +59,6 @@ export const meta = defineMeta({
       description:
         "Convert px, rem, em, points and percent against a root or parent size, with every equivalent in one table.",
       category: "utilities",
-      alsoIn: ["design"],
       keywords: [
         "typography converter",
         "px to rem",

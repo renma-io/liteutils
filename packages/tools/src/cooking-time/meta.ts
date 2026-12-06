@@ -45,7 +45,13 @@ export const meta = defineMeta({
       description:
         "Estimate roasting time from meat weight and oven temperature, with a safe internal temperature for each food.",
       category: "kitchen",
-      keywords: ["cooking time", "roast timer", "meat cooking time", "oven time", "safe temperature"],
+      keywords: [
+        "cooking time",
+        "roast timer",
+        "meat cooking time",
+        "oven time",
+        "safe temperature",
+      ],
       legacySlugs: [],
       copy: {
         example: "1.5 kg chicken at 200 °C → 75–90 min, safe at 74 °C",

@@ -116,7 +116,7 @@ export default defineCompute(meta, {
     const perB = values.priceB / baseB
     const difference = Math.abs(perA - perB)
     const cheaper = perA < perB ? "Item A" : perB < perA ? "Item B" : "Neither"
-    const savingPercent = difference / Math.max(perA, perB) * 100
+    const savingPercent = (difference / Math.max(perA, perB)) * 100
     const equal = difference < 0.0000001
     const answer = equal
       ? `Both items cost the same per ${unitA.baseUnit}.`

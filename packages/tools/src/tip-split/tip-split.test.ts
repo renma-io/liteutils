@@ -135,10 +135,7 @@ describe("tip-split", () => {
       taxPercent: 0,
     })
     expect(
-      legacyOptions(
-        { bill: "85", tipPercent: "15", people: "3", taxPercent: "8.5" },
-        "tip-split",
-      ),
+      legacyOptions({ bill: "85", tipPercent: "15", people: "3", taxPercent: "8.5" }, "tip-split"),
     ).toEqual({ bill: 85, tipPercent: 15, people: 3, taxPercent: 8.5 })
     expect(
       legacyOptions(

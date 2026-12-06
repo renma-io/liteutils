@@ -35,7 +35,13 @@ export const meta = defineMeta({
       description:
         "Scale a shopping list by any factor, keeping units and line breaks, with every quantity multiplied in place.",
       category: "kitchen",
-      keywords: ["grocery scaler", "shopping list multiplier", "scale a recipe list", "double ingredients", "quantity multiplier"],
+      keywords: [
+        "grocery scaler",
+        "shopping list multiplier",
+        "scale a recipe list",
+        "double ingredients",
+        "quantity multiplier",
+      ],
       legacySlugs: [],
       copy: {
         example: "2 onions at ×2 → 4 onions",

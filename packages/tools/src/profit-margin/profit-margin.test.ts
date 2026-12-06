@@ -65,17 +65,13 @@ describe("profit-margin", () => {
   })
 
   it("returns a notice for a negative cost or a zero price", () => {
-    expect(
-      definition.compute({ cost: -1, price: 100 }, context).blocks[0],
-    ).toMatchObject({
+    expect(definition.compute({ cost: -1, price: 100 }, context).blocks[0]).toMatchObject({
       kind: "notice",
       tone: "error",
       title: "Check the cost.",
       body: "Cost cannot be negative.",
     })
-    expect(
-      definition.compute({ cost: 60, price: 0 }, context).blocks[0],
-    ).toMatchObject({
+    expect(definition.compute({ cost: 60, price: 0 }, context).blocks[0]).toMatchObject({
       kind: "notice",
       tone: "error",
       title: "Check the selling price.",

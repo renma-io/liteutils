@@ -147,7 +147,6 @@ describe("typography-converter", () => {
       slug: "typography-converter",
       name: "Typography Converter",
       category: "utilities",
-      alsoIn: ["design"],
     })
     expect(preset.description.length).toBeGreaterThanOrEqual(20)
     expect(preset.description.length).toBeLessThanOrEqual(120)

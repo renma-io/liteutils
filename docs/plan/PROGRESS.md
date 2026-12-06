@@ -3630,3 +3630,131 @@ transforms`). This record and the E2E updates are in the final verification
   the offline salary lookup and this record are in the final verification
   commit; its hash is reported in the handoff because a commit cannot embed its
   own hash.
+
+## Phase 4.6: Batch 5 inventory ports
+
+- **Scope:** the final 10 legacy rows, with 10 implementations and 10 presets.
+  Batch 6 was not started and is not needed. Beginning from `5c83586`
+  (`pages 144 · implementations 50 · legacy 92`), the generated catalog now
+  reports **`pages 144 · implementations 60 · legacy 82`**: 62 preset pages
+  and 82 frozen legacy pages. Phase 4.6 compute ports are complete.
+
+  | Inventory row          | Preset                           | Old slug | Commit    |
+  | ---------------------- | -------------------------------- | -------- | --------- |
+  | `typography-converter` | Typography Converter             | same     | `582cf8b` |
+  | `unit-price`           | Unit Price Comparison            | same     | `71f8db4` |
+  | `vat-calculator`       | VAT / GST / Sales Tax Calculator | same     | `1ecac12` |
+  | `profit-margin`        | Profit Margin Calculator         | same     | `88f6d5e` |
+  | `tip-split`            | Bill Split                       | same     | `ecb57d9` |
+  | `brine-calculator`     | Brine Calculator                 | same     | `8350ae7` |
+  | `butter-converter`     | Butter Converter                 | same     | `0618b0a` |
+  | `coffee-ratio`         | Coffee Ratio Calculator          | same     | `0ceb83f` |
+  | `cooking-time`         | Cooking Time Calculator          | same     | `1e829b7` |
+  | `grocery-scaler`       | Grocery Scaler                   | same     | `9e8c191` |
+
+- **Grouping and classification:** every inventory row maps to its own
+  implementation and preset. Nothing is merged, split or reclassified, and no
+  row keeps a second preset. All ten public slugs are unchanged, so there are
+  no `legacySlugs` aliases and no redirect changes. `typography-converter`
+  stays in `utilities` (old `everyday`). `unit-price` and `vat-calculator` are
+  in `business` with `utilities` as a second category, matching their old
+  `ledger` drawer and the inventory's utilities column. `profit-margin` and
+  `tip-split` are `business`; the five kitchen rows are `kitchen`.
+- **Legacy behaviour kept:**
+  - Typography Converter keeps the five units (`px`, `rem`, `em`, `pt`,
+    `percent`), the root and parent references, the 96/72 point ratio, the
+    legacy `max(0.01)` reference clamp and the frozen six-decimal display. It
+    declares `output: "text"` rather than CSS: the first block is the metric and
+    the primary text is the unit equation, while the full unit grid is a table.
+  - Unit Price Comparison keeps the positive-price/size checks, the mass,
+    volume and piece groups, gram/kilogram and millilitre/litre normalisation,
+    the four-decimal per-base price, the per-100 and per-kilo/litre comparisons,
+    the winner/saving wording and the tax exclusion. Pieces compare per piece.
+  - VAT / GST / Sales Tax Calculator keeps the add and remove directions.
+    Adding multiplies the net by `1 + rate`; removing divides the gross by the
+    same factor. Amounts and rates may be zero, negative values return a notice,
+    and the field keeps the legacy 0–100 rate control without clamping the
+    calculation.
+  - Profit Margin Calculator keeps profit = price − cost, margin = profit ÷
+    price, markup = profit ÷ cost, the `n/a (no cost)` markup and the loss tone.
+    Both percentages stay at two decimals.
+  - Bill Split keeps the tip on the bill before tax, the tax added to the total,
+    the rounded people count, the 100% cap on tip and tax, and the per-person
+    and tip-per-person amounts.
+  - Brine Calculator keeps wet salt = water litres × 1,000 × percentage and dry
+    salt = food weight × percentage. A dry brine without food returns a notice;
+    a wet brine shows the food weight only when supplied.
+  - Butter Converter keeps the US stick at 113 g, the cup at 227 g, the
+    tablespoon at 14.2 g and the non-negative amount clamp. Every unit is shown
+    at once.
+  - Coffee Ratio Calculator keeps the `coffee:water` parser, the 1:16 fallback
+    for malformed or non-positive ratios, the optional water override and the
+    water-as-millilitres note.
+  - Cooking Time Calculator keeps the frozen per-kilogram ranges and safe
+    internal temperatures for chicken, beef, lamb, pork, turkey and salmon, the
+    0.1 kg floor and the 200 °C default. Oven temperature is reported but does
+    not multiply the time, matching the old page.
+  - Grocery Scaler keeps the per-line number scaling, comma decimals, two-digit
+    trimming, blank-line and CRLF handling, the `0.01` factor floor and the
+    line-count receipt.
+  - All ten are synchronous compute tools; none uses a random source, worker or
+    network request.
+- **Presets, fields and copy:** all ten keep the old field ids and defaults,
+  with original descriptions, at least three keywords, FAQ copy, three how-to
+  steps and chainable text output. The grocery list uses the `split-text`
+  layout and accepts text and markdown files. `legacyOptions` maps every old
+  option and falls back on malformed numbers, unknown choices and missing
+  values.
+- **Normalization fixtures:** every old slug has a default-options and a
+  non-default fixture in `apps/web/src/flow/fixtures.test.ts`; all normalize to
+  their own implementation, plan without issues and normalize twice
+  identically.
+- **Tests:** each implementation covers its preset defaults, at least two
+  known-value cases, an empty/zero/large edge case, `legacyOptions`, the
+  preset/copy contract and its first block. Tests pin the legacy clamps,
+  fallbacks, zero-cost markup, dry-brine notice, unit compatibility and the
+  grocery list's text handling.
+- **Frozen files:** `packages/tools-catalog/src/impl/everyday.ts`,
+  `ledger.ts`, `kitchen.ts`, `scripts/catalog/legacy-names.ts`,
+  `apps/web/src/recipeTransforms.ts`, `apps/web/src/pages/RecipePage.ts`,
+  `apps/web/src/pages/StackPage.ts` and `apps/web/src/ToolPageFrame.ts` are
+  untouched. Only the generated catalog, the generated registry and the ten
+  new implementation folders changed.
+- **Deferred:** nothing in Phase 4.6. Batch 6 was not started. The remaining 82
+  legacy entries are job or workspace tools for the later phases; the proposed
+  add-days, percentage-change, roman-numerals and richer random-generator
+  presets remain future work outside this batch.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm run catalog:check
+  # pages 144 · implementations 60 · legacy 82
+
+  pnpm --filter @liteutils/tools test
+  # Test Files 60 passed (60), Tests 415 passed (415)
+
+  pnpm check
+  # typecheck and lint/boundary guards passed
+  # toolkit 85, tools 415, flow 31, machines 5, web 115, catalog 17
+  # = 668 passed, 0 failed or skipped
+
+  pnpm build
+  # 242 JS chunks, 328 HTML pages, largest chunk 171.3 KB gzip
+  # entry 16.5 KB gzip, home 75.0 KB; static export audit passed
+  # new implementation chunks: 0.59-1.19 KB gzip
+  # (largest: unit-price 1.19 KB; all well under the 60 KB limit)
+
+  pnpm e2e
+  # 392 passed (3.4m); every suite, including offline, catalog, recipes,
+  # stacks and the remaining legacy tools
+  ```
+
+  `e2e/compute.spec.ts` adds a default-answer case and a field-change case for
+  every Batch 5 page. All ten are deterministic, so each default answer is also
+  checked in the prerendered HTML. Porting the ten rows removes their old
+  `tools.spec.ts` cases and adds twenty compute cases, so the full suite grows
+  from 382 to 392 tests.
+
+- **Commits:** one implementation per commit as listed above. The E2E cases and
+  this record are in the final verification commit; its hash is reported in the
+  handoff because a commit cannot embed its own hash.

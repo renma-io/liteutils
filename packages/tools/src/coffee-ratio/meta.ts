@@ -36,7 +36,13 @@ export const meta = defineMeta({
       description:
         "Find the water or coffee weight for a brew ratio, with an optional water target and a cup-size guide.",
       category: "kitchen",
-      keywords: ["coffee ratio", "coffee to water", "brew ratio", "pour over ratio", "coffee grams"],
+      keywords: [
+        "coffee ratio",
+        "coffee to water",
+        "brew ratio",
+        "pour over ratio",
+        "coffee grams",
+      ],
       legacySlugs: [],
       copy: {
         example: "18 g coffee at 1:16 → 288 g water",

@@ -90,9 +90,9 @@ describe("vat-calculator", () => {
     if (legacyOptions === undefined) throw new Error("vat-calculator has no legacyOptions")
 
     expect(legacyOptions({}, "vat-calculator")).toEqual({ amount: 100, rate: 20, mode: "add" })
-    expect(
-      legacyOptions({ amount: "250", rate: "7.5", mode: "remove" }, "vat-calculator"),
-    ).toEqual({ amount: 250, rate: 7.5, mode: "remove" })
+    expect(legacyOptions({ amount: "250", rate: "7.5", mode: "remove" }, "vat-calculator")).toEqual(
+      { amount: 250, rate: 7.5, mode: "remove" },
+    )
     expect(
       legacyOptions({ amount: "free", rate: "lots", mode: "sideways" }, "vat-calculator"),
     ).toEqual({ amount: 100, rate: 20, mode: "add" })

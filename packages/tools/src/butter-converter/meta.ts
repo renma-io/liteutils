@@ -39,7 +39,13 @@ export const meta = defineMeta({
       description:
         "Convert butter between US sticks, cups, grams and tablespoons, with every equivalent in one conversion.",
       category: "kitchen",
-      keywords: ["butter converter", "sticks of butter", "butter grams", "cups to grams", "tablespoons"],
+      keywords: [
+        "butter converter",
+        "sticks of butter",
+        "butter grams",
+        "cups to grams",
+        "tablespoons",
+      ],
       legacySlugs: [],
       copy: {
         example: "1 US stick → 113 g → ½ cup → 8 tbsp",

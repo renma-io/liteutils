@@ -43,7 +43,13 @@ export const meta = defineMeta({
       description:
         "Split a bill with tip and tax between any number of people, with the per-person total and tip per person.",
       category: "business",
-      keywords: ["bill split", "tip calculator", "split the bill", "per person amount", "restaurant bill"],
+      keywords: [
+        "bill split",
+        "tip calculator",
+        "split the bill",
+        "per person amount",
+        "restaurant bill",
+      ],
       legacySlugs: [],
       copy: {
         example: "$120 bill, 18% tip, 4 people → $35.40 each",

@@ -47,7 +47,9 @@ export default defineCompute(meta, {
         ]),
         B.notice(
           "info",
-          removing ? "Tax is removed from a tax-inclusive amount." : "Tax is added to a net amount.",
+          removing
+            ? "Tax is removed from a tax-inclusive amount."
+            : "Tax is added to a net amount.",
           removing
             ? "The net price is the gross divided by 1 + the rate. Dividing by 1.20 at 20% is not the same as taking 20% off."
             : "The gross price is the net multiplied by 1 + the rate. Displayed totals are rounded to cents.",

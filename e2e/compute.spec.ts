@@ -903,3 +903,181 @@ for (const fixture of batchFourInteractions) {
     expect(await pipelineActivations(page)).toBe(0)
   })
 }
+
+/**
+ * Batch 5 ports: same first-preset check as earlier batches. All ten pages are
+ * deterministic, so the default answer is also checked in the prerender.
+ */
+const batchFiveComputeCases: ReadonlyArray<BatchComputeCase> = [
+  {
+    slug: "typography-converter",
+    name: "Typography Converter",
+    expected: "1 rem",
+    prerender: true,
+  },
+  {
+    slug: "unit-price",
+    name: "Unit Price Comparison",
+    expected: "10.0% cheaper per g",
+    prerender: true,
+  },
+  {
+    slug: "vat-calculator",
+    name: "VAT / GST / Sales Tax Calculator",
+    expected: "Added 20.00% tax to $100.00",
+    prerender: true,
+  },
+  {
+    slug: "profit-margin",
+    name: "Profit Margin Calculator",
+    expected: "40.00%",
+    prerender: true,
+  },
+  { slug: "tip-split", name: "Bill Split", expected: "$35.40", prerender: true },
+  {
+    slug: "brine-calculator",
+    name: "Brine Calculator",
+    expected: "50 g",
+    prerender: true,
+  },
+  {
+    slug: "butter-converter",
+    name: "Butter Converter",
+    expected: "113 g",
+    prerender: true,
+  },
+  {
+    slug: "coffee-ratio",
+    name: "Coffee Ratio Calculator",
+    expected: "288 g",
+    prerender: true,
+  },
+  {
+    slug: "cooking-time",
+    name: "Cooking Time Calculator",
+    expected: "75–90 min",
+    prerender: true,
+  },
+  {
+    slug: "grocery-scaler",
+    name: "Grocery Scaler",
+    expected: "4 onions",
+    prerender: true,
+  },
+]
+
+for (const fixture of batchFiveComputeCases) {
+  test(`${fixture.name} is a compute page with a default answer`, async ({ page, request }) => {
+    if (fixture.prerender === true) {
+      const response = await request.get(`/tools/${fixture.slug}`)
+      expect(response.ok()).toBe(true)
+      const html = await response.text()
+      expect(html).toContain(fixture.expected)
+      expect(html).toContain("data-compute-result")
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await expect(page.locator("h1")).toHaveText(fixture.name)
+    await expect(page.locator("[data-compute-result]")).toContainText(fixture.expected)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
+
+const batchFiveInteractions: ReadonlyArray<BatchTwoInteraction> = [
+  {
+    slug: "typography-converter",
+    name: "Typography Converter",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Value", exact: true }).fill("32")
+    },
+    expected: "2 rem",
+  },
+  {
+    slug: "unit-price",
+    name: "Unit Price Comparison",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Item A price" }).fill("3")
+    },
+    expected: "16.7% cheaper per g",
+  },
+  {
+    slug: "vat-calculator",
+    name: "VAT / GST / Sales Tax Calculator",
+    change: async (page) => {
+      await page.getByRole("button", { name: "Remove tax (gross to net)" }).click()
+    },
+    expected: "$16.67",
+  },
+  {
+    slug: "profit-margin",
+    name: "Profit Margin Calculator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Selling price" }).fill("125")
+    },
+    expected: "52.00%",
+  },
+  {
+    slug: "tip-split",
+    name: "Bill Split",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "People" }).fill("2")
+    },
+    expected: "$70.80",
+  },
+  {
+    slug: "brine-calculator",
+    name: "Brine Calculator",
+    change: async (page) => {
+      await page.getByRole("button", { name: "Dry brine" }).click()
+      await page.getByRole("textbox", { name: "Food weight" }).fill("1000")
+      await page.getByRole("textbox", { name: "Salt", exact: true }).fill("2.5")
+    },
+    expected: "25 g",
+  },
+  {
+    slug: "butter-converter",
+    name: "Butter Converter",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Amount" }).fill("2")
+    },
+    expected: "226 g",
+  },
+  {
+    slug: "coffee-ratio",
+    name: "Coffee Ratio Calculator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Water (optional)" }).fill("300")
+    },
+    expected: "300 g",
+  },
+  {
+    slug: "cooking-time",
+    name: "Cooking Time Calculator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Weight" }).fill("2")
+    },
+    expected: "100–120 min",
+  },
+  {
+    slug: "grocery-scaler",
+    name: "Grocery Scaler",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Scale factor" }).fill("3")
+    },
+    expected: "6 onions",
+  },
+]
+
+for (const fixture of batchFiveInteractions) {
+  test(`${fixture.name} updates from a field change`, async ({ page }) => {
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await fixture.change(page)
+    const result = page.locator("[data-compute-result]")
+    await expect(result).toContainText(fixture.expected)
+    if (fixture.check !== undefined) await fixture.check(result)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
