@@ -105,6 +105,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/text-cleaner/meta"),
     load: () => import("@liteutils/tools/text-cleaner"),
   },
+  "text-diff": {
+    meta: () => import("@liteutils/tools/text-diff/meta"),
+    load: () => import("@liteutils/tools/text-diff"),
+  },
   "timezone-converter": {
     meta: () => import("@liteutils/tools/timezone-converter/meta"),
     load: () => import("@liteutils/tools/timezone-converter"),

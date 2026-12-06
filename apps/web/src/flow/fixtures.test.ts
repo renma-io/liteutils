@@ -647,6 +647,21 @@ describe("v1 recipe fixtures", () => {
           splitDelimiter: "/",
         },
       },
+      {
+        slug: "text-diff",
+        defaults: { before: "", after: "", ignoreWhitespace: false },
+        nonDefault: {
+          before: "old line",
+          after: "new line",
+          ignoreWhitespace: "true",
+        },
+        nonDefaultValues: {
+          before: "old line",
+          after: "new line",
+          ignoreWhitespace: true,
+        },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {
