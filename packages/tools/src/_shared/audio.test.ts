@@ -54,9 +54,9 @@ describe("shared audio helpers", () => {
     flac[19] = (rate >> 4) & 0xff
     flac[20] = (rate << 4) & 0xff
     expect(flacSampleRate(flac)).toBe(44_100)
-    expect(
-      detectSourceSampleRate(new File([], "track.flac", { type: "audio/flac" }), flac),
-    ).toBe(44_100)
+    expect(detectSourceSampleRate(new File([], "track.flac", { type: "audio/flac" }), flac)).toBe(
+      44_100,
+    )
 
     const opus = new Uint8Array(27 + 16)
     opus.set(ascii("OggS"), 0)
@@ -65,20 +65,20 @@ describe("shared audio helpers", () => {
     new DataView(opus.buffer).setUint32(27 + 12, 48_000, true)
     expect(oggSampleRate(opus)).toBe(48_000)
     expect(opusHeadSampleRate(opus)).toBe(48_000)
-    expect(
-      detectSourceSampleRate(new File([], "track.ogg", { type: "audio/ogg" }), opus),
-    ).toBe(48_000)
-    expect(
-      detectSourceSampleRate(new File([], "track.webm", { type: "audio/webm" }), opus),
-    ).toBe(48_000)
+    expect(detectSourceSampleRate(new File([], "track.ogg", { type: "audio/ogg" }), opus)).toBe(
+      48_000,
+    )
+    expect(detectSourceSampleRate(new File([], "track.webm", { type: "audio/webm" }), opus)).toBe(
+      48_000,
+    )
 
     const m4a = new Uint8Array(24)
     m4a.set(ascii("mdhd"), 4)
     new DataView(m4a.buffer).setUint32(20, 44_100, false)
     expect(m4aSampleRate(m4a)).toBe(44_100)
-    expect(
-      detectSourceSampleRate(new File([], "track.m4a", { type: "audio/mp4" }), m4a),
-    ).toBe(44_100)
+    expect(detectSourceSampleRate(new File([], "track.m4a", { type: "audio/mp4" }), m4a)).toBe(
+      44_100,
+    )
     expect(
       detectSourceSampleRate(new File([], "track.weba", { type: "audio/webm" }), new Uint8Array()),
     ).toBeUndefined()
@@ -112,9 +112,7 @@ describe("shared audio helpers", () => {
     const sliced = slicePcm(pcm, { start: 0.02, end: 0.06 })
     expect(sliced.channels[0]?.length).toBe(320)
     expect(sliced.duration).toBeCloseTo(0.04, 5)
-    expect(slicePcm(pcm, { start: 0, end: 1 }).channels[0]?.length).toBe(
-      pcm.channels[0]?.length,
-    )
+    expect(slicePcm(pcm, { start: 0, end: 1 }).channels[0]?.length).toBe(pcm.channels[0]?.length)
   })
 
   it("measures and normalizes the peak with known values", () => {

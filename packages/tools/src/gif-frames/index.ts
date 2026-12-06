@@ -82,10 +82,7 @@ const extractGifFrames = async (
       B.stats([
         ["Source", `${file.name} · ${fmt.bytes(file.size)}`],
         ["Frames", `${result.entries.length} of ${result.total}`],
-        [
-          "Frame size",
-          `${result.width} × ${result.height} px${truncated ? " · capped" : ""}`,
-        ],
+        ["Frame size", `${result.width} × ${result.height} px${truncated ? " · capped" : ""}`],
         ["Output", `${archive.name} · ${fmt.bytes(archive.size)}`],
       ]),
     ],

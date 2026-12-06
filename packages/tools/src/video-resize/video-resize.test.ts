@@ -48,9 +48,9 @@ describe("video-resize", () => {
     expect(
       legacy({ width: "160", height: "90", fps: "30", quality: "high" }, "video-resize"),
     ).toEqual({ width: 160, height: 90, fps: 30, quality: "high" })
-    expect(legacy({ width: "2", height: "9999", fps: "0", quality: "best" }, "video-resize")).toEqual(
-      { width: 16, height: 2160, fps: 1, quality: "medium" },
-    )
+    expect(
+      legacy({ width: "2", height: "9999", fps: "0", quality: "best" }, "video-resize"),
+    ).toEqual({ width: 16, height: 2160, fps: 1, quality: "medium" })
     expect(
       legacy({ width: "9999", height: "2", fps: "99", quality: "low" }, "video-resize"),
     ).toEqual({ width: 3840, height: 16, fps: 60, quality: "low" })

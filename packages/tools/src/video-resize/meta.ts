@@ -59,7 +59,8 @@ export const meta = defineMeta({
     {
       slug: "video-resize",
       name: "Video Resizer",
-      description: "Scale a clip down or up to exact pixel dimensions while keeping its soundtrack.",
+      description:
+        "Scale a clip down or up to exact pixel dimensions while keeping its soundtrack.",
       category: "media",
       keywords: ["resize video", "scale video", "change video size", "video dimensions"],
       copy: {

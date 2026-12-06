@@ -41,7 +41,10 @@ const normalizeAudio = async (
       B.stats([
         ["Source", `${file.name} · ${fmt.bytes(file.size)}`],
         ["Duration", timecode(result.pcm.duration)],
-        ["Peak", `${(20 * Math.log10(peakBefore)).toFixed(1)} dBFS → ${input.values.targetPeak.toFixed(1)} dBFS`],
+        [
+          "Peak",
+          `${(20 * Math.log10(peakBefore)).toFixed(1)} dBFS → ${input.values.targetPeak.toFixed(1)} dBFS`,
+        ],
         ["Gain", `${result.gainDb >= 0 ? "+" : ""}${result.gainDb.toFixed(1)} dB`],
         [
           "Format",

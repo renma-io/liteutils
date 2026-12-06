@@ -39,7 +39,10 @@ const extractAudio = async (
       B.file(output.name, "audio/wav", output),
       B.stats([
         ["Source", `${file.name} · ${fmt.bytes(file.size)}`],
-        ["Range", `${timecode(range.start)} – ${timecode(range.end)} · ${(range.end - range.start).toFixed(1)} s`],
+        [
+          "Range",
+          `${timecode(range.start)} – ${timecode(range.end)} · ${(range.end - range.start).toFixed(1)} s`,
+        ],
         [
           "Format",
           `${fmt.number(clipped.sampleRate, 0)} Hz · ${channelLabel(clipped.channels.length)} · 16-bit PCM`,

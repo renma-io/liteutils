@@ -11,13 +11,15 @@ export const context = (): JobContext => ({
 export const textFile = (name = "notes.txt", text = "not media"): File =>
   new File([text], name, { type: "text/plain" })
 
-export const sinePcm = (options: {
-  readonly sampleRate?: number
-  readonly seconds?: number
-  readonly frequency?: number
-  readonly amplitude?: number
-  readonly channels?: number
-} = {}): PcmAudio => {
+export const sinePcm = (
+  options: {
+    readonly sampleRate?: number
+    readonly seconds?: number
+    readonly frequency?: number
+    readonly amplitude?: number
+    readonly channels?: number
+  } = {},
+): PcmAudio => {
   const sampleRate = options.sampleRate ?? 8_000
   const seconds = options.seconds ?? 0.1
   const frequency = options.frequency ?? 440
@@ -74,15 +76,19 @@ export const wavBytesFromPcm = (pcm: PcmAudio): Uint8Array<ArrayBuffer> => {
 export const wavFile = (name = "tone.wav", pcm: PcmAudio = sinePcm()): File =>
   new File([wavBytesFromPcm(pcm)], name, { type: "audio/wav" })
 
-export const riffWaveHeader = (bytes: Uint8Array): {
-  readonly riff: string
-  readonly wave: string
-  readonly format: number
-  readonly channels: number
-  readonly sampleRate: number
-  readonly bits: number
-  readonly dataSize: number
-} | undefined => {
+export const riffWaveHeader = (
+  bytes: Uint8Array,
+):
+  | {
+      readonly riff: string
+      readonly wave: string
+      readonly format: number
+      readonly channels: number
+      readonly sampleRate: number
+      readonly bits: number
+      readonly dataSize: number
+    }
+  | undefined => {
   if (bytes.length < 44) return undefined
   const text = (offset: number, length: number) =>
     String.fromCharCode(...bytes.subarray(offset, offset + length))

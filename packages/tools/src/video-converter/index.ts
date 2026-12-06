@@ -35,7 +35,10 @@ const convertVideo = async (
       B.stats([
         ["Source", `${file.name} · ${fmt.bytes(file.size)}`],
         ["Format", format.toUpperCase()],
-        ["Range", `${timecode(clip.start)} – ${timecode(clip.end)} · ${clip.duration.toFixed(1)} s`],
+        [
+          "Range",
+          `${timecode(clip.start)} – ${timecode(clip.end)} · ${clip.duration.toFixed(1)} s`,
+        ],
         ["Size", `${clip.width} × ${clip.height} px`],
         ["Output", `${clip.file.name} · ${fmt.bytes(clip.file.size)}`],
       ]),

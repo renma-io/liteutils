@@ -113,10 +113,7 @@ export const isVideoFile = (file: File): boolean =>
 export const isGifFile = (file: File): boolean =>
   file.type.toLowerCase() === "image/gif" || extensionOf(file.name) === "gif"
 
-export const requireMedia = (
-  files: ReadonlyArray<File>,
-  message: string,
-): File => {
+export const requireMedia = (files: ReadonlyArray<File>, message: string): File => {
   const file = files[0]
   if (file === undefined) throw new MediaInputError(message)
   if (!isAudioFile(file) && !isVideoFile(file)) {
@@ -127,10 +124,7 @@ export const requireMedia = (
   return file
 }
 
-export const requireVideo = (
-  files: ReadonlyArray<File>,
-  message: string,
-): File => {
+export const requireVideo = (files: ReadonlyArray<File>, message: string): File => {
   const file = files[0]
   if (file === undefined) throw new MediaInputError(message)
   if (!isVideoFile(file)) {
@@ -228,11 +222,8 @@ export const pngBytes = async (canvas: HTMLCanvasElement): Promise<Uint8Array> =
   return new Uint8Array(await blob.arrayBuffer())
 }
 
-export const mediaBytesFile = (
-  name: string,
-  mime: string,
-  bytes: Uint8Array,
-): File => new File([blobPartOf(bytes)], name, { type: mime })
+export const mediaBytesFile = (name: string, mime: string, bytes: Uint8Array): File =>
+  new File([blobPartOf(bytes)], name, { type: mime })
 
 export const fileSizeLabel = (file: File): string => fmt.bytes(file.size)
 

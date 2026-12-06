@@ -123,10 +123,7 @@ export const opusHeadSampleRate = (bytes: Uint8Array): number | undefined => {
   return undefined
 }
 
-export const detectSourceSampleRate = (
-  file: File,
-  bytes: Uint8Array,
-): number | undefined => {
+export const detectSourceSampleRate = (file: File, bytes: Uint8Array): number | undefined => {
   const extension = file.name.slice(file.name.lastIndexOf(".") + 1).toLowerCase()
   const mime = file.type.toLowerCase()
   if (
@@ -166,7 +163,9 @@ export const createAudioContext = (sampleRate?: number): AudioContext => {
     try {
       return new AudioContext()
     } catch {
-      return mediaInputError("This browser does not expose the Web Audio API needed to decode audio.")
+      return mediaInputError(
+        "This browser does not expose the Web Audio API needed to decode audio.",
+      )
     }
   }
 }
@@ -227,11 +226,7 @@ export const decodePcm = async (
   }
 }
 
-export const resamplePcm = (
-  pcm: PcmAudio,
-  sampleRate: number,
-  signal?: AbortSignal,
-): PcmAudio => {
+export const resamplePcm = (pcm: PcmAudio, sampleRate: number, signal?: AbortSignal): PcmAudio => {
   const target = Math.round(sampleRate)
   if (!Number.isFinite(target) || target <= 0 || target === Math.round(pcm.sampleRate)) return pcm
   const sourceLength = pcm.channels[0]?.length ?? 0

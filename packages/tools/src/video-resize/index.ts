@@ -37,7 +37,10 @@ const resizeVideo = async (
       B.stats([
         ["Source", `${file.name} · ${fmt.bytes(file.size)}`],
         ["Size", `${width} × ${height} px`],
-        ["Range", `${timecode(clip.start)} – ${timecode(clip.end)} · ${clip.duration.toFixed(1)} s`],
+        [
+          "Range",
+          `${timecode(clip.start)} – ${timecode(clip.end)} · ${clip.duration.toFixed(1)} s`,
+        ],
         ["Output", `${clip.file.name} · ${fmt.bytes(clip.file.size)}`],
       ]),
     ],

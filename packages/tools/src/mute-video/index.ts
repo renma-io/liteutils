@@ -34,7 +34,10 @@ const muteVideo = async (
       B.file(clip.file.name, clip.file.type || "video/webm", clip.file),
       B.stats([
         ["Source", `${file.name} · ${fmt.bytes(file.size)}`],
-        ["Range", `${timecode(clip.start)} – ${timecode(clip.end)} · ${clip.duration.toFixed(1)} s`],
+        [
+          "Range",
+          `${timecode(clip.start)} – ${timecode(clip.end)} · ${clip.duration.toFixed(1)} s`,
+        ],
         ["Size", `${clip.width} × ${clip.height} px`],
         ["Sound", "Removed"],
         ["Output", `${clip.file.name} · ${fmt.bytes(clip.file.size)}`],

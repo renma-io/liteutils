@@ -147,7 +147,9 @@ export const outputFormatFor = (file: File): VideoFormat => {
   }
   if (supportedMime(WEBM_CANDIDATES) !== undefined) return "webm"
   if (supportedMime(MP4_CANDIDATES) !== undefined) return "mp4"
-  return mediaInputError("This browser cannot encode the video. Try a current Chrome, Edge, or Firefox.")
+  return mediaInputError(
+    "This browser cannot encode the video. Try a current Chrome, Edge, or Firefox.",
+  )
 }
 
 export const evenDimension = (value: number): number => {
@@ -311,7 +313,9 @@ export const loadVideo = async (file: File, signal?: AbortSignal): Promise<Loade
     })
     const duration = await settleVideoDuration(video, signal)
     if (!Number.isFinite(duration) || duration <= 0) {
-      mediaInputError(`${file.name} did not report a usable duration. Re-encode it as MP4 or WebM first.`)
+      mediaInputError(
+        `${file.name} did not report a usable duration. Re-encode it as MP4 or WebM first.`,
+      )
     }
     if (video.videoWidth < 1 || video.videoHeight < 1) {
       mediaInputError(`${file.name} has no visible video frames to process.`)
@@ -428,9 +432,7 @@ const waitForPlayback = (
       if (video.error !== null) {
         finish(() =>
           reject(
-            new MediaInputError(
-              "The video stopped while it was being recorded. Try another file.",
-            ),
+            new MediaInputError("The video stopped while it was being recorded. Try another file."),
           ),
         )
         return
@@ -591,7 +593,9 @@ export const recordClip = async (
     try {
       await loaded.video.play()
     } catch {
-      mediaInputError("The browser blocked video playback before it could be recorded. Press Run again.")
+      mediaInputError(
+        "The browser blocked video playback before it could be recorded. Press Run again.",
+      )
     }
 
     const draw = () => {
@@ -611,7 +615,9 @@ export const recordClip = async (
     loaded.video.pause()
 
     if (blob.size === 0) {
-      mediaInputError("The recorder produced an empty file. Try a shorter clip or another output format.")
+      mediaInputError(
+        "The recorder produced an empty file. Try a shorter clip or another output format.",
+      )
     }
 
     const file = new File([blob], withSuffix(source.name, options.suffix, options.format), {
@@ -761,10 +767,7 @@ export const decodeGifFrames = async (
   }
 }
 
-const decodeFirstGifFrame = async (
-  file: File,
-  signal?: AbortSignal,
-): Promise<GifFrameEntries> => {
+const decodeFirstGifFrame = async (file: File, signal?: AbortSignal): Promise<GifFrameEntries> => {
   checkAbort(signal)
   let source: CanvasImageSource | undefined
   let close: () => void = () => undefined
@@ -787,7 +790,8 @@ const decodeFirstGifFrame = async (
       const image = await new Promise<HTMLImageElement>((resolve, reject) => {
         const element = new Image()
         element.onload = () => resolve(element)
-        element.onerror = () => reject(new MediaInputError(`Could not read ${file.name} as an image.`))
+        element.onerror = () =>
+          reject(new MediaInputError(`Could not read ${file.name} as an image.`))
         element.src = url
       })
       source = image
@@ -816,4 +820,3 @@ const decodeFirstGifFrame = async (
     close()
   }
 }
-
