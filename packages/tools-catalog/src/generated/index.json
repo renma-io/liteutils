@@ -2277,13 +2277,13 @@
   {
     "slug": "qr-generator",
     "name": "QR Code Generator",
-    "description": "Links, text, Wi-Fi, and contacts as QR codes.",
+    "description": "Turn a URL, text or Wi-Fi network into a deterministic SVG QR code with size and error correction controls.",
     "category": "utilities",
-    "alsoIn": [],
-    "keywords": ["qr", "stamp", "generator", "everyday"],
+    "alsoIn": ["business", "social"],
+    "keywords": ["qr code generator", "qr code", "wifi qr", "url qr", "svg qr code"],
     "icon": "compass",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "qr-generator",
     "accepts": [],
     "featured": false,
     "io": {
@@ -2291,7 +2291,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

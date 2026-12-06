@@ -1211,6 +1211,41 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { secret: "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ" },
         input: { type: "none" },
       },
+      {
+        slug: "qr-generator",
+        defaults: {
+          mode: "url",
+          text: "Liteutils keeps this QR local.",
+          url: "https://liteutils.site",
+          wifiSsid: "Liteutils",
+          wifiPassword: "local-only",
+          wifiSecurity: "WPA",
+          wifiHidden: false,
+          size: 512,
+          errorCorrection: "M",
+        },
+        nonDefault: {
+          mode: "wifi",
+          wifiSsid: "Cafe;Guest",
+          wifiPassword: "pa:ss",
+          wifiSecurity: "WEP",
+          wifiHidden: "true",
+          size: "256",
+          errorCorrection: "H",
+        },
+        nonDefaultValues: {
+          mode: "wifi",
+          text: "Liteutils keeps this QR local.",
+          url: "https://liteutils.site",
+          wifiSsid: "Cafe;Guest",
+          wifiPassword: "pa:ss",
+          wifiSecurity: "WEP",
+          wifiHidden: true,
+          size: 256,
+          errorCorrection: "H",
+        },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

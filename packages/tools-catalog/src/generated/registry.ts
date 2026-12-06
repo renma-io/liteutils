@@ -181,6 +181,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/px-to-rem/meta"),
     load: () => import("@liteutils/tools/px-to-rem"),
   },
+  "qr-generator": {
+    meta: () => import("@liteutils/tools/qr-generator/meta"),
+    load: () => import("@liteutils/tools/qr-generator"),
+  },
   "random-picker": {
     meta: () => import("@liteutils/tools/random-picker/meta"),
     load: () => import("@liteutils/tools/random-picker"),
