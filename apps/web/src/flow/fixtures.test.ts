@@ -824,6 +824,37 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "none" },
       },
+      {
+        slug: "pace-calculator",
+        defaults: {
+          mode: "time",
+          distance: 10,
+          distanceUnit: "km",
+          hours: 0,
+          minutes: 50,
+          seconds: 0,
+          pace: "5:00",
+        },
+        nonDefault: {
+          mode: "pace",
+          distance: "6.2",
+          distanceUnit: "mi",
+          hours: "1",
+          minutes: "20",
+          seconds: "30",
+          pace: "8:00",
+        },
+        nonDefaultValues: {
+          mode: "pace",
+          distance: 6.2,
+          distanceUnit: "mi",
+          hours: 1,
+          minutes: 20,
+          seconds: 30,
+          pace: "8:00",
+        },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

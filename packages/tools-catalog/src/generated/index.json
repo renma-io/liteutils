@@ -1727,14 +1727,14 @@
   },
   {
     "slug": "pace-calculator",
-    "name": "Running Pace Calculator",
-    "description": "Pace, speed, and splits.",
+    "name": "Pace Calculator",
+    "description": "Find running pace, speed and even race splits from a finish time or a target pace.",
     "category": "health",
-    "alsoIn": [],
-    "keywords": ["pace", "sheet", "calculator", "body"],
+    "alsoIn": ["utilities"],
+    "keywords": ["pace calculator", "running pace", "split times", "race pace", "speed calculator"],
     "icon": "pulse",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "pace-calculator",
     "accepts": [],
     "featured": false,
     "io": {
@@ -1742,7 +1742,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

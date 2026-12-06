@@ -101,6 +101,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/number-base-converter/meta"),
     load: () => import("@liteutils/tools/number-base-converter"),
   },
+  "pace-calculator": {
+    meta: () => import("@liteutils/tools/pace-calculator/meta"),
+    load: () => import("@liteutils/tools/pace-calculator"),
+  },
   "palette-generator": {
     meta: () => import("@liteutils/tools/palette-generator/meta"),
     load: () => import("@liteutils/tools/palette-generator"),
