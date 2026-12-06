@@ -482,22 +482,23 @@
   {
     "slug": "css-shadow",
     "name": "Shadow Generator",
-    "description": "Layered CSS box-shadows with a live preview.",
+    "description": "Turn layered box-shadow values into a clean CSS declaration and an inset variant without hand-editing.",
     "category": "design",
     "alsoIn": [],
-    "keywords": ["shadow", "sheet", "css", "studio"],
-    "icon": "palette",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["image", "svg"],
+    "keywords": ["box shadow", "css shadow", "shadow generator", "inset shadow", "layered shadow"],
+    "icon": "square",
+    "kind": "compute",
+    "impl": "css-shadow",
+    "accepts": ["text", "markdown"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": ["svg"]
+        "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["css"]
       }
     }
   },

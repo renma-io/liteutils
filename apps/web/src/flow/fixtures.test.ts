@@ -742,6 +742,12 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "none" },
       },
+      {
+        slug: "css-shadow",
+        defaults: { inset: false },
+        nonDefault: { inset: "true" },
+        nonDefaultValues: { inset: true },
+      },
     ]
 
     for (const fixture of fixtures) {

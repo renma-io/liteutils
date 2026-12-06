@@ -33,6 +33,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/contrast-checker/meta"),
     load: () => import("@liteutils/tools/contrast-checker"),
   },
+  "css-shadow": {
+    meta: () => import("@liteutils/tools/css-shadow/meta"),
+    load: () => import("@liteutils/tools/css-shadow"),
+  },
   "csv-cleaner": {
     meta: () => import("@liteutils/tools/csv-cleaner/meta"),
     load: () => import("@liteutils/tools/csv-cleaner"),
