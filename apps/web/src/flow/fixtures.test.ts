@@ -391,6 +391,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { color: "#2A9D8F", name: "Teal" },
         input: { type: "none" },
       },
+      {
+        slug: "palette-generator",
+        defaults: { base: "#F4A261", harmony: "complementary", steps: 5 },
+        nonDefault: { base: "#2A9D8F", harmony: "triadic", steps: "9" },
+        nonDefaultValues: { base: "#2A9D8F", harmony: "triadic", steps: 9 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

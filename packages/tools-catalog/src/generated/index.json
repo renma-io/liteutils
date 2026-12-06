@@ -1695,13 +1695,13 @@
   {
     "slug": "palette-generator",
     "name": "Palette Generator",
-    "description": "Harmonies, shades, tints, and scales.",
+    "description": "Grow a base color into a harmony, a run of shades and tints, and ready-to-paste CSS variables.",
     "category": "design",
     "alsoIn": [],
-    "keywords": ["palette", "mix", "generator", "studio"],
+    "keywords": ["palette generator", "color harmony", "shades", "tints", "css variables"],
     "icon": "palette",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "palette-generator",
     "accepts": [],
     "featured": false,
     "io": {
@@ -1709,7 +1709,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["css"]
       }
     }
   },

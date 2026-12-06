@@ -21,6 +21,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/find-replace/meta"),
     load: () => import("@liteutils/tools/find-replace"),
   },
+  "palette-generator": {
+    meta: () => import("@liteutils/tools/palette-generator/meta"),
+    load: () => import("@liteutils/tools/palette-generator"),
+  },
   "remove-duplicate-lines": {
     meta: () => import("@liteutils/tools/remove-duplicate-lines/meta"),
     load: () => import("@liteutils/tools/remove-duplicate-lines"),
