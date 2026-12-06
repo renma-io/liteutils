@@ -2,6 +2,20 @@ import { expect, test } from "@playwright/test"
 
 test.use({ serviceWorkers: "block" })
 
+test("the ported image resizer runs through its one-step job flow", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/image-resize")
+  await expect(page.getByTestId("job-empty")).toBeVisible()
+  await page.getByTestId("job-sample").click()
+  await expect(page.getByTestId("job-file")).toHaveCount(1)
+  await expect(page.getByTestId("job-file")).toContainText("sample.png")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Resized sample.png")
+  await expect(page.getByTestId("job-result")).toContainText("sample-800x")
+})
+
 test("pdf merge runs in a pooled worker without main-thread long tasks", async ({ page }) => {
   test.setTimeout(180_000)
   await page.goto("/tools/pdf-merge")

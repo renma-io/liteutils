@@ -15,6 +15,8 @@ import {
   type Item,
 } from "@liteutils/flow"
 import { recipeCatalog } from "../flow/catalog.ts"
+import type { JobStepOptions } from "../flow/stepRunner.ts"
+import { JobPool } from "../workers/JobPool.ts"
 import {
   firstFailure,
   flowInputFor,
@@ -184,6 +186,7 @@ const runStack = (
   args: StackArgs,
   workspace: FileWorkspaceApi,
   executor: import("@liteutils/services").ToolExecutorApi,
+  jobs: JobStepOptions | undefined,
 ) =>
   Effect.gen(function* () {
     const v1Steps: ReadonlyArray<RecipeStep> =
@@ -240,7 +243,7 @@ const runStack = (
         if (issue !== undefined) {
           return failureItem(id, file.name, issue.message)
         }
-        const events = yield* runPlan(executor, flowPlan, flowRecipe, items, args.text)
+        const events = yield* runPlan(executor, flowPlan, flowRecipe, items, args.text, jobs)
         const failure = firstFailure(events)
         if (failure !== undefined) {
           return failureItem(id, file.name, failure)
@@ -290,7 +293,9 @@ export class StackRun extends Command.Service<StackRun>()("@liteutils/web/StackR
     Effect.gen(function* () {
       const workspace = yield* FileWorkspace
       const executor = yield* ToolExecutor
-      return (args: StackArgs) => runStack(args, workspace, executor)
+      const pool = yield* Effect.serviceOption(JobPool)
+      const jobs = Option.isSome(pool) ? { pool: pool.value } : undefined
+      return (args: StackArgs) => runStack(args, workspace, executor, jobs)
     }),
   )
 }

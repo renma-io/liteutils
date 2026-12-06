@@ -17,7 +17,7 @@ import { getTool } from "@liteutils/tools-catalog"
 import { artifactOf } from "@liteutils/tools-catalog/core"
 import type { FileArtifact } from "@liteutils/domain"
 import type { ToolExecutorApi } from "@liteutils/services"
-import { makeStepRunner } from "./stepRunner.ts"
+import { makeStepRunner, type JobStepOptions } from "./stepRunner.ts"
 import { recipeCatalog } from "./catalog.ts"
 import { legacyRecipeToRecipe, normalizeRecipe } from "@liteutils/flow"
 import { transformLabel } from "../recipeTransforms.ts"
@@ -83,11 +83,12 @@ export const runPlan = (
   recipe: Recipe,
   inputs: ReadonlyArray<Item>,
   text = "",
+  jobs?: JobStepOptions,
 ): Effect.Effect<ReadonlyArray<FlowEvent>> =>
   runFlow(flowPlan, stepValues(recipe), inputs, {
     fanIn: "stop",
     ...(text.length === 0 ? {} : { text }),
-  }).pipe(Stream.runCollect, Effect.provideService(StepRunner, makeStepRunner(executor)))
+  }).pipe(Stream.runCollect, Effect.provideService(StepRunner, makeStepRunner(executor, jobs)))
 
 export const resultText = (result: Result): string => {
   if (result.primaryText !== undefined) return result.primaryText

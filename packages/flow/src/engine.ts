@@ -1,6 +1,13 @@
-import { Context, Effect, Schema, Stream } from "effect"
+import { Cause, Context, Effect, Queue, Schema, Stream } from "effect"
 import type { Result } from "@liteutils/toolkit"
-import { fileItem, formatForMime, formatForPath, pathStem, type Item } from "./item.ts"
+import {
+  extensionForFormat,
+  fileItem,
+  formatForMime,
+  formatForPath,
+  pathStem,
+  type Item,
+} from "./item.ts"
 import type { Plan, PlannedStep } from "./plan.ts"
 
 export class StepFailure extends Schema.TaggedError<
@@ -111,12 +118,12 @@ const adaptItems = (
   return Effect.succeed(
     items.flatMap((item): ReadonlyArray<Item> => {
       if (item.type === "file") return [item]
-      const extension =
-        item.format === "markdown" ? "md" : item.format === "tsv" ? "tsv" : item.format
-      const file = new File([item.text], `${pathStem(item.path)}.${extension}`, {
+      const path = `${pathStem(item.path)}.${extensionForFormat(item.format)}`
+      const fileName = path.split("/").at(-1) ?? path
+      const file = new File([item.text], fileName, {
         type: MIME_FOR_FORMAT[item.format] ?? "text/plain",
       })
-      return [fileItem({ file, source: item.source, path: file.name })]
+      return [fileItem({ file, source: item.source, path })]
     }),
   )
 }
@@ -136,12 +143,147 @@ const runOne = (
     ...(ctx.text === undefined ? {} : { text: ctx.text }),
   })
 
+const runPlanLoop = (
+  runner: StepRunnerApi,
+  plan: Plan,
+  values: ReadonlyMap<string, Readonly<Record<string, unknown>>>,
+  inputs: ReadonlyArray<Item>,
+  options: RunFlowOptions,
+  signal: AbortSignal,
+  queue: Queue.Queue<FlowEvent, Cause.Done>,
+): Effect.Effect<void> =>
+  Effect.gen(function* () {
+    const emit = (event: FlowEvent): void => {
+      Queue.offerUnsafe(queue, event)
+    }
+    let active: ReadonlyArray<Item> = inputs
+
+    for (const step of plan.steps) {
+      const stepValues = values.get(step.stepId) ?? {}
+      const adapted = yield* adaptItems(active, step.adapt).pipe(
+        Effect.catch((failure) =>
+          Effect.sync(() => {
+            emit({
+              type: "StepFailed",
+              stepId: step.stepId,
+              source: "",
+              message: failure.message,
+            })
+            return [] as ReadonlyArray<Item>
+          }),
+        ),
+      )
+      const firstStep = plan.steps[0]?.stepId === step.stepId
+      const runEmpty = adapted.length === 0 && firstStep
+      if (adapted.length === 0 && !runEmpty) {
+        active = []
+        if (options.fanIn === "stop") break
+        continue
+      }
+
+      const success: Array<Item> = []
+      const failures: Array<{ readonly source: string; readonly message: string }> = []
+
+      if (step.mode === "each") {
+        const units: ReadonlyArray<ReadonlyArray<Item>> = runEmpty
+          ? [[]]
+          : adapted.map((item) => [item])
+        for (const unit of units) {
+          const item = unit[0]
+          const source = item?.source ?? ""
+          emit({ type: "StepStarted", stepId: step.stepId, source })
+          const outcome = yield* runOne(
+            runner,
+            step,
+            stepValues,
+            unit,
+            options,
+            signal,
+            (pct, stage) =>
+              emit({
+                type: "StepProgress",
+                stepId: step.stepId,
+                source,
+                pct,
+                stage,
+              }),
+          ).pipe(
+            Effect.match({
+              onFailure: (failure) => ({ ok: false as const, message: failure.message }),
+              onSuccess: (value) => ({ ok: true as const, value }),
+            }),
+          )
+          if (outcome.ok) {
+            success.push(...outcome.value.items)
+            emit({
+              type: "StepDone",
+              stepId: step.stepId,
+              source,
+              result: outcome.value.result,
+              items: outcome.value.items,
+            })
+          } else {
+            failures.push({ source, message: outcome.message })
+            emit({
+              type: "StepFailed",
+              stepId: step.stepId,
+              source,
+              message: outcome.message,
+            })
+          }
+        }
+      } else {
+        const source = adapted[0]?.source ?? ""
+        emit({ type: "StepStarted", stepId: step.stepId, source })
+        const outcome = yield* runOne(
+          runner,
+          step,
+          stepValues,
+          adapted,
+          options,
+          signal,
+          (pct, stage) => emit({ type: "StepProgress", stepId: step.stepId, source, pct, stage }),
+        ).pipe(
+          Effect.match({
+            onFailure: (failure) => ({ ok: false as const, message: failure.message }),
+            onSuccess: (value) => ({ ok: true as const, value }),
+          }),
+        )
+        if (outcome.ok) {
+          success.push(...outcome.value.items)
+          emit({
+            type: "StepDone",
+            stepId: step.stepId,
+            source,
+            result: outcome.value.result,
+            items: outcome.value.items,
+          })
+        } else {
+          failures.push({ source, message: outcome.message })
+          emit({
+            type: "StepFailed",
+            stepId: step.stepId,
+            source,
+            message: outcome.message,
+          })
+        }
+      }
+
+      active = success
+      if (failures.length > 0 && options.fanIn === "stop") {
+        emit({ type: "FlowDone", items: success })
+        return
+      }
+    }
+
+    emit({ type: "FlowDone", items: active })
+  })
+
 /**
- * Run a plan. A failure ends only that item's lineage; `stop` then settles the
- * flow with the survivors, while `skip-failed` keeps going. The events are
- * collected before they are emitted because every current caller runs the
- * flow to completion; Phase 6 can lift this to a push stream without changing
- * the event contract.
+ * Run a plan as a live event stream. A failure ends only that item's lineage;
+ * `stop` then settles the flow with the survivors, while `skip-failed` keeps
+ * going. The stream is scoped to its consumer, so cancelling the consumer
+ * interrupts the running step (the worker pool releases and cancels its slot).
  */
 export const runFlow = (
   plan: Plan,
@@ -152,130 +294,22 @@ export const runFlow = (
   Stream.unwrap(
     Effect.gen(function* () {
       const runner = yield* StepRunner
-      const events: Array<FlowEvent> = []
-      const signal = yield* Effect.abortSignal
-      let active: ReadonlyArray<Item> = inputs
-
-      for (const step of plan.steps) {
-        const stepValues = values.get(step.stepId) ?? {}
-        const adapted = yield* adaptItems(active, step.adapt).pipe(
-          Effect.catch((failure) =>
-            Effect.sync(() => {
-              events.push({
-                type: "StepFailed",
-                stepId: step.stepId,
-                source: "",
-                message: failure.message,
-              })
-              return [] as ReadonlyArray<Item>
-            }),
-          ),
-        )
-        const firstStep = plan.steps[0]?.stepId === step.stepId
-        const runEmpty = adapted.length === 0 && firstStep
-        if (adapted.length === 0 && !runEmpty) {
-          active = []
-          if (options.fanIn === "stop") break
-          continue
-        }
-
-        const success: Array<Item> = []
-        const failures: Array<{ readonly source: string; readonly message: string }> = []
-
-        if (step.mode === "each") {
-          const units: ReadonlyArray<ReadonlyArray<Item>> = runEmpty
-            ? [[]]
-            : adapted.map((item) => [item])
-          for (const unit of units) {
-            const item = unit[0]
-            const source = item?.source ?? ""
-            events.push({ type: "StepStarted", stepId: step.stepId, source })
-            const outcome = yield* runOne(
-              runner,
-              step,
-              stepValues,
-              unit,
-              options,
-              signal,
-              (pct, stage) =>
-                events.push({
-                  type: "StepProgress",
-                  stepId: step.stepId,
-                  source,
-                  pct,
-                  stage,
-                }),
-            ).pipe(
-              Effect.match({
-                onFailure: (failure) => ({ ok: false as const, message: failure.message }),
-                onSuccess: (value) => ({ ok: true as const, value }),
-              }),
-            )
-            if (outcome.ok) {
-              success.push(...outcome.value.items)
-              events.push({
-                type: "StepDone",
-                stepId: step.stepId,
-                source,
-                result: outcome.value.result,
-                items: outcome.value.items,
-              })
-            } else {
-              failures.push({ source, message: outcome.message })
-              events.push({
-                type: "StepFailed",
-                stepId: step.stepId,
-                source,
-                message: outcome.message,
-              })
-            }
-          }
-        } else {
-          const source = adapted[0]?.source ?? ""
-          events.push({ type: "StepStarted", stepId: step.stepId, source })
-          const outcome = yield* runOne(
-            runner,
-            step,
-            stepValues,
-            adapted,
-            options,
-            signal,
-            (pct, stage) =>
-              events.push({ type: "StepProgress", stepId: step.stepId, source, pct, stage }),
-          ).pipe(
-            Effect.match({
-              onFailure: (failure) => ({ ok: false as const, message: failure.message }),
-              onSuccess: (value) => ({ ok: true as const, value }),
-            }),
+      return Stream.callback<FlowEvent>((queue) =>
+        Effect.gen(function* () {
+          const signal = yield* Effect.abortSignal
+          yield* Effect.forkScoped(
+            runPlanLoop(runner, plan, values, inputs, options, signal, queue).pipe(
+              Effect.catchCause((cause) =>
+                Cause.hasInterrupts(cause)
+                  ? Effect.void
+                  : Effect.sync(() => {
+                      Queue.failCauseUnsafe(queue, cause)
+                    }),
+              ),
+              Effect.ensuring(Effect.sync(() => Queue.endUnsafe(queue))),
+            ),
           )
-          if (outcome.ok) {
-            success.push(...outcome.value.items)
-            events.push({
-              type: "StepDone",
-              stepId: step.stepId,
-              source,
-              result: outcome.value.result,
-              items: outcome.value.items,
-            })
-          } else {
-            failures.push({ source, message: outcome.message })
-            events.push({
-              type: "StepFailed",
-              stepId: step.stepId,
-              source,
-              message: outcome.message,
-            })
-          }
-        }
-
-        active = success
-        if (failures.length > 0 && options.fanIn === "stop") {
-          events.push({ type: "FlowDone", items: success })
-          return Stream.fromIterable(events)
-        }
-      }
-
-      events.push({ type: "FlowDone", items: active })
-      return Stream.fromIterable(events)
+        }),
+      )
     }),
   )

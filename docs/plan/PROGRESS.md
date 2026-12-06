@@ -4885,3 +4885,92 @@ recorded in Batch 7b.
   with real job pages.
 - **Commit:** `feat(web/hosts)`. The tree was clean before the change; this
   record and the implementation are committed together.
+
+## Phase 5.3: Job step runner and the one-step job flow
+
+- **Date:** 2026-12-06. **Starting point:** HEAD `6b0f476`
+  (`feat(tools): port image resizer job`). The tree was clean and Phase 5.2
+  was signed off. `image-resize` is the first real job port, committed on its
+  own before this flow wiring so the catalog and the engine can be verified
+  separately.
+- **First job port (`6b0f476`):**
+  - `packages/tools/src/image-resize` replaces the frozen Snapshot Resize
+    page. The preset keeps the old slug, accepts every legacy image extension
+    (including SVG), produces image files with `arity: "many"` and exposes the
+    same `mode`, `width`, `height`, `percent` and `lockAspect` fields.
+  - `legacyOptions` converts the frozen string options, including
+    `"true"`/`"false"` aspect locks and invalid numbers. The catalog generator
+    now reports 144 pages, 81 implementations and 59 legacy entries.
+  - The implementation resizes every staged file (the old tool only read the
+    first), appends `-<width>x<height>` to the stem, preserves the source
+    format (PNG, JPEG, WebP or AVIF fallback) and reports progress per file.
+  - It runs on the main thread because SVG is decoded through an `<img>`
+    element; Chromium workers cannot decode SVG through `createImageBitmap`.
+    The canvas guard (`12,000 px` per side and `48,000,000` pixels) and the
+    old error copy are kept.
+  - `e2e/file-tools.spec.ts` skips new-host file entries, and the Desk staging
+    test moved to the still-legacy `image-compress` page so the legacy bridge
+    stays covered while the first job page changes hosts.
+- **Flow engine:**
+  - `runFlow` is now a live, scoped event stream instead of an event array
+    collected after the run. A forked producer feeds an unbounded queue, and
+    closing the consumer interrupts the producer. That makes `StepStarted`,
+    `StepProgress`, `StepDone`, `StepFailed` and `FlowDone` arrive while a job
+    runs, and cancelling the consumer cancels the main-thread job signal or
+    releases/cancels the worker slot.
+  - `text-to-file` names the generated file after the text item's stem with
+    the format's extension; `file-to-text` turns text-like files into a text
+    item whose path ends in `.txt`.
+  - A failure still ends only that item's lineage; `stop` settles with the
+    survivors and `skip-failed` continues. The delayed-collection comment is
+    gone because the stream is now push-based.
+- **Web StepRunner:**
+  - `makeStepRunner(executor, jobs)` now routes by kind: compute on the main
+    thread, job definitions through `JobPool` (`runsIn: "worker"`) or
+    `runJobOnMain` (`runsIn: "main"`), and legacy steps through
+    `ToolExecutor` unchanged.
+  - Job values are the raw recipe values; the existing decoder merges preset
+    defaults and locked values on either route. Progress is forwarded to the
+    flow's `ctx.progress`, failures become `StepFailure`, and the returned
+    `Result` becomes items through the same `itemsFromResult` rule as compute:
+    file blocks become file items, `primaryText` becomes one text item, and
+    the naming hint keeps a text input's path or derives `<stem>.<format>`.
+  - `JobStepOptions` injects the optional pool, definition loader and job id
+    generator. `RecipeRun` and `StackRun` resolve `JobPool` with
+    `Effect.serviceOption`, so the browser gets the real pool while SSR keeps
+    the same command layers without workers.
+  - The one-step `makeJobStepRunner` powers a job page. `WebLive` no longer
+    calls `loadJobDefinition`/`runJobOnMain`/`pool.run` directly for catalog
+    jobs: `runCatalogJob` builds a one-step `Plan`, runs it through `runFlow`
+    with the job runner, and maps flow events back to the pipeline's
+    `PROGRESS`/`OUTPUTS` events. Legacy job pages still use `LegacyHost` and
+    the frozen executor.
+- **Tests:**
+  - `packages/flow/src/engine.test.ts` adds a split → each → merge case with a
+    fake runner: one seed item becomes two files, each branch appends its own
+    result, and the `all` merge sees both items. Two adapter cases assert that
+    text becomes a named `File` before a step and a text-like file becomes a
+    decoded text item.
+  - `apps/web/src/flow/stepRunner.test.ts` (6 tests) covers a worker job
+    routed through a fake pool with its request/lane/progress/result-items, a
+    main-thread job with decoded values, text naming, failure mapping, a
+    missing worker pool and the legacy fallback.
+  - `e2e/jobs.spec.ts` adds the real `image-resize` page: sample → run →
+    resized result. The Publish-ready screenshot starter is now a ported job
+    (`image-resize`) followed by two legacy jobs, so it proves the mixed run
+    end to end: `e2e/recipes.spec.ts` asserts both step names in the run log
+    and `e2e/stacks.spec.ts` asserts both in the stack's recipe list.
+  - `e2e/catalog.spec.ts` accepts a ported job page (the JobHost empty state
+    and picker) alongside compute pages when it walks the catalog, so the
+    newly ported page is not expected to show the frozen workbench.
+- **Verification:** `pnpm check` passed: 18 Turbo tasks, with tools 578,
+  toolkit 85, machines 10, flow 34 and web 143 unit tests plus 17 catalog
+  generator tests. Full `pnpm e2e` passed 422/422 on the Chromium and dev
+  projects (7.0m), including the new resizer page, the mixed
+  recipe/stack starter, the catalog walk over all 144 pages and the dev job
+  gallery (cancel, failure/retry, live re-run).
+- **Deferred:** workspace `batch` steps and background-lane scheduling belong
+  to Phase 6; image-resize stays on the main thread until a worker-safe SVG
+  decoder exists. Phase 5.4 ports the remaining job implementations.
+- **Commit:** `feat(flow/web): route job steps through the flow runner`. This
+  record and the implementation are committed together.

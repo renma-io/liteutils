@@ -36,6 +36,8 @@ import {
   resultText,
   runPlan,
 } from "../flow/legacy.ts"
+import type { JobStepOptions } from "../flow/stepRunner.ts"
+import { JobPool } from "../workers/JobPool.ts"
 
 const RecipeLog = Schema.Struct({
   toolName: Schema.String,
@@ -152,6 +154,7 @@ const runSingleStep = (
   step: RecipeStep,
   text: string,
   ids: ReadonlyArray<string> | undefined,
+  jobs: JobStepOptions | undefined,
 ): Effect.Effect<StepOutcome> => {
   const name = stepName(step)
   return Effect.gen(function* () {
@@ -180,6 +183,7 @@ const runSingleStep = (
       normalized,
       itemsFor(input, text, files),
       text,
+      jobs,
     )
     const outcome = outcomeFromEvents(events, text)
     return { ...outcome, name }
@@ -251,6 +255,7 @@ const runChain = (
   executor: ToolExecutorApi,
   steps: ReadonlyArray<RecipeStep>,
   text: string,
+  jobs: JobStepOptions | undefined,
 ): Effect.Effect<RecipeResult> =>
   Effect.gen(function* () {
     const flowRecipe = yield* Effect.promise(() => normalizeLegacySteps(steps))
@@ -271,7 +276,7 @@ const runChain = (
         artifacts: [] as ReadonlyArray<FileArtifact>,
       }
     }
-    const events = yield* runPlan(executor, flowPlan, flowRecipe, items, text)
+    const events = yield* runPlan(executor, flowPlan, flowRecipe, items, text, jobs)
     const chained = chainLogs(events, flowRecipe, steps)
     const outputStep = steps.find((step) => (step.kind ?? "tool") === "output")
     if (outputStep !== undefined && firstFailure(events) === undefined) {
@@ -347,9 +352,12 @@ export class RecipeRun extends Command.Service<RecipeRun>()("@liteutils/web/Reci
   static readonly layer = RecipeRun.toLayer(
     Effect.gen(function* () {
       const executor = yield* ToolExecutor
-      // The browser runtime provides the workspace. Keeping it optional lets
-      // the static/SSR layer host the same command without a browser store.
+      // The browser runtime provides the workspace and job pool. Keeping both
+      // optional lets the static/SSR layer host the same command without a
+      // browser store or workers.
       const workspace = yield* Effect.serviceOption(FileWorkspace)
+      const pool = yield* Effect.serviceOption(JobPool)
+      const jobs = Option.isSome(pool) ? { pool: pool.value } : undefined
       return ({ steps, text, stepIndex, ids }) =>
         Effect.gen(function* () {
           if (stepIndex !== undefined) {
@@ -386,6 +394,7 @@ export class RecipeRun extends Command.Service<RecipeRun>()("@liteutils/web/Reci
               step,
               text,
               ids,
+              jobs,
             )
             return outcome.ok
               ? {
@@ -411,7 +420,7 @@ export class RecipeRun extends Command.Service<RecipeRun>()("@liteutils/web/Reci
                   artifacts: [],
                 }
           }
-          return yield* runChain(executor, steps, text)
+          return yield* runChain(executor, steps, text, jobs)
         })
     }),
   )

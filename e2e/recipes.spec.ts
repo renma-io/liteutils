@@ -163,6 +163,8 @@ test("the Publish-ready screenshot starter runs a staged SVG", async ({ page }) 
   const output = page.getByTestId("recipe-output").first()
   await expect(output).toBeVisible()
   expect(await output.getAttribute("download")).toMatch(/\.(webp|png|jpe?g)$/)
+  await expect(page.locator(".recipe-log")).toContainText("Image Resizer")
+  await expect(page.locator(".recipe-log")).toContainText("Image Compressor")
 
   const download = page.waitForEvent("download")
   await output.click()

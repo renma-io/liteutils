@@ -10,13 +10,21 @@ import {
   ToolExecutor,
   toolMatcherLayer,
   type JobWorkerEvent,
-  type JobWorkerRequest,
   type ToolExecutorApi,
 } from "@liteutils/services"
+import {
+  fileItem,
+  runFlow,
+  StepRunner,
+  type FlowEvent,
+  type Plan,
+  type PlannedStep,
+} from "@liteutils/flow"
 import { getTool, TOOL_MANIFESTS, type ToolModule } from "@liteutils/tools-catalog"
 import { artifactOf } from "@liteutils/tools-catalog/core"
 import { loadToolModule } from "@liteutils/tools-catalog/loaders"
 import { toText, type Block, type Result } from "@liteutils/toolkit"
+import { makeJobStepRunner } from "../flow/stepRunner.ts"
 import { StageFiles } from "../commands/StageFiles.ts"
 import { StageSample } from "../commands/StageSample.ts"
 import { CopyText } from "../commands/CopyText.ts"
@@ -45,8 +53,6 @@ import {
 import { PwaLifecycleLive } from "./PwaLifecycleActor.ts"
 import { JobPool, jobPoolLayer, type JobPoolApi } from "../workers/JobPool.ts"
 import { jobWorkerHostLayer } from "../workers/workerHost.ts"
-import { isResult } from "../workers/jobValues.ts"
-import { loadJobDefinition, runJobOnMain } from "../workers/jobRunner.ts"
 
 const matcherLayer = toolMatcherLayer((mimes) =>
   Effect.sync(() => [...suggestToolsForMimes(TOOL_MANIFESTS, mimes)]),
@@ -65,15 +71,6 @@ const nextJobId = (): string => {
   jobSequence += 1
   return `job-${Date.now().toString(36)}-${jobSequence}`
 }
-
-const asToolError = (cause: unknown): ToolExecutionError =>
-  new ToolExecutionError({
-    toolSlug: "job",
-    message:
-      cause instanceof Error && cause.message.trim().length > 0
-        ? cause.message
-        : "The job could not finish this input.",
-  })
 
 const resultWithFiles = (files: ReadonlyArray<File>, text: string): Result => {
   const blocks: Array<Block> = files.map((file) => ({
@@ -100,40 +97,57 @@ const isLegacyOutput = (
   )
 }
 
-const jobEventsToToolEvents = (
-  events: Stream.Stream<JobWorkerEvent, ToolError>,
+const resultToToolEvent = (result: Result): ToolStreamEvent => {
+  const files = result.blocks.flatMap((block) =>
+    block.kind === "file" ? [new File([block.data], block.name, { type: block.mime })] : [],
+  )
+  return {
+    type: "OUTPUTS",
+    outputs: files.map((file) => artifactOf(file)),
+    text: toText(result),
+    result,
+  }
+}
+
+const flowEventsToToolEvents = (
+  events: Stream.Stream<FlowEvent>,
+  toolSlug: string,
 ): Stream.Stream<ToolStreamEvent, ToolError> =>
-  events.pipe(
-    Stream.mapEffect((event): Effect.Effect<ToolStreamEvent, ToolError> => {
-      if (event.type === "progress") {
-        return Effect.succeed({
-          type: "PROGRESS" as const,
-          pct: event.pct,
-          stage: event.stage,
-        })
-      }
-      if (event.type === "failed") {
-        return Effect.fail(new ToolExecutionError({ toolSlug: "job", message: event.message }))
-      }
-      if (!isResult(event.result)) {
-        return Effect.fail(
-          new ToolExecutionError({
-            toolSlug: "job",
-            message: "The job returned an invalid result.",
-          }),
-        )
-      }
-      const result = event.result
-      const files = result.blocks.flatMap((block) =>
-        block.kind === "file" ? [new File([block.data], block.name, { type: block.mime })] : [],
+  Stream.unwrap(
+    Effect.sync(() => {
+      let sawDone = false
+      return events.pipe(
+        Stream.flatMap((event): Stream.Stream<ToolStreamEvent, ToolError> => {
+          switch (event.type) {
+            case "StepStarted":
+              return Stream.empty
+            case "FlowDone":
+              return sawDone
+                ? Stream.empty
+                : Stream.fail(
+                    new ToolExecutionError({
+                      toolSlug,
+                      message: "The job did not report a result.",
+                    }),
+                  )
+            case "StepProgress":
+              return Stream.make({
+                type: "PROGRESS",
+                pct: event.pct,
+                stage: event.stage,
+              })
+            case "StepDone":
+              sawDone = true
+              return Stream.make(resultToToolEvent(event.result))
+            case "StepFailed":
+              return Stream.fail(new ToolExecutionError({ toolSlug, message: event.message }))
+            default: {
+              const exhaustive: never = event
+              return exhaustive
+            }
+          }
+        }),
       )
-      const outputs = files.map((file) => artifactOf(file))
-      return Effect.succeed({
-        type: "OUTPUTS" as const,
-        outputs,
-        text: toText(result),
-        result,
-      })
     }),
   )
 
@@ -202,6 +216,11 @@ const runLegacyMain = (
     }),
   )
 
+/**
+ * A job page is a one-step flow. Keeping that step inside `runFlow` is what
+ * makes the page share the recipe/stack routing, result-to-item conversion and
+ * cancellation path instead of calling the pool directly.
+ */
 const runCatalogJob = (
   pool: JobPoolApi,
   toolSlug: string,
@@ -209,24 +228,34 @@ const runCatalogJob = (
   input: Parameters<ToolExecutorApi["run"]>[0],
 ): Stream.Stream<ToolStreamEvent, ToolError> =>
   Stream.unwrap(
-    Effect.gen(function* () {
-      const definition = yield* Effect.tryPromise({
-        try: () => loadJobDefinition(implId),
-        catch: asToolError,
-      })
-      const request: JobWorkerRequest = {
-        type: "job",
-        jobId: nextJobId(),
-        implId,
-        files: [...input.files],
-        values: { ...input.options },
-        presetSlug: toolSlug,
+    Effect.sync(() => {
+      const tool = getTool(toolSlug)
+      if (tool === undefined) {
+        return Stream.fail(
+          new ToolExecutionError({
+            toolSlug,
+            message: `Unknown tool “${toolSlug}”.`,
+          }),
+        )
       }
-      const events =
-        definition.runsIn === "worker"
-          ? pool.run(request, "foreground")
-          : runJobOnMain(request, definition)
-      return jobEventsToToolEvents(events)
+      const step: PlannedStep = {
+        stepId: "job",
+        tool: toolSlug,
+        impl: implId,
+        kind: "job",
+        mode: "all",
+        adapt: "none",
+      }
+      const plan: Plan = {
+        steps: [step],
+        issues: [],
+        output: tool.io?.out ?? { type: "unknown" },
+      }
+      const items = input.files.map((file) => fileItem({ file, path: file.name }))
+      const events = runFlow(plan, new Map([[step.stepId, { ...input.options }]]), items, {
+        fanIn: "stop",
+      }).pipe(Stream.provideService(StepRunner, makeJobStepRunner({ pool })))
+      return flowEventsToToolEvents(events, toolSlug)
     }),
   )
 

@@ -95,6 +95,11 @@ for (const entry of index) {
       await expect(page.locator("[data-compute-host]")).toBeVisible()
       await expect(page.locator("[data-compute-result], [data-compute-skeleton]")).toHaveCount(1)
       await expect(page.locator(".tool-workbench")).toHaveCount(0)
+    } else if (entry.kind === "job" && entry.impl !== "legacy") {
+      // Phase 5.2/5.3 replaced the frozen workbench for ported jobs.
+      await expect(page.getByTestId("job-empty")).toBeVisible()
+      await expect(page.getByTestId("job-choose-files")).toBeVisible()
+      await expect(page.locator(".tool-workbench")).toHaveCount(0)
     } else {
       await expect(page.locator(".tool-workbench")).toBeVisible()
       await expect(page.getByTestId("run-tool")).toBeVisible()
