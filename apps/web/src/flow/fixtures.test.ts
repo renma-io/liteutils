@@ -463,6 +463,15 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "none" },
       },
+      {
+        slug: "oven-temperature-converter",
+        tool: "temperature-converter",
+        impl: "temperature-converter",
+        defaults: { temperature: 180, unit: "c" },
+        nonDefault: { temperature: "350", unit: "f" },
+        nonDefaultValues: { temperature: 350, unit: "f" },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

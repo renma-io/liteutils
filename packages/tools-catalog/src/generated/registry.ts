@@ -57,6 +57,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/sort-lines/meta"),
     load: () => import("@liteutils/tools/sort-lines"),
   },
+  "temperature-converter": {
+    meta: () => import("@liteutils/tools/temperature-converter/meta"),
+    load: () => import("@liteutils/tools/temperature-converter"),
+  },
   "text-cleaner": {
     meta: () => import("@liteutils/tools/text-cleaner/meta"),
     load: () => import("@liteutils/tools/text-cleaner"),

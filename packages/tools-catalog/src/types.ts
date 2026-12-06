@@ -20,6 +20,8 @@ export interface IndexEntry {
   readonly impl: string
   readonly accepts: ReadonlyArray<AcceptToken>
   readonly acceptsMin?: number
+  /** Old slugs that redirect to this entry. */
+  readonly legacySlugs?: ReadonlyArray<string>
   readonly featured: boolean
   readonly io: Io | null
   readonly steps?: ReadonlyArray<string>

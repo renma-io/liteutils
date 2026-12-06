@@ -1388,6 +1388,7 @@
     "kind": "compute",
     "impl": "json-formatter",
     "accepts": ["json", "text", "csv"],
+    "legacySlugs": ["json-format"],
     "featured": true,
     "io": {
       "in": {
@@ -1650,27 +1651,6 @@
     "alsoIn": [],
     "keywords": ["lift", "max", "one", "rep", "body"],
     "icon": "pulse",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": [],
-    "featured": false,
-    "io": {
-      "in": {
-        "type": "none"
-      },
-      "out": {
-        "type": "unknown"
-      }
-    }
-  },
-  {
-    "slug": "oven-temperature-converter",
-    "name": "Temperature Converter",
-    "description": "Celsius, Fahrenheit, gas mark, and fan.",
-    "category": "kitchen",
-    "alsoIn": [],
-    "keywords": ["oven", "shift", "temperature", "converter", "kitchen"],
-    "icon": "pot",
     "kind": "legacy",
     "impl": "legacy",
     "accepts": [],
@@ -2683,6 +2663,35 @@
       },
       "out": {
         "type": "unknown"
+      }
+    }
+  },
+  {
+    "slug": "temperature-converter",
+    "name": "Temperature Converter",
+    "description": "Convert oven temperatures between Celsius, Fahrenheit, gas marks and fan oven settings.",
+    "category": "utilities",
+    "alsoIn": ["kitchen"],
+    "keywords": [
+      "temperature converter",
+      "oven temperature",
+      "celsius to fahrenheit",
+      "gas mark",
+      "fan oven"
+    ],
+    "icon": "flame",
+    "kind": "compute",
+    "impl": "temperature-converter",
+    "accepts": [],
+    "legacySlugs": ["oven-temperature-converter"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

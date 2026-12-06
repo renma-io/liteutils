@@ -60,6 +60,17 @@ export const CATEGORY_BY_ID: ReadonlyMap<CategoryId, Category> = new Map(
 export const TOOL_INDEX: ReadonlyArray<IndexEntry> = rawIndex as ReadonlyArray<IndexEntry>
 
 /**
+ * Old slug -> current slug for every implementation that declares a rename.
+ * Legacy manifests can still mention an old slug in their related list, so the
+ * compatibility rows below resolve those references instead of dropping them.
+ */
+const LEGACY_SLUG_TARGETS: ReadonlyMap<string, string> = new Map(
+  TOOL_INDEX.flatMap((entry) =>
+    (entry.legacySlugs ?? []).map((legacySlug) => [legacySlug, entry.slug] as const),
+  ),
+)
+
+/**
  * A catalog row that keeps the legacy manifest fields beside the generated
  * index fields while both hosts coexist (ADR 0009). New entries that have no
  * frozen manifest get a small compatibility shell so the old pages and recipe
@@ -127,9 +138,18 @@ const compatibilityManifest = (entry: IndexEntry): ToolManifest => {
 const toCatalogTool = (entry: IndexEntry): CatalogTool => {
   const legacyManifest = LEGACY_MANIFEST_BY_SLUG.get(entry.slug)
   const manifest = legacyManifest ?? compatibilityManifest(entry)
-  return legacyManifest === undefined
-    ? { ...manifest, ...entry }
-    : { ...manifest, ...entry, legacyManifest }
+  if (legacyManifest === undefined) {
+    return { ...manifest, ...entry }
+  }
+  const relatedSlugs = legacyManifest.relatedSlugs.map(
+    (related) => LEGACY_SLUG_TARGETS.get(related) ?? related,
+  )
+  return {
+    ...manifest,
+    ...entry,
+    relatedSlugs,
+    legacyManifest: { ...legacyManifest, relatedSlugs },
+  }
 }
 
 /** Index-backed catalog rows. The name is kept for the existing web app. */

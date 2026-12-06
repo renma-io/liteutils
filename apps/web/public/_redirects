@@ -17,4 +17,5 @@
 /tools/audio-convert /tools/audio-converter 301
 /tools/color-contrast /tools/contrast-checker 301
 /tools/json-format /tools/json-formatter 301
+/tools/oven-temperature-converter /tools/temperature-converter 301
 /tools/qr-code /tools/qr-generator 301

@@ -868,6 +868,9 @@ export const buildEntries = ({
     ...(meta.kind !== "compute" && !Array.isArray(meta.accepts) && meta.accepts?.min !== undefined
       ? { acceptsMin: meta.accepts.min }
       : {}),
+    ...((preset.legacySlugs?.length ?? 0) > 0
+      ? { legacySlugs: [...(preset.legacySlugs ?? [])] }
+      : {}),
     featured: preset.featured ?? false,
     io: deriveIo(meta, accepts, `preset "${preset.slug}"`),
   }))
