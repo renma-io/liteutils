@@ -14,6 +14,7 @@ import type {
   PDFPageProxy,
   PageViewport,
 } from "pdfjs-dist"
+import { fmt } from "@liteutils/toolkit"
 
 export interface OpenedPdf {
   readonly document: PDFDocumentProxy
@@ -293,6 +294,58 @@ export const comparePdfPages = (
     })
   }
   return statuses
+}
+
+/** The text half of the comparison report, shared with the report PDF pages. */
+export const comparisonReportLines = (
+  firstFile: File,
+  secondFile: File | undefined,
+  firstPages: ReadonlyArray<ExtractedPdfPage>,
+  secondPages: ReadonlyArray<ExtractedPdfPage>,
+  statuses: ReadonlyArray<PdfPageStatus>,
+): string[] => {
+  const changed = statuses.filter((status) => status.state === "changed")
+  const added = statuses.filter((status) => status.state === "added")
+  const removed = statuses.filter((status) => status.state === "removed")
+  const noText = statuses.filter((status) => status.state === "no-text")
+  const lines = [
+    `${firstFile.name} — ${firstPages.length} page${firstPages.length === 1 ? "" : "s"}, ${fmt.bytes(firstFile.size)}`,
+    secondFile === undefined
+      ? "No second file — stage another PDF to compare two documents."
+      : `${secondFile.name} — ${secondPages.length} page${secondPages.length === 1 ? "" : "s"}, ${fmt.bytes(secondFile.size)}`,
+    "",
+    `Changed: ${changed.length === 0 ? "none" : changed.map((status) => status.page).join(", ")}`,
+    `Added: ${added.length === 0 ? "none" : added.map((status) => status.page).join(", ")}`,
+    `Removed: ${removed.length === 0 ? "none" : removed.map((status) => status.page).join(", ")}`,
+    `No text layer: ${noText.length === 0 ? "none" : noText.map((status) => status.page).join(", ")}`,
+  ]
+  if (secondFile === undefined) {
+    lines.push("", "Only one PDF was staged, so its text was compared with itself.")
+  }
+  for (const status of statuses) {
+    if (status.state === "same") continue
+    const label =
+      status.state === "changed"
+        ? "changed"
+        : status.state === "added"
+          ? "only in the second PDF"
+          : status.state === "removed"
+            ? "only in the first PDF"
+            : "no text layer"
+    lines.push("", `Page ${status.page}: ${label}`)
+    for (const line of status.difference.added.slice(0, 4)) lines.push(`  + ${line}`)
+    for (const line of status.difference.removed.slice(0, 4)) lines.push(`  - ${line}`)
+    if (status.difference.added.length > 4) {
+      lines.push(`  + … and ${status.difference.added.length - 4} more added lines`)
+    }
+    if (status.difference.removed.length > 4) {
+      lines.push(`  - … and ${status.difference.removed.length - 4} more removed lines`)
+    }
+  }
+  if (changed.length === 0 && added.length === 0 && removed.length === 0 && noText.length === 0) {
+    lines.push("", "No page changes were found in the text layer.")
+  }
+  return lines
 }
 
 const wrapText = (font: PDFFont, text: string, size: number, maxWidth: number): string[] => {

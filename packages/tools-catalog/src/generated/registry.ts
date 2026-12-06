@@ -293,6 +293,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/password-generator/meta"),
     load: () => import("@liteutils/tools/password-generator"),
   },
+  "pdf-compare": {
+    meta: () => import("@liteutils/tools/pdf-compare/meta"),
+    load: () => import("@liteutils/tools/pdf-compare"),
+  },
   "pdf-compress": {
     meta: () => import("@liteutils/tools/pdf-compress/meta"),
     load: () => import("@liteutils/tools/pdf-compress"),

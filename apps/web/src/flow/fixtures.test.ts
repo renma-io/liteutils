@@ -607,6 +607,28 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { stripMetadata: false },
       },
       {
+        slug: "pdf-compare",
+        defaults: {
+          mode: "summary",
+          dpi: 96,
+          includeUnchanged: false,
+          outputName: "comparison.pdf",
+        },
+        nonDefault: {
+          mode: "difference",
+          dpi: "120",
+          includeUnchanged: "true",
+          outputName: "diff.pdf",
+        },
+        nonDefaultValues: {
+          mode: "difference",
+          dpi: 120,
+          includeUnchanged: true,
+          outputName: "diff.pdf",
+        },
+        input: { type: "files", tokens: ["pdf"], count: 2 },
+      },
+      {
         slug: "pdf-to-images",
         defaults: { format: "png", dpi: 150, pages: "all", quality: 90, prefix: "page" },
         nonDefault: {

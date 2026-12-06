@@ -1977,14 +1977,21 @@
   {
     "slug": "pdf-compare",
     "name": "Compare PDFs",
-    "description": "Compare two PDFs side by side or as a difference.",
+    "description": "Compare two PDFs by their text layer, with an optional side-by-side or difference report.",
     "category": "pdf",
-    "alsoIn": [],
-    "keywords": ["paper", "compare", "pdf", "paperwork"],
-    "icon": "folder",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["files"],
+    "keywords": [
+      "compare pdf",
+      "pdf diff",
+      "pdf difference",
+      "side by side pdf",
+      "version compare"
+    ],
+    "icon": "diff",
+    "kind": "job",
+    "impl": "pdf-compare",
     "accepts": ["pdf"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
@@ -1993,7 +2000,9 @@
         "arity": "many"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
       }
     }
   },
