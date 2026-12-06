@@ -61,6 +61,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/text-cleaner/meta"),
     load: () => import("@liteutils/tools/text-cleaner"),
   },
+  "timezone-converter": {
+    meta: () => import("@liteutils/tools/timezone-converter/meta"),
+    load: () => import("@liteutils/tools/timezone-converter"),
+  },
 } as const
 
 export type ImplementationId = keyof typeof TOOL_REGISTRY

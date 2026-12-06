@@ -2771,13 +2771,13 @@
   {
     "slug": "timezone-converter",
     "name": "Time Zone Converter",
-    "description": "Compare one instant across time zones.",
+    "description": "Compare one instant across UTC, New York, Berlin, Tokyo and any IANA zones you add.",
     "category": "utilities",
     "alsoIn": [],
-    "keywords": ["clock", "map", "timezone", "converter", "everyday"],
-    "icon": "compass",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["time zone converter", "world clock", "time difference", "utc", "meeting planner"],
+    "icon": "clock",
+    "kind": "compute",
+    "impl": "timezone-converter",
     "accepts": [],
     "featured": true,
     "io": {
@@ -2785,7 +2785,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

@@ -446,6 +446,23 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { principal: 250000, annualRate: 4.5, years: 15, extraPayment: 100 },
         input: { type: "none" },
       },
+      {
+        slug: "timezone-converter",
+        defaults: { date: "2026-01-15", time: "15:00", sourceZone: "UTC", zones: "" },
+        nonDefault: {
+          date: "2026-07-04",
+          time: "09:30",
+          sourceZone: "Asia/Tokyo",
+          zones: "Europe/London",
+        },
+        nonDefaultValues: {
+          date: "2026-07-04",
+          time: "09:30",
+          sourceZone: "Asia/Tokyo",
+          zones: "Europe/London",
+        },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {
