@@ -405,6 +405,12 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { foreground: "#FFFFFF", background: "#000000" },
         input: { type: "none" },
       },
+      {
+        slug: "csv-to-json",
+        defaults: { delimiter: ",", inferTypes: false },
+        nonDefault: { delimiter: ";", inferTypes: "true" },
+        nonDefaultValues: { delimiter: ";", inferTypes: true },
+      },
     ]
 
     for (const fixture of fixtures) {

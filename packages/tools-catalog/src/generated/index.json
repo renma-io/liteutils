@@ -511,13 +511,20 @@
   {
     "slug": "csv-to-json",
     "name": "CSV to JSON",
-    "description": "Turn CSV rows into an array of objects.",
-    "category": "developer",
-    "alsoIn": [],
-    "keywords": ["sheet", "to", "json", "csv", "code"],
-    "icon": "terminal",
-    "kind": "legacy",
-    "impl": "legacy",
+    "description": "Turn CSV rows into a JSON array of objects with a header row, quoted fields and optional type inference.",
+    "category": "data",
+    "alsoIn": ["developer"],
+    "keywords": [
+      "csv to json",
+      "sheet to json",
+      "delimited text",
+      "json array",
+      "data converter",
+      "type inference"
+    ],
+    "icon": "table",
+    "kind": "compute",
+    "impl": "csv-to-json",
     "accepts": ["csv", "json", "text"],
     "featured": false,
     "io": {
@@ -526,7 +533,8 @@
         "formats": ["csv", "json", "text"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["json"]
       }
     }
   },
