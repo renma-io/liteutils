@@ -1582,6 +1582,28 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { maxEntries: 50 },
         input: { type: "files", tokens: ["zip"], count: 1 },
       },
+      {
+        slug: "batch-rename",
+        defaults: {
+          pattern: "{name}-{index}.{ext}",
+          start: 1,
+          padding: 3,
+          archiveName: "renamed.zip",
+        },
+        nonDefault: {
+          pattern: "trip-{index}.{ext}",
+          start: "5",
+          padding: "2",
+          archiveName: "trip-photos.zip",
+        },
+        nonDefaultValues: {
+          pattern: "trip-{index}.{ext}",
+          start: 5,
+          padding: 2,
+          archiveName: "trip-photos.zip",
+        },
+        input: { type: "files", tokens: ["any"], count: 2 },
+      },
     ]
 
     for (const fixture of fixtures) {

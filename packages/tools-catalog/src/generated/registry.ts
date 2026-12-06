@@ -17,6 +17,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/batch-images/meta"),
     load: () => import("@liteutils/tools/batch-images"),
   },
+  "batch-rename": {
+    meta: () => import("@liteutils/tools/batch-rename/meta"),
+    load: () => import("@liteutils/tools/batch-rename"),
+  },
   "bmi-calculator": {
     meta: () => import("@liteutils/tools/bmi-calculator/meta"),
     load: () => import("@liteutils/tools/bmi-calculator"),

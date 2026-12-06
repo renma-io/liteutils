@@ -569,3 +569,23 @@ test("archive browser draws the sample tree in a pooled worker", async ({ page }
   await expect(page.getByTestId("job-result")).toContainText("data/")
   expect(await workerStarts(page), "browsing must run in a pooled worker").toBeGreaterThan(0)
 })
+
+test("batch rename writes renamed copies on the main thread", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/batch-rename")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.zip")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Batch Rename · 1 file")
+  await expect(page.getByTestId("job-result")).toContainText("sample-001.zip")
+  expect(await workerStarts(page), "batch-rename needs the main thread for folder paths").toBe(0)
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("renamed.zip")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="renamed.zip"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(zipEntryNames(bytes)).toEqual(["sample-001.zip"])
+})

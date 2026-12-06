@@ -175,14 +175,15 @@
   {
     "slug": "batch-rename",
     "name": "Batch Rename",
-    "description": "Rename many files with patterns, then download a ZIP.",
+    "description": "Rename a batch with a pattern and download the renamed files as one ZIP.",
     "category": "files",
     "alsoIn": [],
-    "keywords": ["batch", "rename", "desk"],
-    "icon": "drawer",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["batch rename", "rename files", "numbered files", "rename photos"],
+    "icon": "rename",
+    "kind": "job",
+    "impl": "batch-rename",
     "accepts": ["any"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
@@ -191,7 +192,9 @@
         "arity": "many"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["zip"],
+        "arity": "one"
       }
     }
   },
