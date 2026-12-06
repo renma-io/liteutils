@@ -1371,6 +1371,21 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { level: "smallest", outputName: "lean.pdf" },
         input: { type: "files", tokens: ["pdf"], count: 1 },
       },
+      {
+        slug: "pdf-flatten",
+        defaults: { updateAppearances: true, removeMetadata: false, outputName: "flat.pdf" },
+        nonDefault: {
+          updateAppearances: "false",
+          removeMetadata: "true",
+          outputName: "locked.pdf",
+        },
+        nonDefaultValues: {
+          updateAppearances: false,
+          removeMetadata: true,
+          outputName: "locked.pdf",
+        },
+        input: { type: "files", tokens: ["pdf"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

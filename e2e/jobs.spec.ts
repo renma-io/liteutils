@@ -150,3 +150,22 @@ test("pdf compress keeps text selectable and downloads the new file", async ({ p
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
 })
+
+test("pdf flatten exports a sample without interactive fields", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/pdf-flatten")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("Pages: 3")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "No interactive form fields were found",
+  )
+  expect(await workerStarts(page), "flattening must run in a pooled worker").toBeGreaterThan(0)
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="flat.pdf"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+})

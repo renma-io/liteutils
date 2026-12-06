@@ -1943,23 +1943,26 @@
   {
     "slug": "pdf-flatten",
     "name": "Flatten PDF Form",
-    "description": "Turn filled form fields into fixed page content.",
+    "description": "Turn filled-in form fields into fixed page content so the form no longer changes.",
     "category": "pdf",
     "alsoIn": [],
-    "keywords": ["form", "flatten", "pdf", "paperwork"],
-    "icon": "folder",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["flatten pdf", "flatten form", "lock pdf form", "make pdf read only"],
+    "icon": "layers",
+    "kind": "job",
+    "impl": "pdf-flatten",
     "accepts": ["pdf"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["pdf"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
       }
     }
   },

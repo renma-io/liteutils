@@ -173,6 +173,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-compress/meta"),
     load: () => import("@liteutils/tools/pdf-compress"),
   },
+  "pdf-flatten": {
+    meta: () => import("@liteutils/tools/pdf-flatten/meta"),
+    load: () => import("@liteutils/tools/pdf-flatten"),
+  },
   "pdf-merge": {
     meta: () => import("@liteutils/tools/pdf-merge/meta"),
     load: () => import("@liteutils/tools/pdf-merge"),
