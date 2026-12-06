@@ -958,3 +958,21 @@ test("video to GIF turns the sample clip into an animated GIF", async ({ page })
   expect(bytes.subarray(0, 6).toString()).toBe("GIF89a")
   expect(bytes.length).toBeGreaterThan(100)
 })
+
+test("video muter re-records the sample without sound", async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto("/tools/mute-video")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.webm")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Muted sample.webm")
+  await expect(page.getByTestId("job-result")).toContainText("audio track was left out")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-muted.webm"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
+})

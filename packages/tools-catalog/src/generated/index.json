@@ -1752,24 +1752,27 @@
   },
   {
     "slug": "mute-video",
-    "name": "Remove Audio from Video",
-    "description": "Make a silent copy of a video.",
+    "name": "Video Muter",
+    "description": "Make a silent copy of a clip, re-recorded in this tab without its audio track.",
     "category": "media",
     "alsoIn": [],
-    "keywords": ["silent", "clip", "mute", "video", "motion"],
+    "keywords": ["mute video", "remove audio from video", "silent clip", "video without sound"],
     "icon": "waveform",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "job",
+    "impl": "mute-video",
     "accepts": ["video", "audio"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["video", "audio"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["video"],
+        "arity": "one"
       }
     }
   },

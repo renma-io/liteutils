@@ -1707,6 +1707,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { start: 0.2, end: 1, fps: 5, width: 160, loop: false },
         input: { type: "files", tokens: ["video", "audio"], count: 1 },
       },
+      {
+        slug: "mute-video",
+        defaults: { quality: "medium", fps: 30 },
+        nonDefault: { quality: "high", fps: "24" },
+        nonDefaultValues: { quality: "high", fps: 24 },
+        input: { type: "files", tokens: ["video", "audio"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {
