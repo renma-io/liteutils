@@ -2253,23 +2253,30 @@
   },
   {
     "slug": "recipe-scaler",
-    "name": "Recipe Multiplier",
-    "description": "Scale ingredient quantities by servings.",
+    "name": "Recipe Scaler",
+    "description": "Scale every ingredient quantity from one serving count to another while keeping each unit.",
     "category": "kitchen",
     "alsoIn": [],
-    "keywords": ["recipe", "multiplier", "scaler", "kitchen"],
-    "icon": "pot",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": [],
+    "keywords": [
+      "recipe scaler",
+      "recipe multiplier",
+      "servings converter",
+      "scale ingredients",
+      "cooking quantities"
+    ],
+    "icon": "scale",
+    "kind": "compute",
+    "impl": "recipe-scaler",
+    "accepts": ["text", "markdown"],
     "featured": true,
     "io": {
       "in": {
         "type": "text",
-        "formats": []
+        "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

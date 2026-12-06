@@ -57,6 +57,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/password-generator/meta"),
     load: () => import("@liteutils/tools/password-generator"),
   },
+  "recipe-scaler": {
+    meta: () => import("@liteutils/tools/recipe-scaler/meta"),
+    load: () => import("@liteutils/tools/recipe-scaler"),
+  },
   "remove-duplicate-lines": {
     meta: () => import("@liteutils/tools/remove-duplicate-lines/meta"),
     load: () => import("@liteutils/tools/remove-duplicate-lines"),

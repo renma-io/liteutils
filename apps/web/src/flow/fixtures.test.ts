@@ -526,6 +526,12 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { shape: "square", diameter: 23, depth: 7.5 },
         input: { type: "none" },
       },
+      {
+        slug: "recipe-scaler",
+        defaults: { fromServings: 4, toServings: 6 },
+        nonDefault: { fromServings: "2", toServings: "9" },
+        nonDefaultValues: { fromServings: 2, toServings: 9 },
+      },
     ]
 
     for (const fixture of fixtures) {
