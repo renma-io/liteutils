@@ -869,6 +869,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { items: "A\nB", count: 2, showOrder: true },
         input: { type: "none" },
       },
+      {
+        slug: "roi-calculator",
+        defaults: { initial: 1000, final: 1500, years: 3 },
+        nonDefault: { initial: "2000", final: "3000", years: "5" },
+        nonDefaultValues: { initial: 2000, final: 3000, years: 5 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

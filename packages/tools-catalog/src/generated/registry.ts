@@ -141,6 +141,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/remove-duplicate-lines/meta"),
     load: () => import("@liteutils/tools/remove-duplicate-lines"),
   },
+  "roi-calculator": {
+    meta: () => import("@liteutils/tools/roi-calculator/meta"),
+    load: () => import("@liteutils/tools/roi-calculator"),
+  },
   "slug-generator": {
     meta: () => import("@liteutils/tools/slug-generator/meta"),
     load: () => import("@liteutils/tools/slug-generator"),

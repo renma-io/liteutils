@@ -2442,13 +2442,19 @@
   {
     "slug": "roi-calculator",
     "name": "ROI Calculator",
-    "description": "Return on investment, with annualized return.",
+    "description": "Calculate return on investment and annualized return from an initial value, final value and holding period.",
     "category": "business",
-    "alsoIn": [],
-    "keywords": ["return", "sheet", "roi", "calculator", "ledger"],
-    "icon": "receipt",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["utilities"],
+    "keywords": [
+      "roi calculator",
+      "return on investment",
+      "annualized return",
+      "investment gain",
+      "holding period"
+    ],
+    "icon": "trending-up",
+    "kind": "compute",
+    "impl": "roi-calculator",
     "accepts": [],
     "featured": false,
     "io": {
@@ -2456,7 +2462,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
