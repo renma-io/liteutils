@@ -2018,23 +2018,26 @@
   {
     "slug": "pdf-page-numbers",
     "name": "Add Page Numbers",
-    "description": "Add page numbers with your format and position.",
+    "description": "Stamp page numbers on a PDF with a custom format, position and starting number.",
     "category": "pdf",
     "alsoIn": [],
-    "keywords": ["page", "numbers", "pdf", "paperwork"],
-    "icon": "folder",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["add page numbers", "pdf page numbers", "number pdf pages", "page counter"],
+    "icon": "hash",
+    "kind": "job",
+    "impl": "pdf-page-numbers",
     "accepts": ["pdf"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["pdf"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
       }
     }
   },

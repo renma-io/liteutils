@@ -169,3 +169,21 @@ test("pdf flatten exports a sample without interactive fields", async ({ page })
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
 })
+
+test("pdf page numbers stamp the sample and download the copy", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/pdf-page-numbers")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("Pages: 3")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Numbered 3 of 3 pages")
+  await expect(page.getByTestId("job-result")).toContainText("Page 1 of 3")
+  expect(await workerStarts(page), "numbering must run in a pooled worker").toBeGreaterThan(0)
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="numbered.pdf"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+})

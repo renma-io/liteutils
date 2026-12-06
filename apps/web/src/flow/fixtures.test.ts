@@ -1386,6 +1386,40 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "files", tokens: ["pdf"], count: 1 },
       },
+      {
+        slug: "pdf-page-numbers",
+        defaults: {
+          format: "Page {page} of {pages}",
+          position: "bottom-center",
+          startPage: 1,
+          startNumber: 1,
+          fontSize: 10,
+          margin: 24,
+          color: "#211D17",
+          outputName: "numbered.pdf",
+        },
+        nonDefault: {
+          format: "{page}/{pages}",
+          position: "top-right",
+          startPage: "2",
+          startNumber: "5",
+          fontSize: "12",
+          margin: "36",
+          color: "#2A9D8F",
+          outputName: "paged.pdf",
+        },
+        nonDefaultValues: {
+          format: "{page}/{pages}",
+          position: "top-right",
+          startPage: 2,
+          startNumber: 5,
+          fontSize: 12,
+          margin: 36,
+          color: "#2A9D8F",
+          outputName: "paged.pdf",
+        },
+        input: { type: "files", tokens: ["pdf"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {
