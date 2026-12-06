@@ -1040,6 +1040,25 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { guests: 20, sides: 3, buffer: 15 },
         input: { type: "none" },
       },
+      {
+        slug: "sourdough-hydration",
+        defaults: { flour: 500, hydration: 75, starter: 100, starterHydration: 100, salt: 2 },
+        nonDefault: {
+          flour: "700",
+          hydration: "80",
+          starter: "150",
+          starterHydration: "50",
+          salt: "1.8",
+        },
+        nonDefaultValues: {
+          flour: 700,
+          hydration: 80,
+          starter: 150,
+          starterHydration: 50,
+          salt: 1.8,
+        },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

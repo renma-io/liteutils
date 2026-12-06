@@ -2722,14 +2722,20 @@
   },
   {
     "slug": "sourdough-hydration",
-    "name": "Starter Math",
-    "description": "Hydration including starter, plus salt and dough weight.",
+    "name": "Sourdough Hydration Calculator",
+    "description": "Work out total flour, water, salt and dough weight from your flour, target hydration and starter.",
     "category": "kitchen",
     "alsoIn": [],
-    "keywords": ["starter", "math", "sourdough", "hydration", "kitchen"],
-    "icon": "pot",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "sourdough hydration",
+      "starter hydration",
+      "bread hydration calculator",
+      "sourdough formula",
+      "dough weight"
+    ],
+    "icon": "droplet",
+    "kind": "compute",
+    "impl": "sourdough-hydration",
     "accepts": [],
     "featured": false,
     "io": {
@@ -2737,7 +2743,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
