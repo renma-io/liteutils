@@ -397,6 +397,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/water-intake/meta"),
     load: () => import("@liteutils/tools/water-intake"),
   },
+  "zip-browser": {
+    meta: () => import("@liteutils/tools/zip-browser/meta"),
+    load: () => import("@liteutils/tools/zip-browser"),
+  },
   "zip-create": {
     meta: () => import("@liteutils/tools/zip-create/meta"),
     load: () => import("@liteutils/tools/zip-create"),

@@ -3568,23 +3568,25 @@
   {
     "slug": "zip-browser",
     "name": "Archive Browser",
-    "description": "Look inside ZIP files without extracting them.",
+    "description": "Look inside a ZIP as a folder tree, including one level of nested archives.",
     "category": "files",
     "alsoIn": [],
-    "keywords": ["archive", "look", "zip", "browser", "desk"],
-    "icon": "drawer",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["any"],
+    "keywords": ["zip browser", "archive viewer", "inspect zip", "zip contents"],
+    "icon": "archive",
+    "kind": "job",
+    "impl": "zip-browser",
+    "accepts": ["zip"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
-        "tokens": ["any"],
-        "arity": "many"
+        "tokens": ["zip"],
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

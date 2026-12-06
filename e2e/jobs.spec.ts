@@ -554,3 +554,18 @@ test("zip extractor writes selected sample entries in a pooled worker", async ({
     "notes/recipe.txt",
   ])
 })
+
+test("archive browser draws the sample tree in a pooled worker", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/zip-browser")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.zip")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Archive Look · sample.zip")
+  await expect(page.getByTestId("job-result")).toContainText("notes/")
+  await expect(page.getByTestId("job-result")).toContainText("readme.txt")
+  await expect(page.getByTestId("job-result")).toContainText("data/")
+  expect(await workerStarts(page), "browsing must run in a pooled worker").toBeGreaterThan(0)
+})

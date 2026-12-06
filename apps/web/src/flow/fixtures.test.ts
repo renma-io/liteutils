@@ -1575,6 +1575,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { entries: "[x] notes/readme.txt" },
         input: { type: "files", tokens: ["zip"], count: 1 },
       },
+      {
+        slug: "zip-browser",
+        defaults: { maxEntries: 200 },
+        nonDefault: { maxEntries: "50" },
+        nonDefaultValues: { maxEntries: 50 },
+        input: { type: "files", tokens: ["zip"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {
