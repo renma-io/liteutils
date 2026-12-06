@@ -18,6 +18,8 @@ export interface IndexEntry {
   readonly icon: IconName
   readonly kind: IndexKind
   readonly impl: string
+  /** The job's primary verb, used by stack suggestions without loading meta. */
+  readonly primaryAction?: string
   readonly accepts: ReadonlyArray<AcceptToken>
   readonly acceptsMin?: number
   /** Old slugs that redirect to this entry. */

@@ -864,6 +864,9 @@ export const buildEntries = ({
     icon: preset.icon === undefined ? meta.icon : preset.icon,
     kind: meta.kind,
     impl: meta.id,
+    ...(meta.kind === "job" && meta.primaryAction !== undefined
+      ? { primaryAction: meta.primaryAction }
+      : {}),
     accepts: [...accepts],
     ...(meta.kind !== "compute" && !Array.isArray(meta.accepts) && meta.accepts?.min !== undefined
       ? { acceptsMin: meta.accepts.min }

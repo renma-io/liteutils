@@ -39,5 +39,5 @@ test("a PDF dropped on home suggests Merge PDF and arrives staged", async ({ pag
 test("the home drop card accepts a file picker without touching the network", async ({ page }) => {
   await page.goto("/")
   await expect(page.getByTestId("home-drop")).toContainText("Drop any file")
-  await expect(page.getByTestId("home-drop-trigger")).toHaveAccessibleName("Choose a file")
+  await expect(page.getByTestId("home-drop-trigger")).toHaveAccessibleName("Choose files")
 })

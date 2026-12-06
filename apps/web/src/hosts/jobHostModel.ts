@@ -231,6 +231,23 @@ export const runLabel = (status: JobRunStatus, primaryAction: string): string =>
   return primaryAction
 }
 
+/**
+ * UI_SPEC §4: a one-file job with several staged files reads as the batch
+ * action ("Compress 12 images") because the primary button creates a stack.
+ */
+export const runManyLabel = (
+  primaryAction: string,
+  accepts: FileAccept,
+  count: number,
+): string => {
+  const noun = `${count} ${acceptLabel(accepts)}`
+  // "Compress 12 images" reads as an action; a phrase with its own object
+  // ("Wipe metadata") keeps a separator so the label stays grammatical.
+  return primaryAction.includes(" ")
+    ? `${primaryAction} · ${noun}`
+    : `${primaryAction} ${noun}`
+}
+
 export const isRunStatus = (status: JobRunStatus): boolean =>
   status === "preparingEngine" || status === "processing"
 

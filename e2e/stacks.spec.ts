@@ -223,3 +223,145 @@ test("the inbox lists a finished stack with counts, totals, age and Open", async
   await expect(page).toHaveURL(/\/stacks\/[^/]+$/)
   await expect(page.getByTestId("stack-detail")).toBeVisible()
 })
+
+const TINY_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nXQAAAAASUVORK5CYII=",
+  "base64",
+)
+
+const pngFile = (name: string) => ({ name, mimeType: "image/png", buffer: TINY_PNG })
+
+const folderPayloads = [
+  { name: "one.png", path: "photos/day-one/one.png", base64: TINY_PNG.toString("base64") },
+  { name: "two.png", path: "photos/day-two/two.png", base64: TINY_PNG.toString("base64") },
+]
+
+test("a one-file job with a folder of files offers Run on many files and keeps their paths", async ({
+  page,
+}) => {
+  await page.goto("/tools/image-compress")
+  await expect(page.getByTestId("job-folder-input")).toHaveAttribute("webkitdirectory", "")
+
+  await page.evaluate((payloads) => {
+    const input = document.querySelector<HTMLInputElement>('[data-testid="job-folder-input"]')
+    if (input === null) throw new Error("The folder input is missing.")
+    const transfer = new DataTransfer()
+    for (const payload of payloads) {
+      const binary = atob(payload.base64)
+      const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+      const file = new File([bytes], payload.name, { type: "image/png" })
+      Object.defineProperty(file, "webkitRelativePath", { value: payload.path })
+      transfer.items.add(file)
+    }
+    input.files = transfer.files
+    input.dispatchEvent(new Event("change", { bubbles: true }))
+  }, folderPayloads)
+
+  await expect(page.getByTestId("job-file")).toHaveCount(2)
+  await expect(page.getByTestId("job-run-many-prompt")).toContainText("Run on many files")
+  await expect(page.getByTestId("job-header-run")).toContainText("Compress 2 images")
+
+  await page.getByTestId("job-run-many").click()
+  await expect(page).toHaveURL(/\/stacks\/[^/]+$/)
+  await expect(page.getByTestId("stack-detail")).toBeVisible()
+  await expect(page.locator("h1")).toContainText("Image Compressor · 2 files")
+  await expect(page.getByTestId("stack-item-row")).toHaveCount(2)
+  await expect(page.getByTestId("stack-item-row").first()).toContainText(
+    "photos/day-one/one.png",
+  )
+  await expect(page.getByTestId("stack-item-row").nth(1)).toContainText("photos/day-two/two.png")
+  await expect(rowStatus(page, "done")).toHaveCount(2, { timeout: 60_000 })
+})
+
+test("dropping several files on a one-file job offers the batch action", async ({ page }) => {
+  await page.goto("/tools/image-compress")
+  await page.locator('[data-testid="tool-workspace"]').evaluate(
+    (target, payloads) => {
+      const transfer = new DataTransfer()
+      for (const payload of payloads) {
+        const binary = atob(payload.base64)
+        const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+        transfer.items.add(new File([bytes], payload.name, { type: "image/png" }))
+      }
+      target.dispatchEvent(
+        new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }),
+      )
+    },
+    folderPayloads,
+  )
+
+  await expect(page.getByTestId("job-file")).toHaveCount(2)
+  await expect(page.getByTestId("job-run-many-prompt")).toContainText("background stack")
+  await expect(page.getByTestId("job-run-many")).toHaveText("Run on many files")
+  await expect(page.getByTestId("job-header-run")).toHaveAttribute("data-run-mode", "stack")
+})
+
+test("the header overflow runs picked files as a stack from a one-file job", async ({ page }) => {
+  await page.goto("/tools/image-compress")
+  await page.getByTestId("job-run-menu").click()
+
+  const chooserPromise = page.waitForEvent("filechooser")
+  await page.getByTestId("job-run-each").click()
+  const chooser = await chooserPromise
+  await chooser.setFiles([pngFile("header-one.png"), pngFile("header-two.png")])
+
+  await expect(page).toHaveURL(/\/stacks\/[^/]+$/)
+  await expect(page.getByTestId("stack-detail")).toBeVisible()
+  await expect(page.locator("h1")).toContainText("Image Compressor · 2 files")
+  await expect(page.getByTestId("stack-item-row")).toHaveCount(2)
+  await expect(rowStatus(page, "done")).toHaveCount(2, { timeout: 60_000 })
+})
+
+test("Desk multi-select runs a tool on the selection as a stack", async ({ page }) => {
+  await page.goto("/desk")
+  await page.getByTestId("desk-file-input").setInputFiles([
+    pngFile("desk-one.png"),
+    pngFile("desk-two.png"),
+  ])
+  await expect(page.locator(".desk-card")).toHaveCount(2)
+
+  await page.getByLabel("Select desk-one.png").check()
+  await page.getByLabel("Select desk-two.png").check()
+  await expect(page.getByTestId("desk-selection")).toContainText("2 files selected")
+
+  await page.getByTestId("desk-run-tool").click()
+  const palette = page.getByTestId("desk-run-palette")
+  await expect(palette).toBeVisible()
+  await expect(palette).toContainText("Compress 2 images")
+  await page.getByTestId("desk-run-tool-image-compress").click()
+
+  await expect(page).toHaveURL(/\/stacks\/[^/]+$/)
+  await expect(page.getByTestId("stack-detail")).toBeVisible()
+  await expect(page.locator("h1")).toContainText("Image Compressor · 2 files")
+  await expect(page.getByTestId("stack-item-row")).toHaveCount(2)
+  await expect(rowStatus(page, "done")).toHaveCount(2, { timeout: 60_000 })
+})
+
+test("the home drop suggests a batch action and creates a stack from several files", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await page.getByTestId("home-drop").evaluate((target, payloads) => {
+    const transfer = new DataTransfer()
+    for (const payload of payloads) {
+      const binary = atob(payload.base64)
+      const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+      transfer.items.add(new File([bytes], payload.name, { type: "image/png" }))
+    }
+    target.dispatchEvent(
+      new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }),
+    )
+  }, folderPayloads)
+
+  await expect(page.getByTestId("home-drop")).toContainText("Run on many files · 2 files")
+  const suggestion = page.locator('[data-home-suggestion="image-compress"]')
+  await expect(suggestion).toBeVisible()
+  await expect(suggestion).toContainText("Compress 2 images")
+  await suggestion.click()
+
+  await expect(page).toHaveURL(/\/stacks\/[^/]+$/)
+  await expect(page.getByTestId("stack-detail")).toBeVisible()
+  await expect(page.locator("h1")).toContainText("Image Compressor · 2 files")
+  await expect(page.getByTestId("stack-item-row")).toHaveCount(2)
+  await expect(rowStatus(page, "done")).toHaveCount(2, { timeout: 60_000 })
+})

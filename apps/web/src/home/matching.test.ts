@@ -70,6 +70,19 @@ describe("home drop matching", () => {
     ).toEqual(["any"])
   })
 
+  it("keeps only tools that accept every dropped file", () => {
+    const tools = [
+      tool("image-only", ["image"]),
+      tool("pdf-only", ["pdf"]),
+      tool("both", ["image", "pdf"]),
+      tool("wildcard", ["any"]),
+    ]
+    expect(suggestToolsForMimes(tools, ["image/png", "application/pdf"])).toEqual([
+      "both",
+      "wildcard",
+    ])
+  })
+
   it("is deterministic when scores tie", () => {
     const tools = [tool("b", ["pdf"]), tool("a", ["pdf"], { featured: true }), tool("c", ["pdf"])]
     expect(suggestToolsForMimes(tools, ["application/pdf"], 2)).toEqual(["a", "b"])

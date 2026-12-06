@@ -237,4 +237,56 @@ export class DeskSaveArtifacts extends Command.Service<DeskSaveArtifacts>()(
   )
 }
 
+export const DeskStageManyResult = Schema.Struct({
+  files: Schema.Array(WorkspaceFile),
+  error: Schema.NullOr(Schema.String),
+})
+export type DeskStageManyResult = typeof DeskStageManyResult.Type
+
+/**
+ * Stage several Desk files for a stack in one command. The Desk entries stay
+ * on the shelf; only workspace ids travel to the stack command.
+ */
+export class DeskStageMany extends Command.Service<DeskStageMany>()(
+  "@liteutils/web/DeskStageMany",
+  {
+    args: { ids: Schema.Array(Schema.String) },
+    success: DeskStageManyResult,
+  },
+) {
+  static readonly layer = DeskStageMany.toLayer(
+    Effect.gen(function* () {
+      const workspace = yield* FileWorkspace
+      return ({ ids }) =>
+        Effect.gen(function* () {
+          const files: Array<File> = []
+          for (const id of ids) {
+            const file = yield* Effect.promise(() => readDeskFile(id).catch(() => null))
+            if (file === null) {
+              return {
+                files: [],
+                error: "One of those Desk files is no longer on the shelf. Put it back and try again.",
+              }
+            }
+            files.push(file)
+          }
+          const staged = yield* workspace.addFiles(files)
+          return staged.length === ids.length
+            ? { files: staged, error: null }
+            : {
+                files: [],
+                error: "The Desk files could not be staged in this tab.",
+              }
+        }).pipe(
+          Effect.catchCause(() =>
+            Effect.succeed({
+              files: [],
+              error: "The Desk files could not be staged in this tab.",
+            }),
+          ),
+        )
+    }),
+  )
+}
+
 export { DESK_QUOTA_BYTES }

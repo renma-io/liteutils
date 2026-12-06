@@ -14,6 +14,7 @@ import {
   outputBytes,
   outputFileCount,
   runLabel,
+  runManyLabel,
   uniqueZipNames,
   zipNameFor,
   LIVE_JOB_MAX_BYTES,
@@ -187,6 +188,16 @@ describe("run state", () => {
     expect(runLabel("processing", "Merge")).toBe("Merge…")
     expect(runLabel("failed", "Merge")).toBe("Retry")
     expect(runLabel("completed", "Merge")).toBe("Run again")
+
+    const images = {
+      tokens: ["image"],
+      mimes: ["image/*"],
+      extensions: [".png"],
+      multiple: false,
+      min: 1,
+    } as const
+    expect(runManyLabel("Compress", images, 12)).toBe("Compress 12 images")
+    expect(runManyLabel("Wipe metadata", images, 2)).toBe("Wipe metadata · 2 images")
     expect(isRunStatus("processing")).toBe(true)
     expect(isRunStatus("preparingEngine")).toBe(true)
     expect(isRunStatus("idle")).toBe(false)

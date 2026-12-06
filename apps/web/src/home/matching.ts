@@ -39,6 +39,18 @@ const tokensForMime = (mime: string): ReadonlyArray<AcceptToken> => {
   return []
 }
 
+/**
+ * A suggestion that starts a stack receives every dropped file, so it must
+ * accept all of them. A one-file drop keeps the ranking alone because the
+ * generated accept tokens are already the contract there.
+ */
+const toolAcceptsMimes = (tool: MatchableTool, mimes: ReadonlyArray<string>): boolean =>
+  mimes.every(
+    (mime) =>
+      tool.accepts.includes("any") ||
+      tokensForMime(mime).some((token) => tool.accepts.includes(token)),
+  )
+
 /** MIME patterns in the frozen manifests are exact, a type wildcard or any file. */
 const mimeMatches = (pattern: string, mime: string): boolean => {
   const value = pattern.trim().toLowerCase()
@@ -98,6 +110,7 @@ export const suggestToolsForMimes = (
   tokens.add("any")
 
   return tools
+    .filter((tool) => mimes.length <= 1 || toolAcceptsMimes(tool, mimes))
     .map((tool, index) => ({
       slug: tool.slug,
       index,

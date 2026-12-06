@@ -1,7 +1,8 @@
-import { Command, UiSchema } from "effect/ui"
-import { ByteSize, Schema } from "effect"
+import { Command, Component, Router, UiSchema } from "effect/ui"
+import { ByteSize, Layer, Schema } from "effect"
 import { Html } from "effect/ui/html"
 import { Button, FileDrop } from "effect/ui/kit"
+import { getTool, TOOL_MANIFESTS } from "@liteutils/tools-catalog"
 import {
   DESK_QUOTA_BYTES,
   DeskEntry,
@@ -20,9 +21,20 @@ import {
   DeskPreviewClose,
   DeskRename,
   DeskSave,
+  DeskStageMany,
+  DeskStageManyResult,
 } from "../commands/Desk.ts"
+import { CreateStack, CreateStackResult } from "../commands/StackCreate.ts"
 import { HistoryClear, HistoryList, HistoryRecordFile } from "../commands/History.ts"
 import { HistoryState } from "../historyStore.ts"
+import { AppRoute } from "../routes.ts"
+import {
+  DEFAULT_STACK_DELIVERY,
+  stackNameFor,
+  stackStepFor,
+  suggestionLabel,
+} from "../stacks/entry.ts"
+import { toolsForFiles } from "../stacks/toolFit.ts"
 
 const Model = Schema.Struct({
   entries: Schema.Array(DeskEntry),
@@ -34,6 +46,10 @@ const Model = Schema.Struct({
   clearArmed: Schema.Boolean,
   history: HistoryState,
   preview: Schema.NullOr(DeskPreviewResult),
+  selected: Schema.Array(Schema.String),
+  runOpen: Schema.Boolean,
+  runTool: Schema.NullOr(Schema.String),
+  creatingStack: Schema.Boolean,
 })
 type Model = typeof Model.Type
 
@@ -42,6 +58,13 @@ const Message = UiSchema.TaggedEnum({
   HistoryLoaded: { history: HistoryState },
   FilesPicked: { files: Schema.Array(Schema.instanceOf(File)) },
   FilesRejected: { reason: Schema.String },
+  SelectionChanged: { id: Schema.String, selected: Schema.Boolean },
+  SelectionCleared: {},
+  RunPaletteOpened: {},
+  RunPaletteClosed: {},
+  RunTool: { slug: Schema.String },
+  DeskStagedForStack: { result: DeskStageManyResult },
+  StackCreated: { result: CreateStackResult },
   Saved: { result: DeskSaveResult },
   SavedFailed: {},
   ReloadRequested: {},
@@ -103,7 +126,7 @@ const reload = (): ReturnType<typeof Message.ReloadRequested> => Message.ReloadR
 const historyLoaded = (history: HistoryState) => Message.HistoryLoaded({ history })
 const deskLoaded = (entries: ReadonlyArray<DeskEntry>) => Message.DeskLoaded({ entries })
 
-export const DeskPage = Html.component({
+export const DeskPageView = Html.component({
   name: "DeskPage",
   props: Schema.Struct({}),
   model: Model,
@@ -120,6 +143,10 @@ export const DeskPage = Html.component({
       clearArmed: false,
       history: emptyHistory,
       preview: null,
+      selected: [],
+      runOpen: false,
+      runTool: null,
+      creatingStack: false,
     }).run(
       DeskList.make({}).pipe(Command.map((entries) => deskLoaded(entries))),
       HistoryList.make({}).pipe(Command.map((history) => historyLoaded(history))),
@@ -127,9 +154,93 @@ export const DeskPage = Html.component({
   update: ($, message) => {
     switch (message._tag) {
       case "DeskLoaded":
-        return { ...$.model, entries: [...message.entries], busy: false }
+        return {
+          ...$.model,
+          entries: [...message.entries],
+          busy: false,
+          selected: $.model.selected.filter((id) =>
+            message.entries.some((entry) => entry.id === id),
+          ),
+        }
       case "HistoryLoaded":
         return { ...$.model, history: message.history }
+      case "SelectionChanged": {
+        const selected = message.selected
+          ? [...new Set([...$.model.selected, message.id])]
+          : $.model.selected.filter((id) => id !== message.id)
+        return { ...$.model, selected }
+      }
+      case "SelectionCleared":
+        return { ...$.model, selected: [], runOpen: false }
+      case "RunPaletteOpened":
+        return { ...$.model, runOpen: true, error: null }
+      case "RunPaletteClosed":
+        return { ...$.model, runOpen: false }
+      case "RunTool": {
+        const tool = getTool(message.slug)
+        const selected = $.model.entries.filter((entry) => $.model.selected.includes(entry.id))
+        if (tool === undefined || selected.length === 0) {
+          return { ...$.model, runOpen: false }
+        }
+        return $.set({
+          ...$.model,
+          runOpen: false,
+          runTool: tool.slug,
+          creatingStack: true,
+          error: null,
+          notice: null,
+        }).run(
+          DeskStageMany.make({ ids: selected.map((entry) => entry.id) }).pipe(
+            Command.map((result) => Message.DeskStagedForStack({ result })),
+          ),
+        )
+      }
+      case "DeskStagedForStack": {
+        const tool = getTool($.model.runTool ?? "")
+        if (message.result.error !== null || message.result.files.length === 0) {
+          return {
+            ...$.model,
+            creatingStack: false,
+            runTool: null,
+            error: message.result.error ?? "No Desk files were staged.",
+          }
+        }
+        if (tool === undefined) {
+          return {
+            ...$.model,
+            creatingStack: false,
+            runTool: null,
+            error: "That tool is no longer in the catalog.",
+          }
+        }
+        return $.run(
+          CreateStack.make({
+            name: stackNameFor(tool.name, message.result.files.length),
+            source: {
+              type: "tool",
+              step: stackStepFor({ tool: tool.slug, impl: tool.impl, values: {} }),
+            },
+            delivery: DEFAULT_STACK_DELIVERY,
+            fanIn: "stop",
+            storage: "files",
+            items: message.result.files.map((file) => ({ id: file.id })),
+          }).pipe(Command.map((result) => Message.StackCreated({ result }))),
+        )
+      }
+      case "StackCreated": {
+        if (!message.result.ok || message.result.id === null) {
+          return {
+            ...$.model,
+            creatingStack: false,
+            error: message.result.message,
+          }
+        }
+        return $.run(
+          Router.Push.make({
+            route: AppRoute.StackDetail({ params: { id: message.result.id } }),
+          }).pipe(Command.asNoop),
+        )
+      }
       case "FilesPicked":
         if (message.files.length === 0) return $.model
         return $.set({ ...$.model, busy: true, error: null, notice: null }).run(
@@ -179,6 +290,7 @@ export const DeskPage = Html.component({
         return $.set({
           ...$.model,
           preview: closing === null ? $.model.preview : null,
+          selected: $.model.selected.filter((id) => id !== message.id),
         }).run(
           ...(closing?.url === null || closing?.url === undefined
             ? []
@@ -276,7 +388,13 @@ export const DeskPage = Html.component({
       case "ClearCancel":
         return { ...$.model, clearArmed: false }
       case "ClearCommit":
-        return $.set({ ...$.model, clearArmed: false, preview: null }).run(
+        return $.set({
+          ...$.model,
+          clearArmed: false,
+          preview: null,
+          selected: [],
+          runOpen: false,
+        }).run(
           ...($.model.preview?.url === null || $.model.preview?.url === undefined
             ? []
             : [DeskPreviewClose.make({ url: $.model.preview.url })]),
@@ -301,6 +419,13 @@ export const DeskPage = Html.component({
     const previewName = previewEntry?.name ?? "Desk file"
     const deskIds = new Set(model.entries.map((entry) => entry.id))
     const hasHistory = model.history.files.length > 0 || model.history.tools.length > 0
+    const selectedEntries = model.entries.filter((entry) => model.selected.includes(entry.id))
+    const selectedForTools = selectedEntries.map((entry) => ({
+      name: entry.name,
+      mime: entry.mime,
+    }))
+    const runTools =
+      selectedEntries.length === 0 ? [] : toolsForFiles(TOOL_MANIFESTS, selectedForTools)
 
     const eyebrowClass =
       "m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3"
@@ -350,6 +475,100 @@ export const DeskPage = Html.component({
             "desk-drop-hint mt-2 rounded-[var(--radius-field)] border border-dashed border-hairline bg-card-2 px-3 py-2 text-sm text-ink-3",
           )
           .children("Drop files anywhere on this page to put them on the Desk."),
+        selectedEntries.length === 0
+          ? null
+          : h.section
+              .class(
+                "mt-3 flex flex-col gap-3 rounded-[var(--radius-card)] border border-accent/30 bg-accent-soft px-4 py-3 shadow-card sm:flex-row sm:items-center sm:justify-between",
+              )
+              .attr("data-testid", "desk-selection")
+              .attr("aria-live", "polite")
+              .children(
+                h.div.class("flex min-w-0 flex-col gap-0.5").children(
+                  h.p
+                    .class("m-0 text-sm font-medium text-ink")
+                    .children(
+                      `${selectedEntries.length} ${selectedEntries.length === 1 ? "file" : "files"} selected`,
+                    ),
+                  h.p
+                    .class("m-0 text-xs text-ink-3")
+                    .children(
+                      model.creatingStack
+                        ? "Staging the selection and starting the stack…"
+                        : "Run a tool on the selected files as a background stack.",
+                    ),
+                ),
+                h.div.class("flex flex-wrap items-center gap-2").children(
+                  Button(h, {
+                    props: { disabled: model.creatingStack },
+                    onPress: Message.RunPaletteOpened(),
+                  })
+                    .class(
+                      "inline-flex h-10 items-center justify-center rounded-[var(--radius-field)] border border-transparent bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50",
+                    )
+                    .attr("data-testid", "desk-run-tool")
+                    .children("Run a tool…"),
+                  Button(h, {
+                    props: { disabled: model.creatingStack },
+                    onPress: Message.SelectionCleared(),
+                  })
+                    .class(smallButton)
+                    .children("Clear selection"),
+                ),
+              ),
+        model.runOpen
+          ? h.section
+              .class(
+                "mt-3 flex flex-col gap-2 rounded-[var(--radius-card)] border border-hairline-2 bg-canvas p-3 shadow-pop",
+              )
+              .attr("data-testid", "desk-run-palette")
+              .attr("role", "dialog")
+              .attr("aria-label", "Run a tool on the selected Desk files")
+              .children(
+                h.div.class("flex items-center justify-between gap-2").children(
+                  h.div.children(
+                    h.h2.class("m-0 text-base font-semibold text-ink").children("Run a tool"),
+                    h.p
+                      .class("m-0 text-xs text-ink-3")
+                      .children(
+                        `Filtered to tools that accept ${selectedEntries.length} selected ${selectedEntries.length === 1 ? "file" : "files"}.`,
+                      ),
+                  ),
+                  Button(h, {
+                    onPress: Message.RunPaletteClosed(),
+                  })
+                    .class(smallButton)
+                    .children("Close"),
+                ),
+                runTools.length === 0
+                  ? h.p
+                      .class("m-0 rounded-md border border-dashed border-hairline px-3 py-4 text-sm text-ink-3")
+                      .children("No tool accepts every file in this selection.")
+                  : h.ul.class("m-0 grid list-none gap-1 p-0 sm:grid-cols-2").children(
+                      ...runTools.slice(0, 24).map((tool) =>
+                        h.li.key(tool.slug).children(
+                          Button(h, {
+                            props: { disabled: model.creatingStack },
+                            onPress: Message.RunTool({ slug: tool.slug }),
+                          })
+                            .class(`${smallButton} w-full justify-between`)
+                            .attr("data-testid", `desk-run-tool-${tool.slug}`)
+                            .children(
+                              h.span.class("truncate").children(
+                                suggestionLabel(tool, selectedEntries.length),
+                              ),
+                              h.span.class("text-ink-4").children("→"),
+                            ),
+                        ),
+                      ),
+                    ),
+                runTools.length > 24
+                  ? h.p
+                      .class("m-0 text-xs text-ink-3")
+                      .children(`Showing 24 of ${runTools.length} matching tools.`)
+                  : null,
+              )
+          : null,
         h.section
           .class("max-w-[560px] py-4")
           .children(
@@ -420,7 +639,10 @@ export const DeskPage = Html.component({
                 ...model.entries.map((entry) =>
                   h.li
                     .class(
-                      "desk-card relative flex cursor-grab flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-hairline bg-card p-4 shadow-card active:cursor-grabbing sm:flex-row sm:p-5",
+                      Html.classNames(
+                        "desk-card relative flex cursor-grab flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-hairline bg-card p-4 shadow-card active:cursor-grabbing sm:flex-row sm:p-5",
+                        model.selected.includes(entry.id) ? "border-accent ring-1 ring-accent" : "",
+                      ),
                     )
                     .key(entry.id)
                     .draggable({
@@ -428,7 +650,22 @@ export const DeskPage = Html.component({
                       "application/x-liteutils-desk-id": entry.id,
                     })
                     .children(
-                      h.div.class("desk-card-main grid min-w-0 gap-2").children(
+                      h.label
+                        .class(
+                          "absolute left-4 top-4 flex size-7 items-center justify-center rounded-md border border-hairline bg-canvas",
+                        )
+                        .attr("title", `Select ${entry.name}`)
+                        .children(
+                          h.input
+                            .attr("type", "checkbox")
+                            .attr("data-testid", `desk-select-${entry.id}`)
+                            .attr("aria-label", `Select ${entry.name}`)
+                            .checked(model.selected.includes(entry.id))
+                            .on("change", ({ checked }) =>
+                              Message.SelectionChanged({ id: entry.id, selected: checked }),
+                            ),
+                        ),
+                      h.div.class("desk-card-main ml-9 grid min-w-0 gap-2").children(
                         h.div.children(
                           h.span
                             .class("desk-file-name block break-words font-semibold text-ink")
@@ -689,3 +926,7 @@ export const DeskPage = Html.component({
     })
   },
 })
+
+export const DeskPage = Component.provide(DeskPageView, () =>
+  Layer.mergeAll(DeskStageMany.layer, CreateStack.layer),
+)

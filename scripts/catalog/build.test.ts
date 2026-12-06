@@ -173,6 +173,7 @@ describe("flow ports", () => {
       out: { type: "files", tokens: ["pdf"], arity: "one" },
     })
     expect(result.entries[0]?.acceptsMin).toBe(2)
+    expect(result.entries[0]?.primaryAction).toBe("Merge")
 
     expect(() => build({ ...jobMeta, produces: undefined })).toThrow(/produces/)
     expect(() =>

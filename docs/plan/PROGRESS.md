@@ -5963,3 +5963,77 @@ pnpm --filter @liteutils/web exec vitest run src/flow/fixtures.test.ts
 - **Commit:** `feat(stacks): persist and schedule background runs`. The tree
   was clean before the change; this record and the implementation are
   committed together.
+
+## Phase 6.3: Stack entry points
+
+- **Date:** 2026-12-07. **Starting point:** HEAD `a50e006`
+  (`feat(stacks): add the tray, inbox and detail pages`), clean tree. This
+  batch is the §8.2 entry points only; delivery, recipes and the chain bar are
+  untouched.
+- **One command:** `apps/web/src/commands/StackCreate.ts` is the only creation
+  path for the job page, the Desk and the home card. It resolves a mix of
+  workspace ids and picker `File` values, keeps each item path, snapshots the
+  tool step, caps one batch at 500 files, and hands the persisted record to
+  the queue's existing `CREATE` event. Quota, missing-file and unexpected
+  failures come back as a friendly result for the page's notice slot.
+- **Shared rules:** `stacks/entry.ts` owns path normalization, the
+  "Tool · N files" name, step snapshotting, the default delivery and the
+  action-style suggestion label ("Compress 12 images"; multi-word actions keep
+  a separator, such as "Count words · 3 PDFs"). `files/FolderPick.ts` is a
+  native `webkitdirectory` label, so a folder keeps its root in every item
+  path instead of flattening same-named files.
+- **Job page (§8.2):** one-file jobs now stage several files, up to the
+  declared maximum or the shared 500-file ceiling. The primary action reads
+  "Compress 2 images" and creates an each-item stack with the current option
+  values, while an in-page prompt and button both say **Run on many files**.
+  Multi-file jobs keep their all-at-once primary action; every job page's
+  header overflow offers **Run on many files…** / **Run on each file
+  separately…** with the same snapshot. The overflow validates the options
+  first, keeps **Add more** available, and adds a folder picker beside
+  **Choose files**. Two sibling `FileDrop`s now carry keys, which the dev
+  renderer requires and which `/dev/job` caught.
+- **Desk (§8.2):** cards gain checkboxes and a selection bar. **Run a tool…**
+  opens a palette filtered to tools with a file `io` that accept every
+  selected file (and meet `acceptsMin`). Choosing one stages the Desk bytes
+  through the new `DeskStageMany` command, then creates the same stack.
+- **Home (§8.2):** the universal drop accepts several files, and suggestions
+  are filtered to tools that accept all of them, so a mixed selection cannot
+  start a stack that only handles half its inputs. Multi-file suggestions read
+  as actions, create the stack directly and navigate to it instead of opening
+  a tool page. A folder picker sits beside the picker, now labelled
+  **Choose files**.
+- **Catalog:** `IndexEntry.primaryAction`, generated from job meta, lets the
+  home and Desk labels read as verbs without loading tool code.
+- **Tests:** new unit cases in `stacks/entry.test.ts` (5), `stacks/toolFit.ts`
+  (2), `home/matching.test.ts` (1), plus the `runManyLabel` expectations in
+  `jobHostModel.test.ts`. `e2e/stacks.spec.ts` adds five cases: a one-file job
+  fed a folder (relative paths reach the detail rows), a multi-file drag-drop
+  on a one-file job, the header overflow picker, Desk multi-select, and the
+  home multi-drop; each stack reaches `done`. The dev job spec also passed
+  after the `FileDrop` key fix.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  TURBO_FORCE=true pnpm check
+  # 18/18 tasks, 0 cached; typecheck, lint, XState guard, toolkit boundary
+  # guard and all 1,204 tests passed
+  # toolkit 85, flow 34, machines 22, tools 885, web 161, catalog 17
+
+  TURBO_FORCE=true pnpm build
+  # 791 JS chunks and 330 HTML pages audited; static export audit passed
+  # entry assets/index-BbDk0A0J.js 18.5 KB gzip (budget 20 KB)
+  # home 77.4 KB; largest chunk 172.8 KB gzip
+  # 818 precache entries (5,098.47 KiB)
+
+  pnpm e2e
+  # 426 passed (8.9m), Chromium and dev projects
+  ```
+
+- **Deferred:** Phase 6.4 delivery (ZIP, separate files, Save to Desk, folder)
+  is not started. Recipe run/editor entry points and the chain bar remain
+  later phases. Desk and home stacks use the tool's preset defaults because
+  those pages have no option form; §8.2 snapshots only the values available
+  at that entry point. No dependency was added.
+- **Commit:** `feat(stacks): add stack entry points`. The tree was clean
+  before the change; this record and the implementation are committed
+  together.

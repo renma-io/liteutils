@@ -1,11 +1,20 @@
-import { ByteSize, Effect, Schema } from "effect"
-import { Command, Component, UiSchema } from "effect/ui"
+import { ByteSize, Effect, Layer, Schema } from "effect"
+import { Command, Component, Router, UiSchema } from "effect/ui"
 import { FileDrop, type FileDropRejectReason } from "effect/ui/kit"
 import { Html } from "effect/ui/html"
 import { WorkspaceFile } from "@liteutils/domain"
 import { getTool } from "@liteutils/tools-catalog"
 import { MagicSniffer, ToolMatcher } from "@liteutils/services"
 import { StageFiles } from "../commands/StageFiles.ts"
+import { CreateStack, CreateStackResult } from "../commands/StackCreate.ts"
+import { FolderPick } from "../files/FolderPick.ts"
+import { AppRoute } from "../routes.ts"
+import {
+  DEFAULT_STACK_DELIVERY,
+  stackNameFor,
+  stackStepFor,
+  suggestionLabel,
+} from "../stacks/entry.ts"
 import { HOME_SUGGESTION_LIMIT } from "./matching.ts"
 
 const FileSchema = Schema.declare(
@@ -25,6 +34,7 @@ const Message = UiSchema.TaggedEnum({
   FilesStaged: { files: Schema.Array(WorkspaceFile) },
   Suggested: { suggestions: Schema.Array(Schema.String) },
   SuggestionChosen: { slug: Schema.String },
+  StackCreated: { result: CreateStackResult },
 })
 
 const Events = UiSchema.TaggedEnum({
@@ -37,7 +47,8 @@ const Model = Schema.Struct({
   names: Schema.Array(Schema.String),
   status: Schema.Literals(["idle", "reading", "ready"]),
   suggestions: Schema.Array(Schema.String),
-  staged: Schema.Boolean,
+  staged: Schema.Array(StagedFile),
+  creating: Schema.Boolean,
   notice: Schema.NullOr(Schema.String),
 })
 
@@ -92,7 +103,7 @@ const suggestionsView = <Msg>(
   onChoose: (slug: string) => NoInfer<Msg>,
 ) => {
   if (model.status === "idle") return null
-  if (model.status === "reading" || !model.staged) {
+  if (model.status === "reading" || model.staged.length === 0) {
     return h.p
       .class("m-0 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3")
       .attr("role", "status")
@@ -110,10 +121,15 @@ const suggestionsView = <Msg>(
           .children("Browse all tools"),
       )
   }
+  const count = model.staged.length
   return h.div.class("flex flex-col gap-2").children(
     h.p
       .class("m-0 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink-3")
-      .children(`Open with${model.names.length > 1 ? ` · ${model.names.length} files` : ""}`),
+      .children(
+        count > 1
+          ? `Run on many files · ${count} files`
+          : `Open with${model.names.length > 1 ? ` · ${model.names.length} files` : ""}`,
+      ),
     h.div.class("flex flex-wrap gap-2").children(
       ...model.suggestions.flatMap((slug) => {
         const tool = getTool(slug)
@@ -126,15 +142,29 @@ const suggestionsView = <Msg>(
                 "flex min-h-11 items-center gap-2 rounded-[var(--radius-field)]",
                 "border border-hairline bg-card px-3 text-sm font-medium text-ink-2",
                 "transition-colors hover:border-hairline-2 hover:bg-surface hover:text-ink",
+                "disabled:cursor-not-allowed disabled:opacity-50",
               ),
             )
             .attr("type", "button")
             .attr("data-home-suggestion", slug)
+            .attr("disabled", model.creating ? "" : undefined)
             .on("click", onChoose(slug))
-            .children(tool.name, h.span.class("text-ink-4").children("→")),
+            .children(
+              suggestionLabel(tool, count),
+              h.span.class("text-ink-4").children(count > 1 ? "↗" : "→"),
+            ),
         ]
       }),
     ),
+    count > 1
+      ? h.p
+          .class("m-0 text-xs leading-relaxed text-ink-3")
+          .children(
+            model.creating
+              ? "Starting the stack…"
+              : "Choosing a tool runs it as a background stack; the tray keeps the progress.",
+          )
+      : null,
   )
 }
 
@@ -145,7 +175,14 @@ const HomeDropView = Html.component({
   message: Message,
   events: Events,
 }).make({
-  init: () => ({ names: [], status: "idle", suggestions: [], staged: false, notice: null }),
+  init: () => ({
+    names: [],
+    status: "idle",
+    suggestions: [],
+    staged: [],
+    creating: false,
+    notice: null,
+  }),
   update: ($, message) => {
     switch (message._tag) {
       case "PickedFiles": {
@@ -155,7 +192,8 @@ const HomeDropView = Html.component({
           names: files.map((file) => file.name),
           status: "reading",
           suggestions: [],
-          staged: false,
+          staged: [],
+          creating: false,
           notice: null,
         }).run(
           StageFiles.make({ files }).pipe(
@@ -173,14 +211,19 @@ const HomeDropView = Html.component({
           names: [],
           status: "idle",
           suggestions: [],
-          staged: false,
+          staged: [],
+          creating: false,
           notice,
         }).emit(Events.Rejected({ reason: notice }))
       }
       case "FilesStaged":
         return $.set({
           ...$.model,
-          staged: true,
+          staged: message.files.map((file) => ({
+            id: file.id,
+            name: file.name,
+            size: file.size,
+          })),
         }).emit(
           Events.Staged({
             files: message.files.map((file) => ({
@@ -196,8 +239,43 @@ const HomeDropView = Html.component({
           status: "ready",
           suggestions: message.suggestions,
         }
-      case "SuggestionChosen":
-        return $.emit(Events.Chosen({ slug: message.slug }))
+      case "SuggestionChosen": {
+        const tool = getTool(message.slug)
+        const count = $.model.staged.length
+        if (tool === undefined) return $.model
+        if (count <= 1) return $.emit(Events.Chosen({ slug: message.slug }))
+        return $.set({ ...$.model, creating: true, notice: null }).run(
+          CreateStack.make({
+            name: stackNameFor(tool.name, count),
+            source: {
+              type: "tool",
+              step: stackStepFor({
+                tool: tool.slug,
+                impl: tool.impl,
+                values: {},
+              }),
+            },
+            delivery: DEFAULT_STACK_DELIVERY,
+            fanIn: "stop",
+            storage: "files",
+            items: $.model.staged.map((file) => ({ id: file.id })),
+          }).pipe(Command.map((result) => Message.StackCreated({ result }))),
+        )
+      }
+      case "StackCreated": {
+        if (!message.result.ok || message.result.id === null) {
+          return {
+            ...$.model,
+            creating: false,
+            notice: message.result.message,
+          }
+        }
+        return $.run(
+          Router.Push.make({
+            route: AppRoute.StackDetail({ params: { id: message.result.id } }),
+          }).pipe(Command.asNoop),
+        )
+      }
       default:
         return $.model
     }
@@ -261,7 +339,13 @@ const HomeDropView = Html.component({
                   ),
                 )
                 .attr("data-testid", "home-drop-trigger")
-                .children(h.span.attr("aria-hidden", "true").children("↓"), "Choose a file"),
+                .children(h.span.attr("aria-hidden", "true").children("↓"), "Choose files"),
+              FolderPick(h, {
+                label: "Choose a folder",
+                testId: "home-folder-input",
+                disabled: model.creating,
+                onFiles: (files) => Message.PickedFiles({ files: [...files] }),
+              }),
               h.p
                 .class("m-0 text-xs leading-relaxed text-ink-3")
                 .children("or focus this card and paste with ⌘V / Ctrl+V"),
@@ -285,4 +369,6 @@ const HomeDropView = Html.component({
 })
 
 /** The home drop card, with its sniff/match command kept in this chunk. */
-export const HomeDrop = Component.provide(HomeDropView, SuggestToolsLive)
+export const HomeDrop = Component.provide(HomeDropView, () =>
+  Layer.mergeAll(SuggestToolsLive, CreateStack.layer),
+)

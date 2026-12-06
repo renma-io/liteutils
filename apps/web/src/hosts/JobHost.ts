@@ -1,5 +1,5 @@
 import { Effect, Layer, Schema, Stream } from "effect"
-import { Command, Component, Subscription, UiSchema } from "effect/ui"
+import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
 import { Html, HtmlSubscription } from "effect/ui/html"
 import { FileDrop, Progress, SortableList } from "effect/ui/kit"
 import {
@@ -19,7 +19,16 @@ import { mimeGroup } from "../blocks/shared.ts"
 import { StageFiles } from "../commands/StageFiles.ts"
 import { StageSample } from "../commands/StageSample.ts"
 import { DeskList, DeskSave, DeskStageFile } from "../commands/Desk.ts"
+import { CreateStack, CreateStackResult, type CreateStackItem } from "../commands/StackCreate.ts"
 import { HistoryRecordTool } from "../commands/History.ts"
+import { FolderPick } from "../files/FolderPick.ts"
+import { AppRoute } from "../routes.ts"
+import {
+  DEFAULT_STACK_DELIVERY,
+  stackNameFor,
+  stackStepFor,
+  STACK_FILE_LIMIT,
+} from "../stacks/entry.ts"
 import {
   InspectJobFiles,
   JobFileInspection,
@@ -48,6 +57,7 @@ import {
   outputBytes,
   outputFileCount,
   runLabel,
+  runManyLabel,
   uniqueZipNames,
   zipNameFor,
   type JobInspectFact as JobFact,
@@ -108,6 +118,7 @@ const Model = Schema.Struct({
   inspecting: Schema.Boolean,
   livePending: Schema.Boolean,
   liveRevision: Schema.Finite,
+  creatingStack: Schema.Boolean,
 })
 type Model = typeof Model.Type
 
@@ -117,6 +128,8 @@ const Message = UiSchema.TaggedEnum({
   FilesRejected: { reason: Schema.String },
   FilesStaged: { files: Schema.Array(WorkspaceFile) },
   FilesInspected: { inspections: Schema.Array(JobFileInspection) },
+  RunManyPicked: { files: Schema.Array(Schema.instanceOf(File)) },
+  StackCreated: { result: CreateStackResult },
   SamplePicked: {},
   SampleStaged: { file: Schema.NullOr(WorkspaceFile), error: Schema.NullOr(Schema.String) },
   DeskLoaded: { entries: Schema.Array(DeskEntry) },
@@ -297,7 +310,8 @@ const acceptProps = (
   const accept = [...accepts.mimes, ...accepts.extensions]
   return {
     ...(accept.length === 0 ? {} : { accept }),
-    multiple: accepts.multiple,
+    // One-file jobs accept a batch too: the batch becomes a stack.
+    multiple: true,
   }
 }
 
@@ -310,16 +324,14 @@ const reconcileIncoming = (
     matchesJobFile(accepts, { name: file.name, mime: file.type }),
   )
   const rejected = incoming.length - matching.length
-  const room =
-    accepts.max === undefined ? matching.length : Math.max(0, accepts.max - model.files.length)
-  let files = matching.slice(0, room)
+  // A one-file job still accepts several inputs: they become a stack. The
+  // declared `max` (or the shared stack ceiling) bounds one batch.
+  const limit = accepts.max ?? STACK_FILE_LIMIT
+  const room = Math.max(0, limit - model.files.length)
+  const files = matching.slice(0, room)
   let error: string | null = null
-  if (!accepts.multiple && model.files.length + files.length > 1) {
-    files = files.slice(0, Math.max(0, 1 - model.files.length))
-    error = "This job takes one file at a time."
-  }
-  if (files.length < matching.length && error === null) {
-    error = `This job takes at most ${accepts.max ?? 1} files.`
+  if (files.length < matching.length) {
+    error = `This job takes at most ${limit} files at a time.`
   }
   if (rejected > 0 && error === null) {
     error = `${rejected} ${rejected === 1 ? "file was" : "files were"} skipped; this job takes ${acceptLabel(accepts)}.`
@@ -429,6 +441,7 @@ const buildJobHost = <F extends Fields>(
         inspecting: false,
         livePending: false,
         liveRevision: 0,
+        creatingStack: false,
       }
     },
     update: ($, message) => {
@@ -455,6 +468,35 @@ const buildJobHost = <F extends Fields>(
           }),
         )
       }
+
+      /**
+       * A stack snapshots the same option values the page has right now, so
+       * the person never re-enters them on a separate form (UI_SPEC §8.2).
+       */
+      const startStack = (
+        model: Model,
+        items: ReadonlyArray<CreateStackItem>,
+        mode?: "each" | "all",
+      ) =>
+        $.set({ ...model, creatingStack: true, notice: null }).run(
+          CreateStack.make({
+            name: stackNameFor(pageName, items.length),
+            source: {
+              type: "tool",
+              step: stackStepFor({
+                tool: presetSlug,
+                impl: tool?.impl ?? presetSlug,
+                version: meta.version,
+                values: { ...model.raw },
+                ...(mode === undefined ? {} : { mode }),
+              }),
+            },
+            delivery: DEFAULT_STACK_DELIVERY,
+            fanIn: "stop",
+            storage: "files",
+            items: [...items],
+          }).pipe(Command.map((result) => Message.StackCreated({ result }))),
+        )
 
       switch (message._tag) {
         case "Mounted": {
@@ -532,6 +574,66 @@ const buildJobHost = <F extends Fields>(
             }
           }
           return { ...next, inspecting: false }
+        }
+        case "RunManyPicked": {
+          if (isRunStatus($.model.status) || $.model.creatingStack) return $.model
+          const decoded = decodeValues(meta.fields, $.model.raw)
+          if (issueCount(decoded.issues) > 0) {
+            return {
+              ...$.model,
+              notice:
+                decoded.issues[0]?.message ?? "Check the options before starting a stack.",
+            }
+          }
+          const files = message.files.filter((file) =>
+            matchesJobFile(meta.accepts, { name: file.name, mime: file.type }),
+          )
+          if (files.length !== message.files.length) {
+            return {
+              ...$.model,
+              notice: `Choose ${acceptLabel(meta.accepts)} to run this job on many files.`,
+            }
+          }
+          if (files.length === 0) return $.model
+          const limit = meta.accepts.max ?? STACK_FILE_LIMIT
+          if (files.length > limit) {
+            return {
+              ...$.model,
+              notice: `This job takes at most ${limit} files at a time.`,
+            }
+          }
+          if (files.length < (meta.accepts.min ?? 1)) {
+            return {
+              ...$.model,
+              notice: `Add at least ${meta.accepts.min ?? 1} ${acceptLabel(meta.accepts)}.`,
+            }
+          }
+          return startStack(
+            $.model,
+            files.map((file) => ({ file })),
+            "each",
+          )
+        }
+        case "StackCreated": {
+          if (!message.result.ok) {
+            return {
+              ...$.model,
+              creatingStack: false,
+              notice: message.result.message,
+            }
+          }
+          if (message.result.id === null) {
+            return {
+              ...$.model,
+              creatingStack: false,
+              notice: "The stack could not be created.",
+            }
+          }
+          return $.run(
+            Router.Push.make({
+              route: AppRoute.StackDetail({ params: { id: message.result.id } }),
+            }).pipe(Command.asNoop),
+          )
         }
         case "SamplePicked": {
           if (meta.sample === undefined) return $.model
@@ -651,9 +753,16 @@ const buildJobHost = <F extends Fields>(
           if (
             issueCount(decoded.issues) > 0 ||
             $.model.files.length < (meta.accepts.min ?? 1) ||
-            isRunStatus($.model.status)
+            isRunStatus($.model.status) ||
+            $.model.creatingStack
           ) {
             return $.model
+          }
+          if (!meta.accepts.multiple && $.model.files.length > 1) {
+            return startStack(
+              $.model,
+              $.model.files.map((file) => ({ id: file.id })),
+            )
           }
           return run($.model)
         }
@@ -689,6 +798,7 @@ const buildJobHost = <F extends Fields>(
             livePending: false,
             zipNote: null,
             deskNote: null,
+            creatingStack: false,
           }).run(ToolPipelineDispatch.make({ event: { type: "RESET" } }))
         }
         case "ToggleOptions":
@@ -819,6 +929,7 @@ const buildJobHost = <F extends Fields>(
       const running = isRunStatus(model.status)
       const minFiles = meta.accepts.min ?? 1
       const ready = issues.length === 0 && model.files.length >= minFiles
+      const many = !meta.accepts.multiple && model.files.length > 1
       const result = resultOf(model.result)
       const completed = model.status === "completed" && result !== undefined
       const staged = model.files.length > 0
@@ -850,22 +961,71 @@ const buildJobHost = <F extends Fields>(
               ? `Add ${minFiles} ${acceptLabel(meta.accepts)}`
               : null
 
+      const primaryLabel = model.creatingStack
+        ? "Starting stack…"
+        : many
+          ? runManyLabel(meta.primaryAction, meta.accepts, model.files.length)
+          : runLabel(model.status, meta.primaryAction)
+
       const primaryButton = (testId: string, variant: "primary" | "secondary" = "primary") =>
         h.span.attr("title", disabledReason ?? "").children(
           Button(h, {
             variant,
             size: "lg",
             shape: "compact",
-            props: { disabled: running || !ready },
+            props: { disabled: running || !ready || model.creatingStack },
             onPress: Message.Run(),
           })
             .attr("data-testid", testId)
-            .children(runLabel(model.status, meta.primaryAction)),
+            .attr("data-run-mode", many ? "stack" : "single")
+            .children(primaryLabel),
         )
+
+      const runManyPicker = (label: string) =>
+        FileDrop(h, {
+          key: "job-run-each",
+          props: { ...acceptProps(meta.accepts), disabled: running || model.creatingStack },
+          onEmit: {
+            Picked: ({ files }) => Message.RunManyPicked({ files: [...files] }),
+            Rejected: ({ reason }) => Message.FilesRejected({ reason }),
+          },
+          view: (drop) =>
+            drop
+              .trigger(
+                h.button.class(
+                  "flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-ink-2 no-underline hover:bg-surface hover:text-ink",
+                ),
+              )
+              .attr("data-testid", "job-run-each")
+              .children(label),
+        })
+
+      const runMenu = h.details.class("relative").children(
+        h.summary
+          .class(
+            "inline-flex min-h-9 cursor-pointer list-none items-center justify-center gap-1.5 rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm font-medium text-ink-2 transition-colors hover:bg-surface",
+          )
+          .attr("aria-haspopup", "menu")
+          .attr("data-testid", "job-run-menu")
+          .children("More", Icon(h, "chevron-down", "size-3")),
+        h.div
+          .class(
+            "absolute right-0 z-50 mt-1 flex w-64 flex-col gap-1 rounded-[var(--radius-field)] border border-hairline-2 bg-canvas p-1 text-ink shadow-pop",
+          )
+          .attr("role", "menu")
+          .children(
+            runManyPicker(
+              meta.accepts.multiple ? "Run on each file separately…" : "Run on many files…",
+            ),
+            h.p
+              .class("m-0 px-2 pb-1.5 text-[11px] leading-relaxed text-ink-3")
+              .children("The current options are copied into a background stack."),
+          ),
+      )
 
       const headerActions = h.div
         .class("flex items-center gap-1.5")
-        .children(primaryButton("job-header-run"))
+        .children(runMenu, primaryButton("job-header-run"))
 
       const header =
         tool === undefined
@@ -925,6 +1085,7 @@ const buildJobHost = <F extends Fields>(
         variant: "primary" | "quiet" = "primary",
       ) =>
         FileDrop(h, {
+          key: testId,
           props: { ...acceptProps(meta.accepts), disabled: running },
           onEmit: {
             Picked: ({ files }) => Message.FilesPicked({ files: [...files] }),
@@ -990,6 +1151,13 @@ const buildJobHost = <F extends Fields>(
             ),
           h.div.class("flex flex-wrap items-center justify-center gap-2").children(
             chooseFilesButton("Choose files", "job-choose-files"),
+            FolderPick(h, {
+              label: "Choose a folder",
+              testId: "job-folder-input",
+              accept: acceptProps(meta.accepts).accept ?? [],
+              disabled: running,
+              onFiles: (files) => Message.FilesPicked({ files: [...files] }),
+            }),
             meta.sample === undefined
               ? null
               : Button(h, {
@@ -1179,8 +1347,7 @@ const buildJobHost = <F extends Fields>(
           h.div
             .class("flex flex-wrap items-center gap-2 px-1 pt-1")
             .children(
-              (!meta.accepts.multiple && model.files.length >= 1) ||
-                (meta.accepts.max !== undefined && model.files.length >= meta.accepts.max)
+              model.files.length >= (meta.accepts.max ?? STACK_FILE_LIMIT)
                 ? null
                 : chooseFilesButton("Add more", "job-add-files", "quiet"),
               h.span
@@ -1188,6 +1355,34 @@ const buildJobHost = <F extends Fields>(
                 .children(model.inspecting ? "Reading file details…" : ""),
             ),
         )
+
+      const manyPrompt = many
+        ? h.section
+            .class(
+              "flex flex-col gap-2 rounded-[var(--radius-card)] border border-accent/30 bg-accent-soft px-4 py-3 shadow-card sm:flex-row sm:items-center sm:justify-between",
+            )
+            .attr("data-testid", "job-run-many-prompt")
+            .attr("role", "status")
+            .children(
+              h.div.class("flex min-w-0 flex-col gap-0.5").children(
+                h.p.class("m-0 text-sm font-medium text-ink").children("Run on many files"),
+                h.p
+                  .class("m-0 text-xs leading-relaxed text-ink-3")
+                  .children(
+                    `${model.files.length} files will run as a background stack with these options. You can keep working while they finish.`,
+                  ),
+              ),
+              Button(h, {
+                variant: "primary",
+                size: "md",
+                shape: "compact",
+                props: { disabled: running || !ready || model.creatingStack },
+                onPress: Message.Run(),
+              })
+                .attr("data-testid", "job-run-many")
+                .children(model.creatingStack ? "Starting stack…" : "Run on many files"),
+            )
+        : null
 
       const progressCard = running
         ? Progress(h, {
@@ -1487,7 +1682,7 @@ const buildJobHost = <F extends Fields>(
               .children(
                 h.div
                   .class("flex min-w-0 flex-col gap-3")
-                  .children(filesSection, notice, progressCard, failureNotice, resultCard),
+                  .children(filesSection, manyPrompt, notice, progressCard, failureNotice, resultCard),
                 optionsPanel,
               )
 
@@ -1516,6 +1711,7 @@ const buildJobHost = <F extends Fields>(
         timeoutMs: TOOL_TIMEOUT_MS,
       }),
       InspectJobFiles.layer(definition),
+      CreateStack.layer,
     ),
   )
 }
