@@ -109,6 +109,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/ingredient-converter/meta"),
     load: () => import("@liteutils/tools/ingredient-converter"),
   },
+  "invoice-generator": {
+    meta: () => import("@liteutils/tools/invoice-generator/meta"),
+    load: () => import("@liteutils/tools/invoice-generator"),
+  },
   "json-formatter": {
     meta: () => import("@liteutils/tools/json-formatter/meta"),
     load: () => import("@liteutils/tools/json-formatter"),

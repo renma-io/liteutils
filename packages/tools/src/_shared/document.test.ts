@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest"
 import {
+  addDocumentDays,
   documentTotals,
   formatCurrency,
+  formatDocumentDate,
   formatPercent,
+  parseDocumentDate,
+  parseLegacyLineItems,
   parseLineItems,
   render,
   renderHtml,
+  slugifyReference,
+  type DocumentLineItemInput,
   type DocumentSpec,
   type LineItem,
 } from "./document.ts"
@@ -94,6 +100,46 @@ describe("shared document helper", () => {
     expect(html).toContain("--accent: #7a9e7e")
     expect(html).toContain("$1,636.20")
     expect(html).toContain("Thank you.<br>Payment due within 14 days.")
+  })
+
+  it("converts the old line-item textarea and skips unusable rows", () => {
+    const fallback: ReadonlyArray<DocumentLineItemInput> = [
+      { description: "Brand design", quantity: 1, unitPrice: 1200 },
+    ]
+    expect(parseLegacyLineItems(undefined, fallback)).toEqual(fallback)
+    expect(parseLegacyLineItems(" ", fallback)).toEqual(fallback)
+    expect(
+      parseLegacyLineItems(
+        "Brand design | 1 | 1,200\nHosting | 12 | 15\nBroken\nZero | 0 | 5",
+        fallback,
+      ),
+    ).toEqual([
+      { description: "Brand design", quantity: 1, unitPrice: 1200 },
+      { description: "Hosting", quantity: 12, unitPrice: 15 },
+    ])
+  })
+
+  it("parses, formats and advances the frozen document date", () => {
+    const parsed = parseDocumentDate("2026-12-04")
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) throw new Error("the fixture date did not parse")
+    expect(formatDocumentDate(parsed.date)).toBe("Dec 4, 2026")
+    expect(formatDocumentDate(addDocumentDays(parsed.date, 30))).toBe("Jan 3, 2027")
+    expect(formatDocumentDate(addDocumentDays(parsed.date, -1))).toBe("Dec 3, 2026")
+    expect(parseDocumentDate("04/12/2026")).toEqual({
+      ok: false,
+      message: "Use a date like 2026-12-04.",
+    })
+    expect(parseDocumentDate("2026-02-30")).toEqual({
+      ok: false,
+      message: "That date does not exist. Use a date like 2026-12-04.",
+    })
+  })
+
+  it("builds the old filename slug", () => {
+    expect(slugifyReference("INV-104")).toBe("inv-104")
+    expect(slugifyReference("Réf 7 / Draft")).toBe("ref-7-draft")
+    expect(slugifyReference("---")).toBe("")
   })
 
   it("renders a loadable, metadata-free PDF without touching the clock", async () => {

@@ -1121,6 +1121,44 @@ describe("v1 recipe fixtures", () => {
         input: { type: "none" },
       },
       {
+        slug: "invoice-generator",
+        defaults: {
+          clientName: "Acme Studio",
+          invoiceNumber: "INV-104",
+          date: "2026-12-04",
+          lineItems: [
+            { description: "Brand design", quantity: 1, unitPrice: 1200 },
+            { description: "Hosting", quantity: 12, unitPrice: 15 },
+            { description: "Photo license", quantity: 3, unitPrice: 45 },
+          ],
+          taxPercent: 20,
+          discountPercent: 0,
+          notes: "Thank you. Payment due within 14 days.",
+        },
+        nonDefault: {
+          clientName: "Northwind",
+          invoiceNumber: "INV 7",
+          date: "2027-02-03",
+          lineItems: "Consulting | 2.5 | 400\nTravel | 1 | 125.50",
+          taxPercent: "7.5",
+          discountPercent: "5",
+          notes: "Pay in 30 days.",
+        },
+        nonDefaultValues: {
+          clientName: "Northwind",
+          invoiceNumber: "INV 7",
+          date: "2027-02-03",
+          lineItems: [
+            { description: "Consulting", quantity: 2.5, unitPrice: 400 },
+            { description: "Travel", quantity: 1, unitPrice: 125.5 },
+          ],
+          taxPercent: 7.5,
+          discountPercent: 5,
+          notes: "Pay in 30 days.",
+        },
+        input: { type: "none" },
+      },
+      {
         slug: "step-stride",
         defaults: { steps: 10000, stride: 0.75, strideUnit: "m", height: 175, outputUnit: "km" },
         nonDefault: {

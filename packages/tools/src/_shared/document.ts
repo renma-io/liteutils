@@ -76,6 +76,96 @@ export const roundMoney = (value: number): number => Math.round(value * 100) / 1
 export const parseMoney = (value: string): number =>
   Number.parseFloat(value.replaceAll(",", "").trim())
 
+/** One live editor row, before the amount is derived. */
+export interface DocumentLineItemInput {
+  readonly description: string
+  readonly quantity: number
+  readonly unitPrice: number
+}
+
+/**
+ * Convert the old `lineItems` textarea value into repeatable rows. The legacy
+ * page threw for a malformed row, but normalization cannot fail, so unusable
+ * rows are skipped and the preset's default rows are used when none survive.
+ */
+export const parseLegacyLineItems = (
+  text: string | undefined,
+  fallback: ReadonlyArray<DocumentLineItemInput>,
+): ReadonlyArray<DocumentLineItemInput> => {
+  if (text === undefined) return [...fallback]
+  const rows: Array<DocumentLineItemInput> = []
+  for (const line of text.split(/\r?\n/u)) {
+    const parts = line
+      .trim()
+      .split("|")
+      .map((part) => part.trim())
+    if (parts.length !== 3) continue
+    const description = parts[0] ?? ""
+    const quantity = parseMoney(parts[1] ?? "")
+    const unitPrice = parseMoney(parts[2] ?? "")
+    if (
+      description.length === 0 ||
+      !Number.isFinite(quantity) ||
+      quantity <= 0 ||
+      !Number.isFinite(unitPrice) ||
+      unitPrice < 0
+    ) {
+      continue
+    }
+    rows.push({ description, quantity, unitPrice })
+  }
+  return rows.length > 0 ? rows : [...fallback]
+}
+
+export type DocumentDateResult =
+  | { readonly ok: true; readonly date: Date }
+  | { readonly ok: false; readonly message: string }
+
+const DOCUMENT_DATE = /^(\d{4})-(\d{2})-(\d{2})$/u
+const documentDateFormat = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+})
+
+/** Parse the frozen page's strict `YYYY-MM-DD` date at noon UTC. */
+export const parseDocumentDate = (value: string): DocumentDateResult => {
+  const match = DOCUMENT_DATE.exec(value.trim())
+  if (match === null) {
+    return { ok: false, message: "Use a date like 2026-12-04." }
+  }
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const date = new Date(Date.UTC(year, month - 1, day, 12))
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return { ok: false, message: "That date does not exist. Use a date like 2026-12-04." }
+  }
+  return { ok: true, date }
+}
+
+export const formatDocumentDate = (date: Date): string => documentDateFormat.format(date)
+
+export const addDocumentDays = (date: Date, days: number): Date => {
+  const next = new Date(date.getTime())
+  next.setUTCDate(next.getUTCDate() + days)
+  return next
+}
+
+/** The frozen page's filename slug: ASCII-fold, lower-case, hyphenate. */
+export const slugifyReference = (value: string): string =>
+  value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, "-")
+    .replace(/^-+|-+$/gu, "")
+
 /** Parse `description | quantity | unit price` rows, one per non-blank line. */
 export const parseLineItems = (text: string): LineItemsResult => {
   const rows = text
