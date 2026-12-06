@@ -545,6 +545,13 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "none" },
       },
+      {
+        slug: "number-base-converter",
+        defaults: { value: "255", fromBase: 10, toBase: 16 },
+        nonDefault: { value: "ff", fromBase: "16", toBase: "2" },
+        nonDefaultValues: { value: "ff", fromBase: 16, toBase: 2 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

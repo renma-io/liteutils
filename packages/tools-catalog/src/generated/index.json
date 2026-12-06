@@ -1632,13 +1632,19 @@
   {
     "slug": "number-base-converter",
     "name": "Number Base Converter",
-    "description": "Binary, octal, decimal, hex, and any base from 2 to 36.",
-    "category": "utilities",
+    "description": "Convert whole numbers between binary, octal, decimal, hexadecimal and any base from 2 to 36.",
+    "category": "developer",
     "alsoIn": [],
-    "keywords": ["base", "shift", "number", "converter", "everyday"],
-    "icon": "compass",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "number base converter",
+      "binary to decimal",
+      "hex converter",
+      "octal converter",
+      "base 36"
+    ],
+    "icon": "hash",
+    "kind": "compute",
+    "impl": "number-base-converter",
     "accepts": [],
     "featured": false,
     "io": {
@@ -1646,7 +1652,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
