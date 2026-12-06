@@ -607,6 +607,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { stripMetadata: false },
       },
       {
+        slug: "folder-inspector",
+        defaults: { sortBy: "count" },
+        nonDefault: { sortBy: "size" },
+        nonDefaultValues: { sortBy: "size" },
+        input: { type: "files", tokens: ["any"], count: 2 },
+      },
+      {
         slug: "svg-to-png",
         defaults: { width: 512, height: 512, background: "#FFFFFF", transparent: true },
         nonDefault: {

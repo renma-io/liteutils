@@ -157,6 +157,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/flashcards/meta"),
     load: () => import("@liteutils/tools/flashcards"),
   },
+  "folder-inspector": {
+    meta: () => import("@liteutils/tools/folder-inspector/meta"),
+    load: () => import("@liteutils/tools/folder-inspector"),
+  },
   "fuel-economy-converter": {
     meta: () => import("@liteutils/tools/fuel-economy-converter/meta"),
     load: () => import("@liteutils/tools/fuel-economy-converter"),

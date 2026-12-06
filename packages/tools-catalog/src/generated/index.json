@@ -1039,14 +1039,15 @@
   {
     "slug": "folder-inspector",
     "name": "Folder Overview",
-    "description": "Count files by type across a dropped folder.",
+    "description": "Count files by type across a dropped folder, with sizes and share of the total.",
     "category": "files",
-    "alsoIn": [],
-    "keywords": ["folder", "map", "inspector", "desk"],
-    "icon": "drawer",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["utilities"],
+    "keywords": ["folder inspector", "folder map", "count files", "folder size by type"],
+    "icon": "folder",
+    "kind": "job",
+    "impl": "folder-inspector",
     "accepts": ["any"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
@@ -1055,7 +1056,8 @@
         "arity": "many"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
