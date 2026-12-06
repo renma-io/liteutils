@@ -748,6 +748,31 @@ describe("v1 recipe fixtures", () => {
         nonDefault: { inset: "true" },
         nonDefaultValues: { inset: true },
       },
+      {
+        slug: "gradient-generator",
+        defaults: {
+          type: "linear",
+          angle: 135,
+          shape: "circle",
+          position: "center",
+          colors: "#F4A261, #E76F51",
+        },
+        nonDefault: {
+          type: "radial",
+          angle: "45",
+          shape: "ellipse",
+          position: "50% 40%",
+          colors: "red, blue",
+        },
+        nonDefaultValues: {
+          type: "radial",
+          angle: 45,
+          shape: "ellipse",
+          position: "50% 40%",
+          colors: "red, blue",
+        },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

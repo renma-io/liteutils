@@ -1015,13 +1015,19 @@
   {
     "slug": "gradient-generator",
     "name": "Gradient Generator",
-    "description": "Linear, radial, and conic CSS gradients.",
+    "description": "Build linear, radial and conic CSS gradients from color stops, with a copy-ready background declaration.",
     "category": "design",
     "alsoIn": [],
-    "keywords": ["gradient", "sheet", "generator", "studio"],
+    "keywords": [
+      "gradient generator",
+      "css gradient",
+      "linear gradient",
+      "radial gradient",
+      "conic gradient"
+    ],
     "icon": "palette",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "gradient-generator",
     "accepts": [],
     "featured": false,
     "io": {
@@ -1029,7 +1035,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["css"]
       }
     }
   },

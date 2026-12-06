@@ -53,6 +53,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/flashcards/meta"),
     load: () => import("@liteutils/tools/flashcards"),
   },
+  "gradient-generator": {
+    meta: () => import("@liteutils/tools/gradient-generator/meta"),
+    load: () => import("@liteutils/tools/gradient-generator"),
+  },
   "json-formatter": {
     meta: () => import("@liteutils/tools/json-formatter/meta"),
     load: () => import("@liteutils/tools/json-formatter"),
