@@ -317,6 +317,7 @@ describe("v1 recipe fixtures", () => {
       readonly defaults: Readonly<Record<string, unknown>>
       readonly nonDefault: Readonly<Record<string, string>>
       readonly nonDefaultValues: Readonly<Record<string, unknown>>
+      readonly input?: FlowInput
     }> = [
       {
         slug: "case-converter",
@@ -383,6 +384,13 @@ describe("v1 recipe fixtures", () => {
           sort: true,
         },
       },
+      {
+        slug: "color-tools",
+        defaults: { color: "#F4A261", name: "Marigold" },
+        nonDefault: { color: "#2A9D8F", name: "Teal" },
+        nonDefaultValues: { color: "#2A9D8F", name: "Teal" },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {
@@ -405,7 +413,10 @@ describe("v1 recipe fixtures", () => {
         v: 1,
         values: fixture.nonDefaultValues,
       })
-      expect(planFlow(custom.steps, getTool, { type: "text" }).issues, fixture.slug).toEqual([])
+      expect(
+        planFlow(custom.steps, getTool, fixture.input ?? { type: "text" }).issues,
+        fixture.slug,
+      ).toEqual([])
 
       const twice = await normalizeRecipe(custom, recipeCatalog)
       expect(twice, fixture.slug).toEqual(custom)

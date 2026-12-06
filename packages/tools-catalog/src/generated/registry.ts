@@ -9,6 +9,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/case-converter/meta"),
     load: () => import("@liteutils/tools/case-converter"),
   },
+  "color-tools": {
+    meta: () => import("@liteutils/tools/color-tools/meta"),
+    load: () => import("@liteutils/tools/color-tools"),
+  },
   "compound-interest": {
     meta: () => import("@liteutils/tools/compound-interest/meta"),
     load: () => import("@liteutils/tools/compound-interest"),

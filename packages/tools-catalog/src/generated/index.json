@@ -359,13 +359,13 @@
   {
     "slug": "color-tools",
     "name": "Color Picker",
-    "description": "Pick and convert HEX, RGB, HSL, HSV, and OKLCH.",
+    "description": "Pick one color and read its HEX, RGB, HSL, HSV, OKLCH, alpha and CSS variables together.",
     "category": "design",
-    "alsoIn": [],
-    "keywords": ["color", "pick", "tools", "studio"],
+    "alsoIn": ["developer"],
+    "keywords": ["color picker", "hex to rgb", "hsl", "oklch", "css color", "color converter"],
     "icon": "palette",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "color-tools",
     "accepts": [],
     "featured": true,
     "io": {
@@ -373,7 +373,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
