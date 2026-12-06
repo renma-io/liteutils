@@ -427,6 +427,13 @@ describe("v1 recipe fixtures", () => {
         nonDefault: { indent: "4", minify: "true" },
         nonDefaultValues: { indent: "4", minify: true },
       },
+      {
+        slug: "bmi-calculator",
+        defaults: { units: "metric", height: 175, weight: 70 },
+        nonDefault: { units: "imperial", height: "69", weight: "154" },
+        nonDefaultValues: { units: "imperial", height: 69, weight: 154 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

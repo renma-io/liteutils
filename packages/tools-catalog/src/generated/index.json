@@ -181,13 +181,13 @@
   {
     "slug": "bmi-calculator",
     "name": "BMI Calculator",
-    "description": "BMI and a healthy weight range from height and weight.",
+    "description": "Find BMI and the healthy weight range for a height in metric or imperial units, with a plain band.",
     "category": "health",
-    "alsoIn": [],
-    "keywords": ["body", "index", "bmi", "calculator"],
+    "alsoIn": ["utilities"],
+    "keywords": ["bmi", "body mass index", "healthy weight", "body index", "health calculator"],
     "icon": "pulse",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "compute",
+    "impl": "bmi-calculator",
     "accepts": [],
     "featured": true,
     "io": {
@@ -195,7 +195,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
