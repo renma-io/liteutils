@@ -231,13 +231,19 @@
   {
     "slug": "border-radius",
     "name": "Border Radius",
-    "description": "Per-corner border-radius CSS.",
+    "description": "Set each corner of a border-radius, switch between pixels and percent, and copy a CSS-ready shape.",
     "category": "design",
     "alsoIn": [],
-    "keywords": ["corner", "rounder", "border", "radius", "studio"],
-    "icon": "palette",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "border radius",
+      "corner rounder",
+      "rounded corners",
+      "css radius",
+      "organic blob"
+    ],
+    "icon": "square",
+    "kind": "compute",
+    "impl": "border-radius",
     "accepts": [],
     "featured": false,
     "io": {
@@ -245,7 +251,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["css"]
       }
     }
   },

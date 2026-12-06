@@ -714,6 +714,34 @@ describe("v1 recipe fixtures", () => {
           redactNames: true,
         },
       },
+      {
+        slug: "border-radius",
+        defaults: {
+          mode: "rounded",
+          unit: "px",
+          topLeft: 12,
+          topRight: 4,
+          bottomRight: 12,
+          bottomLeft: 4,
+        },
+        nonDefault: {
+          mode: "organic",
+          unit: "%",
+          topLeft: "30",
+          topRight: "20",
+          bottomRight: "10",
+          bottomLeft: "5",
+        },
+        nonDefaultValues: {
+          mode: "organic",
+          unit: "%",
+          topLeft: 30,
+          topRight: 20,
+          bottomRight: 10,
+          bottomLeft: 5,
+        },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

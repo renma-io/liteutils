@@ -13,6 +13,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/bmi-calculator/meta"),
     load: () => import("@liteutils/tools/bmi-calculator"),
   },
+  "border-radius": {
+    meta: () => import("@liteutils/tools/border-radius/meta"),
+    load: () => import("@liteutils/tools/border-radius"),
+  },
   "case-converter": {
     meta: () => import("@liteutils/tools/case-converter/meta"),
     load: () => import("@liteutils/tools/case-converter"),
