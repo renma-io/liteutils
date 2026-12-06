@@ -5171,3 +5171,108 @@ recorded in Batch 7b.
   claimed yet.
 - **Commit:** the shared helper commit, ten port commits and two verification
   fixes above, then this record.
+
+## Phase 5.4: Desk file and archive job batch (batch 3)
+
+- **Date:** 2026-12-06. **Starting point:** HEAD `65ce515`
+  (`docs(plan): record phase 5.4 image job batch`), clean tree. This batch ports
+  nine Desk implementations covering ten legacy rows: the three archive jobs,
+  batch rename, duplicate finder, compare, checksum, hex viewer and the shared
+  inspector behind both File Peek and Type Sniff. `folder-inspector` is
+  deliberately left in the legacy drawer: its folder path picker needs the
+  blocked folder-input path, so it moves to a later batch with the remaining
+  file jobs. No media work was done.
+- **Shared foundation:** `2825f9a` adds `_shared/input.ts`,
+  `_shared/files.ts`, extends `_shared/zip.ts` and `_shared/fileFixtures.ts`,
+  and adds eight Vitest cases. The file helper carries Web Crypto hashing, head
+  and whole-file reads, relative paths, hex formatting, signature/MIME
+  detection and the expected-MIME table. The ZIP helper now reads the central
+  directory and decompresses selected entries, validates advertised sizes
+  before expansion (defaults: 4,096 entries, 128 MiB per entry, 256 MiB in
+  total), sanitizes entry paths and writes with a real level. A ZIP-bomb test
+  builds a small archive advertising an oversized entry and proves the reader
+  refuses it before allocating. `fflate@^0.8.3` is added to
+  `packages/tools/package.json` and the lockfile so `level` is honoured and
+  the shared writer/reader stay dependency-light; the batch-2 image ZIP helper
+  keeps its deterministic `zipBytes` path unchanged.
+- **Ports (old slug → preset, commit):** one implementation per commit.
+
+  | Old slug             | New preset            | Commit    |
+  | -------------------- | --------------------- | --------- |
+  | `zip-create`         | ZIP Creator           | `8f8a57d` |
+  | `zip-tool`           | ZIP Extractor         | `9a6e752` |
+  | `zip-browser`        | Archive Browser       | `d9d0485` |
+  | `batch-rename`       | Batch Rename          | `24e3ae0` |
+  | `duplicate-files`    | Duplicate File Finder | `dc83558` |
+  | `file-compare`       | File Compare          | `a5c7245` |
+  | `file-hash`          | File Hash             | `2e2ad7f` |
+  | `hex-viewer`         | Hex Viewer            | `5320a17` |
+  | `file-inspector`     | File Inspector        | `1ab2170` |
+  | `file-type-detector` | File Type Detector    | `1ab2170` |
+
+  `file-inspector` and `file-type-detector` share one implementation with a
+  locked `mode` field (`inspect` / `types`); the type detector accepts several
+  files, while the single-file preset ignores extras with a notice.
+
+- **Option fidelity:** every old id, default and range survives through
+  `legacyOptions`. `zip-create` keeps `archiveName` and `level` 0–9 (default
+  6); `zip-tool` keeps the `entries` grammar (bare paths, `[x]`/`[ ]`
+  checkboxes, `+`/`-`, `*`/`?` wildcards, `all`); `zip-browser` keeps
+  `maxEntries` 10–2,000 (default 200); `batch-rename` keeps the
+  `{name}`/`{index}`/`{ext}` pattern, `start` ≥ 1, width 1–8 and
+  `archiveName`; duplicate keeps SHA-256/SHA-512/SHA-1; checksum keeps
+  SHA-1/256/384/512, the uppercase toggle and SHA-256 default; hex keeps
+  `search` and a 16–4,096 byte window (default 256) with the 4 KB read cap;
+  both inspectors had no options. Bad or out-of-range legacy strings clamp to
+  the documented range.
+- **Thread routing and caps:** `zip-create` and `batch-rename` run on `main`
+  because `File.webkitRelativePath` is lost through worker structured cloning;
+  both accept at most 500 files so one main-thread batch stays bounded. The
+  other seven implementations run in the pooled worker. `zip-tool`
+  decompresses only the selected entries after the central-directory size
+  check; `zip-browser` reads directory metadata and at most ten nested `.zip`
+  entries one level deep; `file-hash`, duplicate and compare use Web Crypto;
+  hex reads only the first 4 KB; the inspectors read at most 64 bytes per
+  file.
+- **Tests:** each implementation folder adds a Vitest suite (5–6 tests) with
+  known digests, selection-grammar, collision, mismatch and edge cases plus
+  legacy-option normalization. `apps/web/src/flow/fixtures.test.ts` gained a
+  default and non-default fixture for all ten old slugs, including the shared
+  `impl` for `file-type-detector`. `e2e/jobs.spec.ts` gained ten cases:
+  sample → run → result/download for the archive trio, folder-path preservation
+  for `zip-create`, main-thread and zero-worker assertions for batch rename,
+  two identical dropped files for duplicate/compare, SHA-256 output for
+  checksum, the sample hex dump and both inspector presets. The legacy
+  auto-generated tests shrink as each slug moves to the new host.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm run catalog:check
+  # pages 144 · implementations 107 · legacy 32
+
+  pnpm check
+  # 18/18 Turbo tasks successful
+  # toolkit 85, tools 734, flow 34, machines 10, web 143, catalog 17
+  # = 1,023 passed, 0 failed or skipped (+59 over batch 2)
+
+  pnpm build
+  # 631 JS chunks and 328 HTML pages audited; static export audit passed
+  # entry 17.3 KB gzip (budget 20 KB), home 75.7 KB, largest 171.8 KB gzip
+
+  pnpm e2e
+  # 422 passed (7.2m), Chromium and dev projects
+  ```
+
+- **Bundle note:** the nine implementation chunks are 0.89–1.93 KB gzip
+  (`file-hash` 0.89, `zip-create` 1.02, `batch-rename` 1.19, `file-compare`
+  1.28, `duplicate-files` 1.29, `file-inspector` 1.47, `hex-viewer` 1.59,
+  `zip-browser` 1.65, `zip-tool` 1.93). The shared `zip` helper is 2.11 KB
+  gzip, `files` 1.28 KB and `input` 0.30 KB; they are split out of the per-job
+  chunks. `fflate` adds about 0.9 KB gzip over the batch-2 ZIP helper while
+  covering reads, central-directory inspection and level-aware writes.
+- **Deferred:** 32 legacy implementations remain (media, remaining file jobs
+  including `folder-inspector`, and documents). The phase-level
+  zero-legacy-jobs target is not claimed.
+- **Commits:** `2825f9a` helpers, nine port commits in the table,
+  `9962889` corrects the hex E2E assertion to the small sample's
+  "Whole file shown." branch, then this record.
