@@ -173,6 +173,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-merge/meta"),
     load: () => import("@liteutils/tools/pdf-merge"),
   },
+  "pdf-split": {
+    meta: () => import("@liteutils/tools/pdf-split/meta"),
+    load: () => import("@liteutils/tools/pdf-split"),
+  },
   "percentage-calculator": {
     meta: () => import("@liteutils/tools/percentage-calculator/meta"),
     load: () => import("@liteutils/tools/percentage-calculator"),

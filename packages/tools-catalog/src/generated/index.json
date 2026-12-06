@@ -2081,23 +2081,26 @@
   {
     "slug": "pdf-split",
     "name": "Split PDF",
-    "description": "Split by page range, every page, or every N pages.",
+    "description": "Break one PDF into separate files by page range, single page or fixed chunks.",
     "category": "pdf",
     "alsoIn": [],
-    "keywords": ["paper", "split", "pdf", "paperwork"],
-    "icon": "folder",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["split pdf", "pdf splitter", "separate pdf pages", "extract pdf pages"],
+    "icon": "split",
+    "kind": "job",
+    "impl": "pdf-split",
     "accepts": ["pdf"],
+    "acceptsMin": 1,
     "featured": true,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["pdf"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "many"
       }
     }
   },

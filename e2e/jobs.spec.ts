@@ -111,3 +111,24 @@ test("pdf merge runs in a pooled worker without main-thread long tasks", async (
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
 })
+
+test("pdf split writes one PDF per range from a sample", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/pdf-split")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("Pages: 3")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Split sample.pdf (3 pages) into 2 PDFs:",
+  )
+  await expect(page.getByTestId("job-result")).toContainText("sample-pages-1-2.pdf")
+  await expect(page.getByTestId("job-result")).toContainText("sample-page-3.pdf")
+  expect(await workerStarts(page), "the split must run in a pooled worker").toBeGreaterThan(0)
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="sample-pages-1-2.pdf"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+})

@@ -1357,6 +1357,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { outputName: "bundle.pdf" },
         input: { type: "files", tokens: ["pdf"], count: 2 },
       },
+      {
+        slug: "pdf-split",
+        defaults: { mode: "ranges", ranges: "1-2, 3", chunkSize: 2 },
+        nonDefault: { mode: "chunks", ranges: "2-4", chunkSize: "5" },
+        nonDefaultValues: { mode: "chunks", ranges: "2-4", chunkSize: 5 },
+        input: { type: "files", tokens: ["pdf"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {
