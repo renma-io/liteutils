@@ -78,24 +78,27 @@
   },
   {
     "slug": "audio-waveform",
-    "name": "Waveform Viewer",
-    "description": "Render a waveform image for any audio file.",
+    "name": "Waveform Image",
+    "description": "Draw a clean waveform PNG from any audio file, with your own colours and size.",
     "category": "media",
     "alsoIn": [],
-    "keywords": ["waveform", "audio", "motion"],
+    "keywords": ["waveform image", "audio waveform", "sound wave png", "audio visualizer"],
     "icon": "waveform",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "job",
+    "impl": "audio-waveform",
     "accepts": ["video", "audio"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["video", "audio"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },

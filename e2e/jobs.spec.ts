@@ -868,3 +868,25 @@ test("audio extractor writes WAV from the sample and a recorded soundtrack", asy
   expect(secondBytes.subarray(0, 4).toString()).toBe("RIFF")
   expect(wavHasSound(secondBytes), "the recorded oscillator must survive extraction").toBe(true)
 })
+
+test("waveform renderer draws the sample audio and downloads a PNG", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/audio-waveform")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.wav")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Rendered sample.wav")
+  await expect(page.getByTestId("job-result")).toContainText("1200 × 320 px")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-waveform.png"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8)).toEqual(
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  )
+  expect(bytes.readUInt32BE(16)).toBe(1200)
+  expect(bytes.readUInt32BE(20)).toBe(320)
+})

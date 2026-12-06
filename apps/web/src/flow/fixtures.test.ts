@@ -1668,6 +1668,31 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { start: 0.2, end: 1.4 },
         input: { type: "files", tokens: ["video", "audio"], count: 1 },
       },
+      {
+        slug: "audio-waveform",
+        defaults: {
+          width: 1200,
+          height: 320,
+          color: "#211D17",
+          background: "#F4F0E8",
+          transparent: true,
+        },
+        nonDefault: {
+          width: "800",
+          height: "200",
+          color: "#000000",
+          background: "#FFFFFF",
+          transparent: "false",
+        },
+        nonDefaultValues: {
+          width: 800,
+          height: 200,
+          color: "#000000",
+          background: "#FFFFFF",
+          transparent: false,
+        },
+        input: { type: "files", tokens: ["video", "audio"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {
