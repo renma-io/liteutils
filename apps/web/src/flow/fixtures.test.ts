@@ -607,6 +607,25 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { stripMetadata: false },
       },
       {
+        slug: "pdf-to-images",
+        defaults: { format: "png", dpi: 150, pages: "all", quality: 90, prefix: "page" },
+        nonDefault: {
+          format: "jpeg",
+          dpi: "300",
+          pages: "1-2",
+          quality: "80",
+          prefix: "slide",
+        },
+        nonDefaultValues: {
+          format: "jpeg",
+          dpi: 300,
+          pages: "1-2",
+          quality: 80,
+          prefix: "slide",
+        },
+        input: { type: "files", tokens: ["pdf"], count: 1 },
+      },
+      {
         slug: "folder-inspector",
         defaults: { sortBy: "count" },
         nonDefault: { sortBy: "size" },

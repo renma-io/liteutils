@@ -313,6 +313,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-split/meta"),
     load: () => import("@liteutils/tools/pdf-split"),
   },
+  "pdf-to-images": {
+    meta: () => import("@liteutils/tools/pdf-to-images/meta"),
+    load: () => import("@liteutils/tools/pdf-to-images"),
+  },
   "pdf-watermark": {
     meta: () => import("@liteutils/tools/pdf-watermark/meta"),
     load: () => import("@liteutils/tools/pdf-watermark"),

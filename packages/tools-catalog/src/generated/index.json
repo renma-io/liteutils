@@ -2199,23 +2199,26 @@
   {
     "slug": "pdf-to-images",
     "name": "PDF to Images",
-    "description": "Render pages to PNG or JPEG at any DPI.",
+    "description": "Render PDF pages to PNG or JPEG at any DPI, with a page range and file prefix.",
     "category": "pdf",
-    "alsoIn": [],
-    "keywords": ["paper", "to", "photo", "pdf", "images", "paperwork"],
-    "icon": "folder",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["images", "files"],
+    "keywords": ["pdf to png", "pdf to jpeg", "pdf to images", "render pdf", "pdf pages"],
+    "icon": "image",
+    "kind": "job",
+    "impl": "pdf-to-images",
     "accepts": ["pdf"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["pdf"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "many"
       }
     }
   },

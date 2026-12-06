@@ -208,6 +208,26 @@ export const parseRangeGroups = (spec: string, pageCount: number): number[][] =>
   return tokens.map((token) => resolveRangeToken(token, pageCount))
 }
 
+/** Parsed page indexes (zero-based), de-duplicated in input order. */
+export const parsePageList = (
+  spec: string,
+  pageCount: number,
+  allWhenBlank: boolean,
+): number[] => {
+  const trimmed = spec.trim()
+  if (trimmed.length === 0) {
+    if (allWhenBlank) return Array.from({ length: pageCount }, (_, index) => index)
+    pdfInputError("Add at least one page or range.")
+  }
+  const pages: number[] = []
+  for (const group of parseRangeGroups(trimmed, pageCount)) {
+    for (const page of group) {
+      if (!pages.includes(page)) pages.push(page)
+    }
+  }
+  return pages
+}
+
 export const pageSlug = (pages: ReadonlyArray<number>): string => {
   if (pages.length === 0) return "pages-none"
   const first = pages[0] ?? 0
