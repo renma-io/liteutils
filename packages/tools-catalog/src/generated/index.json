@@ -394,22 +394,29 @@
   {
     "slug": "color-blindness-simulator",
     "name": "Color Blindness Simulator",
-    "description": "Preview palettes under common color-vision deficiencies.",
+    "description": "Preview colours through protanopia, deuteranopia, tritanopia and achromatopsia.",
     "category": "design",
-    "alsoIn": [],
-    "keywords": ["color", "blind", "check", "blindness", "simulator", "studio"],
-    "icon": "palette",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["image", "svg"],
+    "alsoIn": ["health"],
+    "keywords": [
+      "color blindness simulator",
+      "color blind preview",
+      "deuteranopia",
+      "protanopia",
+      "accessibility colors"
+    ],
+    "icon": "eye",
+    "kind": "compute",
+    "impl": "color-blindness-simulator",
+    "accepts": ["text"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": ["svg"]
+        "formats": ["text"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
