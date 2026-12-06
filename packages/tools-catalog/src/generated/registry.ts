@@ -93,6 +93,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/grocery-scaler/meta"),
     load: () => import("@liteutils/tools/grocery-scaler"),
   },
+  "ingredient-converter": {
+    meta: () => import("@liteutils/tools/ingredient-converter/meta"),
+    load: () => import("@liteutils/tools/ingredient-converter"),
+  },
   "json-formatter": {
     meta: () => import("@liteutils/tools/json-formatter/meta"),
     load: () => import("@liteutils/tools/json-formatter"),

@@ -1013,6 +1013,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { factor: 1.5 },
         input: { type: "text" },
       },
+      {
+        slug: "ingredient-converter",
+        defaults: { ingredient: "flour", amount: 1, unit: "cups" },
+        nonDefault: { ingredient: "sugar", amount: "2", unit: "tbsp" },
+        nonDefaultValues: { ingredient: "sugar", amount: 2, unit: "tbsp" },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {
