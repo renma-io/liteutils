@@ -35,6 +35,7 @@ export const AppRoute = Route.union({
   /** Development-only renderer galleries. Never added to PRERENDER_PATHS. */
   Dev: Route.make("/dev/blocks"),
   DevFields: Route.make("/dev/fields"),
+  DevJob: Route.make("/dev/job"),
   NotFound: Route.make("/*"),
 })
 

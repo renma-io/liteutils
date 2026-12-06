@@ -4798,3 +4798,90 @@ recorded in Batch 7b.
   and 5.4 removes `LEGACY_WORKER_SAFE` when `pdf-merge` becomes a job port.
 - **Commit:** `feat(workers/web/machines)`. The tree was clean before the
   change; this record and the implementation are committed together.
+
+## Phase 5.2: Job host and dev fixture
+
+- **Date:** 2026-12-06. **Starting point:** HEAD `51a6a4a`
+  (`feat(workers/web/machines): add pooled job worker host`). No catalog job
+  is ported yet, so this batch builds the real host for future `kind: "job"`
+  entries and exercises every state through a dev-only `/dev/job` fixture.
+  `LegacyHost` and the temporary `pdf-merge` worker bridge are unchanged.
+- **Host loading:** `apps/web/src/hosts/JobHost.ts` builds one component from
+  a loaded `JobDefinition`; `JobHostLoader.ts` keeps one `Component.lazy` per
+  slug and loads the definition and host chunk together. `ToolPage` branches
+  on `kind === "job" && impl !== "legacy"` before its own header and status
+  line, so the host owns the header primary action and the one status line.
+  Legacy entries still render `LegacyHost`. `App.preloadRoute` and
+  `entry-client.ts` warm the job host for a job route.
+- **Empty:** the workspace is one dropzone card. Its heading and accepted
+  types are generated from `accepts` (`Drop PDFs to merge`), **Choose files**
+  is a `FileDrop` trigger, **Try a sample** appears when `sample` is set,
+  paste uses the same message, and matching Desk entries can be staged from
+  the card.
+- **Shell drops:** `jobEvents.ts` adds a validated `CustomEvent` bridge. On a
+  job route `App` forwards the actual `File[]` to the mounted host instead of
+  staging them into its route model, so the host owns remove, reorder and
+  start over and can inspect the files directly. Other routes keep the old
+  staging path and the shell toast.
+- **Staged:** file cards show a preview (image, PDF iframe or icon), name,
+  size, up to three `inspect` facts and **Remove**. `SortableList` reorders
+  them when `accepts.multiple`; **Add more** is hidden at the single-file or
+  maximum-file limit. The options panel is a 288 px right column at
+  ≥ 1024 px and a bottom sheet behind a sticky bar below it; the primary
+  action is in the header and again at the end of the panel. Preset-locked
+  fields are omitted and raw defaults merge preset defaults with locks.
+- **Running, done and failed:** the progress card shows stage, percentage and
+  **Cancel**, and the status line mirrors it. Completed runs render
+  `ResultBlocks` with host-owned object URLs, **Download all (ZIP)** when
+  there is more than one file, **Save to Desk** and **Start over** (which
+  keeps the options). The ZIP uses fflate's streaming `Zip`/`ZipDeflate`,
+  unique entry names and a name derived from the first output. Failed runs
+  keep the files and show the reason plus **Retry**; cancelled runs keep the
+  files and offer **Run again**.
+- **Live jobs:** when `meta.live` is set and the input is at most 25 MB, a
+  valid field change schedules a re-run after 300 ms. Changing a field during
+  a run cancels it first and runs again once the pipeline settles. The dev
+  fixture is live so the debounce, cancellation and output refresh are
+  exercised.
+- **Inspection:** `commands/JobFiles.ts` resolves staged ids through
+  `FileWorkspace`, calls `definition.inspect` on the main thread and mints
+  image/PDF preview URLs. Removed cards, replaced inspections, start over and
+  old results release their URLs. The fixture uses real pdf-lib merges,
+  page-count facts, a slow mode, a one-shot failure and two output files.
+- **Tests:**
+  - `apps/web/src/hosts/jobHostModel.test.ts` has 15 cases for accept copy,
+    file matching, byte/page summaries, run labels, the live cap, output
+    counts and ZIP naming.
+  - `e2e/dev/job.spec.ts` has six tests: empty → sample → run → ZIP (checked
+    by `PK` magic bytes) → Save to Desk → Start over; drop → inspect →
+    reorder → remove; live re-run after a field change; cancel; failure with
+    Retry; and the 390×844 choose-files and bottom-sheet layout.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm check
+  # typecheck, lint and both boundary guards passed
+  # toolkit 85, flow 31, machines 10, tools 572, web 137, catalog 17
+  # = 852 passed, 0 failed or skipped
+
+  pnpm build
+  # 500 JS chunks and 328 HTML pages audited; static export audit passed
+  # entry 18.8 KB gzip (budget 20 KB), home 75.6 KB, largest 171.8 KB gzip
+
+  pnpm e2e --project=dev e2e/dev/job.spec.ts
+  # 6 passed
+
+  pnpm e2e
+  # 422 passed (including the six dev job tests)
+  ```
+
+- **Budget note:** lazily loading `JobHost.ts` and the definition kept the
+  eager entry at 18.8 KB gzip, so the Phase 5.1 suggestion to split `JobPool`
+  behind a lazy layer was not needed in this batch. The production bundle has
+  no fixture implementation and `/dev/job` returns 404.
+- **Deferred:** the many-files-on-a-one-file-job stack and the header's
+  "Run on each file separately" action belong to the stack queue (Phase 6).
+  No job implementation has been ported yet, so 5.4 replaces the dev fixture
+  with real job pages.
+- **Commit:** `feat(web/hosts)`. The tree was clean before the change; this
+  record and the implementation are committed together.

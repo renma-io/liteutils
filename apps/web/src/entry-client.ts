@@ -214,6 +214,8 @@ if (toolMatch?.[1] !== undefined) {
   const tool = getTool(slug)
   if (tool?.kind === "compute") {
     await preloadRoute(AppRoute.Tool({ params: { slug } }))
+  } else if (tool?.kind === "job" && tool.impl !== "legacy") {
+    await preloadRoute(AppRoute.Tool({ params: { slug } }))
   } else {
     await Promise.all([preloadToolModule(slug), preloadRoute(AppRoute.Tool({ params: { slug } }))])
   }
@@ -235,6 +237,8 @@ if (toolMatch?.[1] !== undefined) {
   await preloadRoute(AppRoute.Dev())
 } else if (import.meta.env.DEV && (path === "/dev/fields" || path === "/dev/fields/")) {
   await preloadRoute(AppRoute.DevFields())
+} else if (import.meta.env.DEV && (path === "/dev/job" || path === "/dev/job/")) {
+  await preloadRoute(AppRoute.DevJob())
 }
 
 const RouterLive = BrowserRouter.layer({ routes: AppRoute })

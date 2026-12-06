@@ -10,6 +10,8 @@ import { FAVORITES_CHANGED_EVENT, listFavorites } from "./favoritesStore.ts"
 import { HISTORY_CHANGED_EVENT, listHistory, HistoryState } from "./historyStore.ts"
 import { preloadLegacyHost } from "./hosts/LegacyHost.ts"
 import { preloadComputeHost } from "./hosts/ComputeHostLoader.ts"
+import { preloadJobHost } from "./hosts/JobHostLoader.ts"
+import { JOB_FILES_EVENT, type JobFilesEventDetail } from "./hosts/jobEvents.ts"
 import { Icon } from "./Icon.ts"
 import { PwaLifecycle } from "./layers/PwaLifecycleActor.ts"
 import { AllToolsPage } from "./pages/AllToolsPage.ts"
@@ -54,6 +56,40 @@ const DevFieldsRouteLazy = import.meta.env.DEV
       import("./dev/DevFieldsRoute.ts").then((module) => module.DevFieldsRoute),
     )
   : undefined
+const DevJobRouteLazy = import.meta.env.DEV
+  ? Component.lazy("DevJobRoute", () =>
+      import("./dev/DevJobRoute.ts").then((module) => module.DevJobPage),
+    )
+  : undefined
+
+/**
+ * The shell's FileDrop sees files before a route can. New job pages need the
+ * actual `File` values, so they get a CustomEvent instead of the route model;
+ * the job host stages, inspects and removes them itself.
+ */
+const DispatchJobFiles = Command.make(
+  "DispatchJobFiles",
+  {
+    args: {
+      slug: Schema.String,
+      files: Schema.Array(Schema.instanceOf(File)),
+    },
+  },
+  ({ slug, files }) =>
+    Effect.sync(() => {
+      if (typeof document === "undefined") return Component.noop
+      const detail: JobFilesEventDetail = { slug, files: [...files] }
+      document.dispatchEvent(new CustomEvent<JobFilesEventDetail>(JOB_FILES_EVENT, { detail }))
+      return Component.noop
+    }),
+)
+
+const jobSlugFor = (route: typeof AppRoute.Type): string | undefined => {
+  if (route._tag === "DevJob") return "dev-job"
+  if (route._tag !== "Tool") return undefined
+  const tool = getTool(route.params.slug)
+  return tool?.kind === "job" && tool.impl !== "legacy" ? tool.slug : undefined
+}
 
 /**
  * The browser entry calls this before hydrating a prerendered route, so the
@@ -66,7 +102,11 @@ export const preloadRoute = (route: typeof AppRoute.Type): Promise<void> => {
       return preloadHomeDrop()
     case "Tool": {
       const tool = getTool(route.params.slug)
-      return tool?.kind === "compute" ? preloadComputeHost(tool.slug) : preloadLegacyHost()
+      return tool?.kind === "compute"
+        ? preloadComputeHost(tool.slug)
+        : tool?.kind === "job" && tool.impl !== "legacy"
+          ? preloadJobHost(tool.slug)
+          : preloadLegacyHost()
     }
     case "Desk":
       return DeskPageLazy.preload()
@@ -87,6 +127,10 @@ export const preloadRoute = (route: typeof AppRoute.Type): Promise<void> => {
     case "DevFields":
       return import.meta.env.DEV && DevFieldsRouteLazy !== undefined
         ? DevFieldsRouteLazy.preload()
+        : Promise.resolve()
+    case "DevJob":
+      return import.meta.env.DEV && DevJobRouteLazy !== undefined
+        ? DevJobRouteLazy.preload()
         : Promise.resolve()
     default:
       return Promise.resolve()
@@ -113,8 +157,14 @@ const devFieldsPage = (h: Html.H<Message>) =>
     ? DevFieldsRouteLazy(h, { fallback: () => pageFallback(h) })
     : NotFoundPage(h)
 
+const devJobPage = (h: Html.H<Message>) =>
+  import.meta.env.DEV && DevJobRouteLazy !== undefined
+    ? DevJobRouteLazy(h, { fallback: () => pageFallback(h) })
+    : NotFoundPage(h)
+
 const canonicalPath = (route: typeof AppRoute.Type): string =>
-  (route._tag === "Dev" || route._tag === "DevFields") && !import.meta.env.DEV
+  (route._tag === "Dev" || route._tag === "DevFields" || route._tag === "DevJob") &&
+  !import.meta.env.DEV
     ? "/404"
     : pathOf(route)
 
@@ -208,6 +258,10 @@ const titleOf = (route: typeof AppRoute.Type): string => {
       return import.meta.env.DEV
         ? "Field gallery (development) — Liteutils"
         : "Page not found — Liteutils"
+    case "DevJob":
+      return import.meta.env.DEV
+        ? "Job host fixture (development) — Liteutils"
+        : "Page not found — Liteutils"
     case "NotFound":
       return "Page not found — Liteutils"
     default:
@@ -248,6 +302,10 @@ const descriptionOf = (route: typeof AppRoute.Type): string => {
     case "DevFields":
       return import.meta.env.DEV
         ? "Every FieldSpec control, with inline issues and keyboard operation. Development only."
+        : "The page you requested does not exist."
+    case "DevJob":
+      return import.meta.env.DEV
+        ? "A development-only job page that exercises the empty, running, cancelled, failed and done states. Development only."
         : "The page you requested does not exist."
     case "NotFound":
       return "The page you requested does not exist."
@@ -379,7 +437,11 @@ export const App = Html.component({
           updateReady: message.updateReady,
           installAvailable: message.installAvailable,
         }
-      case "FilesPicked":
+      case "FilesPicked": {
+        const jobSlug = jobSlugFor(model.route)
+        if (jobSlug !== undefined) {
+          return $.run(DispatchJobFiles.make({ slug: jobSlug, files: [...message.files] }))
+        }
         return $.run(
           StageFiles.make({ files: message.files }).pipe(
             Command.map((files) =>
@@ -393,6 +455,7 @@ export const App = Html.component({
             ),
           ),
         )
+      }
       case "FilesStaged":
         return {
           ...model,
@@ -532,7 +595,9 @@ export const App = Html.component({
                                 ? devPage(h)
                                 : route._tag === "DevFields"
                                   ? devFieldsPage(h)
-                                  : NotFoundPage(h)
+                                  : route._tag === "DevJob"
+                                    ? devJobPage(h)
+                                    : NotFoundPage(h)
 
         return drop.root(h.div.class("app-shell")).children(
           Sidebar(h, {
