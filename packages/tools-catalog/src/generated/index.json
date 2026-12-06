@@ -1079,23 +1079,30 @@
   },
   {
     "slug": "grocery-scaler",
-    "name": "Grocery Scale",
-    "description": "Scale a shopping list with the recipe.",
+    "name": "Grocery Scaler",
+    "description": "Scale a shopping list by any factor, keeping units and line breaks, with every quantity multiplied in place.",
     "category": "kitchen",
     "alsoIn": [],
-    "keywords": ["grocery", "scale", "scaler", "kitchen"],
-    "icon": "pot",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": [],
+    "keywords": [
+      "grocery scaler",
+      "shopping list multiplier",
+      "scale a recipe list",
+      "double ingredients",
+      "quantity multiplier"
+    ],
+    "icon": "list",
+    "kind": "compute",
+    "impl": "grocery-scaler",
+    "accepts": ["text", "markdown"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": []
+        "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

@@ -1006,6 +1006,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { food: "lamb", weight: 2.2, temperature: 180 },
         input: { type: "none" },
       },
+      {
+        slug: "grocery-scaler",
+        defaults: { factor: 2 },
+        nonDefault: { factor: "1.5" },
+        nonDefaultValues: { factor: 1.5 },
+        input: { type: "text" },
+      },
     ]
 
     for (const fixture of fixtures) {

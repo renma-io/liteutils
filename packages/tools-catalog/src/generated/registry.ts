@@ -89,6 +89,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/gradient-generator/meta"),
     load: () => import("@liteutils/tools/gradient-generator"),
   },
+  "grocery-scaler": {
+    meta: () => import("@liteutils/tools/grocery-scaler/meta"),
+    load: () => import("@liteutils/tools/grocery-scaler"),
+  },
   "json-formatter": {
     meta: () => import("@liteutils/tools/json-formatter/meta"),
     load: () => import("@liteutils/tools/json-formatter"),
