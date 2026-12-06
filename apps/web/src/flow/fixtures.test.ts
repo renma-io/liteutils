@@ -1120,6 +1120,25 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { mode: "bedtime", wakeTime: "06:30", bedtime: "22:30", cycles: 5 },
         input: { type: "none" },
       },
+      {
+        slug: "step-stride",
+        defaults: { steps: 10000, stride: 0.75, strideUnit: "m", height: 175, outputUnit: "km" },
+        nonDefault: {
+          steps: "5000",
+          stride: "70",
+          strideUnit: "cm",
+          height: "180",
+          outputUnit: "mi",
+        },
+        nonDefaultValues: {
+          steps: 5000,
+          stride: 70,
+          strideUnit: "cm",
+          height: 180,
+          outputUnit: "mi",
+        },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

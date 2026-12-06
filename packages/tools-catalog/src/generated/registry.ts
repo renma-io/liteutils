@@ -233,6 +233,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/sql-formatter/meta"),
     load: () => import("@liteutils/tools/sql-formatter"),
   },
+  "step-stride": {
+    meta: () => import("@liteutils/tools/step-stride/meta"),
+    load: () => import("@liteutils/tools/step-stride"),
+  },
   "tdee-calculator": {
     meta: () => import("@liteutils/tools/tdee-calculator/meta"),
     load: () => import("@liteutils/tools/tdee-calculator"),
