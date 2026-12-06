@@ -30,7 +30,7 @@ test("a PDF dropped on home suggests Merge PDF and arrives staged", async ({ pag
 
   await merge.click()
   await expect(page).toHaveURL(/\/tools\/pdf-merge\/?$/)
-  await expect(page.locator(".staged-list li", { hasText: "home-drop.pdf" })).toBeVisible()
+  await expect(page.getByTestId("job-file")).toContainText("home-drop.pdf")
 
   expect(externalRequests).toEqual([])
 })

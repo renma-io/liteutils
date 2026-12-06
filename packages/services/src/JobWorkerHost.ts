@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Schema, Stream } from "effect"
-import { CancelledError, EngineId, WorkerCrashedError } from "@liteutils/domain"
+import { CancelledError, WorkerCrashedError } from "@liteutils/domain"
 
 /**
  * The message a job page sends to a worker-backed job host. `values` are the
@@ -17,22 +17,11 @@ export const JobWorkerRequest = Schema.Struct({
 export type JobWorkerRequest = typeof JobWorkerRequest.Type
 
 /**
- * A temporary bridge for the frozen legacy workbench: the Phase 5.1 long-task
- * proof runs the legacy PDF merge in the pool instead of on the main thread.
- * Phase 5.4 replaces it with a ported job implementation.
+ * The pooled transport has one request shape. The alias keeps the existing
+ * `WorkerJobRequest` schema and call sites stable now that the temporary
+ * legacy bridge is gone.
  */
-export const LegacyWorkerRequest = Schema.Struct({
-  type: Schema.Literal("legacy"),
-  jobId: Schema.String,
-  toolSlug: Schema.String,
-  engineId: EngineId,
-  files: Schema.Array(Schema.instanceOf(File)),
-  text: Schema.String,
-  options: Schema.Record(Schema.String, Schema.Unknown),
-})
-export type LegacyWorkerRequest = typeof LegacyWorkerRequest.Type
-
-export const WorkerJobRequest = Schema.Union([JobWorkerRequest, LegacyWorkerRequest])
+export const WorkerJobRequest = JobWorkerRequest
 export type WorkerJobRequest = typeof WorkerJobRequest.Type
 
 export type JobWorkerEvent =

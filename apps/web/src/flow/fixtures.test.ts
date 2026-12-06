@@ -1350,6 +1350,13 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "none" },
       },
+      {
+        slug: "pdf-merge",
+        defaults: { outputName: "merged.pdf" },
+        nonDefault: { outputName: "bundle.pdf" },
+        nonDefaultValues: { outputName: "bundle.pdf" },
+        input: { type: "files", tokens: ["pdf"], count: 2 },
+      },
     ]
 
     for (const fixture of fixtures) {

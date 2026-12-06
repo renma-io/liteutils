@@ -166,14 +166,14 @@ describe("catalog integrity", () => {
 
   it.effect("keeps the full legacy manifest behind the generated entry", () =>
     Effect.sync(() => {
-      const manifest = getLegacyManifest("pdf-merge")
+      const manifest = getLegacyManifest("pdf-redact")
       assert.isDefined(manifest)
       if (manifest === undefined) return
       assert.equal(manifest.primaryCategory, "paperwork")
       assert.isTrue(manifest.fields.length > 0)
       assert.equal(manifest.inputMode, "files")
       assert.equal(manifest.sample, "pdf")
-      assert.equal(getTool("pdf-merge")?.kind, "legacy")
+      assert.equal(getTool("pdf-redact")?.kind, "legacy")
     }),
   )
 
@@ -225,7 +225,7 @@ describe("catalog integrity", () => {
         }
       }
 
-      assert.isUndefined(yield* Effect.promise(() => loadToolDefinition("pdf-merge")))
+      assert.isUndefined(yield* Effect.promise(() => loadToolDefinition("pdf-redact")))
     }),
   )
 

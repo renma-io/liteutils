@@ -7,7 +7,6 @@ export { ClipboardService, type ClipboardServiceApi } from "./ClipboardService.t
 export {
   JobWorkerHost,
   JobWorkerRequest,
-  LegacyWorkerRequest,
   WorkerJobRequest,
   type JobWorkerChannel,
   type JobWorkerEvent,

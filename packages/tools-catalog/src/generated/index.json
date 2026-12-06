@@ -1963,14 +1963,15 @@
   {
     "slug": "pdf-merge",
     "name": "Merge PDF",
-    "description": "Combine several PDFs into one document, in the order you choose.",
+    "description": "Combine two or more PDFs into one document, in the order you stage them.",
     "category": "pdf",
     "alsoIn": [],
-    "keywords": ["paper", "stack", "pdf", "merge", "paperwork"],
-    "icon": "folder",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["merge pdf", "combine pdf files", "join pdfs", "pdf merger"],
+    "icon": "merge",
+    "kind": "job",
+    "impl": "pdf-merge",
     "accepts": ["pdf"],
+    "acceptsMin": 1,
     "featured": true,
     "io": {
       "in": {
@@ -1979,7 +1980,9 @@
         "arity": "many"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
       }
     }
   },

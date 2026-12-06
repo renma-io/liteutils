@@ -1,14 +1,6 @@
 /// <reference lib="webworker" />
-import { Effect, Stream } from "effect"
-import type {
-  JobWorkerEvent,
-  JobWorkerRequest,
-  LegacyWorkerRequest,
-  WorkerJobRequest,
-} from "@liteutils/services"
+import type { JobWorkerEvent, JobWorkerRequest, WorkerJobRequest } from "@liteutils/services"
 import type { Result } from "@liteutils/toolkit"
-import { loadToolModule } from "@liteutils/tools-catalog/loaders"
-import { artifactFile } from "@liteutils/tools-catalog/artifacts"
 import { loadRegistered } from "@liteutils/tools-catalog/registry"
 import type { JobHostRequest, JobHostResponse } from "./protocol.ts"
 import { asJobDefinition, decodeJobValues, isResult, messageOf } from "./jobValues.ts"
@@ -60,50 +52,6 @@ const runCatalogJob = async (
   return result
 }
 
-interface LegacyOutput {
-  readonly files: ReadonlyArray<File>
-  readonly text: string
-}
-
-const runLegacyJob = async (request: LegacyWorkerRequest): Promise<LegacyOutput> => {
-  const module = await loadToolModule(request.toolSlug)
-  if (module === undefined) {
-    throw new Error(`No legacy implementation is registered for “${request.toolSlug}”.`)
-  }
-  const events = await Effect.runPromise(
-    module
-      .run({
-        toolSlug: request.toolSlug,
-        engineId: request.engineId,
-        files: request.files,
-        text: request.text,
-        options: request.options,
-      })
-      .pipe(
-        Stream.tap((event) =>
-          Effect.sync(() => {
-            if (event.type === "PROGRESS") {
-              progressOf(request.jobId, event.pct, event.stage)
-            }
-          }),
-        ),
-        Stream.runCollect,
-      ),
-  )
-
-  const files: Array<File> = []
-  let text = ""
-  for (const event of events) {
-    if (event.type !== "OUTPUTS") continue
-    text = event.text
-    for (const artifact of event.outputs) {
-      const file = artifactFile(artifact.id)
-      if (file !== undefined) files.push(file)
-    }
-  }
-  return { files, text }
-}
-
 const run = async (request: WorkerJobRequest): Promise<void> => {
   if (active !== null) {
     post({
@@ -120,12 +68,6 @@ const run = async (request: WorkerJobRequest): Promise<void> => {
   }
   active = current
   try {
-    if (request.type === "legacy") {
-      const output = await runLegacyJob(request)
-      post({ type: "result", jobId: request.jobId, result: output })
-      return
-    }
-
     const result = await runCatalogJob(request, controller)
     post({ type: "result", jobId: request.jobId, result })
   } catch (cause) {

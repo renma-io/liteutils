@@ -169,6 +169,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/password-generator/meta"),
     load: () => import("@liteutils/tools/password-generator"),
   },
+  "pdf-merge": {
+    meta: () => import("@liteutils/tools/pdf-merge/meta"),
+    load: () => import("@liteutils/tools/pdf-merge"),
+  },
   "percentage-calculator": {
     meta: () => import("@liteutils/tools/percentage-calculator/meta"),
     load: () => import("@liteutils/tools/percentage-calculator"),

@@ -155,12 +155,12 @@ describe("App", () => {
     ),
   )
 
-  it.effect("a file tool renders the file workspace without a text editor", () =>
+  it.effect("a legacy file tool renders the file workspace without a text editor", () =>
     Effect.gen(function* () {
-      yield* Effect.promise(() => preloadRoute(AppRoute.Tool({ params: { slug: "pdf-merge" } })))
+      yield* Effect.promise(() => preloadRoute(AppRoute.Tool({ params: { slug: "pdf-redact" } })))
       const rendered = yield* Ssr.ssr(
         App,
-        { route: AppRoute.Tool({ params: { slug: "pdf-merge" } }) },
+        { route: AppRoute.Tool({ params: { slug: "pdf-redact" } }) },
         { static: true },
       )
       assert.isTrue(rendered.html.includes("tool-workbench"))
@@ -173,7 +173,7 @@ describe("App", () => {
         Layer.mergeAll(
           TestLive,
           TestHost.layer(),
-          routerAt(AppRoute.Tool({ params: { slug: "pdf-merge" } })),
+          routerAt(AppRoute.Tool({ params: { slug: "pdf-redact" } })),
         ),
       ),
       Effect.scoped,

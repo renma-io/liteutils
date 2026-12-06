@@ -9,7 +9,6 @@ import {
   BrowserLive,
   ToolExecutor,
   toolMatcherLayer,
-  type JobWorkerEvent,
   type ToolExecutorApi,
 } from "@liteutils/services"
 import {
@@ -23,7 +22,7 @@ import {
 import { getTool, TOOL_MANIFESTS, type ToolModule } from "@liteutils/tools-catalog"
 import { artifactOf } from "@liteutils/tools-catalog/core"
 import { loadToolModule } from "@liteutils/tools-catalog/loaders"
-import { toText, type Block, type Result } from "@liteutils/toolkit"
+import { toText, type Result } from "@liteutils/toolkit"
 import { makeJobStepRunner } from "../flow/stepRunner.ts"
 import { StageFiles } from "../commands/StageFiles.ts"
 import { StageSample } from "../commands/StageSample.ts"
@@ -57,45 +56,6 @@ import { jobWorkerHostLayer } from "../workers/workerHost.ts"
 const matcherLayer = toolMatcherLayer((mimes) =>
   Effect.sync(() => [...suggestToolsForMimes(TOOL_MANIFESTS, mimes)]),
 )
-
-/**
- * The frozen PDF merge is the Phase 5.1 long-task proof: the legacy page still
- * routes through the frozen workbench, but its bytes are processed in a pooled
- * worker. Phase 5.4 replaces this bridge with a ported job.
- */
-const LEGACY_WORKER_SAFE: ReadonlySet<string> = new Set(["pdf-merge"])
-
-let jobSequence = 0
-
-const nextJobId = (): string => {
-  jobSequence += 1
-  return `job-${Date.now().toString(36)}-${jobSequence}`
-}
-
-const resultWithFiles = (files: ReadonlyArray<File>, text: string): Result => {
-  const blocks: Array<Block> = files.map((file) => ({
-    kind: "file",
-    name: file.name,
-    mime: file.type || "application/octet-stream",
-    data: file,
-  }))
-  return {
-    blocks,
-    ...(text.length > 0 ? { primaryText: text } : {}),
-  }
-}
-
-const isLegacyOutput = (
-  value: unknown,
-): value is { readonly files: ReadonlyArray<File>; readonly text: string } => {
-  if (typeof value !== "object" || value === null) return false
-  return (
-    "files" in value &&
-    Array.isArray(value.files) &&
-    "text" in value &&
-    typeof value.text === "string"
-  )
-}
 
 const resultToToolEvent = (result: Result): ToolStreamEvent => {
   const files = result.blocks.flatMap((block) =>
@@ -148,40 +108,6 @@ const flowEventsToToolEvents = (
           }
         }),
       )
-    }),
-  )
-
-const legacyWorkerEventsToToolEvents = (
-  events: Stream.Stream<JobWorkerEvent, ToolError>,
-): Stream.Stream<ToolStreamEvent, ToolError> =>
-  events.pipe(
-    Stream.mapEffect((event): Effect.Effect<ToolStreamEvent, ToolError> => {
-      if (event.type === "progress") {
-        return Effect.succeed({
-          type: "PROGRESS" as const,
-          pct: event.pct,
-          stage: event.stage,
-        })
-      }
-      if (event.type === "failed") {
-        return Effect.fail(new ToolExecutionError({ toolSlug: "legacy", message: event.message }))
-      }
-      if (!isLegacyOutput(event.result)) {
-        return Effect.fail(
-          new ToolExecutionError({
-            toolSlug: "legacy",
-            message: "The worker returned an invalid legacy result.",
-          }),
-        )
-      }
-      const result = resultWithFiles(event.result.files, event.result.text)
-      const outputs = event.result.files.map((file) => artifactOf(file))
-      return Effect.succeed({
-        type: "OUTPUTS" as const,
-        outputs,
-        text: event.result.text,
-        result,
-      })
     }),
   )
 
@@ -259,25 +185,6 @@ const runCatalogJob = (
     }),
   )
 
-const runLegacyInWorker = (
-  pool: JobPoolApi,
-  input: Parameters<ToolExecutorApi["run"]>[0],
-): Stream.Stream<ToolStreamEvent, ToolError> =>
-  legacyWorkerEventsToToolEvents(
-    pool.run(
-      {
-        type: "legacy",
-        jobId: nextJobId(),
-        toolSlug: input.toolSlug,
-        engineId: input.engineId,
-        files: [...input.files],
-        text: input.text,
-        options: { ...input.options },
-      },
-      "foreground",
-    ),
-  )
-
 const runToolInput = (
   pool: JobPoolApi,
   input: Parameters<ToolExecutorApi["run"]>[0],
@@ -285,9 +192,6 @@ const runToolInput = (
   const tool = getTool(input.toolSlug)
   if (tool?.kind === "job" && tool.impl !== "legacy") {
     return runCatalogJob(pool, tool.slug, tool.impl, input)
-  }
-  if (tool !== undefined && LEGACY_WORKER_SAFE.has(tool.slug)) {
-    return runLegacyInWorker(pool, input)
   }
   return runLegacyMain(input)
 }

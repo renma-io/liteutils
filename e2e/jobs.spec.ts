@@ -1,13 +1,76 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Download, type Page } from "@playwright/test"
 
 test.use({ serviceWorkers: "block" })
+
+const downloadBytes = async (download: Download): Promise<Buffer> => {
+  const stream = await download.createReadStream()
+  if (stream === null) throw new Error("The download did not expose a stream.")
+  const chunks: Array<Buffer> = []
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk))
+  return Buffer.concat(chunks)
+}
+
+const sample = async (page: Page, copies = 1): Promise<void> => {
+  for (let index = 0; index < copies; index += 1) {
+    await page.getByTestId("job-sample").click()
+    await expect(page.getByTestId("job-file")).toHaveCount(index + 1)
+  }
+}
+
+/** A second valid one-page PDF, used when a merge test needs two inputs. */
+const SECOND_PDF = Buffer.from(
+  "JVBERi0xLjcKJYGBgYEKCjYgMCBvYmoKPDwKL0ZpbHRlciAvRmxhdGVEZWNvZGUKL0xlbmd0aCAxMDEKPj4Kc3RyZWFtCnicK+RyCuEyUADBonQufY/UnLLUkszkRF1zA0sLEwsDcwtLBUMjhZA0LiMThRAfLkOwUkMFIyBhYKAQkstlY25sZmpmbOZm5mpmYmRgamBiYmJmpxCSxRWixeUawhXIBQCKHxXzCmVuZHN0cmVhbQplbmRvYmoKCjcgMCBvYmoKPDwKL0ZpbHRlciAvRmxhdGVEZWNvZGUKL1R5cGUgL09ialN0bQovTiA1Ci9GaXJzdCAyNgovTGVuZ3RoIDM2Mgo+PgpzdHJlYW0KeJzVU1FLwzAQfs+vuEd9kKRpm3YyBtvaKshQNkFRfOjaMCojkTaV+e+9a7rJHsRnHz6Su/vucpd8CUCAhCiCEJIUIohDCTGoIILplPHHrw8N/KHc6Y7xu6bu4BWjAtbwxvjS9sZBwGYz9sNdlq7c2x3zSRAQ+ch4aG3dV7qFaZEXhRCJEEJFCCWEzHBdIiYIiTbGZIp7RBKNQF8SChHOMVZ4qMTnUHzgxmN+jityFXEyz41Sb5/OpbNyX0P+1c9kxvjK1lnpNFxk11JIFUihgiBWMnm5xOtodens/x1u6L+x5tcJz965sMYxvum3bjDJGTC+KDtNEeC3ev+pXVOVjOemsnVjdsCfGjM3XXN0nFckwZBsWk2qGnTD17qzfVuhkIg3VKbNqfhVIiYpTp6kE9TuKDX+fL9919VAJTM/uJuNo6m8g3wrXTflwh5Qz4J+gPBAVc+NsY50PijcOOyGLDWqHpO/AY5Mxd0KZW5kc3RyZWFtCmVuZG9iagoKOCAwIG9iago8PAovU2l6ZSA5Ci9Sb290IDIgMCBSCi9JbmZvIDMgMCBSCi9GaWx0ZXIgL0ZsYXRlRGVjb2RlCi9UeXBlIC9YUmVmCi9MZW5ndGggNDAKL1cgWyAxIDIgMiBdCi9JbmRleCBbIDAgOSBdCj4+CnN0cmVhbQp4nBXEsREAIAwDsbfDHS2TMxKrJViFgG6zISk5VVrigHg/XxhhPAOXCmVuZHN0cmVhbQplbmRvYmoKCnN0YXJ0eHJlZgo2NTQKJSVFT0Y=",
+  "base64",
+)
+
+const dropSecondPdf = async (page: Page): Promise<void> => {
+  await page.locator('[data-testid="tool-workspace"]').evaluate((target, bytes) => {
+    const binary = atob(bytes)
+    const data = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+    const transfer = new DataTransfer()
+    transfer.items.add(new File([data], "second.pdf", { type: "application/pdf" }))
+    target.dispatchEvent(
+      new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }),
+    )
+  }, SECOND_PDF.toString("base64"))
+  await expect(page.getByTestId("job-file")).toHaveCount(2)
+}
+
+const workerStarts = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const value = Reflect.get(globalThis, "__liteutilsJobWorkerStarts")
+    return typeof value === "number" ? value : 0
+  })
+
+const longTasks = async (
+  page: Page,
+  since: number,
+): Promise<{ durations: number[]; starts: number }> => {
+  const evidence = await page.evaluate((startedAt) => {
+    const observer = Reflect.get(window, "__liteutilsLongTaskObserver")
+    if (observer instanceof PerformanceObserver) observer.disconnect()
+    const observed = Reflect.get(window, "__liteutilsLongTaskDurations")
+    const observedDurations = Array.isArray(observed)
+      ? observed.filter((value): value is number => typeof value === "number")
+      : []
+    const timeline = performance
+      .getEntriesByType("longtask")
+      .filter((entry) => entry.startTime >= startedAt)
+      .map((entry) => entry.duration)
+    const starts = Reflect.get(window, "__liteutilsJobWorkerStarts")
+    return {
+      durations: timeline.length > 0 ? timeline : observedDurations,
+      starts: typeof starts === "number" ? starts : 0,
+    }
+  }, since)
+  return { durations: evidence.durations, starts: evidence.starts }
+}
 
 test("the ported image resizer runs through its one-step job flow", async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto("/tools/image-resize")
   await expect(page.getByTestId("job-empty")).toBeVisible()
-  await page.getByTestId("job-sample").click()
-  await expect(page.getByTestId("job-file")).toHaveCount(1)
+  await sample(page)
   await expect(page.getByTestId("job-file")).toContainText("sample.png")
 
   await page.getByTestId("job-header-run").click()
@@ -19,10 +82,8 @@ test("the ported image resizer runs through its one-step job flow", async ({ pag
 test("pdf merge runs in a pooled worker without main-thread long tasks", async ({ page }) => {
   test.setTimeout(180_000)
   await page.goto("/tools/pdf-merge")
-  for (let index = 0; index < 2; index += 1) {
-    await page.getByTestId("use-example").click()
-    await expect(page.locator(".staged-list li")).toHaveCount(index + 1)
-  }
+  await sample(page)
+  await dropSecondPdf(page)
 
   const startedAt = await page.evaluate(() => {
     const durations: Array<number> = []
@@ -35,31 +96,18 @@ test("pdf merge runs in a pooled worker without main-thread long tasks", async (
     return performance.now()
   })
 
-  await page.getByTestId("run-tool").click()
-  await expect(page.locator('[data-testid="tool-result"], .output-list a').first()).toBeVisible({
-    timeout: 150_000,
-  })
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 150_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Merged 2 PDFs into merged.pdf.")
   await page.waitForTimeout(250)
 
-  const evidence = await page.evaluate((since) => {
-    const observer = Reflect.get(window, "__liteutilsLongTaskObserver")
-    if (observer instanceof PerformanceObserver) observer.disconnect()
-    const observed = Reflect.get(window, "__liteutilsLongTaskDurations")
-    const observedDurations = Array.isArray(observed)
-      ? observed.filter((value): value is number => typeof value === "number")
-      : []
-    const timeline = performance
-      .getEntriesByType("longtask")
-      .filter((entry) => entry.startTime >= since)
-      .map((entry) => entry.duration)
-    const starts = Reflect.get(window, "__liteutilsJobWorkerStarts")
-    return {
-      durations: timeline.length > 0 ? timeline : observedDurations,
-      workerStarts: typeof starts === "number" ? starts : 0,
-    }
-  }, startedAt)
-
+  const evidence = await longTasks(page, startedAt)
   const total = evidence.durations.reduce((sum, duration) => sum + duration, 0)
-  expect(evidence.workerStarts, "the merge must start a pooled worker").toBeGreaterThan(0)
+  expect(evidence.starts, "the merge must start a pooled worker").toBeGreaterThan(0)
   expect(total, `main-thread long tasks: ${evidence.durations.join(", ")} ms`).toBeLessThan(200)
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="merged.pdf"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
 })
