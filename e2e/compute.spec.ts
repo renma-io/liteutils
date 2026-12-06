@@ -516,3 +516,205 @@ for (const fixture of batchTwoInteractions) {
     expect(await pipelineActivations(page)).toBe(0)
   })
 }
+
+/**
+ * Batch 3 ports: same first-preset check as earlier batches. Every page is
+ * deterministic, so the default answer must also be present in the prerender.
+ */
+const batchThreeComputeCases: ReadonlyArray<BatchComputeCase> = [
+  {
+    slug: "text-diff",
+    name: "Text Diff",
+    expected: "1 added · 1 removed",
+    prerender: true,
+  },
+  {
+    slug: "flashcards",
+    name: "Study Cards",
+    expected: "capital of France?",
+    prerender: true,
+  },
+  {
+    slug: "lorem-ipsum",
+    name: "Lorem Ipsum",
+    expected: "Lorem ipsum dolor sit amet",
+    prerender: true,
+  },
+  {
+    slug: "markdown-preview",
+    name: "Markdown Preview",
+    expected: "Field Notes",
+    prerender: true,
+  },
+  {
+    slug: "markdown-to-html",
+    name: "Markdown to HTML",
+    expected: "Field Notes",
+    prerender: true,
+  },
+  { slug: "reading-time", name: "Reading Time", expected: "13 sec", prerender: true },
+  {
+    slug: "text-redactor",
+    name: "Text Redactor",
+    expected: "[email]",
+    prerender: true,
+  },
+  {
+    slug: "border-radius",
+    name: "Border Radius",
+    expected: "12px 4px 12px 4px",
+    prerender: true,
+  },
+  {
+    slug: "css-shadow",
+    name: "Shadow Generator",
+    expected: "0 2px 0 #111",
+    prerender: true,
+  },
+  {
+    slug: "gradient-generator",
+    name: "Gradient Generator",
+    expected: "linear-gradient(135deg, #F4A261, #E76F51)",
+    prerender: true,
+  },
+  {
+    slug: "type-scale",
+    name: "Type Scale",
+    expected: "48.83px",
+    prerender: true,
+  },
+]
+
+for (const fixture of batchThreeComputeCases) {
+  test(`${fixture.name} is a compute page with a default answer`, async ({ page, request }) => {
+    if (fixture.prerender === true) {
+      const response = await request.get(`/tools/${fixture.slug}`)
+      expect(response.ok()).toBe(true)
+      const html = await response.text()
+      expect(html).toContain(fixture.expected)
+      expect(html).toContain("data-compute-result")
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await expect(page.locator("h1")).toHaveText(fixture.name)
+    await expect(page.locator("[data-compute-result]")).toContainText(fixture.expected)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
+
+const batchThreeInteractions: ReadonlyArray<BatchTwoInteraction> = [
+  {
+    slug: "text-diff",
+    name: "Text Diff",
+    change: async (page) => {
+      await page
+        .getByRole("textbox", { name: "Revised" })
+        .fill(
+          'const total = price * quantity;\nif (total > 100) {\n  console.log("Large order");\n}\nreturn total;',
+        )
+    },
+    expected: "No differences.",
+  },
+  {
+    slug: "flashcards",
+    name: "Study Cards",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Cards" }).fill("Q :: A")
+      await page.getByRole("textbox", { name: "Card separator" }).fill("::")
+    },
+    expected: "Deck preview: 1 card",
+    check: async (result) => {
+      await expect(result.locator('[data-block-kind="table"]')).toContainText("Q")
+    },
+  },
+  {
+    slug: "lorem-ipsum",
+    name: "Lorem Ipsum",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Paragraphs" }).fill("1")
+      await page.getByRole("textbox", { name: "Sentences per paragraph" }).fill("1")
+    },
+    expected: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+  },
+  {
+    slug: "markdown-preview",
+    name: "Markdown Preview",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Markdown" }).fill("# Changed")
+    },
+    expected: "Changed",
+    check: async (result) => {
+      await expect(result.locator('[data-block-kind="code"] code')).toHaveText("<h1>Changed</h1>")
+    },
+  },
+  {
+    slug: "markdown-to-html",
+    name: "Markdown to HTML",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Document title" }).fill("Release Notes")
+    },
+    expected: "Release Notes",
+  },
+  {
+    slug: "reading-time",
+    name: "Reading Time",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Reading speed" }).fill("100")
+    },
+    expected: "26 sec",
+  },
+  {
+    slug: "text-redactor",
+    name: "Text Redactor",
+    change: async (page) => {
+      await page.getByRole("switch", { name: "Names" }).click()
+    },
+    expected: "Ada Lovelace",
+  },
+  {
+    slug: "border-radius",
+    name: "Border Radius",
+    change: async (page) => {
+      await page.getByRole("button", { name: "Organic blob" }).click()
+    },
+    expected: "12% 4% 12% 4% / 90% 88% 90% 88%",
+  },
+  {
+    slug: "css-shadow",
+    name: "Shadow Generator",
+    change: async (page) => {
+      await page.getByRole("switch", { name: "Inset every layer" }).click()
+    },
+    expected: "inset 0 2px 0 #111",
+  },
+  {
+    slug: "gradient-generator",
+    name: "Gradient Generator",
+    change: async (page) => {
+      await page.getByRole("button", { name: "Radial" }).click()
+    },
+    expected: "radial-gradient(circle at center",
+  },
+  {
+    slug: "type-scale",
+    name: "Type Scale",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Ratio" }).fill("1.5")
+    },
+    expected: "121.5px",
+  },
+]
+
+for (const fixture of batchThreeInteractions) {
+  test(`${fixture.name} updates from a field change`, async ({ page }) => {
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await fixture.change(page)
+    const result = page.locator("[data-compute-result]")
+    await expect(result).toContainText(fixture.expected)
+    if (fixture.check !== undefined) await fixture.check(result)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}

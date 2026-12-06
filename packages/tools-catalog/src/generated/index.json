@@ -2813,7 +2813,7 @@
     "keywords": ["text diff", "compare text", "code diff", "unified diff", "find changes"],
     "icon": "diff",
     "kind": "compute",
-    "impl": "text-diff",
+    "impl": "diff-checker",
     "accepts": [],
     "featured": false,
     "io": {

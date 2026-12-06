@@ -45,6 +45,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/csv-to-json/meta"),
     load: () => import("@liteutils/tools/csv-to-json"),
   },
+  "diff-checker": {
+    meta: () => import("@liteutils/tools/diff-checker/meta"),
+    load: () => import("@liteutils/tools/diff-checker"),
+  },
   "find-replace": {
     meta: () => import("@liteutils/tools/find-replace/meta"),
     load: () => import("@liteutils/tools/find-replace"),
@@ -136,10 +140,6 @@ export const TOOL_REGISTRY = {
   "text-cleaner": {
     meta: () => import("@liteutils/tools/text-cleaner/meta"),
     load: () => import("@liteutils/tools/text-cleaner"),
-  },
-  "text-diff": {
-    meta: () => import("@liteutils/tools/text-diff/meta"),
-    load: () => import("@liteutils/tools/text-diff"),
   },
   "text-redactor": {
     meta: () => import("@liteutils/tools/text-redactor/meta"),

@@ -3346,3 +3346,151 @@ transforms`). This record and the E2E updates are in the final verification
 - **Commits:** one implementation per commit as listed above. The E2E cases and
   this record are in the final verification commit; its hash is reported in
   the handoff because a commit cannot embed its own hash.
+
+## Phase 4.6: Batch 3 inventory ports
+
+- **Scope:** the next 11 legacy rows, with 11 implementations and 11 presets.
+  Batch 4 was not started. Beginning from `90001c0`
+  (`pages 144 · implementations 29 · legacy 113`), the generated catalog now
+  reports **`pages 144 · implementations 40 · legacy 102`**: 42 preset pages
+  and 102 frozen legacy pages.
+
+  | Inventory row(s)                      | Preset(s)          | Old slug | Commit    |
+  | ------------------------------------- | ------------------ | -------- | --------- |
+  | `text-diff` (proposed `diff-checker`) | Text Diff          | same     | `1879be2` |
+  | `flashcards`                          | Study Cards        | same     | `923e450` |
+  | `lorem-ipsum`                         | Lorem Ipsum        | same     | `dfdb6bd` |
+  | `markdown-preview`                    | Markdown Preview   | same     | `3f3d1bf` |
+  | `markdown-to-html`                    | Markdown to HTML   | same     | `15e62ee` |
+  | `reading-time`                        | Reading Time       | same     | `7e5323b` |
+  | `text-redactor`                       | Text Redactor      | same     | `d14d299` |
+  | `border-radius`                       | Border Radius      | same     | `06c1b12` |
+  | `css-shadow`                          | Shadow Generator   | same     | `f1bfe9f` |
+  | `gradient-generator`                  | Gradient Generator | same     | `c091748` |
+  | `type-scale`                          | Type Scale         | same     | `df00520` |
+
+- **Grouping and split decisions:** the audit proposed ten implementations for
+  eleven rows. The batch re-checked every proposed group and ships eleven:
+  - `text-diff` is the only preset of the **`diff-checker`** implementation.
+    Keeping the proposed implementation id now leaves room for the future
+    `diff-checker`, `json-diff` and `markdown-diff` presets without moving an
+    existing page. The public preset and URL stay `text-diff`.
+  - `markdown-preview` and `markdown-to-html` stay separate instead of the
+    proposed `markdown-editor` and `markdown-tools` umbrellas. The preview
+    returns a sanitised HTML fragment as its first `html` block; the converter
+    returns a complete document with a title and a `code:html` answer. Their
+    fields and block contracts differ, so a shared interface would have hidden
+    the distinction.
+  - `reading-time` stays a standalone implementation. The proposed
+    `text-analyzer` grouping is recorded here for a later batch; that future
+    analyser can reuse the same word scanner without changing this page's
+    reading/speaking fields.
+  - `border-radius` and `css-shadow` were proposed under one `css-shadow`
+    implementation but **split**. Border Radius is a per-corner numeric form
+    with an organic slash-radius mode; Shadow Generator parses freeform
+    box-shadow layers and has an inset toggle. They share a CSS output format,
+    not a field or answer contract.
+  - `flashcards`, `lorem-ipsum`, `text-redactor`, `gradient-generator` and
+    `type-scale` remain single-preset implementations.
+- **Legacy behaviour kept:**
+  - Text Diff copies the frozen LCS line diff, context merging, hunk headers,
+    unified-diff wording and the 4,000,000-cell guard. Its first block is a
+    `diff`; the joined unified diff remains `primaryText`.
+  - Study Cards keeps the first-separator split, blank-question skip, empty
+    answer dash, skipped-line note and exact deck-preview receipt. The first
+    block is a question/answer table.
+  - Lorem Ipsum is **deterministic**: the frozen page cycles a fixed sentence
+    list, so this port deliberately does not use `ctx.random`. The default
+    3 × 4 paragraphs, the 1–50 / 1–20 clamps and the sentence offsets are
+    byte-identical.
+  - Markdown Preview and Markdown to HTML share the frozen renderer in
+    `packages/tools/src/_shared/markdown.ts`: escaped raw HTML, headings,
+    paragraphs, emphasis, inline code, fences, lists, quotes, rules,
+    GitHub-style tables and http/https/anchor links only. Both declare
+    `output: "html"`; the preview's first block is `html`, the converter's is
+    `code:html`.
+  - Reading Time keeps the legacy word regex, `formatDuration` rounding, the
+    200 / 130 wpm defaults and the three-line receipt. Its first block is a
+    `metric` for the reading estimate.
+  - Text Redactor keeps the frozen email, card, phone and name patterns,
+    replacement order, title handling, stopword list, date/IP exceptions and
+    receipt. It is the first step of the **Redact and tidy** starter, so the
+    starter byte-for-byte fixture passes without changing the starter order.
+  - Border Radius keeps the 0–500 field clamps, two-decimal trimming, px/% mode
+    and the organic `x / y` slash formula (vertical radii clamped 10–90).
+  - Shadow Generator keeps top-level comma/newline/semicolon splitting,
+    whitespace collapsing, the existing `inset` check and the special `none`
+    layer. Gradient Generator keeps stop positions (bare numbers become `%`),
+    HEX/RGB/HSL/HSV/OKLCH/name parsing, CSS alpha formatting, and the frozen
+    linear/radial/conic templates. Type Scale keeps the fixed `rem = px / 16`
+    conversion, 1–256 base, 1.01–4 ratio, 1–24 steps and CSS variable/class
+    output. All three declare `output: "css"`.
+- **Presets, fields and copy:** all 11 presets keep their old inventory slug,
+  have `legacySlugs: []`, and carry original descriptions, at least three
+  keywords, FAQ copy, three how-to steps and `legacyOptions`. Field ids and
+  defaults match the old manifests, with tested aliases for the studio and
+  reading fields. Every preset is chainable; outputs are `text`, `html` or
+  `css` as appropriate. No runtime dependency or network call was added.
+- **Normalization fixtures:** every old slug has a default-options and
+  non-default fixture in `apps/web/src/flow/fixtures.test.ts`. The
+  `text-diff` fixture expects the `diff-checker` implementation; the rest map
+  to their own slug. All fixtures plan without issues and normalize twice
+  identically.
+- **Tests:** each implementation covers the preset defaults, at least two
+  known-value cases, empty or malformed input, `legacyOptions`, the
+  preset/copy contract, and the block contract (diff, table, HTML, metric,
+  swatches or CSS). The Redact and tidy and Title workshop starter fixtures
+  still match the frozen v1 runner; the old `text-redactor` receipt is
+  unchanged.
+- **Frozen files:** `packages/tools-catalog/src/impl/text.ts`,
+  `packages/tools-catalog/src/impl/code.ts`,
+  `packages/tools-catalog/src/impl/studio.ts`,
+  `packages/tools-catalog/src/impl/signal.ts`,
+  `apps/web/src/recipeTransforms.ts`, `apps/web/src/pages/RecipePage.ts`,
+  `apps/web/src/pages/StackPage.ts` and `apps/web/src/ToolPageFrame.ts` are
+  untouched.
+- **Deferred:** Batch 4 and the remaining inventory rows are untouched. The
+  future `diff-checker`, `json-diff`, `markdown-diff`, `text-analyzer`,
+  `markdown-editor` and other markdown-tool rows, plus the new CSS dashboard
+  rows, stay in their later batches. The proposed `text-analyzer` grouping for
+  Reading Time is recorded above for that work.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm run catalog:check
+  # pages 144 · implementations 40 · legacy 102
+
+  pnpm --filter @liteutils/tools test
+  # Test Files 40 passed (40), Tests 287 passed (287)
+
+  pnpm check
+  # typecheck and lint/boundary guards passed
+  # toolkit 85, tools 287, flow 31, machines 5, web 115, catalog 17
+  # = 540 passed, 0 failed or skipped
+
+  pnpm build
+  # 181 JS chunks, 328 HTML pages, largest chunk 171.3 KB gzip
+  # entry 16.5 KB gzip, home 75.0 KB; static export audit passed
+  # new implementation chunks: 0.41-1.49 KB gzip
+  # (largest: diff-checker 1.49 KB; no runtime dependency added)
+
+  pnpm exec playwright test e2e/compute.spec.ts
+  # 74 passed (31.9s)
+
+  pnpm exec playwright test e2e/recipes.spec.ts e2e/stacks.spec.ts
+  # 12 passed (18.1s)
+
+  pnpm e2e
+  # 372 passed (3.4m); every suite, including offline, recipes, stacks
+  # and the remaining legacy tools
+  ```
+
+  `e2e/compute.spec.ts` now adds a prerendered first-preset answer for all 11
+  deterministic Batch 3 pages and a field-change case for every implementation.
+  The unchanged recipes and stacks suites exercise the starter that begins with
+  Text Redactor and the remaining legacy tools.
+
+- **Commits:** one implementation per commit as listed above. The E2E cases,
+  the `diff-checker` implementation id alignment and this record are in the
+  final verification commit; its hash is reported in the handoff because a
+  commit cannot embed its own hash.

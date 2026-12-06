@@ -649,6 +649,8 @@ describe("v1 recipe fixtures", () => {
       },
       {
         slug: "text-diff",
+        tool: "text-diff",
+        impl: "diff-checker",
         defaults: { before: "", after: "", ignoreWhitespace: false },
         nonDefault: {
           before: "old line",

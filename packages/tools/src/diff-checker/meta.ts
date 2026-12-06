@@ -26,7 +26,7 @@ const asBoolean = (value: string | undefined, fallback: boolean): boolean => {
  * line diff, its 2,000-line guard and the unified-diff receipt byte for byte.
  */
 export const meta = defineMeta({
-  id: "text-diff",
+  id: "diff-checker",
   kind: "compute",
   layout: "split-text",
   icon: "diff",
