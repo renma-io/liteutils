@@ -1094,6 +1094,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { calories: 1800, protein: 40, carbs: 30, fat: 30 },
         input: { type: "none" },
       },
+      {
+        slug: "one-rep-max",
+        defaults: { weight: 100, reps: 5 },
+        nonDefault: { weight: "80", reps: "8" },
+        nonDefaultValues: { weight: 80, reps: 8 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

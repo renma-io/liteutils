@@ -137,6 +137,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/number-base-converter/meta"),
     load: () => import("@liteutils/tools/number-base-converter"),
   },
+  "one-rep-max": {
+    meta: () => import("@liteutils/tools/one-rep-max/meta"),
+    load: () => import("@liteutils/tools/one-rep-max"),
+  },
   "pace-calculator": {
     meta: () => import("@liteutils/tools/pace-calculator/meta"),
     load: () => import("@liteutils/tools/pace-calculator"),
