@@ -189,6 +189,7 @@ const dropRelativeFile = async (
   name: string,
   relativePath: string,
   text = "inside a folder\n",
+  expectedCount = 1,
 ): Promise<void> => {
   await page.locator('[data-testid="tool-workspace"]').evaluate(
     (target, payload) => {
@@ -202,7 +203,7 @@ const dropRelativeFile = async (
     },
     { name, relativePath, text },
   )
-  await expect(page.getByTestId("job-file")).toHaveCount(1)
+  await expect(page.getByTestId("job-file")).toHaveCount(expectedCount)
 }
 
 /** Drop two files with identical bytes, for duplicate and compare tests. */
@@ -1009,4 +1010,169 @@ test("video resizer re-encodes the sample at its target size", async ({ page }) 
   await block.locator('a[download="sample-320x180.webm"]').click()
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
+})
+
+const jobTextField = (page: Page, path: string) =>
+  page.locator(`[data-field-path="${path}"]`).locator("textarea, input").first()
+
+test("pdf to images renders the sample and downloads a page PNG", async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto("/tools/pdf-to-images")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("Pages: 3")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 150_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Rendered 3 pages from sample.pdf at 150 DPI as PNG.",
+  )
+  await expect(page.getByTestId("job-result")).toContainText("sample-page-01.png")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-page-01.png"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8)).toEqual(
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  )
+})
+
+test("pdf compare builds a summary report and downloads it", async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto("/tools/pdf-compare")
+  await sample(page)
+  await dropSecondPdf(page)
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 150_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Compared sample.pdf (3 pages) with second.pdf.",
+  )
+  await expect(page.getByTestId("job-result")).toContainText("Saved a summary report.")
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="comparison.pdf"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+})
+
+test("pdf word counter counts the sample text layer on the main thread", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/pdf-word-counter")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("Pages: 3")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("PDF Word Counter · sample.pdf")
+  await expect(page.getByTestId("job-result")).toContainText("Pages: 3")
+  await expect(page.getByTestId("job-result")).toContainText("Words:")
+  await expect(page.getByTestId("job-result")).toContainText("Reading time:")
+  expect(await workerStarts(page), "pdf text extraction stays on the main thread").toBe(0)
+})
+
+test("hash generator hashes text in a pooled worker", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/hash-generate")
+  await jobTextField(page, "text").fill("hello")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("SHA-256 · text · 5 bytes")
+  await expect(page.getByTestId("job-result")).toContainText(
+    "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+  )
+  expect(await workerStarts(page), "hashing must run in a pooled worker").toBeGreaterThan(0)
+})
+
+test("encrypt and decrypt round-trips the sample PDF", async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto("/tools/encrypt-file")
+  await dropBytes(page, "secret.pdf", SECOND_PDF, "application/pdf")
+  await jobTextField(page, "passphrase").fill("correct horse")
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Locked secret.pdf → secret.pdf.enc")
+
+  const encryptedDownload = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="secret.pdf.enc"]').click()
+  const encrypted = await downloadBytes(await encryptedDownload)
+  expect(encrypted.subarray(0, 7).toString()).toBe("LUTSIG1")
+
+  await page.goto("/tools/decrypt-file")
+  await dropBytes(page, "secret.pdf.enc", encrypted, "application/octet-stream")
+  await jobTextField(page, "passphrase").fill("correct horse")
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Unlocked secret.pdf.enc → secret.pdf")
+  const decryptedDownload = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="secret.pdf"]').click()
+  const decrypted = await downloadBytes(await decryptedDownload)
+  expect(decrypted.subarray(0, 5).toString()).toBe("%PDF-")
+})
+
+test("exif viewer reads the sample and exif remover writes a clean copy", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/exif-viewer")
+  await sample(page)
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("sample.png")
+  await expect(page.getByTestId("job-result")).toContainText("PNG")
+
+  await page.goto("/tools/exif-remover")
+  await sample(page)
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Cleaned sample.png → sample-clean.png",
+  )
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="sample-clean.png"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8)).toEqual(
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  )
+})
+
+test("qr scanner reads a generated test payload", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/qr-scanner")
+  await jobTextField(page, "payload").fill("https://example.com/from-qr")
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Decoded text:")
+  await expect(page.getByTestId("job-result")).toContainText("https://example.com/from-qr")
+  await expect(page.getByTestId("job-result")).toContainText("generated test code")
+})
+
+test("svg to png rasterizes the default sample and downloads a PNG", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/svg-to-png")
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Rasterized pasted.svg → pasted@2x.png",
+  )
+  await expect(page.getByTestId("job-result")).toContainText("512 × 512 px")
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="pasted@2x.png"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8)).toEqual(
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  )
+})
+
+test("folder inspector maps two dropped folder paths on the main thread", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/folder-inspector")
+  await dropRelativeFile(page, "notes.txt", "trip/notes.txt")
+  await dropRelativeFile(page, "plan.txt", "trip/day2/plan.txt", "second file\n", 2)
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Folder Map · trip")
+  await expect(page.getByTestId("job-result")).toContainText("2 files · 2 folders")
+  expect(await workerStarts(page), "folder paths need the main thread").toBe(0)
 })

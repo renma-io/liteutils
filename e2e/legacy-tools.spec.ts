@@ -3,11 +3,9 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 
 /**
- * The last seven frozen text/no-input rows are not compute tools: six are
- * jobs (including the renamed PDF word counter) and one is a workspace. Their
- * kind-specific suites replace this file in Phases 5 and 8, but until those
- * ports run these examples must keep passing. All compute coverage now lives
- * in compute.spec.ts.
+ * The last frozen no-input row is the voice-recorder workspace; its kind-
+ * specific suite replaces this file in Phase 8. Every text/no-input job and
+ * compute page now has a new host, so only legacy workspaces remain here.
  */
 
 interface Manifest {
