@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test"
+import { readFile } from "node:fs/promises"
+import { expect, test, type Download, type Page } from "@playwright/test"
 
 type Scenario =
   | "six"
@@ -32,6 +33,70 @@ const openInbox = async (page: Page): Promise<void> => {
 
 const rowStatus = (page: Page, status: string) =>
   page.locator(`[data-testid="stack-item-row"][data-status="${status}"]`)
+
+/**
+ * Playwright cannot drive the native save pickers. Removing both APIs
+ * exercises the Blob fallback that every non-Chromium browser uses.
+ */
+const useBlobDownloads = async (page: Page): Promise<void> => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "showSaveFilePicker", {
+      configurable: true,
+      value: undefined,
+    })
+    Object.defineProperty(window, "showDirectoryPicker", {
+      configurable: true,
+      value: undefined,
+    })
+  })
+}
+
+const zipEntryNames = (bytes: Uint8Array): ReadonlyArray<string> => {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  let end = -1
+  for (
+    let offset = bytes.byteLength - 22;
+    offset >= Math.max(0, bytes.byteLength - 0xffff - 22);
+    offset -= 1
+  ) {
+    if (view.getUint32(offset, true) === 0x06054b50) {
+      end = offset
+      break
+    }
+  }
+  if (end < 0) throw new Error("The download is not a ZIP archive.")
+  const count = view.getUint16(end + 10, true)
+  let offset = view.getUint32(end + 16, true)
+  const decoder = new TextDecoder()
+  const names: Array<string> = []
+  for (let index = 0; index < count; index += 1) {
+    if (view.getUint32(offset, true) !== 0x02014b50) {
+      throw new Error("The ZIP central directory is malformed.")
+    }
+    const nameLength = view.getUint16(offset + 28, true)
+    const extraLength = view.getUint16(offset + 30, true)
+    const commentLength = view.getUint16(offset + 32, true)
+    names.push(decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength)))
+    offset += 46 + nameLength + extraLength + commentLength
+  }
+  return names
+}
+
+const zipNamesOf = async (download: Download): Promise<ReadonlyArray<string>> => {
+  const path = await download.path()
+  if (path === null) throw new Error("The ZIP download has no local path.")
+  return zipEntryNames(new Uint8Array(await readFile(path)))
+}
+
+const downloadZip = async (page: Page): Promise<ReadonlyArray<string>> => {
+  const waiting = page.waitForEvent("download")
+  await page.getByTestId("stack-download-all").click()
+  await expect(page.getByTestId("stack-deliver-files")).toBeVisible()
+  await expect(page.getByTestId("stack-deliver-desk")).toBeVisible()
+  await expect(page.getByTestId("stack-deliver-folder")).toBeVisible()
+  await page.getByTestId("stack-deliver-zip").click()
+  return zipNamesOf(await waiting)
+}
 
 test("the empty inbox explains where stacks start and no tray is shown", async ({ page }) => {
   const response = await page.goto("/stacks")
@@ -68,6 +133,7 @@ test("a running stack survives navigation, follows the tray and finishes", async
 test("reloading after a stack finishes keeps every output on the detail page", async ({
   page,
 }) => {
+  await useBlobDownloads(page)
   await seed(page, "six")
   await openDetail(page)
   await expect(page.getByTestId("stack-item-row")).toHaveCount(6)
@@ -81,24 +147,22 @@ test("reloading after a stack finishes keeps every output on the detail page", a
   await expect(page.getByTestId("stack-summary-size")).toContainText("→")
   await expect(page.getByTestId("stack-output-download").first()).toBeVisible()
 
-  const download = page.waitForEvent("download")
-  await page.getByTestId("stack-download-all").click()
-  const archive = await download
-  expect(archive.suggestedFilename()).toMatch(/\.zip$/)
+  const names = await downloadZip(page)
+  expect(names).toHaveLength(6)
+  expect(names).toContain("sample-01-compressed.webp")
+  expect(names.every((name) => name.endsWith("-compressed.webp"))).toBe(true)
 })
 
 test("reloading during a run interrupts the in-flight item and Retry resumes it", async ({
   page,
 }) => {
-  await seed(page, "twenty")
+  await seed(page, "interrupted")
   await openDetail(page)
-  await expect(page.getByTestId("stack-item-row")).toHaveCount(20)
-  await expect
-    .poll(async () => rowStatus(page, "done").count(), { timeout: 30_000 })
-    .toBeGreaterThan(0)
-
+  // The dev seed writes the running record straight to storage; its reload
+  // is the restart that turns the item into `interrupted`.
   await page.reload()
   await expect(page.getByTestId("stack-detail")).toBeVisible()
+  await expect(page.getByTestId("stack-item-row")).toHaveCount(6)
   await expect
     .poll(async () => rowStatus(page, "interrupted").count(), { timeout: 15_000 })
     .toBeGreaterThan(0)
@@ -106,7 +170,7 @@ test("reloading during a run interrupts the in-flight item and Retry resumes it"
   await expect(page.getByTestId("stack-retry-item").first()).toBeVisible()
 
   await page.getByTestId("stack-retry-failed").click()
-  await expect(rowStatus(page, "done")).toHaveCount(20, { timeout: 120_000 })
+  await expect(rowStatus(page, "done")).toHaveCount(6, { timeout: 120_000 })
   await expect(rowStatus(page, "interrupted")).toHaveCount(0)
 })
 
@@ -239,6 +303,7 @@ const folderPayloads = [
 test("a one-file job with a folder of files offers Run on many files and keeps their paths", async ({
   page,
 }) => {
+  await useBlobDownloads(page)
   await page.goto("/tools/image-compress")
   await expect(page.getByTestId("job-folder-input")).toHaveAttribute("webkitdirectory", "")
 
@@ -271,6 +336,12 @@ test("a one-file job with a folder of files offers Run on many files and keeps t
   )
   await expect(page.getByTestId("stack-item-row").nth(1)).toContainText("photos/day-two/two.png")
   await expect(rowStatus(page, "done")).toHaveCount(2, { timeout: 60_000 })
+
+  const names = await downloadZip(page)
+  expect(names.toSorted()).toEqual([
+    "photos/day-one/one-compressed.webp",
+    "photos/day-two/two-compressed.webp",
+  ])
 })
 
 test("dropping several files on a one-file job offers the batch action", async ({ page }) => {

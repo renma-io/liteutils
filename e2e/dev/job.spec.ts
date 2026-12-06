@@ -19,10 +19,45 @@ const sample = async (page: Page): Promise<void> => {
   await expect(page.getByTestId("job-file")).toHaveCount(1)
 }
 
+/**
+ * The dev page is server-rendered, so its markup exists before the client
+ * attaches event listeners. A synthetic drop before that point is lost.
+ * Wait until the hydrated app has the delegated drop listener on an ancestor
+ * of the workspace instead of assuming `load` means interactive.
+ */
+const waitForDropListener = async (page: Page): Promise<void> => {
+  const session = await page.context().newCDPSession(page)
+  try {
+    await expect
+      .poll(
+        async () => {
+          const evaluated = await session.send("Runtime.evaluate", {
+            expression: `(() => {
+              let node = document.querySelector('[data-testid="tool-workspace"]')
+              while (node !== null) {
+                if (getEventListeners(node).drop !== undefined) return true
+                node = node.parentElement
+              }
+              return false
+            })()`,
+            includeCommandLineAPI: true,
+            returnByValue: true,
+          })
+          return Reflect.get(evaluated.result, "value") === true
+        },
+        { timeout: 15_000 },
+      )
+      .toBe(true)
+  } finally {
+    await session.detach()
+  }
+}
+
 const dropFiles = async (
   page: Page,
   files: ReadonlyArray<{ readonly name: string; readonly body: string }>,
 ): Promise<void> => {
+  await waitForDropListener(page)
   const dataTransfer = await page.evaluateHandle((payload) => {
     const transfer = new DataTransfer()
     for (const item of payload) {

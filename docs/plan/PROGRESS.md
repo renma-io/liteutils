@@ -6037,3 +6037,80 @@ pnpm --filter @liteutils/web exec vitest run src/flow/fixtures.test.ts
 - **Commit:** `feat(stacks): add stack entry points`. The tree was clean
   before the change; this record and the implementation are committed
   together.
+
+## Phase 6.4: Stack delivery
+
+- **Date:** 2026-12-07. **Starting point:** HEAD `7561233`
+  (`feat(stacks): add stack entry points`), clean tree. This batch is
+  CONTRACTS §11.7 delivery only; the recipe editor, chain bar and the rest of
+  Phase 6.5+ are untouched.
+- **Delivery module:** `apps/web/src/stacks/deliver.ts` plans the relative
+  output paths, fills the recipe naming template, and owns the four delivery
+  modes. `fflate` is imported inside the streaming writer, so the module and
+  the ZIP library stay in lazy chunks; the production entry stays at 18.5 KB
+  gzip.
+- **Paths and names:** every output keeps the folder of the input item that
+  produced it (`photos/day-one/one.png` → `photos/day-one/one-compressed.webp`
+  even when the worker only returned the basename). Combined fan-in outputs
+  sit at the archive root. The naming template applies to the output's own
+  last segment with `{name}`, `{ext}`, `{index}` and `{date}`; a template
+  cannot add or escape a folder. Repeats in one folder get ` (2)`, ` (3)` and
+  so on, and separate-file/Desk downloads get the same suffixes.
+- **ZIP:** `Zip` streams one entry at a time from the stored output Blob.
+  JPEG, PNG, WebP, PDF, MP4, MP3 and ZIP entries use `ZipPassThrough`; every
+  other output uses `ZipDeflate` at level 6. When `showSaveFilePicker` exists,
+  the bytes go straight into its writable; otherwise the chunks become a Blob
+  and one download. A picker that is present but refuses falls back to the
+  Blob; a visitor's cancel is reported as cancelled.
+- **Other modes:** **separate files** downloads each output with a flat,
+  collision-safe name; **Save to Desk** reads the outputs and calls the
+  existing `saveDeskFiles` quota/lock path; **Save to folder** uses
+  `showDirectoryPicker` and recreates the relative folders, and falls back to
+  the ZIP when the API is absent. A cancelled folder picker changes nothing.
+- **Detail page (§8.3):** **Download all** is now a kit `Popover` trigger with
+  four actions: Download ZIP, Download separate files, Save to Desk and Save
+  to folder. The `StackDeliver` command dynamically imports the delivery
+  module and reports a single notice with the saved/downloaded count or the
+  readable failure.
+- **Persistence correction:** a result that contains both file blocks and a
+  primary text (a job summary, for example) now stores only the files as its
+  outputs. The text still flows to a later step; it no longer appears as a
+  sibling `.txt` in the item rows or the ZIP.
+- **Tests:** `apps/web/src/stacks/deliver.test.ts` has five cases: 200
+  synthetic outputs across `alpha/`, `beta/` and `gamma/` are zipped and the
+  archive lists the exact 200 paths; naming tokens and same-folder
+  collisions; combined output at the root; `ZipPassThrough` for a PNG versus
+  `ZipDeflate` for text; and the date token and collision suffix.
+  `e2e/stacks.spec.ts` now opens the delivery menu, forces the Blob path
+  (Playwright cannot drive the native picker), downloads a six-image stack
+  ZIP and checks its entries, and does the same for a folder-picked stack
+  (`photos/day-one/...`, `photos/day-two/...`). The restart check uses the
+  deterministic interrupted seed; `e2e/workspace.spec.ts` follows the new
+  menu. The full run also exposed a pre-existing race in `e2e/dev/job.spec.ts`:
+  the server-rendered dev page exists before hydration, so a synthetic drop
+  could fire before any listener was attached. That spec now waits for the
+  delegated drop listener through CDP; ten repeat runs of the test passed.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  TURBO_FORCE=true pnpm check
+  # 18/18 tasks, 0 cached; typecheck, lint, XState guard, toolkit boundary
+  # guard and all 1,209 tests passed
+  # toolkit 85, flow 34, machines 22, tools 885, web 166, catalog 17
+
+  TURBO_FORCE=true pnpm build
+  # 793 JS chunks and 330 HTML pages audited; static export audit passed
+  # entry assets/index-B5epAia8.js 18.5 KB gzip (budget 20 KB)
+  # home 77.4 KB; largest chunk 172.8 KB gzip
+  # 820 precache entries (5,095.34 KiB)
+
+  pnpm e2e
+  # 426 passed (8.9m), Chromium and dev projects
+  ```
+
+- **Deferred:** Phase 6.5 recipes and the chain bar are not started. No
+  dependency was added; the delivery module, `fflate` and the Desk adapter
+  load only when a delivery action runs. The production build has no editor
+  chunk to split yet, and the ZIP writer is already outside the entry chunk.
+- **Commit:** `feat(stacks): deliver outputs`. The tree was clean before the
+  change; this record and the implementation are committed together.

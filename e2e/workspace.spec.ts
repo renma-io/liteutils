@@ -54,6 +54,12 @@ test("a Desk file stages into a tool and the output comes back", async ({ page }
 })
 
 test("a queue stack runs six images and downloads one ZIP", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "showSaveFilePicker", {
+      configurable: true,
+      value: undefined,
+    })
+  })
   await page.goto("/dev/stacks")
   await page.getByTestId("seed-six").click()
   await expect(page.getByTestId("seed-result")).toBeVisible()
@@ -64,6 +70,7 @@ test("a queue stack runs six images and downloads one ZIP", async ({ page }) => 
 
   const download = page.waitForEvent("download")
   await page.getByTestId("stack-download-all").click()
+  await page.getByTestId("stack-deliver-zip").click()
   expect((await download).suggestedFilename()).toMatch(/\.zip$/)
 })
 

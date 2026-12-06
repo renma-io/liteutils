@@ -384,9 +384,14 @@ const uniquePath = (path: string, used: Set<string>): string => {
 }
 
 const outputFiles = (items: ReadonlyArray<Item>): ReadonlyArray<StackOutputFile> => {
+  // A result can carry both file blocks and a primary text (a job summary,
+  // for example). The files are the user's outputs; the text stays available
+  // to a later step but should not become a sibling `.txt` in the delivery.
+  const filesOnly = items.filter((item) => item.type === "file")
+  const chosen = filesOnly.length > 0 ? filesOnly : items
   const used = new Set<string>()
   const files: Array<StackOutputFile> = []
-  for (const item of items) {
+  for (const item of chosen) {
     if (item.type === "file") {
       files.push({ path: uniquePath(item.path, used), file: item.file })
       continue

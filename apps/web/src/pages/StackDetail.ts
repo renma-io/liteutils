@@ -2,12 +2,12 @@ import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Effect, Stream } from "effect"
 import { Html } from "effect/ui/html"
-import { Dialog, Progress, ToggleGroup } from "effect/ui/kit"
+import { Dialog, Popover, Progress, ToggleGroup } from "effect/ui/kit"
 import { FileBlockView } from "../blocks/file.ts"
 import { StackAdmin } from "../commands/StackQueue.ts"
 import { AppRoute } from "../routes.ts"
 import { Icon } from "../Icon.ts"
-import { Badge, Button, EmptyState, PageHeader } from "../ui/index.ts"
+import { Badge, Button, buttonClassName, EmptyState, PageHeader } from "../ui/index.ts"
 import { StackRuntime } from "../stacks/stackRuntime.ts"
 import { stackSnapshots } from "../stacks/stackSubscription.ts"
 import {
@@ -45,14 +45,20 @@ type Preview = typeof Preview.Type
 const DownloadResult = Schema.Struct({ ok: Schema.Boolean, message: Schema.String })
 type DownloadResult = typeof DownloadResult.Type
 
+const DeliveryMode = Schema.Literals(["auto", "zip", "files", "desk", "folder"])
+type DeliveryMode = typeof DeliveryMode.Type
+
+const DeliveryResult = Schema.Struct({
+  ok: Schema.Boolean,
+  cancelled: Schema.Boolean,
+  mode: Schema.Literals(["zip", "files", "desk", "folder"]),
+  files: Schema.Finite,
+  message: Schema.String,
+})
+type DeliveryResult = typeof DeliveryResult.Type
+
 const PreviewResult = Schema.Struct({ preview: Schema.NullOr(Preview) })
 type PreviewResult = typeof PreviewResult.Type
-
-const DownloadEntry = Schema.Struct({
-  itemId: Schema.String,
-  path: Schema.String,
-  label: Schema.String,
-})
 
 const Model = Schema.Struct({
   ready: Schema.Boolean,
@@ -62,6 +68,7 @@ const Model = Schema.Struct({
   preview: Schema.NullOr(Preview),
   notice: Schema.NullOr(Schema.String),
   busy: Schema.Boolean,
+  deliveryOpen: Schema.Boolean,
 })
 type Model = typeof Model.Type
 
@@ -81,22 +88,16 @@ const Message = UiSchema.TaggedEnum({
   PreviewOpened: { preview: Preview },
   PreviewClosed: {},
   DownloadOutput: { itemId: Schema.String, path: Schema.String },
-  DownloadAll: {},
+  DeliveryMenuOpened: {},
+  DeliveryMenuClosed: {},
+  Deliver: { mode: DeliveryMode },
+  Delivered: { result: DeliveryResult },
   Noticed: { message: Schema.String },
   Back: {},
 })
 type Message = typeof Message.Type
 
 const fileNameOf = (path: string): string => path.split("/").at(-1) ?? path
-
-const safePart = (value: string): string =>
-  value
-    .trim()
-    .replaceAll("\\", "-")
-    .replaceAll("/", "-")
-    .replace(/[^a-zA-Z0-9._ -]+/g, "")
-    .replace(/\s+/g, "-")
-    .slice(0, 80) || "output"
 
 const download = (file: File): void => {
   if (typeof document === "undefined") return
@@ -185,64 +186,36 @@ class StackDownloadOutput extends Command.Service<StackDownloadOutput>()(
   )
 }
 
-class StackDownloadAll extends Command.Service<StackDownloadAll>()(
-  "@liteutils/web/StackDownloadAll",
-  {
-    args: {
-      stackId: Schema.String,
-      name: Schema.String,
-      entries: Schema.Array(DownloadEntry),
-    },
-    success: DownloadResult,
+class StackDeliver extends Command.Service<StackDeliver>()("@liteutils/web/StackDeliver", {
+  args: {
+    stack: StackView,
+    mode: DeliveryMode,
   },
-) {
-  static readonly layer = StackDownloadAll.toLayer(
+  success: DeliveryResult,
+}) {
+  static readonly layer = StackDeliver.toLayer(
     Effect.gen(function* () {
       const runtime = yield* StackRuntime
-      return ({ stackId, name, entries }) =>
-        Effect.gen(function* () {
-          if (entries.length === 0) {
-            return { ok: false, message: "There are no finished outputs to download yet." }
-          }
-          const used = new Set<string>()
-          const files: Record<string, Uint8Array> = {}
-          for (const entry of entries) {
-            const file = yield* runtime.store.readOutput(stackId, entry.itemId, entry.path)
-            if (file === null) continue
-            const bytes = new Uint8Array(yield* Effect.promise(() => file.arrayBuffer()))
-            let path = `${safePart(entry.label)}/${entry.path.replace(/^\/+/, "")}`
-            if (used.has(path)) {
-              const dot = path.lastIndexOf(".")
-              const stem = dot < 0 ? path : path.slice(0, dot)
-              const extension = dot < 0 ? "" : path.slice(dot)
-              let index = 2
-              while (used.has(`${stem} (${index})${extension}`)) index += 1
-              path = `${stem} (${index})${extension}`
-            }
-            used.add(path)
-            files[path] = bytes
-          }
-          if (Object.keys(files).length === 0) {
-            return { ok: false, message: "None of those outputs are still on this device." }
-          }
-          const { zipSync } = yield* Effect.promise(() => import("fflate"))
-          const zipped = zipSync(files, { level: 6 })
-          download(
-            new File([zipped.buffer as ArrayBuffer], `${safePart(name)}.zip`, {
-              type: "application/zip",
-            }),
-          )
-          return {
-            ok: true,
-            message: `Downloaded ${Object.keys(files).length} ${
-              Object.keys(files).length === 1 ? "file" : "files"
-            } as one ZIP.`,
-          }
+      const services = yield* Effect.context()
+      return ({ stack, mode }) =>
+        Effect.promise(async () => {
+          // The ZIP writer and fflate live outside the page chunk. The
+          // pickers are feature-detected inside the delivery module.
+          const { deliverStack } = await import("../stacks/deliver.ts")
+          return deliverStack(stack, mode, {
+            readOutput: (itemId, outputPath) =>
+              Effect.runPromiseWith(services)(
+                runtime.store.readOutput(stack.id, itemId, outputPath),
+              ),
+          })
         }).pipe(
           Effect.catchCause(() =>
-            Effect.succeed<DownloadResult>({
+            Effect.succeed<DeliveryResult>({
               ok: false,
-              message: "The ZIP could not be built. Download the files one by one instead.",
+              cancelled: false,
+              mode: mode === "auto" ? "zip" : mode,
+              files: 0,
+              message: "The files could not be delivered. Download a single output instead.",
             }),
           ),
         )
@@ -255,6 +228,28 @@ const FILTERS: ReadonlyArray<{ readonly value: Filter; readonly label: string }>
   { value: "failed", label: "Failed" },
   { value: "done", label: "Done" },
   { value: "running", label: "Running" },
+]
+
+const DELIVERY_ACTIONS: ReadonlyArray<{
+  readonly mode: Exclude<DeliveryMode, "auto">
+  readonly label: string
+  readonly hint: string
+  readonly testId: string
+}> = [
+  { mode: "zip", label: "Download ZIP", hint: "One archive, folders kept", testId: "stack-deliver-zip" },
+  {
+    mode: "files",
+    label: "Download separate files",
+    hint: "One download per output",
+    testId: "stack-deliver-files",
+  },
+  { mode: "desk", label: "Save to Desk", hint: "Keep them on this device", testId: "stack-deliver-desk" },
+  {
+    mode: "folder",
+    label: "Save to folder",
+    hint: "Chromium; falls back to ZIP",
+    testId: "stack-deliver-folder",
+  },
 ]
 
 const matchesFilter = (filter: Filter, item: StackItemView): boolean => {
@@ -305,21 +300,6 @@ const sourceHref = (stack: Stack): string =>
   stack.source.type === "tool" && stack.source.slug !== undefined
     ? AppRoute.Tool.href({ params: { slug: stack.source.slug } })
     : AppRoute.Recipes.href()
-
-const downloadEntries = (stack: Stack): ReadonlyArray<typeof DownloadEntry.Type> => {
-  const entries: Array<typeof DownloadEntry.Type> = []
-  for (const item of stack.items) {
-    for (const output of item.outputs) {
-      entries.push({ itemId: item.id, path: output.path, label: fileNameOf(item.path) })
-    }
-  }
-  if (stack.combined !== undefined) {
-    for (const output of stack.combined.outputs) {
-      entries.push({ itemId: stack.combined.id, path: output.path, label: "combined" })
-    }
-  }
-  return entries
-}
 
 const OutputRow = (
   h: Html.H<Message>,
@@ -522,6 +502,7 @@ export const StackDetailView = Html.component({
     preview: null,
     notice: null,
     busy: false,
+    deliveryOpen: false,
   }),
   update: ($, message) => {
     const model = $.model
@@ -592,17 +573,25 @@ export const StackDetailView = Html.component({
             path: message.path,
           }).pipe(Command.map((result) => Message.Noticed({ message: result.message }))),
         )
-      case "DownloadAll": {
+      case "DeliveryMenuOpened":
+        return { ...model, deliveryOpen: true }
+      case "DeliveryMenuClosed":
+        return model.deliveryOpen ? { ...model, deliveryOpen: false } : model
+      case "Deliver": {
         const stack = model.stack
-        if (stack === null) return model
-        return $.set({ ...model, busy: true }).run(
-          StackDownloadAll.make({
-            stackId: stack.id,
-            name: stack.name,
-            entries: [...downloadEntries(stack)],
-          }).pipe(Command.map((result) => Message.Noticed({ message: result.message }))),
+        if (stack === null) return { ...model, deliveryOpen: false }
+        return $.set({ ...model, deliveryOpen: false, busy: true }).run(
+          StackDeliver.make({ stack, mode: message.mode }).pipe(
+            Command.map((result) => Message.Delivered({ result })),
+          ),
         )
       }
+      case "Delivered":
+        return {
+          ...model,
+          busy: false,
+          notice: message.result.cancelled ? null : message.result.message,
+        }
       case "Noticed":
         return { ...model, busy: false, notice: message.message }
       case "Back":
@@ -654,7 +643,9 @@ export const StackDetailView = Html.component({
       counts.failed > 0 &&
       stack.combined === undefined &&
       stack.items.every((item) => isTerminal(item.status))
-    const entries = downloadEntries(stack)
+    const hasOutputs =
+      stack.items.some((item) => item.outputs.length > 0) ||
+      (stack.combined?.outputs.length ?? 0) > 0
     const active = stack.status === "running" || stack.status === "paused"
     const preview = model.preview
     return h.div.class("page stack-detail").attr("data-testid", "stack-detail").children(
@@ -683,14 +674,46 @@ export const StackDetailView = Html.component({
             .children(Icon(h, sourceIcon(stack.source), "size-3.5"), stack.source.label),
         ),
         actions: h.div.class("flex flex-wrap items-center justify-end gap-2").children(
-          Button(h, {
-            variant: "primary",
-            size: "md",
-            props: { disabled: model.busy || entries.length === 0 },
-            onPress: Message.DownloadAll(),
-          })
-            .attr("data-testid", "stack-download-all")
-            .children("Download all"),
+          Popover(h, {
+            props: { open: model.deliveryOpen, side: "bottom", align: "end", sideOffset: 6 },
+            onEmit: {
+              RequestedOpen: () => Message.DeliveryMenuOpened(),
+              RequestedClose: () => Message.DeliveryMenuClosed(),
+              Settled: () => undefined,
+            },
+            view: (popover) =>
+              h.div(
+                popover
+                  .trigger({ element: h.button })
+                  .class(buttonClassName({ variant: "primary", size: "md" }))
+                  .attr("type", "button")
+                  .attr("data-testid", "stack-download-all")
+                  .disabled(model.busy || !hasOutputs)
+                  .children("Download all"),
+                popover.portal(h.div)?.children(
+                  popover.backdrop(h.div.class("fixed inset-0 bg-ink/5")),
+                  popover.positioner(h.div).children(
+                    popover.popup(h.div).class("w-64 rounded-[var(--radius-field)] border border-hairline-2 bg-card p-1.5 shadow-pop outline-none").children(
+                      popover.title(h.h2)
+                        .class("m-0 px-2 pb-1 pt-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-ink-3")
+                        .children("Download all"),
+                      ...DELIVERY_ACTIONS.map((action) =>
+                        h.button
+                          .key(action.mode)
+                          .class("flex w-full flex-col items-start gap-0.5 rounded-md px-2 py-1.5 text-left text-sm text-ink-2 transition-colors hover:bg-surface hover:text-ink")
+                          .attr("type", "button")
+                          .attr("data-testid", action.testId)
+                          .on("click", Message.Deliver({ mode: action.mode }))
+                          .children(
+                            h.span.class("font-medium").children(action.label),
+                            h.span.class("text-[11px] text-ink-3").children(action.hint),
+                          ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          }),
           stack.status === "running"
             ? Button(h, {
                 variant: "secondary",
@@ -862,5 +885,5 @@ export const StackDetail = Component.provide(StackDetailView, [
   StackAdmin.layer,
   StackPreviewOutput.layer,
   StackDownloadOutput.layer,
-  StackDownloadAll.layer,
+  StackDeliver.layer,
 ])
