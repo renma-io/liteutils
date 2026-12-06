@@ -393,6 +393,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/step-stride/meta"),
     load: () => import("@liteutils/tools/step-stride"),
   },
+  "svg-optimizer": {
+    meta: () => import("@liteutils/tools/svg-optimizer/meta"),
+    load: () => import("@liteutils/tools/svg-optimizer"),
+  },
   "tdee-calculator": {
     meta: () => import("@liteutils/tools/tdee-calculator/meta"),
     load: () => import("@liteutils/tools/tdee-calculator"),

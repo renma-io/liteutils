@@ -601,6 +601,12 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { simulation: "tritanopia" },
       },
       {
+        slug: "svg-optimizer",
+        defaults: { stripMetadata: true },
+        nonDefault: { stripMetadata: "false" },
+        nonDefaultValues: { stripMetadata: false },
+      },
+      {
         slug: "base64",
         defaults: { mode: "encode", urlSafe: false, dataUrl: false },
         nonDefault: { mode: "decode", urlSafe: "true", dataUrl: "on" },

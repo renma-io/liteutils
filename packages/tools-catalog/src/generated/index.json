@@ -2952,22 +2952,23 @@
   {
     "slug": "svg-optimizer",
     "name": "SVG Optimizer",
-    "description": "Minify SVG and strip editor metadata.",
+    "description": "Minify SVG markup and remove editor metadata while keeping animation elements.",
     "category": "design",
-    "alsoIn": [],
-    "keywords": ["svg", "tidy", "optimizer", "studio"],
-    "icon": "palette",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["image", "svg"],
+    "alsoIn": ["developer"],
+    "keywords": ["svg optimizer", "minify svg", "compress svg", "clean svg"],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "svg-optimizer",
+    "accepts": ["svg", "text"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": ["svg"]
+        "formats": ["svg", "text"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["svg"]
       }
     }
   },
