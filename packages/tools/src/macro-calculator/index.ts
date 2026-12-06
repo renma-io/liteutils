@@ -18,9 +18,7 @@ export default defineCompute(meta, {
       return invalid("Check the calories.", "Calories must be greater than zero.")
     }
     if (
-      ![protein, carbs, fat].every(
-        (value) => Number.isFinite(value) && value >= 0 && value <= 100,
-      )
+      ![protein, carbs, fat].every((value) => Number.isFinite(value) && value >= 0 && value <= 100)
     ) {
       return invalid("Check the split.", "Each macro percentage must be between 0 and 100.")
     }

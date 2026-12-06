@@ -12,9 +12,7 @@ const isIsoDate = (value: string): boolean => {
   if (year < 1900 || year > 2100) return false
   const date = new Date(Date.UTC(year, month - 1, day))
   return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
   )
 }
 
@@ -72,10 +70,7 @@ export default defineCompute(meta, {
             isoDate(method === "conception" ? lmp : lmp + 14 * DAY_MS),
           ],
           ["First trimester", `${isoDate(lmp)} → ${isoDate(lmp + 97 * DAY_MS)}`],
-          [
-            "Second trimester",
-            `${isoDate(lmp + 98 * DAY_MS)} → ${isoDate(lmp + 195 * DAY_MS)}`,
-          ],
+          ["Second trimester", `${isoDate(lmp + 98 * DAY_MS)} → ${isoDate(lmp + 195 * DAY_MS)}`],
           ["Third trimester", `${isoDate(lmp + 196 * DAY_MS)} → ${isoDate(due)}`],
           ["Full-term window", `${isoDate(due - 21 * DAY_MS)} → ${isoDate(due + 14 * DAY_MS)}`],
         ]),

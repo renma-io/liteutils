@@ -97,9 +97,10 @@ describe("pregnancy-due-date", () => {
     expect(
       legacyOptions({ method: "conception", date: " 2026-01-15 " }, "pregnancy-due-date"),
     ).toEqual({ method: "conception", date: "2026-01-15" })
-    expect(
-      legacyOptions({ method: "bogus", date: "next spring" }, "pregnancy-due-date"),
-    ).toEqual({ method: "lmp", date: "2026-01-01" })
+    expect(legacyOptions({ method: "bogus", date: "next spring" }, "pregnancy-due-date")).toEqual({
+      method: "lmp",
+      date: "2026-01-01",
+    })
   })
 
   it("ships the contract preset with a real date field and complete copy", () => {

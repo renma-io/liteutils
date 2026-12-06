@@ -76,10 +76,7 @@ describe("heart-rate-zones", () => {
       title: "Check the age.",
     })
 
-    const lowMax = definition.compute(
-      { method: "max", age: 30, maxHr: 90, restingHr: 0 },
-      context,
-    )
+    const lowMax = definition.compute({ method: "max", age: 30, maxHr: 90, restingHr: 0 }, context)
     expect(lowMax.blocks[0]).toMatchObject({
       kind: "notice",
       title: "Check the max HR.",

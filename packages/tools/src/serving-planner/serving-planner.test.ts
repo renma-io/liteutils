@@ -59,7 +59,12 @@ describe("serving-planner", () => {
   it("keeps at least one guest and drops negative sides", () => {
     const result = definition.compute(
       { guests: 0, sides: -2, buffer: 0 },
-      { now: new Date(2026, 11, 6), random: () => 0.5, presetSlug: "serving-planner", locale: "en-US" },
+      {
+        now: new Date(2026, 11, 6),
+        random: () => 0.5,
+        presetSlug: "serving-planner",
+        locale: "en-US",
+      },
     )
     expect(result.primaryText).toBe("Plan for 1 servings (1 guests + 0% buffer)")
     expect(tableOf(result.blocks).rows).toEqual([
@@ -83,9 +88,11 @@ describe("serving-planner", () => {
     if (legacyOptions === undefined) throw new Error("serving-planner has no legacyOptions")
 
     expect(legacyOptions({}, "serving-planner")).toEqual({ guests: 12, sides: 2, buffer: 10 })
-    expect(
-      legacyOptions({ guests: "20", sides: "3", buffer: "15" }, "serving-planner"),
-    ).toEqual({ guests: 20, sides: 3, buffer: 15 })
+    expect(legacyOptions({ guests: "20", sides: "3", buffer: "15" }, "serving-planner")).toEqual({
+      guests: 20,
+      sides: 3,
+      buffer: 15,
+    })
     expect(
       legacyOptions({ guests: "many", sides: "few", buffer: "lots" }, "serving-planner"),
     ).toEqual({ guests: 12, sides: 2, buffer: 10 })

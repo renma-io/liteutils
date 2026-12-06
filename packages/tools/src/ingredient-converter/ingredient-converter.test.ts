@@ -63,10 +63,7 @@ describe("ingredient-converter", () => {
     expect(zero.primaryText).toBe("0 cups flour ≈ 0 g")
     expect(metricOf(zero.blocks).value).toBe("0 g")
 
-    const negative = definition.compute(
-      { ingredient: "flour", amount: -2, unit: "cups" },
-      context,
-    )
+    const negative = definition.compute({ ingredient: "flour", amount: -2, unit: "cups" }, context)
     expect(negative.primaryText).toBe("0 cups flour ≈ 0 g")
     expect(metricOf(negative.blocks).value).toBe("0 g")
   })
@@ -90,16 +87,10 @@ describe("ingredient-converter", () => {
       unit: "cups",
     })
     expect(
-      legacyOptions(
-        { ingredient: "cocoa", amount: "0.5", unit: "tbsp" },
-        "ingredient-converter",
-      ),
+      legacyOptions({ ingredient: "cocoa", amount: "0.5", unit: "tbsp" }, "ingredient-converter"),
     ).toEqual({ ingredient: "cocoa", amount: 0.5, unit: "tbsp" })
     expect(
-      legacyOptions(
-        { ingredient: "duck", amount: "lots", unit: "litres" },
-        "ingredient-converter",
-      ),
+      legacyOptions({ ingredient: "duck", amount: "lots", unit: "litres" }, "ingredient-converter"),
     ).toEqual({ ingredient: "flour", amount: 1, unit: "cups" })
   })
 

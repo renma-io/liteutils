@@ -60,11 +60,7 @@ export default defineCompute(meta, {
     }
     const rows = cycleList.map((count) => {
       const marker = count === cycles ? " ←" : ""
-      return [
-        String(count),
-        duration(count * 90),
-        `${clock(shiftedFor(count))}${marker}`,
-      ] as const
+      return [String(count), duration(count * 90), `${clock(shiftedFor(count))}${marker}`] as const
     })
     const targetClock = clock(shiftedFor(cycles))
     const targetTime = clock(target)

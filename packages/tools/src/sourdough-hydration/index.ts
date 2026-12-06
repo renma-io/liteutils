@@ -39,7 +39,10 @@ export default defineCompute(meta, {
         B.table(
           ["Component", "Amount"],
           [
-            ["Flour", `${trim(totalFlour, 1)} g (${trim(flour, 1)} g + ${trim(starterFlour, 1)} g in starter)`],
+            [
+              "Flour",
+              `${trim(totalFlour, 1)} g (${trim(flour, 1)} g + ${trim(starterFlour, 1)} g in starter)`,
+            ],
             [
               "Water",
               `${trim(totalWater, 1)} g (${trim(addedWater, 1)} g added + ${trim(starterWater, 1)} g in starter)`,

@@ -3758,3 +3758,134 @@ transforms`). This record and the E2E updates are in the final verification
 - **Commits:** one implementation per commit as listed above. The E2E cases and
   this record are in the final verification commit; its hash is reported in the
   handoff because a commit cannot embed its own hash.
+
+## Phase 4.6: Batch 6 inventory ports
+
+- **Scope:** the ten remaining kitchen and health rows in the assigned batch.
+  No Batch 7 was started. Beginning from `b5a76f5`
+  (`pages 144 · implementations 60 · legacy 82`), the generated catalog now
+  reports **`pages 144 · implementations 70 · legacy 72`**: 72 preset pages and
+  72 frozen legacy pages. This supersedes the Batch 5 sentence that called the
+  compute ports complete; these ten rows were still on the frozen executor.
+  The audit's earlier target of 66 implementations is not forced here because
+  the split-count differs; 70 is the generated total.
+
+  | Inventory row          | Preset                         | Old slug | Commit    |
+  | ---------------------- | ------------------------------ | -------- | --------- |
+  | `ingredient-converter` | Ingredient Converter           | same     | `88044cf` |
+  | `pizza-dough`          | Pizza Dough Calculator         | same     | `4529e31` |
+  | `serving-planner`      | Serving Planner                | same     | `6dea741` |
+  | `sourdough-hydration`  | Sourdough Hydration Calculator | same     | `faca4ad` |
+  | `body-fat-calculator`  | Body Fat Calculator            | same     | `fb97b60` |
+  | `heart-rate-zones`     | Heart Rate Zones               | same     | `22e58d9` |
+  | `macro-calculator`     | Macro Calculator               | same     | `ae55173` |
+  | `one-rep-max`          | One Rep Max Calculator         | same     | `f0b030c` |
+  | `pregnancy-due-date`   | Pregnancy Due Date Calculator  | same     | `bf33116` |
+  | `sleep-calculator`     | Sleep Calculator               | same     | `c88491c` |
+
+- **Grouping and classification:** every row maps to its own implementation and
+  preset. Nothing is merged or split, and no row keeps a second preset. All ten
+  public slugs are unchanged, so there are no `legacySlugs` aliases and no
+  redirect changes. The four kitchen rows are in `kitchen`; the six body rows
+  are in `health` with `utilities` as a second category. Plain names replace the
+  inventory's brand names: Ingredient Converter (Cup to Gram), Pizza Dough
+  Calculator (Dough Math), Sourdough Hydration Calculator (Starter Math),
+  Body Fat Calculator (Body Fat), Heart Rate Zones (Heart Zones), Macro
+  Calculator (Macro Split), One Rep Max Calculator (Lift Max), Pregnancy Due
+  Date Calculator (Due Date) and Sleep Calculator (Sleep Cycles).
+- **Legacy behaviour kept:**
+  - Ingredient Converter keeps the six densities, the 240 ml cup, 15 ml
+    tablespoon and 5 ml teaspoon, the non-negative amount clamp and the legacy
+    first line. An unknown cast ingredient falls back to flour density and an
+    unknown unit is treated as millilitres.
+  - Pizza Dough Calculator keeps the 1-ball and 50 g floors and the flour-first
+    formula where water, salt and yeast are percentages of the flour weight.
+    The total dough weight stays exactly balls × weight per ball.
+  - Serving Planner keeps the 1-guest floor, zero-side handling, ceiling after
+    the buffer, per-person protein/starch/vegetable/side/bread estimates and
+    sauce in millilitres.
+  - Sourdough Hydration Calculator keeps starter flour and water in the total,
+    salt measured against total flour, the 1 g flour floor and zero starter
+    handling. Its formatter now prints `0` rather than an empty string when a
+    tiny salt amount rounds to zero.
+  - Body Fat Calculator keeps the US Navy tape equations, the male waist > neck
+    check, the female hip and waist + hip > neck checks, the 0–75% validity
+    guard and the ACE-style bands. Fat and lean mass use the entered weight.
+  - Heart Rate Zones keeps the 220 − age and entered-max methods, the 100–230
+    bpm max range, the resting < max check and the five Karvonen zone bands. A
+    blank resting rate stays 0 and is not invented.
+  - Macro Calculator keeps the 4/4/9 kcal-per-gram conversion, whole-gram
+    rounding, the 0–100% field bounds and the 100% split tolerance.
+  - One Rep Max Calculator keeps Epley, Brzycki and Lombardi averaged, the
+    1–30 whole-rep range, the positive-weight check and the 95–70% training
+    loads.
+  - Pregnancy Due Date Calculator keeps the Naegele 280-day rule, the
+    conception − 14-day conversion, the 37–42 week full-term window and the
+    1900–2100 real-calendar-date check. The public field is now a real `date`
+    field with the same `2026-01-01` default; legacy text options still
+    normalise through `legacyOptions`.
+  - Sleep Calculator keeps the HH:MM and 12-hour parser, the 15-minute
+    fall-asleep buffer, 90-minute cycles, the 1–12 cycle range and the sorted
+    unique 4/5/6/target table. Bedtime mode still wraps across midnight.
+  - All ten are synchronous compute tools; none uses a random source, worker or
+    network request.
+- **Presets, fields and copy:** all ten keep the old field ids and defaults,
+  with original descriptions, at least three keywords, FAQ copy, three how-to
+  steps and chainable text output. `legacyOptions` maps every old option and
+  falls back on malformed numbers, unknown choices and missing values.
+- **Normalization fixtures:** every old slug has a default-options and a
+  non-default fixture in `apps/web/src/flow/fixtures.test.ts`; all normalize to
+  their own implementation, plan without issues and normalize twice
+  identically.
+- **Tests:** each implementation covers its preset defaults, at least two
+  known-value cases, a zero/negative or malformed edge case, `legacyOptions`,
+  the preset/copy contract and its first block. Tests pin the formula outputs,
+  the clamps, the notice copy, the date conversion, the 12-hour parser and the
+  zero-rounding formatter.
+- **Frozen files:** `packages/tools-catalog/src/impl/kitchen.ts`,
+  `body.ts`, `scripts/catalog/legacy-names.ts`,
+  `apps/web/src/recipeTransforms.ts`, `apps/web/src/pages/RecipePage.ts`,
+  `apps/web/src/pages/StackPage.ts` and `apps/web/src/ToolPageFrame.ts` are
+  untouched. Only the generated catalog, the generated registry, the ten new
+  implementation folders and the fixture file changed.
+- **Deferred:** no Batch 7. The remaining 72 frozen legacy pages stay on the
+  old executor for later phases. They include job and workspace tools plus the
+  body compute rows `water-intake`, `step-stride` and `waist-to-height`, which
+  were not part of this batch.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm run catalog:check
+  # pages 144 · implementations 70 · legacy 72
+
+  pnpm --filter @liteutils/tools test
+  # Test Files 70 passed (70), Tests 477 passed (477)
+
+  pnpm check
+  # typecheck and lint/boundary guards passed
+  # toolkit 85, tools 477, flow 31, machines 5, web 115, catalog 17
+  # = 730 passed, 0 failed or skipped
+
+  pnpm build
+  # 272 JS chunks, 328 HTML pages, largest chunk 171.3 KB gzip
+  # entry 16.5 KB gzip, home 75.0 KB; static export audit passed
+  # new implementation chunks: 0.62-1.05 KB gzip
+  # (largest: pregnancy-due-date 1.05 KB; no runtime dependency added)
+
+  pnpm exec playwright test e2e/compute.spec.ts
+  # 134 passed (51.2s)
+
+  pnpm e2e
+  # 402 passed (3.5m); every suite, including offline, catalog, recipes,
+  # stacks and the remaining legacy tools
+  ```
+
+  `e2e/compute.spec.ts` adds a default-answer case and a field-change case for
+  every Batch 6 page. All ten are deterministic, so each default answer is also
+  checked in the prerendered HTML. Porting the ten rows removes their old
+  `tools.spec.ts` cases and adds twenty compute cases, so the full suite grows
+  from 392 to 402 tests.
+
+- **Commits:** one implementation per commit as listed above. The E2E cases,
+  formatting and this record are in the final verification commit; its hash is
+  reported in the handoff because a commit cannot embed its own hash.

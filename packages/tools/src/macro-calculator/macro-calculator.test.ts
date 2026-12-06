@@ -70,10 +70,7 @@ describe("macro-calculator", () => {
   })
 
   it("returns a notice for zero calories, an incomplete split and impossible percentages", () => {
-    const noCalories = definition.compute(
-      { calories: 0, protein: 30, carbs: 40, fat: 30 },
-      context,
-    )
+    const noCalories = definition.compute({ calories: 0, protein: 30, carbs: 40, fat: 30 }, context)
     expect(noCalories.blocks[0]).toMatchObject({
       kind: "notice",
       tone: "error",

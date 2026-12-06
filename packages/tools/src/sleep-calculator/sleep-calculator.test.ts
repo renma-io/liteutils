@@ -37,11 +37,7 @@ describe("sleep-calculator", () => {
       caption: "07:00 wake · 6 cycles · 15 min to fall asleep",
     })
     expect(tableOf(result.blocks)).toMatchObject({
-      columns: [
-        { label: "Cycles" },
-        { label: "Sleep" },
-        { label: "Bedtime" },
-      ],
+      columns: [{ label: "Cycles" }, { label: "Sleep" }, { label: "Bedtime" }],
       rows: [
         ["4", "6h 00m", "00:45"],
         ["5", "7h 30m", "23:15"],
@@ -51,7 +47,12 @@ describe("sleep-calculator", () => {
   })
 
   it("solves wake times from a bedtime", () => {
-    const result = computeWith(definition, { mode: "bedtime", wakeTime: "07:00", bedtime: "22:30", cycles: 5 })
+    const result = computeWith(definition, {
+      mode: "bedtime",
+      wakeTime: "07:00",
+      bedtime: "22:30",
+      cycles: 5,
+    })
     expect(result.primaryText).toBe("Wake 06:15 after a 22:30 bedtime")
     expect(metricOf(result.blocks)).toMatchObject({
       label: "Wake time",

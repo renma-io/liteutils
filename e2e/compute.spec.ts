@@ -1081,3 +1081,185 @@ for (const fixture of batchFiveInteractions) {
     expect(await pipelineActivations(page)).toBe(0)
   })
 }
+
+/**
+ * Batch 6 ports: the ten remaining kitchen and health rows. All ten are
+ * deterministic, so the default answer is also checked in the prerender.
+ */
+const batchSixComputeCases: ReadonlyArray<BatchComputeCase> = [
+  {
+    slug: "ingredient-converter",
+    name: "Ingredient Converter",
+    expected: "127.2 g",
+    prerender: true,
+  },
+  {
+    slug: "pizza-dough",
+    name: "Pizza Dough Calculator",
+    expected: "1000 g",
+    prerender: true,
+  },
+  {
+    slug: "serving-planner",
+    name: "Serving Planner",
+    expected: "12 guests + 10% buffer",
+    prerender: true,
+  },
+  {
+    slug: "sourdough-hydration",
+    name: "Sourdough Hydration Calculator",
+    expected: "77.27%",
+    prerender: true,
+  },
+  {
+    slug: "body-fat-calculator",
+    name: "Body Fat Calculator",
+    expected: "16.1%",
+    prerender: true,
+  },
+  {
+    slug: "heart-rate-zones",
+    name: "Heart Rate Zones",
+    expected: "171–190 bpm",
+    prerender: true,
+  },
+  {
+    slug: "macro-calculator",
+    name: "Macro Calculator",
+    expected: "165 / 220 / 73 g",
+    prerender: true,
+  },
+  {
+    slug: "one-rep-max",
+    name: "One Rep Max Calculator",
+    expected: "115.5 kg",
+    prerender: true,
+  },
+  {
+    slug: "pregnancy-due-date",
+    name: "Pregnancy Due Date Calculator",
+    expected: "2026-10-08",
+    prerender: true,
+  },
+  {
+    slug: "sleep-calculator",
+    name: "Sleep Calculator",
+    expected: "21:45",
+    prerender: true,
+  },
+]
+
+for (const fixture of batchSixComputeCases) {
+  test(`${fixture.name} is a compute page with a default answer`, async ({ page, request }) => {
+    if (fixture.prerender === true) {
+      const response = await request.get(`/tools/${fixture.slug}`)
+      expect(response.ok()).toBe(true)
+      const html = await response.text()
+      expect(html).toContain(fixture.expected)
+      expect(html).toContain("data-compute-result")
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await expect(page.locator("h1")).toHaveText(fixture.name)
+    await expect(page.locator("[data-compute-result]")).toContainText(fixture.expected)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
+
+const batchSixInteractions: ReadonlyArray<BatchTwoInteraction> = [
+  {
+    slug: "ingredient-converter",
+    name: "Ingredient Converter",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Amount" }).fill("2")
+    },
+    expected: "254.4 g",
+  },
+  {
+    slug: "pizza-dough",
+    name: "Pizza Dough Calculator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Dough balls" }).fill("6")
+    },
+    expected: "1500 g",
+  },
+  {
+    slug: "serving-planner",
+    name: "Serving Planner",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Guests" }).fill("20")
+    },
+    expected: "20 guests + 10% buffer",
+  },
+  {
+    slug: "sourdough-hydration",
+    name: "Sourdough Hydration Calculator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Target hydration" }).fill("80")
+    },
+    expected: "81.82%",
+  },
+  {
+    slug: "body-fat-calculator",
+    name: "Body Fat Calculator",
+    change: async (page) => {
+      await page.getByRole("button", { name: "Female", exact: true }).click()
+    },
+    expected: "25.6%",
+  },
+  {
+    slug: "heart-rate-zones",
+    name: "Heart Rate Zones",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Resting HR" }).fill("60")
+    },
+    expected: "177–190 bpm",
+  },
+  {
+    slug: "macro-calculator",
+    name: "Macro Calculator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Calories" }).fill("2000")
+    },
+    expected: "150 / 200 / 67 g",
+  },
+  {
+    slug: "one-rep-max",
+    name: "One Rep Max Calculator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Reps", exact: true }).fill("10")
+    },
+    expected: "130.9 kg",
+  },
+  {
+    slug: "pregnancy-due-date",
+    name: "Pregnancy Due Date Calculator",
+    change: async (page) => {
+      await page.getByLabel("Date", { exact: true }).fill("02/01/2026")
+      await page.getByLabel("Date", { exact: true }).press("Tab")
+    },
+    expected: "2026-11-08",
+  },
+  {
+    slug: "sleep-calculator",
+    name: "Sleep Calculator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Wake time" }).fill("08:00")
+    },
+    expected: "22:45",
+  },
+]
+
+for (const fixture of batchSixInteractions) {
+  test(`${fixture.name} updates from a field change`, async ({ page }) => {
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await fixture.change(page)
+    const result = page.locator("[data-compute-result]")
+    await expect(result).toContainText(fixture.expected)
+    if (fixture.check !== undefined) await fixture.check(result)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
