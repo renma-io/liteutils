@@ -658,7 +658,7 @@ test("hex viewer dumps the sample bytes in a pooled worker", async ({ page }) =>
   await expect(page.getByTestId("job-result")).toContainText(
     "00000000  50 4b 03 04",
   )
-  await expect(page.getByTestId("job-result")).toContainText("Read-only preview")
+  await expect(page.getByTestId("job-result")).toContainText("Whole file shown.")
   expect(await workerStarts(page), "the dump must run in a pooled worker").toBeGreaterThan(0)
 })
 
