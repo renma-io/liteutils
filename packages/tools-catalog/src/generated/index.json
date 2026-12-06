@@ -860,14 +860,15 @@
   {
     "slug": "file-compare",
     "name": "File Compare",
-    "description": "Check whether two files are byte-for-byte identical.",
+    "description": "Check whether two files are byte-for-byte identical and find the first difference.",
     "category": "files",
     "alsoIn": [],
-    "keywords": ["file", "match", "compare", "desk"],
-    "icon": "drawer",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["compare files", "file diff", "same file", "binary compare"],
+    "icon": "diff",
+    "kind": "job",
+    "impl": "file-compare",
     "accepts": ["any"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
@@ -876,7 +877,8 @@
         "arity": "many"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

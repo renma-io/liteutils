@@ -1611,6 +1611,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { algorithm: "SHA-512" },
         input: { type: "files", tokens: ["any"], count: 2 },
       },
+      {
+        slug: "file-compare",
+        defaults: {},
+        nonDefault: {},
+        nonDefaultValues: {},
+        input: { type: "files", tokens: ["any"], count: 2 },
+      },
     ]
 
     for (const fixture of fixtures) {

@@ -620,3 +620,15 @@ test("duplicate finder groups identical bytes in a pooled worker", async ({ page
   await expect(page.getByTestId("job-result")).toContainText("copy.txt")
   expect(await workerStarts(page), "hashing must run in a pooled worker").toBeGreaterThan(0)
 })
+
+test("file compare matches identical bytes in a pooled worker", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/file-compare")
+  await dropIdenticalTextFiles(page, ["left.txt", "right.txt"])
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Identical: yes.")
+  await expect(page.getByTestId("job-result")).toContainText("byte-for-byte the same")
+  expect(await workerStarts(page), "comparison must run in a pooled worker").toBeGreaterThan(0)
+})

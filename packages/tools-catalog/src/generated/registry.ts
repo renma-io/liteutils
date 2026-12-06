@@ -97,6 +97,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/favicon-generator/meta"),
     load: () => import("@liteutils/tools/favicon-generator"),
   },
+  "file-compare": {
+    meta: () => import("@liteutils/tools/file-compare/meta"),
+    load: () => import("@liteutils/tools/file-compare"),
+  },
   "find-replace": {
     meta: () => import("@liteutils/tools/find-replace/meta"),
     load: () => import("@liteutils/tools/find-replace"),
