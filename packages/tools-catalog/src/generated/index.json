@@ -3591,15 +3591,16 @@
   {
     "slug": "zip-create",
     "name": "ZIP Creator",
-    "description": "Bundle files and folders into a ZIP.",
+    "description": "Bundle loose files or a whole folder into one ZIP without uploading anything.",
     "category": "files",
     "alsoIn": [],
-    "keywords": ["zip", "box", "create", "desk"],
-    "icon": "drawer",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["create zip", "zip folder", "bundle files", "zip archive"],
+    "icon": "archive",
+    "kind": "job",
+    "impl": "zip-create",
     "accepts": ["any"],
-    "featured": true,
+    "acceptsMin": 1,
+    "featured": false,
     "io": {
       "in": {
         "type": "files",
@@ -3607,7 +3608,9 @@
         "arity": "many"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["zip"],
+        "arity": "one"
       }
     }
   },

@@ -1561,6 +1561,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: {},
         input: { type: "files", tokens: ["image"], count: 1 },
       },
+      {
+        slug: "zip-create",
+        defaults: { archiveName: "archive.zip", level: "6" },
+        nonDefault: { archiveName: "desk-bundle.zip", level: "9" },
+        nonDefaultValues: { archiveName: "desk-bundle.zip", level: "9" },
+        input: { type: "files", tokens: ["any"], count: 2 },
+      },
     ]
 
     for (const fixture of fixtures) {

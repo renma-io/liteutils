@@ -90,6 +90,28 @@ const workerStarts = (page: Page): Promise<number> =>
     return typeof value === "number" ? value : 0
   })
 
+/** Drop one text file with a folder-relative path, as a folder pick would. */
+const dropRelativeFile = async (
+  page: Page,
+  name: string,
+  relativePath: string,
+  text = "inside a folder\n",
+): Promise<void> => {
+  await page.locator('[data-testid="tool-workspace"]').evaluate(
+    (target, payload) => {
+      const file = new File([payload.text], payload.name, { type: "text/plain" })
+      Object.defineProperty(file, "webkitRelativePath", { value: payload.relativePath })
+      const transfer = new DataTransfer()
+      transfer.items.add(file)
+      target.dispatchEvent(
+        new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }),
+      )
+    },
+    { name, relativePath, text },
+  )
+  await expect(page.getByTestId("job-file")).toHaveCount(1)
+}
+
 const longTasks = async (
   page: Page,
   since: number,
@@ -488,4 +510,23 @@ test("images to pdf combines the sample on the main thread", async ({ page }) =>
   await page.getByTestId("job-result").locator('a[download="images.pdf"]').click()
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+})
+
+test("zip creator keeps a dropped folder path on the main thread", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/zip-create")
+  await dropRelativeFile(page, "notes.txt", "trip/notes.txt")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Zip Box · 1 file")
+  expect(await workerStarts(page), "zip-create needs the main thread for folder paths").toBe(0)
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("archive.zip")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="archive.zip"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 2).toString()).toBe("PK")
+  expect(zipEntryNames(bytes)).toEqual(["trip/notes.txt"])
 })
