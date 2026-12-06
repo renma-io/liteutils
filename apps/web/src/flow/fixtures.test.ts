@@ -1654,6 +1654,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { sampleRate: "48000" },
         input: { type: "files", tokens: ["video", "audio"], count: 1 },
       },
+      {
+        slug: "normalize-audio",
+        defaults: { targetPeak: -1 },
+        nonDefault: { targetPeak: "-3.5" },
+        nonDefaultValues: { targetPeak: -3.5 },
+        input: { type: "files", tokens: ["video", "audio"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

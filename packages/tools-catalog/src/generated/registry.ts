@@ -217,6 +217,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/markdown-to-html/meta"),
     load: () => import("@liteutils/tools/markdown-to-html"),
   },
+  "normalize-audio": {
+    meta: () => import("@liteutils/tools/normalize-audio/meta"),
+    load: () => import("@liteutils/tools/normalize-audio"),
+  },
   "number-base-converter": {
     meta: () => import("@liteutils/tools/number-base-converter/meta"),
     load: () => import("@liteutils/tools/number-base-converter"),

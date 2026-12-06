@@ -710,3 +710,23 @@ test("audio converter writes a WAV from the sample", async ({ page }) => {
   expect(bytes.length).toBeGreaterThan(44)
   expect(bytes.readUInt16LE(20)).toBe(1)
 })
+
+test("audio normalizer raises the sample peak and downloads a WAV", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/normalize-audio")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.wav")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Normalized sample.wav")
+  await expect(page.getByTestId("job-result")).toContainText("dBFS → -1.0 dBFS")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-normalized.wav"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 4).toString()).toBe("RIFF")
+  expect(bytes.subarray(8, 12).toString()).toBe("WAVE")
+  expect(bytes.length).toBeGreaterThan(44)
+})

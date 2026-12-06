@@ -1766,24 +1766,27 @@
   },
   {
     "slug": "normalize-audio",
-    "name": "Normalize Audio",
-    "description": "Raise the level so the loudest peak hits a target.",
+    "name": "Audio Normalizer",
+    "description": "Raise or lower the whole track so its loudest peak lands on a target level.",
     "category": "media",
     "alsoIn": [],
-    "keywords": ["sound", "level", "normalize", "audio", "motion"],
+    "keywords": ["normalize audio", "audio peak level", "raise volume", "dbfs"],
     "icon": "waveform",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "job",
+    "impl": "normalize-audio",
     "accepts": ["video", "audio"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["video", "audio"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["audio"],
+        "arity": "one"
       }
     }
   },
