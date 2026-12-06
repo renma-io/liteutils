@@ -2521,13 +2521,13 @@
   {
     "slug": "slug-generator",
     "name": "Slug Generator",
-    "description": "Turn titles into clean URL slugs.",
-    "category": "text",
+    "description": "Turn a title or phrase into a clean URL slug, folding accents and choosing a hyphen or underscore.",
+    "category": "developer",
     "alsoIn": [],
-    "keywords": ["slug", "maker", "generator", "words"],
-    "icon": "text",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["slug generator", "url slug", "slugify", "permalink", "clean url"],
+    "icon": "link",
+    "kind": "compute",
+    "impl": "slug-generator",
     "accepts": ["text", "markdown"],
     "featured": false,
     "io": {
@@ -2536,7 +2536,8 @@
         "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

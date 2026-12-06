@@ -565,6 +565,12 @@ describe("v1 recipe fixtures", () => {
         nonDefault: { pattern: "(\\w+)", flags: "gi", replacement: "<$1>" },
         nonDefaultValues: { pattern: "(\\w+)", flags: "gi", replacement: "<$1>" },
       },
+      {
+        slug: "slug-generator",
+        defaults: { separator: "-" },
+        nonDefault: { separator: "_" },
+        nonDefaultValues: { separator: "_" },
+      },
     ]
 
     for (const fixture of fixtures) {

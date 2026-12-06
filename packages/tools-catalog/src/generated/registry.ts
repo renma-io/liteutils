@@ -77,6 +77,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/remove-duplicate-lines/meta"),
     load: () => import("@liteutils/tools/remove-duplicate-lines"),
   },
+  "slug-generator": {
+    meta: () => import("@liteutils/tools/slug-generator/meta"),
+    load: () => import("@liteutils/tools/slug-generator"),
+  },
   "sort-lines": {
     meta: () => import("@liteutils/tools/sort-lines/meta"),
     load: () => import("@liteutils/tools/sort-lines"),
