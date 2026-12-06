@@ -69,6 +69,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/sort-lines/meta"),
     load: () => import("@liteutils/tools/sort-lines"),
   },
+  "tdee-calculator": {
+    meta: () => import("@liteutils/tools/tdee-calculator/meta"),
+    load: () => import("@liteutils/tools/tdee-calculator"),
+  },
   "temperature-converter": {
     meta: () => import("@liteutils/tools/temperature-converter/meta"),
     load: () => import("@liteutils/tools/temperature-converter"),

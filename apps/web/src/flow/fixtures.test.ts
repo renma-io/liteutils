@@ -532,6 +532,19 @@ describe("v1 recipe fixtures", () => {
         nonDefault: { fromServings: "2", toServings: "9" },
         nonDefaultValues: { fromServings: 2, toServings: 9 },
       },
+      {
+        slug: "tdee-calculator",
+        defaults: { sex: "male", age: 30, height: 180, weight: 80, activity: "moderate" },
+        nonDefault: { sex: "female", age: "42", height: "165", weight: "60", activity: "active" },
+        nonDefaultValues: {
+          sex: "female",
+          age: 42,
+          height: 165,
+          weight: 60,
+          activity: "active",
+        },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

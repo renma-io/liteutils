@@ -2658,14 +2658,20 @@
   },
   {
     "slug": "tdee-calculator",
-    "name": "Daily Burn",
-    "description": "BMR and daily calories with activity level.",
+    "name": "TDEE Calculator",
+    "description": "Estimate daily calorie needs with the Mifflin-St Jeor BMR formula and a typical activity level.",
     "category": "health",
-    "alsoIn": [],
-    "keywords": ["daily", "burn", "tdee", "calculator", "body"],
-    "icon": "pulse",
-    "kind": "legacy",
-    "impl": "legacy",
+    "alsoIn": ["utilities"],
+    "keywords": [
+      "tdee calculator",
+      "daily calorie needs",
+      "bmr calculator",
+      "maintenance calories",
+      "mifflin st jeor"
+    ],
+    "icon": "flame",
+    "kind": "compute",
+    "impl": "tdee-calculator",
     "accepts": [],
     "featured": true,
     "io": {
@@ -2673,7 +2679,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
