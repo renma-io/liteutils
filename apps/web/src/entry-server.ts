@@ -6,6 +6,7 @@ import { App, preloadRoute } from "./App.ts"
 import { StageFiles } from "./commands/StageFiles.ts"
 import { StageSample } from "./commands/StageSample.ts"
 import { CopyText } from "./commands/CopyText.ts"
+import { DownloadSvgPng } from "./commands/DownloadSvgPng.ts"
 import {
   DeskClear,
   DeskDelete,
@@ -62,6 +63,7 @@ const Runtime = Layer.mergeAll(
   StageFiles.layer,
   StageSample.layer,
   CopyText.layer,
+  DownloadSvgPng.layer,
   DeskList.layer,
   DeskSave.layer,
   DeskDelete.layer,

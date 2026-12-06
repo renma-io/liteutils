@@ -29,6 +29,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testIgnore: /dev\//,
       use: {
         ...devices["Desktop Chrome"],
         channel: "chromium",
@@ -44,14 +45,44 @@ export default defineConfig({
         },
       },
     },
+    {
+      // Native result renderers: the gallery route exists only under vite dev.
+      name: "dev",
+      testMatch: /dev\/.*\.spec\.ts/,
+      use: {
+        ...devices["Desktop Chrome"],
+        channel: "chromium",
+        baseURL: "http://127.0.0.1:4174",
+        permissions: ["microphone"],
+        launchOptions: {
+          args: [
+            "--no-sandbox",
+            "--disable-dev-shm-usage",
+            "--disable-gpu",
+            "--use-fake-device-for-media-stream",
+            "--use-fake-ui-for-media-stream",
+          ],
+        },
+      },
+    },
   ],
-  webServer: {
-    command:
-      "pnpm --filter @liteutils/web build && pnpm --filter @liteutils/web exec vite preview --port 4173 --host 127.0.0.1",
-    url: "http://127.0.0.1:4173",
-    reuseExistingServer: true,
-    timeout: 300_000,
-    stdout: "pipe",
-    stderr: "pipe",
-  },
+  webServer: [
+    {
+      command:
+        "pnpm --filter @liteutils/web build && pnpm --filter @liteutils/web exec vite preview --port 4173 --host 127.0.0.1",
+      url: "http://127.0.0.1:4173",
+      reuseExistingServer: true,
+      timeout: 300_000,
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+    {
+      command: "pnpm --filter @liteutils/web exec vite --port 4174 --strictPort --host 127.0.0.1",
+      url: "http://127.0.0.1:4174",
+      reuseExistingServer: true,
+      timeout: 120_000,
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+  ],
 })

@@ -2430,3 +2430,134 @@ known "Local only" line and archetype copy.
 - **Commit:** `docs(plan): record Phase 3 sign-off`. This record is part of
   that commit; the final hash is reported in the Phase 3 sign-off handoff
   because a commit cannot embed its own hash.
+
+## Phase 4: Compute host
+
+### 4.1 Block renderers
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `846d09d`
+  (`docs(plan): record Phase 3 sign-off`); Phase 3 was signed off and Phase 4
+  had not started.
+- **What landed:**
+  - `apps/web/src/blocks/` now has one renderer file per toolkit block kind
+    from CONTRACTS §4 and UI_SPEC §3: `metric`, `stats`, `table`, `chart`,
+    `code`, `text`, `diff`, `json`, `swatches`, `list`, `svg`, `html`, `file`
+    and `notice`. `shared.ts` carries the card surface, download link, TSV/CSV
+    serialisation, MIME and tone helpers; `CopyButton.ts` is the one copy
+    action used by every block.
+  - `ResultBlocks.ts` is the single renderer for a `Result`. It walks
+    `result.blocks` in order, keys each block, exposes `data-result-blocks` and
+    `data-block-count`, and covers every `Block` kind with an exhaustive
+    switch. Its requirements are exactly the `CopyText`, `DeskSave` and
+    `DownloadSvgPng` services; no block asks the host to thread a copy
+    message.
+  - Block behaviour follows the UI_SPEC table. Metrics are an eyebrow, a 32 px
+    mono value and a caption; stats are a definition grid with per-value copy;
+    tables have a sticky header, zebra rows, tabular end-aligned numerals,
+    Copy TSV and CSV download when `csvName` exists; code has line numbers,
+    a wrap switch, Copy and Download; text has Copy and optional Download;
+    diff uses `+`/`−` markers as well as tone and counts; JSON has a
+    collapsible tree and raw toggle; swatches copy their exact value; lists
+    copy per row; SVG previews on a checkerboard with SVG/PNG downloads; HTML
+    previews in `<iframe srcdoc sandbox="">`; files preview by MIME, download
+    through a host-supplied URL and save through the existing `DeskSave`
+    command; notices use icon and tone with `role="alert"` for errors.
+  - The chart is hand-rolled SVG (640 × 280) with `bar`, `stacked-bar`, `line`
+    and `pie`, axis ticks, category labels, a legend, focusable marks with
+    native `<title>` tooltips, and a visually hidden table containing the same
+    data. No chart or frontend runtime dependency was added.
+  - `apps/web/src/commands/DownloadSvgPng.ts` rasterises an SVG result at its
+    natural size through `Image` and `canvas.toBlob`. It is a command layer in
+    `WebLive.ts`, `entry-server.ts` and `App.test.ts`; `SvgBlockView` owns the
+    working/failed state and the PNG button.
+  - `apps/web/src/dev/blocksFixture.ts` is one deterministic `Result` with
+    **17 blocks**: all 14 block kinds plus the three additional chart types
+    (four chart blocks in total), a real `Blob`, a data-URL file preview, a
+    sandboxed HTML preview and a hidden table under every chart.
+  - The gallery route is `AppRoute.Dev` at `/dev/blocks`. The page lives in
+    `apps/web/src/pages/DevBlocksPage.ts` and is loaded through `DevRoute.ts`
+    only inside `import.meta.env.DEV`; production builds have no dev chunk.
+    The route is deliberately absent from `PRERENDER_PATHS`, production title,
+    description and canonical fall back to the not-found copy, the production
+    branch renders `NotFoundPage`, and the client only preloads it in dev.
+  - `playwright.config.ts` keeps the existing production project on :4173
+    (now ignoring `e2e/dev/**`) and adds a `dev` project on :4174 with a Vite
+    server. The production project still builds and serves the static export,
+    so the same run can assert the gallery is absent from it.
+  - `e2e/dev/blocks.spec.ts` checks the gallery renders all 17 blocks and all
+    14 kinds, the four chart SVGs and hidden tables, the sandbox, the image
+    preview, Copy feedback, the wrap switch, the JSON Tree/Raw toggle, that no
+    visible button is unnamed, and that no console or page error occurred.
+    `e2e/blocks.spec.ts` checks the production preview 404s without app
+    markup, that `dist/dev/blocks` is not exported, and that the sitemap does
+    not mention the route. `apps/web/src/routes.test.ts` unit-tests that the
+    route exists in the router but is not prerendered.
+- **Verification (Node `v24.22.3`, pnpm `12.26.0`, Vite `8.4.1`, Playwright
+  `1.65.2`):**
+
+  ```sh
+  TURBO_FORCE=true pnpm check
+  # exit 0
+  # typecheck: 13/13 tasks successful, 3.238 s
+  # lint: 0 errors (existing warning baseline only); XState/Effect guard passed;
+  #       toolkit boundary guard passed
+  # test: 16/16 tasks successful, 4.887 s
+  #       85 toolkit (4 files) + 9 tools (1 file) + 5 machines (3 files)
+  #       + 80 web (16 files) = 179 passed
+  # catalog: 12 passed (1 file)
+  # total: 191 passed, 0 failed or skipped
+  ```
+
+  The web run includes `ResultBlocks.test.ts` (3), `routes.test.ts` (1) and
+  the existing `App.test.ts` (5). `ResultBlocks.test.ts` renders the fixture
+  through `HtmlServer` with the `CopyText`, `DeskSave` and `DownloadSvgPng`
+  commands and asserts 17 blocks, all 14 kinds, four charts with hidden
+  tables, named controls, the sandbox and the diff counts.
+
+  ```sh
+  pnpm build
+  # exit 0 in 5.273 s
+  # [liteutils] wrote 3 static files for 167 prerender paths (144 tools, 14 categories)
+  # [liteutils] finalized 161 nested route(s) as index.html
+  # [liteutils] audited 51 JS chunks and 328 HTML pages for local-only resources
+  # [liteutils] largest chunk assets/es-2R1mB6im.js at 171.3 KB gzip
+  # [liteutils] entry assets/index--hs6dU9h.js at 16.7 KB gzip (budget 20 KB)
+  # [liteutils] home index.html at 73.5 KB (budget 120 KB)
+  # [liteutils] static export audit passed
+  ```
+
+  The export has no `dev/blocks/index.html` or `dev/blocks.html`; a grep for
+  `dev/blocks` in `apps/web/dist/sitemap.xml` printed `0`, and no JS or HTML
+  file contains "Result block gallery". The only `dev` path in `dist` is the
+  ordinary `category/developer` catalog page. The entry grew from 16.2 KB to
+  16.7 KB gzip and keeps 3.3 KiB of headroom under the 20 KB budget.
+
+  ```sh
+  pnpm exec playwright test --project=dev e2e/dev/blocks.spec.ts \
+    --project=chromium e2e/blocks.spec.ts
+  # Running 2 tests using 1 worker
+  # ✓ [chromium] the development block gallery is absent from the production export
+  # ✓ [dev] the development gallery renders every block kind with no console errors
+  # 2 passed (10.0 s), exit 0
+  ```
+
+  The production server rebuilt the export and reran the audit during the run;
+  the output matched the build above. The dev project reused the Vite server
+  on :4174. The e2e is deliberately targeted at Phase 4.1; the full suite stays
+  with the Phase 4 sign-off.
+
+- **Runtime dependencies:** none added, removed or upgraded.
+- **Frozen legacy:** `apps/web/src/ToolResultView.ts` was read for the copy,
+  download and preview patterns but was not edited, and `ToolPageFrame.ts` is
+  unchanged. The new renderers are not mounted in the legacy workbench; Phase
+  4.3's `ComputeHost` is the first production host.
+- **Deferred:** the full `pnpm e2e` suite and UI_SPEC §6 sign-off checks for
+  compute pages wait for Phase 4.3 and the Phase 4 sign-off. The chart value
+  tooltip is the browser's native focus/hover `<title>`; the accessible copy
+  is the hidden table. Image file blocks show name, type, size and caption but
+  not pixel dimensions; dimensions need a host-side image decode and are not
+  needed by the current tools. The gallery is dev-only and intentionally
+  absent from production, so it has no production screenshots.
+- **Commit:** `feat(web): add typed result block renderers`. This record is
+  part of that commit; the final hash is reported in the handoff because a
+  commit cannot embed its own hash.

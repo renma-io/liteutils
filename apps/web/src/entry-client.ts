@@ -225,6 +225,8 @@ if (toolMatch?.[1] !== undefined) {
   await preloadRoute(AppRoute.Stacks())
 } else if (path === "/recipes" || path === "/recipes/") {
   await preloadRoute(AppRoute.Recipes())
+} else if (import.meta.env.DEV && (path === "/dev/blocks" || path === "/dev/blocks/")) {
+  await preloadRoute(AppRoute.Dev())
 }
 
 const RouterLive = BrowserRouter.layer({ routes: AppRoute })

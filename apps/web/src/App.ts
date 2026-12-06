@@ -41,6 +41,13 @@ const StackPageLazy = Component.lazy("StackPage", () =>
 const RecipePageLazy = Component.lazy("RecipePage", () =>
   import("./pages/RecipePage.ts").then((module) => module.RecipePage),
 )
+/**
+ * The blocks gallery is development-only. Keep the lazy import inside the
+ * condition so a production build has no chunk for it at all.
+ */
+const DevRouteLazy = import.meta.env.DEV
+  ? Component.lazy("DevRoute", () => import("./dev/DevRoute.ts").then((module) => module.DevRoute))
+  : undefined
 
 /**
  * The browser entry calls this before hydrating a prerendered route, so the
@@ -65,6 +72,10 @@ export const preloadRoute = (route: typeof AppRoute.Type): Promise<void> => {
       return StackPageLazy.preload()
     case "Recipes":
       return RecipePageLazy.preload()
+    case "Dev":
+      return import.meta.env.DEV && DevRouteLazy !== undefined
+        ? DevRouteLazy.preload()
+        : Promise.resolve()
     default:
       return Promise.resolve()
   }
@@ -79,6 +90,14 @@ const pageFallback = (h: Html.H<Message>) =>
         .children("Loading"),
       h.p.class("m-0 text-sm text-ink-3").children("Opening this page from the local shell."),
     )
+
+const devPage = (h: Html.H<Message>) =>
+  import.meta.env.DEV && DevRouteLazy !== undefined
+    ? DevRouteLazy(h, { fallback: () => pageFallback(h) })
+    : NotFoundPage(h)
+
+const canonicalPath = (route: typeof AppRoute.Type): string =>
+  route._tag === "Dev" && !import.meta.env.DEV ? "/404" : pathOf(route)
 
 const StagedFile = Schema.Struct({
   id: Schema.String,
@@ -162,6 +181,10 @@ const titleOf = (route: typeof AppRoute.Type): string => {
       return "Stacks — batch tools — Liteutils"
     case "Recipes":
       return "Recipes — saved tool chains — Liteutils"
+    case "Dev":
+      return import.meta.env.DEV
+        ? "Result block gallery (development) — Liteutils"
+        : "Page not found — Liteutils"
     case "NotFound":
       return "Page not found — Liteutils"
     default:
@@ -195,6 +218,10 @@ const descriptionOf = (route: typeof AppRoute.Type): string => {
       return "Batch many files through one local recipe, with per-file status and a ZIP result."
     case "Recipes":
       return "Save, rerun, and share chains of local tools. Your files never enter the recipe."
+    case "Dev":
+      return import.meta.env.DEV
+        ? "Every typed result block from the toolkit, rendered by one ResultBlocks renderer. Development only."
+        : "The page you requested does not exist."
     case "NotFound":
       return "The page you requested does not exist."
     default:
@@ -371,7 +398,7 @@ export const App = Html.component({
     HtmlHead.meta({ property: "og:type", content: "website" }),
     HtmlHead.link({
       rel: "canonical",
-      href: `https://liteutils.site${pathOf($.model.route)}`,
+      href: `https://liteutils.site${canonicalPath($.model.route)}`,
     }),
     HtmlHead.jsonLd({
       "@context": "https://schema.org",
@@ -474,7 +501,9 @@ export const App = Html.component({
                             ? StackPageLazy(h, { fallback: () => pageFallback(h) })
                             : route._tag === "Recipes"
                               ? RecipePageLazy(h, { fallback: () => pageFallback(h) })
-                              : NotFoundPage(h)
+                              : route._tag === "Dev"
+                                ? devPage(h)
+                                : NotFoundPage(h)
 
         return drop.root(h.div.class("app-shell")).children(
           Sidebar(h, {

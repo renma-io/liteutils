@@ -6,6 +6,7 @@ import { loadToolModule } from "@liteutils/tools-catalog/loaders"
 import { StageFiles } from "../commands/StageFiles.ts"
 import { StageSample } from "../commands/StageSample.ts"
 import { CopyText } from "../commands/CopyText.ts"
+import { DownloadSvgPng } from "../commands/DownloadSvgPng.ts"
 import { suggestToolsForMimes } from "../home/matching.ts"
 import {
   DeskClear,
@@ -61,6 +62,7 @@ const ShellCommands = Layer.mergeAll(
   StageFiles.layer,
   StageSample.layer,
   CopyText.layer,
+  DownloadSvgPng.layer,
   DeskList.layer,
   DeskSave.layer,
   DeskDelete.layer,
