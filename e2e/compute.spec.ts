@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 
 test.use({ serviceWorkers: "block" })
 
@@ -130,3 +130,84 @@ test("an invalid field keeps the last result, dims it and explains the fix", asy
   await expect(result).toHaveAttribute("data-stale", "false")
   await expect(metric).not.toContainText("$144,572.72")
 })
+
+interface TextToolCase {
+  readonly slug: string
+  readonly name: string
+  readonly change: (page: Page) => Promise<void>
+  readonly expected: string
+  readonly check?: (result: Locator) => Promise<void>
+}
+
+const textToolCases: ReadonlyArray<TextToolCase> = [
+  {
+    slug: "case-converter",
+    name: "Case Converter",
+    change: async (page) => {
+      await page.getByRole("button", { name: "UPPER CASE" }).click()
+    },
+    expected: "THE QUIET FOX WRITES A SMALL NOTE",
+  },
+  {
+    slug: "find-replace",
+    name: "Find & Replace",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Replace with" }).fill("wolf")
+    },
+    expected: "The wolf sat on the mat while the wolf watched.",
+  },
+  {
+    slug: "remove-duplicate-lines",
+    name: "Remove Duplicate Lines",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Lines" }).fill("A\na")
+      await page.getByRole("switch", { name: "Ignore case" }).click()
+    },
+    expected: "A",
+    check: async (result) => {
+      await expect(result.locator('[data-block-kind="code"] code')).toHaveText(["A"])
+    },
+  },
+  {
+    slug: "sort-lines",
+    name: "Sort Lines",
+    change: async (page) => {
+      await page.getByRole("button", { name: "Descending" }).click()
+    },
+    expected: "pear",
+    check: async (result) => {
+      await expect(result.locator('[data-block-kind="code"] code')).toHaveText([
+        "pear",
+        "cherry",
+        "banana",
+        "apple",
+      ])
+    },
+  },
+  {
+    slug: "text-cleaner",
+    name: "Text Cleaner",
+    change: async (page) => {
+      await page.getByRole("button", { name: "Trim edges" }).click()
+    },
+    expected: "“Lemon tart”",
+  },
+]
+
+for (const fixture of textToolCases) {
+  test(`${fixture.name} is a compute page whose answer updates on a field change`, async ({
+    page,
+  }) => {
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await expect(page.locator("h1")).toHaveText(fixture.name)
+    const result = page.locator("[data-compute-result]")
+    await expect(result.locator('[data-block-kind="code"]').first()).toBeVisible()
+
+    await fixture.change(page)
+
+    await expect(result).toContainText(fixture.expected)
+    if (fixture.check !== undefined) await fixture.check(result)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}

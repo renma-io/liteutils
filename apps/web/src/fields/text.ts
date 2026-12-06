@@ -1,4 +1,4 @@
-import { Command, Component, UiSchema } from "effect/ui"
+import { Command, Component, Mount, UiSchema } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { Field, Input } from "effect/ui/kit"
 import { Html } from "effect/ui/html"
@@ -43,6 +43,21 @@ class ReadTextFile extends Command.Service<ReadTextFile>()("@liteutils/web/ReadT
     ),
   )
 }
+
+/**
+ * Hydration removes the text content the server wrote as a textarea's value.
+ * Assigning the value again marks the control dirty so it keeps it, and only
+ * when the browser lost it, so text typed before hydration is left alone.
+ */
+const RestoreTextareaValue = Mount.make(
+  "RestoreTextareaValue",
+  { args: { value: Schema.String } },
+  (node: HTMLTextAreaElement, args) =>
+    Effect.sync(() => {
+      if (node.value.length === 0 && args.value.length > 0) node.value = args.value
+      return Component.noop
+    }),
+)
 
 const isTextFile = (file: File, acceptFiles: ReadonlyArray<string> | undefined): boolean => {
   const name = file.name.toLowerCase()
@@ -113,6 +128,7 @@ const PrimaryTextControlView = Html.component({
               maxlength: h.props.maxLength === undefined ? undefined : String(h.props.maxLength),
             })
             .value(h.props.value)
+            .onMount(RestoreTextareaValue({ value: h.props.value }))
             .on("input", ({ value }) => primaryMessage.Typed({ value }))
             .on("dragover", () => undefined, { preventDefault: true })
             .on(
@@ -227,6 +243,7 @@ export const TextControl = <Msg>(h: Html.H<Msg>, options: TextOptions<Msg>) => {
               options.spec.maxLength === undefined ? undefined : String(options.spec.maxLength),
           })
           .value(value)
+          .onMount(RestoreTextareaValue({ value }))
           .on("input", ({ value: next }) => options.onChange(next)),
         hint,
         error,

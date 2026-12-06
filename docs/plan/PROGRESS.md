@@ -2983,3 +2983,97 @@ recipe v2 adapters`). The five inventory implementations are ported one
   punctuation folding, sorting/dedupe toggles, all three exact transforms
   (including CRLF in `remove-blank-lines`), empty input for every operation and
   the preset contract.
+- **Transform mapping:** every v1 operation now resolves through
+  `normalizeRecipe` to a non-legacy preset when the real index is installed:
+
+  | v1 operation         | preset                   | values                                |
+  | -------------------- | ------------------------ | ------------------------------------- |
+  | `trim`               | `text-cleaner`           | `{ operation: "trim" }`               |
+  | `uppercase`          | `case-converter`         | `{ mode: "upper" }`                   |
+  | `lowercase`          | `case-converter`         | `{ mode: "lower" }`                   |
+  | `collapse-spaces`    | `text-cleaner`           | `{ operation: "collapse-spaces" }`    |
+  | `remove-blank-lines` | `text-cleaner`           | `{ operation: "remove-blank-lines" }` |
+  | `dedupe-lines`       | `remove-duplicate-lines` | `{}`                                  |
+  | `sort-lines`         | `sort-lines`             | `{}`                                  |
+  | `replace`            | `find-replace`           | `{ find, replace }`                   |
+
+  The field ids `mode`, `operation`, `find` and the old toggle ids are shared
+  with the mapping, so no transitional adapter is needed. `find-replace`
+  treats an empty `find` as a no-op, preserving the frozen v1 transform's
+  empty-find behaviour. Text transforms that remain malformed still use the
+  frozen copy until Phase 6.9 deletes it with the old pages.
+
+- **Normalization fixtures:** `apps/web/src/flow/fixtures.test.ts` now has 9
+  tests. The original replace + uppercase + output fixture asserts both steps
+  normalize to `find-replace` and `case-converter` and run without the frozen
+  fallback. A second fixture covers all eight v1 operations, asserts the
+  mapped preset and values, plans with no issues, and compares `primaryText`
+  byte-for-byte with the frozen v1 `applyTransform` runner through an executor
+  that fails if any fallback or legacy tool is called. A third fixture
+  normalizes a v1 tool step per old slug (one default-option case and one
+  non-default case), checks the expected values, plans it, and proves a second
+  normalization is identical. The existing starter checks still compare
+  `starter-redact-tidy` (text-cleaner) and `starter-title-workshop`
+  (case-converter) byte-for-byte with the v1 runner.
+- **Presets and locked values:** each inventory row is one preset, under its
+  inventory name: **Case Converter**, **Find & Replace**, **Remove Duplicate
+  Lines**, **Sort Lines** and **Text Cleaner**. There is no narrower inventory
+  page for these implementations, so no preset needed locked fields; the
+  narrow whitespace behaviours are `operation` values on the generic Text
+  Cleaner page. All five are split-text compute tools with a primary text
+  field, `accepts: ["text", "markdown"]` (Text Cleaner also `"csv"`) and
+  `output: "text"`. Case Converter keeps the old featured flag. Field
+  defaults, preset defaults (implicit through the fields) and FAQ/how-to copy
+  are covered by the per-implementation contract tests.
+- **Hydration fix:** these are the first compute pages with a non-empty
+  primary text default. The server writes a textarea's value as text content,
+  and hydration removes that text without marking the control dirty, so the
+  primary pane looked empty while the result used the defaults. A mount in
+  `apps/web/src/fields/text.ts` now restores the value after commit when the
+  browser lost it; text typed before hydration is left alone. The compute E2E
+  case for Remove Duplicate Lines fills the Lines pane and asserts the exact
+  deduped output, which fails without the fix.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm catalog:check
+  # pages 144 · implementations 6 · legacy 138
+
+  pnpm check
+  # typecheck: 14/14 packages; lint and both boundary guards passed
+  # tests: toolkit 85, tools 52, flow 31, machines 5, web 115, catalog 17
+  #        = 305 passed, 0 failed or skipped
+
+  pnpm exec turbo run test --force
+  # the same 305 package tests with no Turbo cache; catalog tests are the 17
+
+  pnpm build
+  # 76 JS chunks, 328 HTML pages, largest chunk 171.3 KB gzip
+  # entry 16.5 KB gzip, home 73.7 KB; static export audit passed
+  # each new implementation chunk is 0.5-1.9 KB raw (budget 60 KB gzip)
+
+  pnpm e2e
+  # 344 passed (5.8m); the unchanged recipes and stacks suites are included
+  ```
+
+  The full prerender contains the first code block for all five pages.
+  `e2e/compute.spec.ts` adds a first-preset/field-change case for each new
+  implementation, and `e2e/live-tools.spec.ts` now exercises the Case
+  Converter compute host instead of the removed legacy form. `e2e/tools.spec.ts`
+  automatically stops covering these five slugs as legacy pages, so the full
+  suite count is unchanged. Targeted compute, live-tool, recipe and stack runs
+  passed before the full run.
+
+- **Frozen legacy and deferred:** `packages/tools-catalog/src/impl/text.ts`,
+  `apps/web/src/recipeTransforms.ts`, `RecipePage.ts`, `StackPage.ts` and
+  `ToolPageFrame.ts` are untouched. The frozen transform copy remains only as
+  a defensive fallback for malformed v2 steps and is deleted in Phase 6.9.
+  Other text tools such as `word-count` still route through the legacy
+  executor until Phase 4.6.
+- **Commits (one implementation each):** `016d327` (`feat(tools): port case
+converter`), `aa23b6d` (`feat(tools): port find and replace`), `6181df3`
+  (`feat(tools): port remove duplicate lines`), `41a6615` (`feat(tools): port
+sort lines`), `4f8e6f5` (`feat(tools): port text cleaner and map recipe
+transforms`). This record and the E2E updates are in the final verification
+  commit; its hash is reported in the handoff because a commit cannot embed its
+  own hash.

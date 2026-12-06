@@ -12,9 +12,10 @@ test("a live calculator recomputes without pressing Run", async ({ page }) => {
 
 test("a live text tool recomputes as you type", async ({ page }) => {
   await page.goto("/tools/case-converter")
-  await page.getByLabel("Convert to").selectOption("upper")
-  await page.locator("#tool-text-input").fill("hello world")
-  await expect(page.getByTestId("tool-result")).toContainText("HELLO WORLD", {
+  await expect(page.locator('[data-compute-ready="true"]')).toHaveCount(1)
+  await page.getByRole("button", { name: "UPPER CASE" }).click()
+  await page.getByRole("textbox", { name: "Text" }).fill("hello world")
+  await expect(page.locator("[data-compute-result]")).toContainText("HELLO WORLD", {
     timeout: 10_000,
   })
 })
