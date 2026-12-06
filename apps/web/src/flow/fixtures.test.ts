@@ -1625,6 +1625,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { algorithm: "SHA-512", uppercase: true },
         input: { type: "files", tokens: ["any"], count: 2 },
       },
+      {
+        slug: "hex-viewer",
+        defaults: { search: "", bytes: 256 },
+        nonDefault: { search: "PK", bytes: "64" },
+        nonDefaultValues: { search: "PK", bytes: 64 },
+        input: { type: "files", tokens: ["any"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

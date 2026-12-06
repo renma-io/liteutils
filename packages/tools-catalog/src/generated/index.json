@@ -1184,23 +1184,25 @@
   {
     "slug": "hex-viewer",
     "name": "Hex Viewer",
-    "description": "Raw bytes in hex and ASCII, with search.",
+    "description": "Read the first 4 KB of any file as hex and ASCII, with text or byte search.",
     "category": "files",
     "alsoIn": [],
-    "keywords": ["hex", "peek", "viewer", "desk"],
-    "icon": "drawer",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["hex viewer", "hex dump", "binary viewer", "byte inspector"],
+    "icon": "code",
+    "kind": "job",
+    "impl": "hex-viewer",
     "accepts": ["any"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["any"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

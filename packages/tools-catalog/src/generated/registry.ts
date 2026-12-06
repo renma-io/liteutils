@@ -129,6 +129,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/heart-rate-zones/meta"),
     load: () => import("@liteutils/tools/heart-rate-zones"),
   },
+  "hex-viewer": {
+    meta: () => import("@liteutils/tools/hex-viewer/meta"),
+    load: () => import("@liteutils/tools/hex-viewer"),
+  },
   "image-compare": {
     meta: () => import("@liteutils/tools/image-compare/meta"),
     load: () => import("@liteutils/tools/image-compare"),

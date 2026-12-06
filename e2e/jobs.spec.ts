@@ -645,3 +645,19 @@ test("file hash prints a SHA-256 checksum in a pooled worker", async ({ page }) 
   await expect(page.getByTestId("job-result")).toContainText(/[0-9a-f]{64}/)
   expect(await workerStarts(page), "hashing must run in a pooled worker").toBeGreaterThan(0)
 })
+
+test("hex viewer dumps the sample bytes in a pooled worker", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/hex-viewer")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.zip")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Hex Peek · sample.zip")
+  await expect(page.getByTestId("job-result")).toContainText(
+    "00000000  50 4b 03 04",
+  )
+  await expect(page.getByTestId("job-result")).toContainText("Read-only preview")
+  expect(await workerStarts(page), "the dump must run in a pooled worker").toBeGreaterThan(0)
+})
