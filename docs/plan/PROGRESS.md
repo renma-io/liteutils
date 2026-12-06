@@ -4452,3 +4452,239 @@ legacy 69`), the generated catalog now reports **`pages 144 · implementations
   catalog and a passing `pnpm check`. The e2e organisation, final test cases
   and this record are in the final integration commit; its hash is reported in
   the handoff because a commit cannot embed its own hash.
+
+## Phase 4 sign-off
+
+- **Date:** 2026-12-06. **Gate:** the tree was clean at HEAD `d3898c5`
+  (`chore(phase-4.6): verify batch 7d document ports`); Batch 7d and Phase 4.6
+  were complete, every Phase 4.1-4.6 record was present, and Phase 5 had not
+  started.
+- **Scope:** a full-tree audit of the Phase 4 Done-whens in REARCHITECTURE
+  §4.1-§4.6 against the generated catalog, the prerendered export, the flow
+  fixtures, the renderers/controls/host and the E2E organisation. No Phase 5
+  job, worker or workspace work, no new implementation and no dependency change
+  was started.
+- **Rule applied:** REARCHITECTURE §1.4: `pnpm check` before the commit, plus
+  `pnpm build` (with `scripts/audit-build.mjs`) and the full `pnpm e2e` before
+  phase sign-off. `TURBO_FORCE=true` was used for `check` and `build` so neither
+  came from the Turbo cache. Commands ran under Node `v26.14.0`, pnpm
+  `12.26.0`, Vite `8.4.1` and Playwright `1.65.2`.
+
+### Step audit
+
+- **4.1 Block renderers:** `apps/web/src/blocks/` has one renderer per toolkit
+  block kind and `ResultBlocks.ts` covers every `Block` kind with an exhaustive
+  switch. The dev fixture renders **17 blocks across all 14 kinds**, including
+  four chart types with hidden data tables, a sandboxed HTML preview and a file
+  preview. `e2e/dev/blocks.spec.ts` passes with no console or page errors and
+  checks named controls, Copy feedback, the wrap switch and the JSON
+  Tree/Raw toggle. The production export has no `dist/dev` directory, the
+  sitemap contains **0** `dev/blocks` or `dev/fields` URLs, and
+  `routes.test.ts` proves both routes exist in the router but are absent from
+  `PRERENDER_PATHS`.
+- **4.2 Field controls:** `/dev/fields` renders all seven `FieldSpec` types in a
+  live section and an issue gallery with at least seven `aria-invalid` controls
+  and seven alerts. `e2e/dev/fields.spec.ts` drives the page keyboard-only
+  through Tab, typing, slider, choice, select, switch, color, date and list
+  reorder. The same dev-route exclusion evidence as 4.1 applies.
+- **4.3 ComputeHost:** `/tools/compound-interest` is prerendered from the
+  defaults: the built HTML contains `Balance after 20 years` **1** time,
+  `$144,572.72` **1** time and `data-compute-skeleton` **0** times. The compute
+  E2E proves the 1440 px workspace starts at the top, the 390 px first block is
+  fully visible, a field change recomputes with **zero requests**, the URL
+  carries only safe fields, stale results dim with an inline issue, Save to Desk
+  works, and the legacy pipeline counter stays **0**. The full `compute.spec.ts`
+  passes **159** cases across every compute implementation.
+- **4.4 Flow core:** the unchanged `e2e/recipes.spec.ts` and
+  `e2e/stacks.spec.ts` pass (6 + 6 cases). `packages/flow` has 14 planner tests
+  covering every §11.3 port pair (text/text, text/files, files/text,
+  files/files, unknown and none), open/mismatched formats, adaptation,
+  `needs-input`, first-only, not-chainable, each/all, overrides, `too-few`,
+  fixes and unknown tools; 4 engine tests; 8 recipe-normalization tests for
+  rules 1-7; and 5 share-codec tests for `r2.`, `gz.` and the original plain
+  base64 link. `apps/web/src/flow/fixtures.test.ts` has 9 tests: every v1
+  starter plans with no issues, text starters match the v1 runner
+  byte-for-byte, a transform + output fixture maps to ported presets, every
+  transform operation matches the frozen runner with a runner that fails on any
+  fallback, all ported slugs normalize with defaults and non-default options,
+  v1 `gz.`/plain links decode, a compute step runs through the web
+  `StepRunner`, an unknown slug reports `unknown-tool`, normalizing twice is
+  identical, and **200 random 1-5 step chains** over the real `TOOL_INDEX` plan
+  without throwing.
+- **4.5 Transform mappings:** `LEGACY_TRANSFORM_TARGETS` has exactly the eight
+  `TRANSFORM_OPERATIONS` keys: `trim` and `collapse-spaces` and
+  `remove-blank-lines` → `text-cleaner`; `uppercase` and `lowercase` →
+  `case-converter`; `dedupe-lines` → `remove-duplicate-lines`; `sort-lines` →
+  `sort-lines`; `replace` → `find-replace`. Every target is a non-legacy
+  compute entry. The fixture runs all eight through the real catalog and
+  compares `primaryText` with the frozen `applyTransform` runner; its executor
+  fails if any fallback or legacy tool is called. The empty-find `replace` case
+  is included, so the old no-op behaviour is preserved.
+- **4.6 Compute ports:** the generated catalog reports **144 pages, 80
+  implementations and 60 legacy**: **84 compute pages** (80 implementations,
+  with the shared encryptor/JWT/password/URL presets) and **60 legacy pages**.
+  An explicit join of `docs/plan/tool-inventory.csv` by `slug`/`liteutils_slug`
+  against `generated/index.json` gives **0 compute-kind legacy rows**. The 60
+  remaining legacy pages are exactly the 50 `job/exists`, 8 `workspace/exists`,
+  1 `job/liteutils-only` (`hash-generate`) and 1 `job/exists-renamed`
+  (`word-count` / PDF Word Counter) rows. All **84 inventory compute
+  candidates** map to a non-legacy page. The normalization table has one
+  default/non-default entry for each of the **83 ported legacy compute slugs**
+  (including `json-format`, `oven-temperature-converter` and
+  `salary-converter`); `compound-interest` is the non-legacy reference
+  implementation and is covered by the separate web `StepRunner` fixture.
+  `e2e/tools.spec.ts` is gone: compute coverage lives in
+  `e2e/compute.spec.ts` (159 cases) and the last seven non-compute frozen rows
+  live in `e2e/legacy-tools.spec.ts` (6 jobs + the voice-recorder workspace).
+  The v1 starter output fixtures still pass byte-for-byte.
+
+### Commands and counts
+
+```sh
+pnpm catalog:check
+# pages 144 · implementations 80 · legacy 60
+# exit 0
+
+pnpm run catalog
+# pages 144 · implementations 80 · legacy 60
+# exit 0; git status --short was empty, then catalog:check passed again
+```
+
+The explicit inventory join was run against the generated index and the CSV:
+
+```text
+legacy pages: 60
+  job/exists              50
+  workspace/exists         8
+  job/liteutils-only       1   hash-generate
+  job/exists-renamed       1   word-count / PDF Word Counter
+  compute/...              0
+inventory compute candidates (exists, exists-renamed, liteutils-only): 84
+unmapped candidates: 0
+```
+
+```sh
+TURBO_FORCE=true pnpm check
+# exit 0; 0 cached; 14 s wall clock
+# typecheck: 14/14 tasks successful in 2.628 s
+# lint: 0 errors, 266 warnings; XState/Effect guard passed;
+#       toolkit boundary guard passed (9 toolkit files, 80 meta files)
+# test: 18/18 tasks successful in 5.432 s
+#       toolkit 85 (4 files) + tools 572 (85 files) + flow 31 (4 files)
+#       + machines 5 (3 files) + web 115 (20 files) = 808
+# catalog: 17 (1 file)
+# total: 825 passed, 0 failed or skipped
+```
+
+The web run includes `ResultBlocks.test.ts` (3), `controls.test.ts` (10),
+`ComputeHost.test.ts` (7), `computeUrl.test.ts` (6), `routes.test.ts` (1) and
+`fixtures.test.ts` (9). The 266 warnings are non-failing rule hits (mostly test
+type assertions and frozen legacy code); there are no lint errors.
+
+```sh
+TURBO_FORCE=true pnpm build
+# exit 0; 0 cached; Turbo 3.835 s (4 s wall clock)
+# [liteutils] wrote 3 static files for 167 prerender paths
+#             (144 tools, 14 categories)
+# [liteutils] finalized 161 nested route(s) as index.html
+# [liteutils] audited 305 JS chunks and 328 HTML pages for local-only resources
+# [liteutils] largest chunk assets/es-2R1mB6im.js at 171.3 KB gzip
+# [liteutils] entry assets/index-BynyVWmo.js at 16.5 KB gzip (budget 20 KB)
+# [liteutils] home index.html at 75.3 KB (budget 120 KB)
+# [liteutils] static export audit passed
+
+pnpm audit:build
+# audited 305 JS chunks and 328 HTML pages; static export audit passed; exit 0
+```
+
+The prerender and dev-route spot checks printed:
+
+```text
+sitemap URLs: 167
+dev/blocks or dev/fields in sitemap: 0
+apps/web/dist/dev: absent
+Result block gallery / Field gallery strings in dist JS or HTML: 0 files
+Balance after 20 years in dist/tools/compound-interest/index.html: 1
+$144,572.72 in dist/tools/compound-interest/index.html: 1
+data-compute-skeleton in dist/tools/compound-interest/index.html: 0
+```
+
+```sh
+pnpm e2e
+# 415 passed (6.2m); 0 failed or skipped; 373 s wall clock
+# compute 159, catalog 149, file-tools 54, workspace 7, legacy-tools 7,
+# stacks/recipes/shell/desk 6 each, pwa/favorites 3 each, live/home 2 each,
+# offline/fields/blocks/dev-blocks/dev-fields 1 each
+# both Playwright projects ran: chromium (413) and dev (2)
+```
+
+### Bundle and budget metrics
+
+| Measurement                  | Value                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| Implementation/page chunks   | 80, **0.41-2.61 KB gzip**, 0 over the 60 KB limit                          |
+| Largest implementation chunk | `sql-formatter` 2.61 KB gzip                                               |
+| Batch 7d documents           | invoice 1.53, quote 1.65, receipt 1.05 KB gzip                             |
+| Shared document helper       | 3.69 KB gzip                                                               |
+| Batch 7c crypto/QR           | crypto 10.30, jwt-decoder 2.21, qr 1.84, totp 1.30, encryptor 0.87 KB gzip |
+| Generated registry chunk     | 53.70 KB gzip (shared, 6.3 KB under 60 KB)                                 |
+| Entry chunk                  | 16.5 KB gzip (budget 20 KB, 3.5 KB headroom)                               |
+| Home HTML                    | 75.3 KB (budget 120 KB)                                                    |
+| Largest JS chunk             | existing `es` vendor chunk 171.3 KB gzip                                   |
+
+The flow core is lazy: `Recipe` is a 10.09 KB gzip chunk and `StackPage` is
+7.69 KB gzip; no flow engine was added to the eager entry. The PDF action's
+`pdf-lib` vendor chunk (130.5 KB gzip) remains an async download-only chunk, as
+recorded in Batch 7b.
+
+### Known gaps and deferred items
+
+- **UI_SPEC §6 first-control clause:** a manual Playwright probe of the built
+  preview focused the H1 and pressed Tab: Favorite, Copy link, Related and then
+  Reset inputs; the workspace's first control is the fourth Tab, not within
+  three. Phase 3.2 already recorded this
+  as a deliberate shell-header consequence and deferred it; Phase 4's host
+  rewrite did not change the header. It is not a new Phase 4 regression, but it
+  is the one §6 clause that does not pass on a compute page.
+- **UI_SPEC §6 axe/Lighthouse clause:** Lighthouse is not a repo dependency and
+  the Phase 0 accessibility baseline (1.00) was not rerun after the host
+  replacement. The committed Lighthouse reports still predate the shell; this
+  remains the same recorded baseline gap as Phase 3.
+- **Per-tool HTML raw budget:** REARCHITECTURE §7 lists a 60 KB raw
+  `index.html` limit, but `scripts/audit-build.mjs` enforces only the entry,
+  home and local-resource checks. The current export has 12 pages over 60 KB
+  raw: `unit-converter` 126.0, `compound-interest` 83.3, `quote-generator`
+  81.7, `invoice-generator` 80.3, `loan-calculator` 76.2,
+  `markdown-to-html` 65.9, `typography-converter` 64.2, `unit-price` 63.6,
+  `qr-generator` 62.7, `palette-generator` 62.0, `csv-cleaner` 60.5 and the
+  frozen legacy `pdf-page-numbers` 61.3 KB. They are 9.0-13.2 KB gzip, and no
+  Phase 4 Done-when depends on the raw per-tool limit. Defer the enforcement
+  and any markup reduction to the §8.3 budget pass rather than changing the
+  Phase 4 host during sign-off.
+- **Document Desk gap:** Save to Desk stores the text summary for the document
+  compute tools; the PDF is produced by the explicit Download PDF action. The
+  Desk only accepts computed file blocks, so a document file is not stored.
+  This is the Batch 7d known gap, unchanged.
+- **`debounceMs`:** still deferred after the Batch 7b PBKDF2 measurement
+  (84.9-94.0 ms per 100,000-round derivation). No current tool needs it.
+- **Registry growth:** the generated registry chunk is 53.70 KB gzip. It is a
+  shared chunk, not an implementation chunk, and remains under 60 KB, but later
+  implementation batches should watch its 6.3 KB headroom.
+- **Phase 5 is not started:** all 60 remaining legacy pages are job or
+  workspace tools. `hash-generate` is `job/liteutils-only` and `word-count` is
+  `job/exists-renamed`; the rest are `job/exists` or `workspace/exists`.
+
+### Outcome
+
+- **Phase 4 sign-off passed with the two documented UI_SPEC §6 gaps above.**
+  The 4.1, 4.2, 4.4, 4.5 and 4.6 Done-whens hold in full. The 4.3 compute
+  Done-when holds for every automatable check; the first-control and
+  axe/Lighthouse clauses are the pre-existing Phase 3.2 gaps, not new
+  regressions. No source, test or config file needed a change for this
+  sign-off, and no check was weakened.
+- **The tree was clean before and after the runs.** Only this record changes in
+  the sign-off commit. No Phase 5 work, no workspace port and no new dependency
+  was started.
+- **Commit:** `docs(plan): record Phase 4 sign-off`. This record cannot embed
+  its own hash; the final hash is reported in the handoff because a commit
+  cannot embed its own hash.
