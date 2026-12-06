@@ -2977,44 +2977,46 @@
   {
     "slug": "url-decoder",
     "name": "URL Decoder",
-    "description": "Decode percent-encoded URLs and parameters.",
+    "description": "Decode percent-encoded URLs, path segments and query values, with a readable query parameter table.",
     "category": "developer",
     "alsoIn": [],
-    "keywords": ["link", "decode", "url", "decoder", "code"],
-    "icon": "terminal",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["csv", "json", "text"],
+    "keywords": ["url decoder", "percent decode", "decode url", "query parameters", "url unescape"],
+    "icon": "link",
+    "kind": "compute",
+    "impl": "url-encoder",
+    "accepts": ["text", "markdown"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": ["csv", "json", "text"]
+        "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
   {
     "slug": "url-encoder",
     "name": "URL Encoder",
-    "description": "Percent-encode text and parse query strings.",
+    "description": "Percent-encode text, a path or a whole URL, with optional plus signs for spaces in query values.",
     "category": "developer",
     "alsoIn": [],
-    "keywords": ["link", "code", "url", "encoder"],
-    "icon": "terminal",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["csv", "json", "text"],
+    "keywords": ["url encoder", "percent encoding", "encode url", "query string", "url escape"],
+    "icon": "link",
+    "kind": "compute",
+    "impl": "url-encoder",
+    "accepts": ["text", "markdown"],
     "featured": false,
     "io": {
       "in": {
         "type": "text",
-        "formats": ["csv", "json", "text"]
+        "formats": ["text", "markdown"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

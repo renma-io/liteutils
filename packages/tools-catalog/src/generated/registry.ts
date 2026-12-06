@@ -109,6 +109,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/unit-converter/meta"),
     load: () => import("@liteutils/tools/unit-converter"),
   },
+  "url-encoder": {
+    meta: () => import("@liteutils/tools/url-encoder/meta"),
+    load: () => import("@liteutils/tools/url-encoder"),
+  },
 } as const
 
 export type ImplementationId = keyof typeof TOOL_REGISTRY

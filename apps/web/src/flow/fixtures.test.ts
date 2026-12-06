@@ -577,6 +577,39 @@ describe("v1 recipe fixtures", () => {
         nonDefault: {},
         nonDefaultValues: {},
       },
+      {
+        slug: "url-encoder",
+        defaults: {
+          text: "a b&c",
+          direction: "encode",
+          mode: "component",
+          spaceAsPlus: false,
+        },
+        nonDefault: { mode: "full", spaceAsPlus: "true" },
+        nonDefaultValues: {
+          text: "a b&c",
+          direction: "encode",
+          mode: "full",
+          spaceAsPlus: true,
+        },
+      },
+      {
+        slug: "url-decoder",
+        impl: "url-encoder",
+        defaults: {
+          text: "a%20b%2Bc",
+          direction: "decode",
+          mode: "component",
+          plusAsSpace: true,
+        },
+        nonDefault: { mode: "full", plusAsSpace: "false" },
+        nonDefaultValues: {
+          text: "a%20b%2Bc",
+          direction: "decode",
+          mode: "full",
+          plusAsSpace: false,
+        },
+      },
     ]
 
     for (const fixture of fixtures) {
