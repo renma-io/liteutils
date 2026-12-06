@@ -1402,14 +1402,15 @@
   {
     "slug": "images-to-pdf",
     "name": "Images to PDF",
-    "description": "Combine images into one PDF.",
+    "description": "Combine photos and images into one PDF with your page size, orientation and fit.",
     "category": "pdf",
     "alsoIn": [],
-    "keywords": ["photo", "to", "paper", "images", "pdf", "paperwork"],
-    "icon": "folder",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["images to pdf", "jpg to pdf", "photo to pdf", "png to pdf"],
+    "icon": "image",
+    "kind": "job",
+    "impl": "images-to-pdf",
     "accepts": ["image", "svg"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
@@ -1418,7 +1419,9 @@
         "arity": "many"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
       }
     }
   },

@@ -205,3 +205,20 @@ test("pdf watermark stamps the sample and downloads the copy", async ({ page }) 
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
 })
+
+test("images to pdf combines the sample on the main thread", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/images-to-pdf")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.png")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Combined 1 image into images.pdf.")
+  await expect(page.getByTestId("job-result")).toContainText("1 page · A4 auto orientation")
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="images.pdf"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+})

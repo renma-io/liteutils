@@ -1448,6 +1448,34 @@ describe("v1 recipe fixtures", () => {
         },
         input: { type: "files", tokens: ["pdf"], count: 1 },
       },
+      {
+        slug: "images-to-pdf",
+        defaults: {
+          pageSize: "a4",
+          orientation: "auto",
+          fit: "contain",
+          margin: 24,
+          background: "#FFFFFF",
+          outputName: "images.pdf",
+        },
+        nonDefault: {
+          pageSize: "letter",
+          orientation: "landscape",
+          fit: "cover",
+          margin: "0",
+          background: "#1F3A68",
+          outputName: "album.pdf",
+        },
+        nonDefaultValues: {
+          pageSize: "letter",
+          orientation: "landscape",
+          fit: "cover",
+          margin: 0,
+          background: "#1F3A68",
+          outputName: "album.pdf",
+        },
+        input: { type: "files", tokens: ["image"], count: 2 },
+      },
     ]
 
     for (const fixture of fixtures) {

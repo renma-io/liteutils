@@ -109,6 +109,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/image-resize/meta"),
     load: () => import("@liteutils/tools/image-resize"),
   },
+  "images-to-pdf": {
+    meta: () => import("@liteutils/tools/images-to-pdf/meta"),
+    load: () => import("@liteutils/tools/images-to-pdf"),
+  },
   "ingredient-converter": {
     meta: () => import("@liteutils/tools/ingredient-converter/meta"),
     load: () => import("@liteutils/tools/ingredient-converter"),
