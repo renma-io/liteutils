@@ -325,6 +325,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-watermark/meta"),
     load: () => import("@liteutils/tools/pdf-watermark"),
   },
+  "pdf-word-counter": {
+    meta: () => import("@liteutils/tools/pdf-word-counter/meta"),
+    load: () => import("@liteutils/tools/pdf-word-counter"),
+  },
   "percentage-calculator": {
     meta: () => import("@liteutils/tools/percentage-calculator/meta"),
     load: () => import("@liteutils/tools/percentage-calculator"),

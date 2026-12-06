@@ -2258,6 +2258,37 @@
     }
   },
   {
+    "slug": "pdf-word-counter",
+    "name": "PDF Word Counter",
+    "description": "Count words, characters, sentences and paragraphs in a PDF, with per-page detail.",
+    "category": "pdf",
+    "alsoIn": ["text", "data"],
+    "keywords": [
+      "pdf word count",
+      "pdf word counter",
+      "count words in pdf",
+      "pdf character count",
+      "pdf reading time"
+    ],
+    "icon": "type",
+    "kind": "job",
+    "impl": "pdf-word-counter",
+    "accepts": ["pdf"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
     "slug": "percentage-calculator",
     "name": "Percentage Calculator",
     "description": "Find a percent of a number, what percent one value is, a reverse percentage or a percent change.",
