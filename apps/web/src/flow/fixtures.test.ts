@@ -607,6 +607,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { stripMetadata: false },
       },
       {
+        slug: "decrypt-file",
+        defaults: { passphrase: "" },
+        nonDefault: { passphrase: "hunter2" },
+        nonDefaultValues: { passphrase: "hunter2" },
+        input: { type: "files", tokens: ["any"], count: 1 },
+      },
+      {
         slug: "encrypt-file",
         defaults: { passphrase: "" },
         nonDefault: { passphrase: "hunter2" },
