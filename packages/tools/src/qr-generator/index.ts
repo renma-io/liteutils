@@ -25,6 +25,9 @@ const payloadOf = (values: {
   readonly wifiSecurity: "WPA" | "WEP" | "nopass"
   readonly wifiHidden: boolean
 }): QrPayload => {
+  if (values.mode !== "text" && values.mode !== "url" && values.mode !== "wifi") {
+    throw new Error("Choose text, URL, or Wi-Fi for the QR content.")
+  }
   if (values.mode === "text") {
     const text = values.text.trim()
     if (text.length === 0) throw new Error("Enter the text to place in the QR code.")
@@ -51,7 +54,13 @@ export default defineCompute(meta, {
     try {
       const { payload, label } = payloadOf(values)
       const size = Math.min(2048, Math.max(128, Math.round(values.size)))
-      const level: QrErrorCorrectionLevel = values.errorCorrection
+      const level: QrErrorCorrectionLevel =
+        values.errorCorrection === "L" ||
+        values.errorCorrection === "M" ||
+        values.errorCorrection === "Q" ||
+        values.errorCorrection === "H"
+          ? values.errorCorrection
+          : "M"
       const svg = renderQrSvg(payload, {
         errorCorrectionLevel: level,
         margin: 4,

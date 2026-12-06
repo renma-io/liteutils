@@ -90,7 +90,17 @@ describe("encryptor", () => {
       tone: "error",
       title: "Add the text you want to lock first.",
     })
+    expect(computeEncrypt("", "").blocks[0]).toMatchObject({
+      kind: "notice",
+      tone: "error",
+      title: "Add the text you want to lock first.",
+    })
     expect(computeEncrypt(SAMPLE_TEXT, "").blocks[0]).toMatchObject({
+      kind: "notice",
+      tone: "error",
+      title: "Add a passphrase first. It is the only key to this file or message.",
+    })
+    expect(computeDecrypt("", "").blocks[0]).toMatchObject({
       kind: "notice",
       tone: "error",
       title: "Add a passphrase first. It is the only key to this file or message.",

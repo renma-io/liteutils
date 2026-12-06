@@ -36,13 +36,12 @@ const formatStats = (encrypted: boolean) =>
 
 export default defineCompute(meta, {
   compute: (values, ctx) => {
-    if (values.passphrase.length === 0) {
-      return errorNotice(
-        new Error("Add a passphrase first. It is the only key to this file or message."),
-      )
-    }
-
     if (ctx.presetSlug === "decrypt-text") {
+      if (values.passphrase.length === 0) {
+        return errorNotice(
+          new Error("Add a passphrase first. It is the only key to this file or message."),
+        )
+      }
       try {
         const plain = decryptText(values.text, values.passphrase)
         return {
@@ -64,6 +63,11 @@ export default defineCompute(meta, {
 
     if (values.text.length === 0) {
       return errorNotice(new Error("Add the text you want to lock first."))
+    }
+    if (values.passphrase.length === 0) {
+      return errorNotice(
+        new Error("Add a passphrase first. It is the only key to this file or message."),
+      )
     }
 
     try {

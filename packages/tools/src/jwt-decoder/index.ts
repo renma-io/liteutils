@@ -54,19 +54,19 @@ const decoderPart = (part: string, label: string): Record<string, unknown> => {
   try {
     bytes = bytesFromBase64Url(part)
   } catch (cause) {
-    throw new Error(`The token contains invalid Base64URL data. ${messageOf(cause)}`)
+    throw new Error(`The token contains invalid Base64URL data. ${messageOf(cause)}`, { cause })
   }
   let decoded: string
   try {
     decoded = fatalText(bytes)
-  } catch {
-    throw new Error(`The JWT ${label} is not valid UTF-8.`)
+  } catch (cause) {
+    throw new Error(`The JWT ${label} is not valid UTF-8.`, { cause })
   }
   let parsed: unknown
   try {
     parsed = JSON.parse(decoded)
   } catch (cause) {
-    throw new Error(`The JWT ${label} is not valid JSON. ${messageOf(cause)}`)
+    throw new Error(`The JWT ${label} is not valid JSON. ${messageOf(cause)}`, { cause })
   }
   if (!isRecord(parsed)) throw new Error(`The JWT ${label} must be a JSON object.`)
   return parsed

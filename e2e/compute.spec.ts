@@ -1346,3 +1346,239 @@ for (const fixture of batchSevenInteractions) {
     expect(await pipelineActivations(page)).toBe(0)
   })
 }
+
+/**
+ * Batch 7c part A: the crypto and QR compute ports. Five tools are
+ * nondeterministic, so their answers are only checked after mounting; the QR
+ * page is deterministic and also checked in the prerendered HTML.
+ */
+const batchSevenCComputeCases: ReadonlyArray<BatchComputeCase> = [
+  {
+    slug: "encrypt-text",
+    name: "Encrypt Text",
+    expected: "enc1:",
+  },
+  {
+    slug: "decrypt-text",
+    name: "Decrypt Text",
+    expected: "The launch code is 0421. Share it only with the desk.",
+  },
+  {
+    slug: "jwt-decoder",
+    name: "JWT Decoder",
+    expected: "valid · HMAC-HS256",
+  },
+  {
+    slug: "jwt-inspect",
+    name: "Token Inspector",
+    expected: "expired",
+  },
+  {
+    slug: "totp-generator",
+    name: "2FA Code Generator (TOTP)",
+    expected: "Current code",
+  },
+  {
+    slug: "qr-generator",
+    name: "QR Code Generator",
+    expected: "M · 15% recovery",
+    prerender: true,
+  },
+]
+
+for (const fixture of batchSevenCComputeCases) {
+  test(`${fixture.name} is a compute page with a default answer`, async ({ page, request }) => {
+    if (fixture.prerender === true) {
+      const response = await request.get(`/tools/${fixture.slug}`)
+      expect(response.ok()).toBe(true)
+      const html = await response.text()
+      expect(html).toContain(fixture.expected)
+      expect(html).toContain("data-compute-result")
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await expect(page.locator("h1")).toHaveText(fixture.name)
+    await expect(page.locator("[data-compute-result]")).toContainText(fixture.expected)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
+
+const batchSevenCInteractions: ReadonlyArray<BatchTwoInteraction> = [
+  {
+    slug: "encrypt-text",
+    name: "Encrypt Text",
+    change: async (page) => {
+      await page
+        .getByRole("textbox", { name: "Text", exact: true })
+        .fill("A different launch note.")
+      await page.getByRole("textbox", { name: "Passphrase", exact: true }).fill("second lantern")
+    },
+    expected: "enc1:",
+    check: async (result) => {
+      const locked = await result.locator('[data-block-kind="code"] code').first().textContent()
+      expect(locked?.trim()).toMatch(/^enc1:[A-Za-z0-9+/]+={0,2}$/u)
+    },
+  },
+  {
+    slug: "decrypt-text",
+    name: "Decrypt Text",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Passphrase", exact: true }).fill("wrong lantern")
+    },
+    expected:
+      "Wrong passphrase or the encrypted message is damaged. Check the passphrase and try again.",
+  },
+  {
+    slug: "jwt-decoder",
+    name: "JWT Decoder",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "HMAC secret (optional)" }).fill("wrong secret")
+    },
+    expected: "invalid · the signature does not match the secret",
+  },
+  {
+    slug: "jwt-inspect",
+    name: "Token Inspector",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "HMAC secret (optional)" }).fill("wrong secret")
+    },
+    expected: "invalid HMAC",
+  },
+  {
+    slug: "totp-generator",
+    name: "2FA Code Generator (TOTP)",
+    change: async (page) => {
+      await page
+        .getByRole("textbox", { name: "Base32 secret or otpauth link" })
+        .fill("JBSWY3DP!!!!")
+    },
+    expected: 'The TOTP secret contains "!", which is not Base32.',
+  },
+  {
+    slug: "qr-generator",
+    name: "QR Code Generator",
+    change: async (page) => {
+      await page.getByRole("button", { name: "Text", exact: true }).click()
+    },
+    expected: "Liteutils keeps this QR local.",
+    check: async (result) => {
+      await expect(result.locator('img[alt="Text QR code"]')).toBeVisible()
+    },
+  },
+]
+
+for (const fixture of batchSevenCInteractions) {
+  test(`${fixture.name} updates from a field change`, async ({ page }) => {
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await fixture.change(page)
+    const result = page.locator("[data-compute-result]")
+    await expect(result).toContainText(fixture.expected)
+    if (fixture.check !== undefined) await fixture.check(result)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
+
+test("nondeterministic crypto pages keep their answer out of the prerendered HTML", async ({
+  request,
+}) => {
+  const cases: ReadonlyArray<{ readonly slug: string; readonly leak: RegExp | string }> = [
+    { slug: "encrypt-text", leak: /enc1:[A-Za-z0-9+/]{40,}={0,2}/u },
+    { slug: "decrypt-text", leak: "The launch code is 0421. Share it only with the desk." },
+    { slug: "jwt-decoder", leak: "valid · HMAC-HS256" },
+    { slug: "jwt-inspect", leak: '"secondsRemaining"' },
+    { slug: "totp-generator", leak: "Expires in " },
+  ]
+
+  for (const fixture of cases) {
+    const response = await request.get(`/tools/${fixture.slug}`)
+    expect(response.ok(), fixture.slug).toBe(true)
+    const html = await response.text()
+    expect(html, fixture.slug).toContain("data-compute-skeleton")
+    expect(html, fixture.slug).not.toContain("data-compute-result")
+    if (typeof fixture.leak === "string") {
+      expect(html, fixture.slug).not.toContain(fixture.leak)
+    } else {
+      expect(html, fixture.slug).not.toMatch(fixture.leak)
+    }
+  }
+})
+
+test("private crypto inputs never enter the URL", async ({ page }) => {
+  const cases: ReadonlyArray<{
+    readonly slug: string
+    readonly fields: ReadonlyArray<readonly [label: string, value: string]>
+  }> = [
+    {
+      slug: "encrypt-text",
+      fields: [
+        ["Text", "private encrypt text 9137"],
+        ["Passphrase", "private passphrase 2468"],
+      ],
+    },
+    {
+      slug: "decrypt-text",
+      fields: [
+        ["Text", "private decrypt text 9137"],
+        ["Passphrase", "private passphrase 2468"],
+      ],
+    },
+    {
+      slug: "jwt-decoder",
+      fields: [
+        ["JWT", "private.jwt.token.9137"],
+        ["HMAC secret (optional)", "private secret 1357"],
+      ],
+    },
+    {
+      slug: "jwt-inspect",
+      fields: [
+        ["JWT", "private.jwt.token.9137"],
+        ["HMAC secret (optional)", "private secret 1357"],
+      ],
+    },
+    {
+      slug: "totp-generator",
+      fields: [["Base32 secret or otpauth link", "private totp secret 2468"]],
+    },
+    {
+      slug: "qr-generator",
+      fields: [["URL", "https://private.example/9137"]],
+    },
+  ]
+
+  for (const fixture of cases) {
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    for (const [label, value] of fixture.fields) {
+      const field = page.getByRole("textbox", { name: label, exact: true })
+      await field.fill(value)
+      await expect(field, `${fixture.slug} ${label}`).toHaveValue(value)
+    }
+    const search = new URL(page.url()).search
+    for (const [label, value] of fixture.fields) {
+      expect(search, `${fixture.slug} ${label}`).not.toContain(value)
+      expect(search, `${fixture.slug} ${label}`).not.toContain(encodeURIComponent(value))
+      expect(search, `${fixture.slug} ${label}`).not.toContain(value.replaceAll(" ", "+"))
+    }
+  }
+})
+
+test("the QR result downloads its SVG from the block, without a compute action", async ({
+  page,
+}) => {
+  await page.goto("/tools/qr-generator")
+  await waitForReady(page)
+  const result = page.locator("[data-compute-result]")
+  const svg = result.getByRole("link", { name: "Download SVG" })
+  await expect(svg).toBeVisible()
+  await expect(svg).toHaveAttribute("download", "qr-code.svg")
+  await expect(svg).toHaveAttribute("href", /^data:image\/svg\+xml;charset=utf-8,/)
+  await expect(result.getByRole("button", { name: "Download PNG" })).toBeVisible()
+  await expect(
+    result.locator("[data-compute-actions]").getByRole("button", { name: /^Download/u }),
+  ).toHaveCount(0)
+  await expect(result.locator('img[alt="URL QR code"]')).toBeVisible()
+})

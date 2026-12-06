@@ -4132,3 +4132,163 @@ transforms`). This record and the E2E updates are in the final verification
   separate implementation batch.
 - **Commit:** one foundation commit after a passing `pnpm check`; its hash is
   reported in the handoff because a commit cannot embed its own hash.
+
+## Phase 4.6: Batch 7c part A compute ports
+
+- **Scope:** the four synchronous crypto/QR implementations and their six
+  inventory rows. Only these compute ports were started; the file encryption
+  jobs, `vcard-qr`/`wifi-qr` presets and the invoice, quote and receipt ports
+  were not touched. Beginning from `3d4e4ed` (`pages 144 · implementations 73 ·
+legacy 69`), the generated catalog now reports **`pages 144 · implementations
+77 · legacy 63`**: 77 preset pages and 63 frozen legacy pages.
+
+  | Inventory row(s) | Preset(s)                 | Old slug(s) | Commit    |
+  | ---------------- | ------------------------- | ----------- | --------- |
+  | `encrypt-text`   | Encrypt Text              | same        | `ba2fc84` |
+  | `decrypt-text`   | Decrypt Text              | same        | `ba2fc84` |
+  | `jwt-decoder`    | JWT Decoder               | same        | `4a5b63d` |
+  | `jwt-inspect`    | Token Inspector           | same        | `4a5b63d` |
+  | `totp-generator` | 2FA Code Generator (TOTP) | same        | `191dea3` |
+  | `qr-generator`   | QR Code Generator         | same        | `255b822` |
+
+- **Grouping and classification:** the six rows map to four implementations.
+  `encryptor` owns both text directions and selects one with the preset slug,
+  matching the old `dir` option without adding a field. `jwt-decoder` owns the
+  decode and inspect receipts, again selecting by preset slug. TOTP and QR stay
+  standalone. No public slug changed, so there are no aliases or redirects. The
+  primary category keeps the old drawer mapping (`signal → security`,
+  `code → developer`, `everyday → utilities`), with the inventory's secondary
+  categories added: `text` for both encryptor presets, `security` for JWT
+  Decoder, `developer` for TOTP and `business`/`social` for QR. Icons keep the
+  old mapping: `lock`, `terminal`, `compass`.
+- **Architecture-audit decisions:**
+  - All four are synchronous `compute` definitions. No async contract, worker,
+    action or job was added; the compute signature and ADR 0002 are unchanged.
+  - `encryptor`, `jwt-decoder` and `totp-generator` set
+    `nondeterministic: true`, so none prerenders an answer. The encryptor draws
+    its 16-byte salt and 12-byte nonce from `ctx.random`; JWT expiry and TOTP
+    windows read `ctx.now`. Tests inject both, so the same source produces the
+    same fixture.
+  - Cryptography uses the Batch 7b shared helpers: AES-256-GCM and PBKDF2 come
+    from `@noble/*`, JWT HS256/384/512 checks use the shared constant-time HMAC
+    verifier, and TOTP uses the shared SHA-1 HMAC. QR uses the shared
+    synchronous `qrcode` matrix plus local SVG writer; the async callback and
+    PNG/Canvas paths are not imported.
+  - Every preset declares `output: "text"` and derives its `io` from
+    `meta.ts`. The encryptor and JWT implementations have a primary text field,
+    so their generated input port is text; TOTP and QR have no primary field,
+    so their input port is `none`.
+  - QR does not declare actions. The first result block is a typed SVG with
+    `fileName: "qr-code.svg"`, so its built-in Download SVG and Download PNG
+    controls are the only downloads. `primaryText` is the encoded payload, and
+    the QR result is deterministic and prerendered.
+- **Legacy behaviour kept:**
+  - Encryptor keeps the frozen `enc1:` layout
+    (`Base64(salt[16] || iv[12] || AES-GCM(text || tag[16]))`), AES-256-GCM,
+    PBKDF2-HMAC-SHA-256 with 100,000 iterations and the exact old notices for a
+    missing text, missing passphrase, wrong prefix, bad Base64, short payload
+    and wrong passphrase. Decryption trims the message and ignores whitespace
+    inside the Base64 payload, as before. Field ids remain `text` and
+    `passphrase`; the field defaults stay empty and the presets seed the old
+    examples.
+  - JWT Decoder keeps the Bearer-prefix strip, all-whitespace strip, three-part
+    check, fatal UTF-8 decode, JSON-object check, `exp`/`iat`/`nbf` claim lines,
+    old signature wording for missing/HMAC/non-HMAC secrets and the exact
+    Token Peek receipt. The HMAC path verifies HS256, HS384 and HS512 with the
+    shared `@noble` helpers instead of WebCrypto. Token Inspector keeps the old
+    JSON receipt field order, `status`, `validNow`, `expired`, `notYetValid`,
+    ISO timestamps, `secondsRemaining`, `checkedAt`, and the three signature
+    states (checked, not checked for a missing secret, not checked for a
+    non-HMAC algorithm). Field ids remain `text` and `secret`.
+  - TOTP keeps the exact Base32 decode (case folding, whitespace, hyphens and
+    trailing padding), the old secret/otpauth errors, the label and issuer
+    fields, and the RFC 6238 profile: 30-second window, SHA-1, six digits and
+    dynamic truncation. The current code, next code and remaining seconds use
+    the same formulas as the frozen page.
+  - QR keeps the old field ids, order, defaults, text/URL trimming, Wi-Fi
+    `WIFI:T:…;S:…;P:…;H:…;;` payload and escaping, `WPA`/`WEP`/`nopass`
+    mapping, hidden flag, 128–2048 px clamp with rounding, and L/M/Q/H error
+    correction. The rendered SVG keeps the old 4-module quiet zone, 512 px
+    default, `#211D17` modules and white background; only the renderer changed
+    from the asynchronous library string to the deterministic local writer.
+- **Presets, fields and copy:** both encryptor and both JWT presets keep the
+  old field ids and presets' example values, with original descriptions,
+  keywords, FAQs and three how-to steps. TOTP keeps the old default
+  `JBSWY3DPEHPK3PXP` secret. QR keeps every old default and option label.
+  `legacyOptions` maps every old value, including empty text and secret strings,
+  unknown QR modes and security values, malformed sizes and error-correction
+  spellings. The generated `io` is text output for all six pages.
+- **Normalization fixtures:** all six old slugs have a default and a non-default
+  fixture in `apps/web/src/flow/fixtures.test.ts`. Encryptor fixtures cover both
+  directions and the non-empty `enc1:` payload; JWT fixtures cover both
+  receipts and a wrong secret; TOTP changes to the RFC secret; QR combines
+  Wi-Fi mode, escaping characters, WEP, hidden and a 256 px size. Every fixture
+  plans without issues and normalizes twice identically.
+- **Tests:** 32 new implementation tests (encryptor 6, JWT 11, TOTP 8, QR 7).
+  They pin the frozen `enc1:` ciphertext for a fixed salt/nonce and decrypt the
+  old fixture, the exact HS256/HS384/HS512 signatures and the Token Inspect
+  receipt, the six RFC 6238 vectors (`287082`, `081804`, `050471`, `005924`,
+  `279037`, `353130`), the exact Wi-Fi payload, the shared QR SVG path, and
+  every legacy error notice. `runPresetDefaults` runs for all six presets;
+  QR also traps `Math.random` and proves two renders are identical. The JWT
+  tests cover HS384/HS512 tokens, non-HMAC algorithms, missing secrets, bad
+  Base64URL, bad JSON and non-object payloads. The QR tests cover clamping,
+  all four recovery levels, escaping and every `legacyOptions` fallback.
+- **E2E:** `e2e/compute.spec.ts` adds 15 cases: a default-answer and a
+  field-change case for each of the six pages, a prerender check for QR, a
+  dedicated no-leak test for the five nondeterministic pages (skeleton present,
+  `data-compute-result` absent, no ciphertext/plaintext/claim/code marker), a
+  URL-secrecy test that fills the private text, passphrase, JWT, HMAC secret,
+  TOTP secret and QR URL fields and checks the query string never contains
+  them, and a QR download test that checks the block's `Download SVG` link and
+  PNG button while the compute action row has no Download button. Porting the
+  six rows removes their six `tools.spec.ts` cases, so the full suite moves
+  from 405 to 414 tests.
+- **Frozen files:** `packages/tools-catalog/src/impl/signal.ts`,
+  `impl/code.ts`, `impl/everyday.ts`, `scripts/catalog-data/*.mjs`,
+  `docs/NORTHSTAR.md`, `apps/web/src/toolUi.ts`, `toolIcons.ts`,
+  `scripts/catalog/legacy-names.ts`, `apps/web/src/recipeTransforms.ts`,
+  `RecipePage.ts`, `StackPage.ts` and `ToolPageFrame.ts` are untouched. Only
+  the generated catalog/registry, the four new implementation folders, the
+  fixture file, `e2e/compute.spec.ts` and this record changed. No dependency
+  was added, removed or upgraded.
+- **Deferred:** Batch 7c part B and the file encryption jobs were not started.
+  The invoice, quote and receipt ports are deliberately left for Batch 7d; all
+  three remain frozen legacy pages. `vcard-qr`, `wifi-qr`, `qr-scanner` and the
+  remaining 63 legacy rows stay on the old executor. `debounceMs` remains
+  deferred after the measured PBKDF2 cost; this batch did not change the
+  contract.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm catalog:check
+  # pages 144 · implementations 77 · legacy 63
+
+  pnpm --filter @liteutils/tools test
+  # Test Files 82 passed (82), Tests 548 passed (548)
+
+  pnpm check
+  # typecheck and lint/boundary guards passed
+  # toolkit 85, tools 548, flow 31, machines 5, web 115, catalog 17
+  # = 801 passed, 0 failed or skipped
+
+  pnpm build
+  # 295 JS chunks, 328 HTML pages, largest chunk 171.3 KB gzip
+  # entry 16.5 KB gzip, home 75.3 KB; static export audit passed
+  # page chunks: encryptor 0.88, jwt-decoder 2.25, totp-generator 1.33,
+  # qr-generator 1.82 KB gzip; shared crypto chunk 10.54 KB gzip
+  # (all well under the 60 KB page limit)
+
+  pnpm exec playwright test e2e/compute.spec.ts
+  # 155 passed
+
+  pnpm e2e
+  # 414 passed (3.5m); every suite, including offline, catalog, recipes,
+  # stacks, tools and dev galleries
+  ```
+
+- **Commits:** one implementation per commit as listed above, each after a
+  regenerated catalog and a passing `pnpm check`. The E2E coverage, the final
+  input-check ordering and QR guard fixes, the `preserve-caught-error` cleanup
+  and this record are in the final verification commit; its hash is reported in
+  the handoff because a commit cannot embed its own hash.
