@@ -472,6 +472,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { temperature: 350, unit: "f" },
         input: { type: "none" },
       },
+      {
+        slug: "unit-converter",
+        defaults: { category: "length", value: 1, fromUnit: "m", toUnit: "ft" },
+        nonDefault: { category: "mass", value: "2.5", fromUnit: "kg", toUnit: "lb" },
+        nonDefaultValues: { category: "mass", value: 2.5, fromUnit: "kg", toUnit: "lb" },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

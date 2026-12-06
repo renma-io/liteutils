@@ -69,6 +69,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/timezone-converter/meta"),
     load: () => import("@liteutils/tools/timezone-converter"),
   },
+  "unit-converter": {
+    meta: () => import("@liteutils/tools/unit-converter/meta"),
+    load: () => import("@liteutils/tools/unit-converter"),
+  },
 } as const
 
 export type ImplementationId = keyof typeof TOOL_REGISTRY
