@@ -117,6 +117,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/percentage-calculator/meta"),
     load: () => import("@liteutils/tools/percentage-calculator"),
   },
+  "profit-margin": {
+    meta: () => import("@liteutils/tools/profit-margin/meta"),
+    load: () => import("@liteutils/tools/profit-margin"),
+  },
   "px-to-rem": {
     meta: () => import("@liteutils/tools/px-to-rem/meta"),
     load: () => import("@liteutils/tools/px-to-rem"),

@@ -2145,13 +2145,19 @@
   {
     "slug": "profit-margin",
     "name": "Profit Margin Calculator",
-    "description": "Margin, markup, and profit from cost and price.",
+    "description": "Find profit, margin and markup from a cost and selling price, including the zero-cost markup case.",
     "category": "business",
     "alsoIn": [],
-    "keywords": ["margin", "sheet", "profit", "ledger"],
-    "icon": "receipt",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "profit margin",
+      "margin calculator",
+      "markup calculator",
+      "selling price",
+      "gross profit"
+    ],
+    "icon": "calculator",
+    "kind": "compute",
+    "impl": "profit-margin",
     "accepts": [],
     "featured": false,
     "io": {
@@ -2159,7 +2165,8 @@
         "type": "none"
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

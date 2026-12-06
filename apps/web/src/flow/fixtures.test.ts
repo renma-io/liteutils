@@ -964,6 +964,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { amount: 250, rate: 7.5, mode: "remove" },
         input: { type: "none" },
       },
+      {
+        slug: "profit-margin",
+        defaults: { cost: 60, price: 100 },
+        nonDefault: { cost: "45", price: "90" },
+        nonDefaultValues: { cost: 45, price: 90 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {
