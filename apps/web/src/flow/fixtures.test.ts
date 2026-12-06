@@ -1490,6 +1490,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { format: "jpeg", quality: 42 },
         input: { type: "files", tokens: ["image"], count: 1 },
       },
+      {
+        slug: "image-rotate",
+        defaults: { angle: 90, flipHorizontal: false, flipVertical: false },
+        nonDefault: { angle: "-45", flipHorizontal: "true", flipVertical: "on" },
+        nonDefaultValues: { angle: -45, flipHorizontal: true, flipVertical: true },
+        input: { type: "files", tokens: ["image"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

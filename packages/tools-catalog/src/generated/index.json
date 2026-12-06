@@ -1339,23 +1339,26 @@
   {
     "slug": "image-rotate",
     "name": "Image Rotator",
-    "description": "Rotate, flip, and straighten.",
+    "description": "Rotate a photo by any angle or flip it horizontally and vertically.",
     "category": "images",
     "alsoIn": [],
-    "keywords": ["snapshot", "rotate", "image", "snapshots"],
-    "icon": "camera",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["rotate image", "flip image", "straighten photo", "image rotation"],
+    "icon": "rotate",
+    "kind": "job",
+    "impl": "image-rotate",
     "accepts": ["image", "svg"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["image", "svg"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },

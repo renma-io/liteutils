@@ -117,6 +117,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/image-resize/meta"),
     load: () => import("@liteutils/tools/image-resize"),
   },
+  "image-rotate": {
+    meta: () => import("@liteutils/tools/image-rotate/meta"),
+    load: () => import("@liteutils/tools/image-rotate"),
+  },
   "images-to-pdf": {
     meta: () => import("@liteutils/tools/images-to-pdf/meta"),
     load: () => import("@liteutils/tools/images-to-pdf"),

@@ -119,6 +119,25 @@ test("image compressor writes a smaller sample and downloads it", async ({ page 
   expect(bytes.subarray(8, 12).toString()).toBe("WEBP")
 })
 
+test("image rotator turns the sample 90 degrees and downloads it", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/image-rotate")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("640 × 420")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Rotated sample.png 90° clockwise")
+  await expect(page.getByTestId("job-result")).toContainText("640×420 → 420×640")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("sample-rot90.png")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-rot90.png"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
+})
+
 test("pdf merge runs in a pooled worker without main-thread long tasks", async ({ page }) => {
   test.setTimeout(180_000)
   await page.goto("/tools/pdf-merge")
