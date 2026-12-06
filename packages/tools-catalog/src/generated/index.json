@@ -133,22 +133,23 @@
   {
     "slug": "base64",
     "name": "Base64 Encoder",
-    "description": "Encode text or files as Base64 and data URLs.",
+    "description": "Encode text as Base64 or decode a Base64 string back to readable text.",
     "category": "developer",
-    "alsoIn": [],
-    "keywords": ["base64", "code"],
-    "icon": "terminal",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["csv", "json", "text"],
-    "featured": false,
+    "alsoIn": ["data", "text"],
+    "keywords": ["base64 encode", "base64 decode", "data url", "base64 converter"],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "base64",
+    "accepts": ["text", "json", "csv"],
+    "featured": true,
     "io": {
       "in": {
         "type": "text",
-        "formats": ["csv", "json", "text"]
+        "formats": ["text", "json", "csv"]
       },
       "out": {
-        "type": "unknown"
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },

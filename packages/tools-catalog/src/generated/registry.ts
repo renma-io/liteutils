@@ -21,6 +21,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/baking-pan-converter/meta"),
     load: () => import("@liteutils/tools/baking-pan-converter"),
   },
+  base64: {
+    meta: () => import("@liteutils/tools/base64/meta"),
+    load: () => import("@liteutils/tools/base64"),
+  },
   "batch-images": {
     meta: () => import("@liteutils/tools/batch-images/meta"),
     load: () => import("@liteutils/tools/batch-images"),

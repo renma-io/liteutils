@@ -578,6 +578,12 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: {},
       },
       {
+        slug: "base64",
+        defaults: { mode: "encode", urlSafe: false, dataUrl: false },
+        nonDefault: { mode: "decode", urlSafe: "true", dataUrl: "on" },
+        nonDefaultValues: { mode: "decode", urlSafe: true, dataUrl: true },
+      },
+      {
         slug: "url-encoder",
         defaults: {
           text: "a b&c",
