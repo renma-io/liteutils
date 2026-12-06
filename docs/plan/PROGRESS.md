@@ -5072,3 +5072,102 @@ recorded in Batch 7b.
   target is not claimed yet. File-tools still generates 45 legacy file-tool
   sample tests.
 - **Commit:** the seven implementation commits above, then this record.
+
+## Phase 5.4: Image job batch (batch 2)
+
+- **Date:** 2026-12-06. **Starting point:** HEAD `fe1f561`
+  (`docs(plan): record phase 5.4 PDF job batch`). The tree was clean. This
+  batch ports the ten legacy image jobs named by the phase plan, one
+  implementation per commit, and leaves the remaining media, archive and
+  document jobs for later batches.
+- **Shared foundation:** `0693711` adds `packages/tools/src/_shared/image.ts`,
+  `_shared/zip.ts` and 11 Vitest cases. The image helper carries the copied
+  canvas decode/encode loop, format and extension mapping, hex parsing,
+  luminance ink choice, flood-fill distance, `ImageInputError`/`catchImageInput`
+  notice path, `Size` inspection, rounding, drawing and ICO helpers. The ZIP
+  helper is a dependency-free writer built on the platform
+  `CompressionStream("deflate-raw")` with the frozen
+  `sanitizeFileName`/`ensureZipName`/`uniqueZipPath` rules.
+- **Ports (old slug → implementation, commit):**
+
+  | Preset slug         | Name                    | Commit    |
+  | ------------------- | ----------------------- | --------- |
+  | `image-convert`     | Image Converter         | `9ec12ba` |
+  | `image-compress`    | Image Compressor        | `7d30f5d` |
+  | `image-rotate`      | Image Rotator           | `0fdc17d` |
+  | `image-watermark`   | Image Watermark         | `b3047e2` |
+  | `batch-images`      | Batch Image Processor   | `12fc586` |
+  | `image-compare`     | Image Compare           | `eddfad9` |
+  | `image-palette`     | Palette from Image      | `f586783` |
+  | `remove-background` | Remove Solid Background | `fd9fb8f` |
+  | `favicon-generator` | Favicon Generator       | `4d9bf2a` |
+  | `image-to-base64`   | Image to Base64         | `0a944d4` |
+
+- **Proposed conflict resolutions:** `image-rotate` stays a standalone job,
+  not a mode of the future `photo-editor`; `image-to-base64` stays a separate
+  job from the compute `base64` tool because it requires an image file and
+  emits a data URI; `batch-images` produces an accurate ZIP with per-file
+  dimensions and before/after byte counts rather than the old summary copy.
+- **Option fidelity:** every old option id, default and range survives.
+  Convert keeps WebP/JPEG/PNG/AVIF at quality 90 (1–100); compress keeps
+  WebP/JPEG/PNG at quality 75 (10–100); rotate keeps `angle` ±360 and both
+  booleans; watermark keeps `© Liteutils`, opacity 40 (5–100), bottom-right
+  and text size 5 (2–15); batch keeps `batch-images.zip`, WebP, 1600 px
+  (16–10,000) and quality 80 (1–100); compare keeps side-by-side, gap 16
+  (0–64) and one-image self-comparison; palette keeps 6 colors (2–6);
+  background keeps tolerance 24 (0–100); favicon keeps `L`, `#E4572E` and
+  rounded. Each job's `legacyOptions` parses the old string form, clamps the
+  range, normalizes formats/colors and falls back on bad values.
+- **Thread routing:** every canvas, font and flood-fill job runs on the main
+  thread. `image-to-base64` only reads bytes and runs in the pooled worker,
+  proven by a worker-start assertion. Expected bad input returns a `notice`
+  block through `catchImageInput`; aborts still cancel as `AbortError`.
+- **Desk fix:** `e3282c5` adds the missing `Mounted` subscription to
+  `JobHost`. Job pages now load Desk entries, inspect initially staged files
+  and record history like the compute host; the updated
+  `e2e/workspace.spec.ts` stages a Desk SVG into `image-compress` and saves the
+  result back. `acbf019` widens the home-drop privacy check to ignore local
+  `blob:`/`chrome-extension:` viewer requests introduced by the job preview.
+- **Tests:** each implementation folder adds a Vitest suite (3–6 tests) with
+  known-value helpers, edge cases and legacy-option normalization.
+  `fixtures.test.ts` gained a default and non-default fixture for all ten old
+  slugs. `e2e/jobs.spec.ts` gained eleven browser cases: sample → action →
+  first result block → download for every job, the letter-only favicon
+  fallback, PNG/ICO/ZIP content checks, batch ZIP entry names, the
+  side-by-side dimensions, the CSS palette output, a transparent PNG and a
+  worker start for `image-to-base64`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm run catalog:check
+  # pages 144 · implementations 98 · legacy 42
+
+  pnpm check
+  # 18/18 Turbo tasks successful
+  # toolkit 85, tools 675, flow 34, machines 10, web 143, catalog 17
+  # = 964 passed, 0 failed or skipped (+57 over batch 1)
+
+  pnpm build
+  # 581 JS chunks and 328 HTML pages audited; static export audit passed
+  # entry 17.3 KB gzip (budget 20 KB), home 75.7 KB, largest 171.8 KB gzip
+
+  pnpm e2e
+  # 422 passed (7.3m), Chromium and dev projects
+  ```
+
+- **Bundle note:** the ten implementation chunks are 0.69–1.76 KB gzip
+  (`image-to-base64` 0.69, `image-convert` 0.76, `image-compress` 0.90,
+  `image-rotate` 1.11, `favicon-generator` 1.22, `image-palette` 1.23,
+  `remove-background` 1.27, `image-watermark` 1.41, `image-compare` 1.65,
+  `batch-images` 1.76). The shared `image` helper is 7.73 KB gzip and the
+  shared `zip` helper is 1.19 KB gzip; both are split out of the per-job
+  chunks. The frozen `packages/tools-catalog/src/impl/image.ts`,
+  `impl/desk.ts` and every `scripts/catalog-data/*` file were not edited; a
+  `git diff` over the frozen impl and catalog-data folders is empty, and only
+  the generated catalog index and registry changed.
+- **Deferred:** this batch completes ten of the phase's image jobs, leaving
+  42 legacy implementations (media, archive, remaining files and document
+  jobs) for later batches. The phase-level zero-legacy-jobs target is not
+  claimed yet.
+- **Commit:** the shared helper commit, ten port commits and two verification
+  fixes above, then this record.
