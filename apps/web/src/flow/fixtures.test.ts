@@ -992,6 +992,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { amount: 2.5, unit: "tbsp" },
         input: { type: "none" },
       },
+      {
+        slug: "coffee-ratio",
+        defaults: { coffee: 18, ratio: "1:16", water: 0 },
+        nonDefault: { coffee: "22", ratio: "1:17", water: "400" },
+        nonDefaultValues: { coffee: 22, ratio: "1:17", water: 400 },
+        input: { type: "none" },
+      },
     ]
 
     for (const fixture of fixtures) {

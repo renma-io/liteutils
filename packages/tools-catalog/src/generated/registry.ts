@@ -33,6 +33,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/case-converter/meta"),
     load: () => import("@liteutils/tools/case-converter"),
   },
+  "coffee-ratio": {
+    meta: () => import("@liteutils/tools/coffee-ratio/meta"),
+    load: () => import("@liteutils/tools/coffee-ratio"),
+  },
   "color-tools": {
     meta: () => import("@liteutils/tools/color-tools/meta"),
     load: () => import("@liteutils/tools/color-tools"),
