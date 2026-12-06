@@ -1721,6 +1721,13 @@ describe("v1 recipe fixtures", () => {
         nonDefaultValues: { format: "mp4", quality: "low", fps: 24 },
         input: { type: "files", tokens: ["video", "audio"], count: 1 },
       },
+      {
+        slug: "video-resize",
+        defaults: { width: 320, height: 180, fps: 24, quality: "medium" },
+        nonDefault: { width: "160", height: "90", fps: "30", quality: "high" },
+        nonDefaultValues: { width: 160, height: 90, fps: 30, quality: "high" },
+        input: { type: "files", tokens: ["video", "audio"], count: 1 },
+      },
     ]
 
     for (const fixture of fixtures) {

@@ -996,3 +996,21 @@ test("video converter re-encodes the sample to WebM", async ({ page }) => {
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
 })
+
+test("video resizer re-encodes the sample at its target size", async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto("/tools/video-resize")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.webm")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Resized sample.webm")
+  await expect(page.getByTestId("job-result")).toContainText("New frame size: 320 × 180 px")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-320x180.webm"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
+})

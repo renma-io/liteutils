@@ -441,6 +441,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/video-converter/meta"),
     load: () => import("@liteutils/tools/video-converter"),
   },
+  "video-resize": {
+    meta: () => import("@liteutils/tools/video-resize/meta"),
+    load: () => import("@liteutils/tools/video-resize"),
+  },
   "video-to-gif": {
     meta: () => import("@liteutils/tools/video-to-gif/meta"),
     load: () => import("@liteutils/tools/video-to-gif"),
