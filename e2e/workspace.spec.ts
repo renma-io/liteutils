@@ -76,19 +76,31 @@ test("a queue stack runs six images and downloads one ZIP", async ({ page }) => 
 
 test("a three-step recipe runs, saves, and survives a reload", async ({ page }) => {
   await page.goto("/recipes")
-  await page.getByRole("button", { name: /Title workshop/ }).click()
-  await page.getByTestId("recipe-input").fill("hello local world")
-  await page.getByTestId("run-recipe").click()
-  await expect(page.locator(".recipe-log .log-done")).toHaveCount(3)
-  await expect(page.getByTestId("recipe-result")).toContainText("Words: 1")
-  await expect(page.getByTestId("recipe-result")).toContainText("Characters (with spaces): 17")
+  await expect(page.locator('[data-recipes-ready="true"]')).toBeVisible()
+  await page.getByTestId("recipe-card-link").filter({ hasText: "Title workshop" }).click()
+  await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
 
-  await page.getByRole("button", { name: "New" }).click()
+  await page.getByTestId("recipe-run-text").fill("hello local world")
+  await page.getByTestId("recipe-run-button").click()
+  const output = page.getByTestId("recipe-run-output")
+  await expect(output).toBeVisible({ timeout: 60_000 })
+  await expect(output).toContainText(/Words\s*1/)
+  await expect(output).toContainText("17 characters")
+
+  await page.goto("/recipes/new")
+  await expect(page.locator('[data-recipe-editor-ready="true"]')).toBeVisible()
   await page.getByTestId("recipe-name").fill("My test chain")
-  await page.getByTestId("recipe-input").fill("  Ada   Lovelace  ")
+  await page.getByTestId("add-step").click()
+  await page.getByTestId("step-palette-search").fill("JSON Formatter")
+  await page.getByTestId("palette-tool-json-formatter").click()
   await page.getByTestId("save-recipe").click()
+  await expect(page.getByTestId("recipe-editor-notice")).toContainText("Saved")
+
+  await page.goto("/recipes")
+  const saved = page.getByTestId("recipe-card-link").filter({ hasText: "My test chain" })
+  await expect(saved).toBeVisible()
   await page.reload()
-  await expect(page.locator(".recipe-link", { hasText: "My test chain" })).toBeVisible()
+  await expect(saved).toBeVisible()
 })
 
 test("the page enforces a local-only network policy", async ({ page }) => {
@@ -114,6 +126,7 @@ test("the page enforces a local-only network policy", async ({ page }) => {
 
 test("a saved recipe runs offline", async ({ page, context }) => {
   await page.goto("/recipes")
+  await expect(page.locator('[data-recipes-ready="true"]')).toBeVisible()
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   await page.reload()
   await page.evaluate(async () => {
@@ -126,11 +139,14 @@ test("a saved recipe runs offline", async ({ page, context }) => {
   await context.setOffline(true)
   try {
     await page.reload()
-    await page.getByRole("button", { name: /Title workshop/ }).click()
-    await page.getByTestId("recipe-input").fill("Offline recipe still works")
-    await page.getByTestId("run-recipe").click()
-    await expect(page.locator(".recipe-log .log-done")).toHaveCount(3, { timeout: 60_000 })
-    await expect(page.getByTestId("recipe-result")).toContainText("Words:")
+    await expect(page.locator('[data-recipes-ready="true"]')).toBeVisible()
+    await page.getByTestId("recipe-card-link").filter({ hasText: "Title workshop" }).click()
+    await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
+    await page.getByTestId("recipe-run-text").fill("Offline recipe still works")
+    await page.getByTestId("recipe-run-button").click()
+    await expect(page.getByTestId("recipe-run-output")).toContainText(/Words\s*1/, {
+      timeout: 60_000,
+    })
   } finally {
     await context.setOffline(false)
   }

@@ -160,7 +160,7 @@ test("404 and workspace routes render in the stationery language", async ({ page
   for (const [route, heading] of [
     ["/desk", "Files that stay put"],
     ["/stacks", "Stacks"],
-    ["/recipes", "Chain a few tools"],
+    ["/recipes", "Recipes"],
   ] as const) {
     const response = await page.goto(route)
     expect(response?.status()).toBe(200)

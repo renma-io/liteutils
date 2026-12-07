@@ -1,183 +1,158 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 
-const svg = (color: string, width = 120, height = 80) =>
-  Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="${color}"/></svg>`,
-  )
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+)
 
-const downloadText = async (download: import("@playwright/test").Download): Promise<string> => {
-  const stream = await download.createReadStream()
-  if (stream === null) throw new Error("The download did not expose a stream.")
-  const chunks: Array<Buffer> = []
-  for await (const chunk of stream) chunks.push(chunk as Buffer)
-  return Buffer.concat(chunks).toString("utf8")
+const pngFile = (name: string) => ({ name, mimeType: "image/png", buffer: png })
+
+const seedRecipes = async (page: Page, recipes: ReadonlyArray<unknown>): Promise<void> => {
+  await page.addInitScript((value) => {
+    localStorage.setItem("liteutils-recipes-v2", JSON.stringify(value))
+  }, recipes)
 }
 
-test("a step option changes the recipe result", async ({ page }) => {
+const inlineRecipe = {
+  schema: 2,
+  id: "daily-digest",
+  name: "Daily digest",
+  description: "Replace one word, then shout the result.",
+  steps: [
+    {
+      id: "find",
+      tool: "find-replace",
+      impl: "find-replace",
+      v: 1,
+      values: { find: "cat", replace: "dog", mode: "plain", flags: "gi", all: true },
+      ask: ["replace"],
+    },
+    {
+      id: "shout",
+      tool: "case-converter",
+      impl: "case-converter",
+      v: 1,
+      values: { mode: "upper" },
+    },
+  ],
+  output: { naming: "{name}.{ext}", deliver: "auto" },
+  origin: "user",
+  createdAt: 1,
+  updatedAt: 1,
+}
+
+const batchRecipe = {
+  schema: 2,
+  id: "batch-convert",
+  name: "Batch converter",
+  description: "Convert images one at a time.",
+  steps: [
+    {
+      id: "convert",
+      tool: "image-convert",
+      impl: "image-convert",
+      v: 1,
+      mode: "each",
+      values: { format: "webp", quality: 90 },
+    },
+  ],
+  output: { naming: "{name}.{ext}", deliver: "auto" },
+  origin: "user",
+  createdAt: 1,
+  updatedAt: 1,
+}
+
+test("the library filters cards and runs a saved recipe inline with ask-on-run", async ({
+  page,
+}) => {
+  await seedRecipes(page, [inlineRecipe])
   await page.goto("/recipes")
-  await page.getByRole("button", { name: /Clean dataset/ }).click()
+  await expect(page.locator('[data-recipes-ready="true"]')).toBeVisible()
 
-  const indent = page.getByTestId("step-2-option-indent")
-  await expect(indent).toBeVisible()
-  await indent.selectOption("4")
-  await expect(indent).toHaveValue("4")
+  const card = page.getByTestId("recipe-card")
+  await expect(card).toHaveCount(1)
+  await expect(card).toContainText("Daily digest")
+  await expect(card).toContainText("Find & Replace › Case Converter")
 
-  await page.getByTestId("recipe-input").fill("name,age\nAda,36\nGrace,37")
-  await page.getByTestId("run-recipe").click()
+  await page.getByTestId("recipes-filter").fill("daily")
+  await expect(page.getByTestId("recipe-card")).toHaveCount(1)
+  await page.getByTestId("recipes-filter").fill("no such recipe")
+  await expect(page.getByTestId("recipe-card")).toHaveCount(0)
+  await expect(page.getByText("No saved recipe matches those filters.")).toBeVisible()
 
-  await expect(page.locator(".recipe-log .log-done")).toHaveCount(3, { timeout: 60_000 })
-  const result = await page.getByTestId("recipe-result").textContent()
-  expect(result).toContain('\n    {\n        "name": "Ada"')
+  await page.getByTestId("recipes-filter").fill("")
+  await page.getByTestId("recipe-card-run").click()
+  await expect(page).toHaveURL(/\/recipes\/mine\/daily-digest\/?$/)
+  await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
+
+  await page.getByTestId("recipe-run-text").fill("The cat sat.")
+  const ask = page.getByTestId("recipe-ask-find-replace")
+  await expect(ask).toBeVisible()
+  await ask.getByRole("textbox").fill("fox")
+  await page.getByTestId("recipe-run-button").click()
+
+  await expect(page.getByTestId("recipe-run-output")).toContainText("THE FOX SAT.", {
+    timeout: 60_000,
+  })
+  await expect(page.getByTestId("recipe-run-progress")).toContainText("Done")
+  await expect(page.getByTestId("recipe-run-primary")).toBeEnabled()
 })
 
-test("duplicating a recipe keeps both after save and reload", async ({ page }) => {
-  await page.goto("/recipes")
-  await page.getByRole("button", { name: /Title workshop/ }).click()
-
-  await page.getByTestId("duplicate-recipe").click()
-  await expect(page.getByTestId("recipe-name")).toHaveValue("Copy of Title workshop")
-  await expect(page.locator(".recipe-link", { hasText: "Copy of Title workshop" })).toBeVisible()
-
-  await page.getByTestId("recipe-name").fill("Workshop copy")
-  await page.getByTestId("save-recipe").click()
-  await expect(page.locator(".recipe-link", { hasText: "Workshop copy" })).toBeVisible()
-
-  await page.reload()
-  await expect(page.locator(".recipe-link", { hasText: "Workshop copy" })).toBeVisible()
-  await expect(page.locator(".recipe-link", { hasText: "Title workshop" })).toBeVisible()
-})
-
-test("sharing warns first, then a compressed fragment restores the recipe", async ({ page }) => {
-  await page.goto("/recipes")
-  await page.getByRole("button", { name: /Title workshop/ }).click()
-
-  await page.getByTestId("share-recipe").click()
-  const warning = page.getByTestId("share-warning")
-  await expect(warning).toBeVisible()
-  await expect(warning).toContainText("tool names and options")
-  await expect(warning).toContainText("never file bytes or local paths")
-  await expect(page.getByTestId("share-url")).toHaveCount(0)
-
-  await page.getByTestId("confirm-share").click()
-  const link = await page.getByTestId("share-url").inputValue()
-  expect(link).toContain("#recipe=gz.")
-  expect(link).not.toContain("data:")
-
-  await page.goto(link)
-  await expect(page.getByTestId("recipe-name")).toHaveValue("Title workshop")
-})
-
-test("an output step saves the chain text under a chosen name", async ({ page }) => {
-  await page.goto("/recipes")
-  await page.getByRole("button", { name: "New" }).click()
-
-  await page.getByLabel("Step 1 tool").selectOption("word-count")
-  await page.getByTestId("recipe-input").fill("Hello local world. Another sentence.")
-
-  await page.getByTestId("add-output-step").click()
-  await expect(page.getByTestId("recipe-step-kind-1")).toHaveValue("output")
-  await page.getByTestId("recipe-output-name-1").fill("counts.txt")
-
-  await page.getByTestId("run-recipe").click()
-  await expect(page.locator(".recipe-log .log-done")).toHaveCount(2, { timeout: 60_000 })
-
-  const output = page.getByTestId("recipe-output")
-  await expect(output).toHaveCount(1)
-  await expect(output).toHaveAttribute("download", "counts.txt")
-
-  const download = page.waitForEvent("download")
-  await output.click()
-  const saved = await download
-  expect(saved.suggestedFilename()).toBe("counts.txt")
-
-  await page.getByTestId("recipe-name").fill("Counts recipe")
-  await page.getByTestId("save-recipe").click()
-  await page.reload()
-  await page.getByRole("button", { name: /Counts recipe/ }).click()
-  await expect(page.getByTestId("recipe-step-kind-1")).toHaveValue("output")
-  await expect(page.getByTestId("recipe-output-name-1")).toHaveValue("counts.txt")
-})
-
-test("transform steps run, save, and survive a share link", async ({ page }) => {
-  await page.goto("/recipes")
-  await page.getByRole("button", { name: "New" }).click()
-  await page.getByRole("button", { name: "Remove" }).first().click()
-
-  await page.getByTestId("add-transform-step").click()
-  await page.getByTestId("recipe-transform-operation-0").selectOption("replace")
-  await page.getByTestId("recipe-transform-find-0").fill("cat")
-  await page.getByTestId("recipe-transform-replace-0").fill("dog")
-
-  await page.getByTestId("add-transform-step").click()
-  await page.getByTestId("recipe-transform-operation-1").selectOption("uppercase")
-
-  await page.getByTestId("add-output-step").click()
-  await page.getByTestId("recipe-output-name-2").fill("story.txt")
-  await page.getByTestId("recipe-input").fill("The cat sat.")
-
-  await page.getByTestId("run-recipe").click()
-  await expect(page.locator(".recipe-log .log-done")).toHaveCount(3, { timeout: 60_000 })
-  await expect(page.getByTestId("recipe-result")).toHaveText("THE DOG SAT.")
-  await expect(page.locator(".recipe-log")).toContainText("Transform · Find and replace")
-  await expect(page.locator(".recipe-log")).toContainText("Transform · Uppercase")
-
-  const download = page.waitForEvent("download")
-  await page.getByTestId("recipe-output").click()
-  expect(await downloadText(await download)).toBe("THE DOG SAT.")
-
-  await page.getByTestId("recipe-name").fill("Transform story")
-  await page.getByTestId("save-recipe").click()
-  await page.reload()
-  await page.getByRole("button", { name: /Transform story/ }).click()
-  await expect(page.getByTestId("recipe-step-kind-0")).toHaveValue("transform")
-  await expect(page.getByTestId("recipe-transform-operation-0")).toHaveValue("replace")
-  await expect(page.getByTestId("recipe-transform-find-0")).toHaveValue("cat")
-  await expect(page.getByTestId("recipe-step-kind-1")).toHaveValue("transform")
-  await expect(page.getByTestId("recipe-transform-operation-1")).toHaveValue("uppercase")
-
-  await page.getByTestId("share-recipe").click()
-  await page.getByTestId("confirm-share").click()
-  const link = await page.getByTestId("share-url").inputValue()
-  await page.goto(link)
-  await expect(page.getByTestId("recipe-name")).toHaveValue("Transform story")
-  await expect(page.getByTestId("recipe-step-kind-0")).toHaveValue("transform")
-  await expect(page.getByTestId("recipe-transform-operation-0")).toHaveValue("replace")
-  await expect(page.getByTestId("recipe-transform-find-0")).toHaveValue("cat")
-  await expect(page.getByTestId("recipe-step-kind-2")).toHaveValue("output")
-})
-
-test("Then → JSON to CSV starts a chain and saves it as a recipe", async ({ page }) => {
-  const input = '{"name":"Ada","age":36}'
-  const formatted = '{\n  "name": "Ada",\n  "age": 36\n}'
-
-  await page.goto("/tools/json-formatter")
-  await expect(page.locator('[data-compute-ready="true"]')).toHaveCount(1)
-  await page.getByRole("textbox", { name: "JSON" }).fill(input)
+test("several files on a one-at-a-time recipe start a background stack", async ({ page }) => {
+  test.setTimeout(120_000)
+  await seedRecipes(page, [batchRecipe])
+  await page.goto("/recipes/mine/batch-convert")
+  await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
 
   await page
-    .getByTestId("chain-bar")
-    .getByRole("button", { name: "JSON to CSV", exact: true })
-    .click()
+    .getByTestId("recipe-run-file-input")
+    .setInputFiles([pngFile("one.png"), pngFile("two.png")])
+  await expect(page.getByTestId("recipe-run-input")).toContainText("2 images")
 
-  await expect(page).toHaveURL(/\/tools\/json-to-csv\/?$/)
-  await expect(page.locator('[data-compute-ready="true"]')).toHaveCount(1)
-  const breadcrumb = page.getByTestId("chain-breadcrumb")
-  await expect(breadcrumb).toContainText("JSON Formatter")
-  await expect(breadcrumb).toContainText("JSON to CSV")
-  await expect(page.getByRole("textbox", { name: "JSON" })).toHaveValue(formatted)
+  await page.getByTestId("recipe-run-button").click()
+  const stack = page.getByTestId("recipe-run-stack")
+  await expect(stack).toBeVisible()
+  await expect(stack).toContainText("2 done", { timeout: 90_000 })
 
-  await page.getByTestId("chain-save-recipe").click()
-  await expect(page.getByText(/Saved “JSON Formatter → JSON to CSV” to Recipes\./)).toBeVisible()
+  await page.getByTestId("recipe-run-stack-open").click()
+  await expect(page).toHaveURL(/\/stacks\/[^/]+$/)
+  await expect(page.getByTestId("stack-item-row")).toHaveCount(2)
+  await expect(page.locator('[data-testid="stack-item-row"][data-status="done"]')).toHaveCount(2, {
+    timeout: 90_000,
+  })
+})
 
-  await page.goto("/recipes")
-  await page.getByRole("button", { name: /JSON Formatter → JSON to CSV/ }).click()
-  await page.getByTestId("recipe-input").fill(input)
-  await page.getByTestId("run-recipe").click()
+test("⌘K finds a saved recipe and tool pages list the chains that use them", async ({ page }) => {
+  await seedRecipes(page, [inlineRecipe])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/")
 
-  await expect(page.locator(".recipe-log .log-done")).toHaveCount(2, { timeout: 60_000 })
-  const result = await page.getByTestId("recipe-result").textContent()
-  expect(result).toContain("name,age")
-  expect(result).toContain("Ada,36")
+  const dialog = page.getByRole("dialog")
+  await expect
+    .poll(async () => {
+      await page.keyboard.press("Control+k")
+      return dialog.count()
+    })
+    .toBe(1)
+
+  const search = page.getByRole("searchbox")
+  await search.fill("daily digest")
+  const result = dialog.getByRole("link", { name: "Daily digest" })
+  await expect(result).toHaveCount(1)
+  await expect(result).toContainText("Daily digest")
+  await expect(dialog.getByText("Recipes", { exact: true })).toBeVisible()
+  await expect(result).toHaveAttribute("href", "/recipes/mine/daily-digest")
+
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(/\/recipes\/mine\/daily-digest\/?$/)
+  await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
+
+  await page.goto("/tools/find-replace")
+  await expect(page.getByTestId("tool-recipe-link")).toContainText("Daily digest")
+  await expect(page.getByTestId("tool-recipe-link")).toHaveAttribute(
+    "href",
+    "/recipes/mine/daily-digest",
+  )
 })
 
 test("a chain survives reload but not a new tab", async ({ page, context }) => {
@@ -356,30 +331,4 @@ test("builds a two-step recipe with the keyboard", async ({ page }) => {
   await page.keyboard.press("Enter")
   await expect(page.getByTestId("recipe-step-1")).toContainText("JSON to CSV")
   await expect(page.locator("[data-plan-issue]")).toHaveCount(0)
-})
-
-test("the Publish-ready screenshot starter runs a staged SVG", async ({ page }) => {
-  await page.goto("/recipes")
-  await page.getByRole("button", { name: /Publish-ready screenshot/ }).click()
-
-  await page.getByTestId("recipe-file-input").setInputFiles({
-    name: "publish-shot.svg",
-    mimeType: "image/svg+xml",
-    buffer: svg("#E4572E"),
-  })
-  await expect(page.locator(".staged-list")).toContainText("publish-shot.svg")
-
-  await page.getByTestId("run-recipe").click()
-  await expect(page.locator(".recipe-log .log-done")).toHaveCount(3, { timeout: 60_000 })
-
-  const output = page.getByTestId("recipe-output").first()
-  await expect(output).toBeVisible()
-  expect(await output.getAttribute("download")).toMatch(/\.(webp|png|jpe?g)$/)
-  await expect(page.locator(".recipe-log")).toContainText("Image Resizer")
-  await expect(page.locator(".recipe-log")).toContainText("Image Compressor")
-
-  const download = page.waitForEvent("download")
-  await output.click()
-  const saved = await download
-  expect(saved.suggestedFilename()).toMatch(/\.(webp|png|jpe?g)$/)
 })

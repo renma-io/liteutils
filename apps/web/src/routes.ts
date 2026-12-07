@@ -36,6 +36,13 @@ export const AppRoute = Route.union({
   RecipeMineEdit: Route.make("/recipes/mine/:id/edit", {
     params: { id: Schema.String },
   }),
+  RecipeMine: Route.make("/recipes/mine/:id", {
+    params: { id: Schema.String },
+  }),
+  /** Built-in recipes are prerendered here in Phase 6.8. */
+  RecipeBuiltin: Route.make("/recipes/:slug", {
+    params: { slug: Schema.String },
+  }),
   Category: Route.make("/category/:category", {
     params: { category: CategoryParam },
   }),

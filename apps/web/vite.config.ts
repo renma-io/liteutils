@@ -87,6 +87,26 @@ const recipeEditShell = {
   },
 }
 
+/**
+ * A user recipe id is not known at build time. The run page hydrates from the
+ * library's static shell and reads the id from `location.pathname`.
+ */
+const recipeRunShell = {
+  name: "liteutils-recipe-run-shell",
+  configurePreviewServer(server: {
+    middlewares: {
+      use: (handler: (req: { url?: string }, res: unknown, next: () => void) => void) => void
+    }
+  }) {
+    server.middlewares.use((req, _res, next) => {
+      if (req.url !== undefined && /^\/recipes\/mine\/[^/?#]+\/?(\?|#|$)/.test(req.url)) {
+        req.url = "/recipes/index.html"
+      }
+      next()
+    })
+  },
+}
+
 export default defineConfig({
   plugins: [
     tailwindcss(),
@@ -96,6 +116,7 @@ export default defineConfig({
     localOnlyCsp,
     stackDetailShell,
     recipeEditShell,
+    recipeRunShell,
     VitePWA({
       registerType: "prompt",
       includeAssets: ["favicon.svg"],

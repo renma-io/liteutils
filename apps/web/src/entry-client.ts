@@ -6,7 +6,7 @@ import { BrowserRouter, HtmlHydrate } from "effect/ui/html"
 import { preloadToolModule } from "@liteutils/tools-catalog/loaders"
 import { getTool } from "@liteutils/tools-catalog"
 import { registerSW } from "virtual:pwa-register"
-import { App, preloadRoute } from "./App.ts"
+import { App, preloadRecipeSearch, preloadRoute, preloadSearchPalette } from "./App.ts"
 import { truncateChainTo } from "./flow/chainStorage.ts"
 import { listFavorites, toggleFavorite } from "./favoritesStore.ts"
 import { WebLive } from "./layers/WebLive.ts"
@@ -255,6 +255,12 @@ if (toolMatch?.[1] !== undefined) {
 } else if (/^\/recipes\/mine\/[^/]+\/edit\/?$/.test(path)) {
   const id = decodeURIComponent(path.split("/").filter(Boolean)[2] ?? "")
   await preloadRoute(AppRoute.RecipeMineEdit({ params: { id } }))
+} else if (/^\/recipes\/mine\/[^/]+\/?$/.test(path)) {
+  const id = decodeURIComponent(path.split("/").filter(Boolean)[2] ?? "")
+  await preloadRoute(AppRoute.RecipeMine({ params: { id } }))
+} else if (/^\/recipes\/[^/]+\/?$/.test(path)) {
+  const slug = decodeURIComponent(path.split("/").filter(Boolean)[1] ?? "")
+  await preloadRoute(AppRoute.RecipeBuiltin({ params: { slug } }))
 } else if (import.meta.env.DEV && (path === "/dev/blocks" || path === "/dev/blocks/")) {
   await preloadRoute(AppRoute.Dev())
 } else if (import.meta.env.DEV && (path === "/dev/fields" || path === "/dev/fields/")) {
@@ -278,3 +284,9 @@ const ServiceLive = Layer.merge(WebLive, RouterLive)
 const ClientLive = AppLive.pipe(Layer.provideMerge(StackQueueHost), Layer.provide(ServiceLive))
 
 Effect.runFork(Layer.launch(ClientLive))
+
+// The first ⌘K press should open the palette, not a blank lazy fallback. The
+// local recipe rows are warmed at the same time so search and the tool-page
+// recipe list do not race hydration.
+void preloadSearchPalette()
+void preloadRecipeSearch()

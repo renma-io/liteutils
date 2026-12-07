@@ -67,23 +67,39 @@ for (const entry of index) {
 // One saved recipe per Phase 1 drawer proves that recipes, not only tool
 // pages, survive airplane mode after the shell has been installed.
 const PHASE_ONE_RECIPES = [
-  { name: "Offline Everyday", slug: "unit-converter", filename: "everyday.txt" },
-  { name: "Offline Ledger", slug: "loan-calculator", filename: "ledger.txt" },
-  { name: "Offline Kitchen", slug: "recipe-scaler", filename: "kitchen.txt" },
-  { name: "Offline Body", slug: "bmi-calculator", filename: "body.txt" },
+  { name: "Offline Everyday", tool: "unit-converter", filename: "everyday.txt" },
+  { name: "Offline Ledger", tool: "loan-calculator", filename: "ledger.txt" },
+  { name: "Offline Kitchen", tool: "recipe-scaler", filename: "kitchen.txt" },
+  { name: "Offline Body", tool: "bmi-calculator", filename: "body.txt" },
 ] as const
 
-const buildRecipe = async (
-  page: import("@playwright/test").Page,
-  recipe: (typeof PHASE_ONE_RECIPES)[number],
-): Promise<void> => {
-  await page.getByRole("button", { name: "New" }).click()
-  await page.getByTestId("recipe-name").fill(recipe.name)
-  await page.getByLabel("Step 1 tool").selectOption(recipe.slug)
-  await page.getByTestId("add-output-step").click()
-  await page.getByTestId("recipe-output-name-1").fill(recipe.filename)
-  await page.getByTestId("save-recipe").click()
-  await expect(page.locator(".recipe-link", { hasText: recipe.name })).toBeVisible()
+const seedRecipes = async (page: import("@playwright/test").Page): Promise<void> => {
+  await page.evaluate(
+    (recipes) => {
+      localStorage.setItem("liteutils-recipes-v2", JSON.stringify(recipes))
+    },
+    PHASE_ONE_RECIPES.map((recipe) => ({
+      schema: 2,
+      id: `offline-${recipe.tool}`,
+      name: recipe.name,
+      steps: [
+        {
+          id: `offline-${recipe.tool}-step`,
+          tool: recipe.tool,
+          impl: recipe.tool,
+          v: 1,
+          values: {},
+        },
+      ],
+      output: { naming: recipe.filename, deliver: "auto" },
+      origin: "user",
+      createdAt: 1,
+      updatedAt: 1,
+    })),
+  )
+  await page.reload()
+  await expect(page.locator('[data-recipes-ready="true"]')).toBeVisible()
+  await expect(page.getByTestId("recipe-card")).toHaveCount(PHASE_ONE_RECIPES.length)
 }
 
 test("airplane mode runs every Phase 1 tool and its drawer recipe", async ({ page, context }) => {
@@ -104,9 +120,7 @@ test("airplane mode runs every Phase 1 tool and its drawer recipe", async ({ pag
   // tool page. Phase 5 caches tool pages on first use; the JS chunks are
   // precached with the shell.
   await page.goto("/recipes")
-  for (const recipe of PHASE_ONE_RECIPES) {
-    await buildRecipe(page, recipe)
-  }
+  await seedRecipes(page)
   for (const slug of PHASE_ONE_SLUGS) {
     await page.goto(`/tools/${slug}`)
     if (computeSlugs.has(slug)) {
@@ -147,13 +161,19 @@ test("airplane mode runs every Phase 1 tool and its drawer recipe", async ({ pag
     await page.goto("/recipes")
     for (const recipe of PHASE_ONE_RECIPES) {
       await test.step(`recipe / ${recipe.name}`, async () => {
-        await page.locator(".recipe-link", { hasText: recipe.name }).click()
-        await page.getByTestId("recipe-input").fill("200g flour\n400g tomatoes")
-        await page.getByTestId("run-recipe").click()
-        await expect(page.locator(".recipe-log .log-done")).toHaveCount(2, {
-          timeout: 60_000,
-        })
-        await expect(page.getByTestId("recipe-output")).toHaveAttribute("download", recipe.filename)
+        await page.goto("/recipes")
+        await page.getByTestId("recipe-card-link").filter({ hasText: recipe.name }).click()
+        await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
+        const text = page.getByTestId("recipe-run-text")
+        if ((await text.count()) > 0) {
+          await text.fill("200g flour\n400g tomatoes")
+        }
+        await page.getByTestId("recipe-run-button").click()
+        await expect(page.getByTestId("recipe-run-output")).toBeVisible({ timeout: 60_000 })
+        await expect(page.getByTestId("recipe-run-download")).toHaveAttribute(
+          "download",
+          recipe.filename,
+        )
       })
     }
   } finally {

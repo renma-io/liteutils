@@ -9,6 +9,7 @@ import {
   type LegacyRecipe,
   type Recipe as RecipeV2,
 } from "@liteutils/flow"
+import { RECIPES_CHANGED_EVENT } from "./recipes/events.ts"
 
 export const RecipeStepKind = Schema.Literals(["tool", "transform", "output"])
 
@@ -31,6 +32,18 @@ export type Recipe = typeof Recipe.Type
 /** The v2 store (CONTRACTS §11.5). v1 data is read once and migrated. */
 export const STORAGE_KEY = "liteutils-recipes-v2"
 export const LEGACY_STORAGE_KEY = "liteutils-recipes-v1"
+
+/** The shell reloads the search rows after the editor or a library import. */
+export { RECIPES_CHANGED_EVENT }
+
+const notifyRecipesChanged = (): void => {
+  try {
+    if (typeof document === "undefined") return
+    document.dispatchEvent(new Event(RECIPES_CHANGED_EVENT))
+  } catch {
+    // A closed document or an event-less host is not a reason to fail a save.
+  }
+}
 
 const step = (toolSlug: string): RecipeStep => {
   const tool = getTool(toolSlug)
@@ -112,6 +125,7 @@ const persistV2 = (recipes: ReadonlyArray<RecipeV2>): void => {
   } catch {
     // A full or disabled localStorage leaves the in-memory list usable.
   }
+  notifyRecipesChanged()
 }
 
 const seedV2 = (): ReadonlyArray<RecipeV2> => {

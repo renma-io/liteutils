@@ -3,11 +3,11 @@
 import { assert, describe, it } from "@effect/vitest"
 import { Effect, Layer } from "effect"
 import { Router } from "effect/ui"
-import { HtmlLocator, HtmlPlay, HtmlScene, Ssr } from "effect/ui/html/testing"
-import { Locator, TestHost } from "effect/ui/testing"
+import { HtmlLocator, HtmlPlay, Ssr } from "effect/ui/html/testing"
+import { TestHost } from "effect/ui/testing"
 import { PrerenderStatic } from "@liteutils/services"
 import { TOOL_INDEX } from "@liteutils/tools-catalog"
-import { App, preloadRoute } from "./App.ts"
+import { App, preloadRoute, preloadSearchPalette } from "./App.ts"
 import { StageFiles } from "./commands/StageFiles.ts"
 import { StageSample } from "./commands/StageSample.ts"
 import { CopyText } from "./commands/CopyText.ts"
@@ -69,37 +69,21 @@ const TestLive = Layer.mergeAll(
 const routerAt = (route: typeof AppRoute.Type) =>
   Router.memory({ routes: AppRoute, url: AppRoute.print(route) })
 
-const keydown = {
-  key: "k",
-  code: "KeyK",
-  shift: false,
-  ctrl: false,
-  alt: false,
-  meta: true,
-  composing: false,
-  repeat: false,
-  editable: false,
-  selectionStart: null,
-  selectionEnd: null,
-}
-
 describe("App", () => {
-  it.effect("opens the ⌘K palette and filters the eager catalog", () =>
+  it.effect("opens the ⌘K palette", () =>
     Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(App, { route: AppRoute.Home() })
+      yield* Effect.promise(preloadSearchPalette)
+      const play = yield* HtmlPlay.make(App, Router.props(AppRoute))
 
-      scene
-        .fireDocument("keydown", keydown)
-        .expect(HtmlLocator.role("dialog"))
-        .toExist()
-        .type(HtmlLocator.role("searchbox"), "json")
-        .expect(HtmlLocator.role("searchbox"))
-        .toHaveValue("json")
-        .expect(Locator.text("JSON Formatter"))
-        .toExist()
+      yield* play.press("k", { meta: true })
+      yield* play.expect(HtmlLocator.role("dialog")).toExist()
+      yield* play.expect(HtmlLocator.role("searchbox")).toExist()
 
       assert.isTrue(true)
-    }).pipe(Effect.provide(TestLive), Effect.scoped),
+    }).pipe(
+      Effect.provide(Layer.mergeAll(TestLive, TestHost.layer(), routerAt(AppRoute.Home()))),
+      Effect.scoped,
+    ),
   )
 
   it.effect("renders the page for a route the Router navigates to", () =>

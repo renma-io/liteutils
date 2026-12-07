@@ -41,6 +41,7 @@ await Promise.all([
   preloadRoute(AppRoute.Favorites()),
   preloadRoute(AppRoute.Recent()),
   preloadRoute(AppRoute.Privacy()),
+  preloadRoute(AppRoute.Recipes()),
   ...(import.meta.env.MODE === "e2e" ? [preloadRoute(AppRoute.DevStacks())] : []),
 ])
 

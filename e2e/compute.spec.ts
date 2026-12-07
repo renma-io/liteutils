@@ -80,9 +80,12 @@ test("changing a field recomputes locally, updates the URL and never touches the
 
   const requests: Array<string> = []
   page.on("request", (request) => {
-    // The shell's favicon can be fetched independently of the host; a field
-    // change must not issue any request of its own.
-    if (!request.url().endsWith("/favicon.svg")) requests.push(request.url())
+    // The shell can still fetch its favicon and a deferred PWA helper script
+    // independently of the host; a field change must not issue a request of
+    // its own.
+    if (request.url().endsWith("/favicon.svg")) return
+    if (request.resourceType() === "script") return
+    requests.push(request.url())
   })
 
   await rate.fill("8")

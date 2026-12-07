@@ -20,9 +20,16 @@ import { CategoryPage } from "./pages/CategoryPage.ts"
 import { HomePage, preloadHomeDrop } from "./pages/HomePage.ts"
 import { NotFoundPage } from "./pages/NotFoundPage.ts"
 import { ToolPage } from "./pages/ToolPage.ts"
+import { RECIPES_CHANGED_EVENT } from "./recipes/events.ts"
+import { RECIPE_FILES_EVENT, type RecipeFilesEventDetail } from "./recipes/runEvents.ts"
+import { RecipeSearchEntry } from "./recipes/types.ts"
 import { AppRoute } from "./routes.ts"
-import { SearchPalette } from "./search/SearchPalette.ts"
-import { rankCategories, rankTools } from "./search/ranking.ts"
+import {
+  PALETTE_CLOSE_EVENT,
+  PALETTE_QUERY_EVENT,
+  PALETTE_SUBMIT_EVENT,
+} from "./search/paletteEvents.ts"
+import { rankCategories, rankRecipes, rankTools } from "./search/ranking.ts"
 import { MobileNav } from "./shell/MobileNav.ts"
 import { Sidebar } from "./shell/Sidebar.ts"
 import { Button, buttonClassName } from "./ui/index.ts"
@@ -48,8 +55,15 @@ const StackDetailLazy = Component.lazy("StackDetail", () =>
 const StackTrayLazy = Component.lazy("StackTray", () =>
   import("./shell/StackTray.ts").then((module) => module.StackTray),
 )
-const RecipePageLazy = Component.lazy("RecipePage", () =>
-  import("./pages/RecipePage.ts").then((module) => module.RecipePage),
+const SearchPaletteLazy = Component.lazy("SearchPalette", () =>
+  import("./search/SearchPalette.ts").then((module) => module.SearchPalette),
+)
+const recipePages = () => import("./pages/RecipePages.ts")
+const RecipeLibraryLazy = Component.lazy("RecipesLibrary", () =>
+  recipePages().then((module) => module.RecipesLibrary),
+)
+const RecipeRunPageLazy = Component.lazy("RecipeRunPage", () =>
+  recipePages().then((module) => module.RecipeRunPage),
 )
 const RecipeEditorPageLazy = Component.lazy("RecipeEditorPage", () =>
   import("./pages/RecipeEditorPage.ts").then((module) => module.RecipeEditorPage),
@@ -100,12 +114,42 @@ const DispatchJobFiles = Command.make(
     }),
 )
 
+const DispatchRecipeFiles = Command.make(
+  "DispatchRecipeFiles",
+  {
+    args: {
+      id: Schema.String,
+      files: Schema.Array(Schema.instanceOf(File)),
+    },
+  },
+  ({ id, files }) =>
+    Effect.sync(() => {
+      if (typeof document === "undefined") return Component.noop
+      const detail: RecipeFilesEventDetail = { id, files: [...files] }
+      document.dispatchEvent(
+        new CustomEvent<RecipeFilesEventDetail>(RECIPE_FILES_EVENT, { detail }),
+      )
+      return Component.noop
+    }),
+)
+
 const jobSlugFor = (route: typeof AppRoute.Type): string | undefined => {
   if (route._tag === "DevJob") return "dev-job"
   if (route._tag !== "Tool") return undefined
   const tool = getTool(route.params.slug)
   return tool?.kind === "job" && tool.impl !== "legacy" ? tool.slug : undefined
 }
+
+/** Load the ⌘K chunk before it is first opened (tests and idle warm-up). */
+export const preloadSearchPalette = (): Promise<void> => SearchPaletteLazy.preload()
+
+/**
+ * Recipe rows come from localStorage, so they are not in the SSR payload. Warm
+ * their chunk at startup; the App's recipe-search subscription consumes the
+ * same module, and ⌘K and tool pages then have rows on first use.
+ */
+export const preloadRecipeSearch = (): Promise<void> =>
+  import("./recipes/searchEntries.ts").then(() => undefined)
 
 /**
  * The browser entry calls this before hydrating a prerendered route, so the
@@ -137,7 +181,10 @@ export const preloadRoute = (route: typeof AppRoute.Type): Promise<void> => {
     case "StackDetail":
       return StackDetailLazy.preload()
     case "Recipes":
-      return RecipePageLazy.preload()
+      return RecipeLibraryLazy.preload()
+    case "RecipeMine":
+    case "RecipeBuiltin":
+      return RecipeRunPageLazy.preload()
     case "RecipeNew":
     case "RecipeEdit":
     case "RecipeMineEdit":
@@ -212,6 +259,12 @@ const ChainCrumb = Schema.Struct({
   name: Schema.String,
 })
 
+/**
+ * The shell validates its own serialized state. Recipe rows are produced by
+ * the local store after hydration and never enter the SSR payload.
+ */
+const RecipeSearchRows = Schema.Array(RecipeSearchEntry)
+
 const Model = Schema.Struct({
   route: AppRoute,
   paletteOpen: Schema.Boolean,
@@ -228,6 +281,8 @@ const Model = Schema.Struct({
   favorites: Schema.Array(Schema.String),
   /** The local tool and file trail shown on `/recent`. */
   history: HistoryState,
+  /** User and built-in recipe rows for ⌘K and tool-page recipe lists. */
+  recipes: RecipeSearchRows,
 })
 type Model = typeof Model.Type
 
@@ -255,6 +310,8 @@ const Message = UiSchema.TaggedEnum({
     favorites: Schema.Array(Schema.String),
     history: HistoryState,
   },
+  RecipesLoaded: { recipes: RecipeSearchRows },
+  RecipesChanged: {},
 })
 type Message = typeof Message.Type
 
@@ -267,6 +324,26 @@ const pathOf = (route: typeof AppRoute.Type): string => AppRoute.print(route)
  */
 const localListsMessage = (): Message =>
   Message.LocalListsLoaded({ favorites: [...listFavorites()], history: listHistory() })
+
+let loadRecipeEntries: (() => ReadonlyArray<RecipeSearchEntry>) | undefined
+
+/**
+ * Recipes are local and can pull the store, share codec and schemas, so they
+ * are loaded in their own lazy chunk after hydration. A write in the editor or
+ * a library import dispatches RECIPES_CHANGED_EVENT and reuses that loader.
+ */
+const recipeSearchEffect: Effect.Effect<Message> = Effect.tryPromise({
+  try: () => import("./recipes/searchEntries.ts"),
+  catch: () => undefined,
+}).pipe(
+  Effect.map((module) => {
+    loadRecipeEntries = module.loadRecipeSearchEntries
+    return Message.RecipesLoaded({
+      recipes: [...module.loadRecipeSearchEntries()],
+    })
+  }),
+  Effect.catchCause(() => Effect.succeed(Message.RecipesLoaded({ recipes: [] }))),
+)
 
 const titleOf = (route: typeof AppRoute.Type): string => {
   switch (route._tag) {
@@ -294,6 +371,9 @@ const titleOf = (route: typeof AppRoute.Type): string => {
       return "Stack — background run — Liteutils"
     case "Recipes":
       return "Recipes — saved tool chains — Liteutils"
+    case "RecipeMine":
+    case "RecipeBuiltin":
+      return "Recipe — run a local tool chain — Liteutils"
     case "RecipeNew":
       return "New recipe — Liteutils"
     case "RecipeEdit":
@@ -348,6 +428,9 @@ const descriptionOf = (route: typeof AppRoute.Type): string => {
       return "Batch many files through one local recipe, with per-file status and a ZIP result."
     case "Recipes":
       return "Save, rerun, and share chains of local tools. Your files never enter the recipe."
+    case "RecipeMine":
+    case "RecipeBuiltin":
+      return "Run a saved chain of local tools on one input, with ask-on-run options and a background stack for batches."
     case "RecipeNew":
       return "Build a chain of local tools. Every connection is checked before anything runs."
     case "RecipeEdit":
@@ -415,17 +498,29 @@ const Toast = (h: Html.H<Message>, model: Model) =>
         )
 
 const commandPalette = (h: Html.H<Message>, model: Model) =>
-  SearchPalette(h, {
-    open: model.paletteOpen,
-    query: model.paletteQuery,
-    onQuery: (query) => Message.PaletteQueryChanged({ query }),
-    onClose: Message.ClosedPalette(),
-    onSubmit: Message.PaletteSubmitted(),
-  })
+  model.paletteOpen
+    ? SearchPaletteLazy(h, {
+        props: {
+          open: true,
+          query: model.paletteQuery,
+          recipes: model.recipes,
+        },
+        fallback: () => h.span.class("hidden"),
+      })
+    : null
 
-const paletteRoute = (query: string): typeof AppRoute.Type | undefined => {
+const paletteRoute = (
+  query: string,
+  recipes: ReadonlyArray<RecipeSearchEntry>,
+): typeof AppRoute.Type | undefined => {
   const tool = rankTools(query, 1)[0]
   if (tool !== undefined) return AppRoute.Tool({ params: { slug: tool.slug } })
+  const recipe = rankRecipes(query, recipes, 1)[0]
+  if (recipe !== undefined) {
+    return recipe.builtin
+      ? AppRoute.RecipeBuiltin({ params: { slug: recipe.id } })
+      : AppRoute.RecipeMine({ params: { id: recipe.id } })
+  }
   const category = rankCategories(query, 1)[0]
   return category === undefined
     ? undefined
@@ -456,6 +551,7 @@ export const App = Html.component({
     toast: null,
     favorites: [],
     history: { tools: [], files: [] },
+    recipes: [],
   }),
   update: ($, message) => {
     const model = $.model
@@ -480,7 +576,7 @@ export const App = Html.component({
       case "PaletteQueryChanged":
         return { ...model, paletteQuery: message.query }
       case "PaletteSubmitted": {
-        const route = paletteRoute(model.paletteQuery)
+        const route = paletteRoute(model.paletteQuery, model.recipes)
         if (route === undefined) return model
         return $.set({
           ...model,
@@ -504,6 +600,15 @@ export const App = Html.component({
         const jobSlug = jobSlugFor(model.route)
         if (jobSlug !== undefined) {
           return $.run(DispatchJobFiles.make({ slug: jobSlug, files: [...message.files] }))
+        }
+        const recipeId =
+          model.route._tag === "RecipeMine"
+            ? model.route.params.id
+            : model.route._tag === "RecipeBuiltin"
+              ? model.route.params.slug
+              : undefined
+        if (recipeId !== undefined) {
+          return $.run(DispatchRecipeFiles.make({ id: recipeId, files: [...message.files] }))
         }
         return $.run(
           StageFiles.make({ files: message.files }).pipe(
@@ -547,6 +652,12 @@ export const App = Html.component({
         return { ...model, toast: null }
       case "LocalListsLoaded":
         return { ...model, favorites: message.favorites, history: message.history }
+      case "RecipesLoaded":
+        return { ...model, recipes: [...message.recipes] }
+      case "RecipesChanged":
+        return loadRecipeEntries === undefined
+          ? model
+          : { ...model, recipes: [...loadRecipeEntries()] }
       default:
         return model
     }
@@ -574,11 +685,20 @@ export const App = Html.component({
     // The builder runs when the stream starts, never during prerender, so the
     // first client read is the browser's localStorage and not the server's.
     Subscription.make("local-lists", 0, () => Stream.fromEffect(Effect.sync(localListsMessage))),
+    Subscription.make("recipe-search", 0, () => Stream.fromEffect(recipeSearchEffect)),
     Subscription.make("chain-session", 0, () =>
       Stream.fromEffect(Effect.sync(() => Message.ChainChanged({ steps: [...chainSummary()] }))),
     ),
     HtmlSubscription.onCustomEvent(FAVORITES_CHANGED_EVENT, () => localListsMessage()),
     HtmlSubscription.onCustomEvent(HISTORY_CHANGED_EVENT, () => localListsMessage()),
+    HtmlSubscription.onCustomEvent(RECIPES_CHANGED_EVENT, () => Message.RecipesChanged()),
+    HtmlSubscription.onCustomEvent(PALETTE_QUERY_EVENT, (payload) =>
+      typeof payload.detail === "string"
+        ? Message.PaletteQueryChanged({ query: payload.detail })
+        : undefined,
+    ),
+    HtmlSubscription.onCustomEvent(PALETTE_CLOSE_EVENT, () => Message.ClosedPalette()),
+    HtmlSubscription.onCustomEvent(PALETTE_SUBMIT_EVENT, () => Message.PaletteSubmitted()),
     HtmlSubscription.onCustomEvent(CHAIN_CHANGED_EVENT, () =>
       Message.ChainChanged({ steps: [...chainSummary()] }),
     ),
@@ -671,6 +791,7 @@ export const App = Html.component({
                             slug: route.params.slug,
                             staged: model.staged,
                             chain: model.chain,
+                            recipes: model.recipes,
                             favorite: model.favorites.includes(route.params.slug),
                             actions:
                               tool !== undefined && inputModeUsesFiles(tool.inputMode)
@@ -701,34 +822,46 @@ export const App = Html.component({
                                   fallback: () => pageFallback(h),
                                 })
                               : route._tag === "Recipes"
-                                ? RecipePageLazy(h, { fallback: () => pageFallback(h) })
-                                : route._tag === "RecipeNew"
-                                  ? RecipeEditorPageLazy(h, {
-                                      key: "recipe-new",
-                                      props: {},
+                                ? RecipeLibraryLazy(h, { fallback: () => pageFallback(h) })
+                                : route._tag === "RecipeMine"
+                                  ? RecipeRunPageLazy(h, {
+                                      key: `recipe-mine-${route.params.id}`,
+                                      props: { id: route.params.id },
                                       fallback: () => pageFallback(h),
                                     })
-                                  : route._tag === "RecipeEdit"
-                                    ? RecipeEditorPageLazy(h, {
-                                        key: `recipe-edit-${route.params.id}`,
-                                        props: { id: route.params.id },
+                                  : route._tag === "RecipeBuiltin"
+                                    ? RecipeRunPageLazy(h, {
+                                        key: `recipe-builtin-${route.params.slug}`,
+                                        props: { slug: route.params.slug },
                                         fallback: () => pageFallback(h),
                                       })
-                                    : route._tag === "RecipeMineEdit"
+                                    : route._tag === "RecipeNew"
                                       ? RecipeEditorPageLazy(h, {
-                                          key: `recipe-mine-edit-${route.params.id}`,
-                                          props: { id: route.params.id },
+                                          key: "recipe-new",
+                                          props: {},
                                           fallback: () => pageFallback(h),
                                         })
-                                      : route._tag === "Dev"
-                                        ? devPage(h)
-                                        : route._tag === "DevFields"
-                                          ? devFieldsPage(h)
-                                          : route._tag === "DevJob"
-                                            ? devJobPage(h)
-                                            : route._tag === "DevStacks"
-                                              ? devStacksPage(h)
-                                              : NotFoundPage(h)
+                                      : route._tag === "RecipeEdit"
+                                        ? RecipeEditorPageLazy(h, {
+                                            key: `recipe-edit-${route.params.id}`,
+                                            props: { id: route.params.id },
+                                            fallback: () => pageFallback(h),
+                                          })
+                                        : route._tag === "RecipeMineEdit"
+                                          ? RecipeEditorPageLazy(h, {
+                                              key: `recipe-mine-edit-${route.params.id}`,
+                                              props: { id: route.params.id },
+                                              fallback: () => pageFallback(h),
+                                            })
+                                          : route._tag === "Dev"
+                                            ? devPage(h)
+                                            : route._tag === "DevFields"
+                                              ? devFieldsPage(h)
+                                              : route._tag === "DevJob"
+                                                ? devJobPage(h)
+                                                : route._tag === "DevStacks"
+                                                  ? devStacksPage(h)
+                                                  : NotFoundPage(h)
 
         return drop.root(h.div.class("app-shell")).children(
           Sidebar(h, {

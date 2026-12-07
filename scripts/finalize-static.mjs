@@ -46,6 +46,7 @@ await appendFile(
   path.join(dist, "_redirects"),
   [
     "/stacks/* /stacks/index.html 200",
+    "/recipes/mine/:id /recipes/index.html 200",
     "/recipes/edit/:id /recipes/new/index.html 200",
     "/recipes/mine/:id/edit /recipes/new/index.html 200",
     "",

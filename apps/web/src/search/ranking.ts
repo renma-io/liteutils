@@ -1,5 +1,6 @@
 import type { Category, CategoryId } from "@liteutils/domain"
 import { CATEGORIES, TOOL_INDEX, type IndexEntry } from "@liteutils/tools-catalog"
+import type { RecipeSearchEntry } from "../recipes/types.ts"
 
 /**
  * The small synonym table from UI_SPEC §2. The left side is what people type;
@@ -251,3 +252,22 @@ export const rankCategories = (query: string, limit = 4): ReadonlyArray<Category
 }
 
 export const categoryIdOf = (category: Category): CategoryId => category.id
+
+/**
+ * The Recipes group in ⌘K. Recipe rows are local, so they arrive after
+ * hydration. Matching is a simple token substring check over the recipe name
+ * and its preset slugs; user rows come first because that is the store order.
+ */
+export const rankRecipes = (
+  query: string,
+  recipes: ReadonlyArray<RecipeSearchEntry>,
+  limit = 5,
+): ReadonlyArray<RecipeSearchEntry> => {
+  const tokens = wordsOf(query)
+  return recipes
+    .filter((recipe) => {
+      const haystack = `${recipe.name} ${recipe.steps.join(" ")}`.toLowerCase()
+      return tokens.every((token) => haystack.includes(token))
+    })
+    .slice(0, Math.max(0, Math.trunc(limit)))
+}

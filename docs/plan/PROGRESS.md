@@ -6285,3 +6285,68 @@ pnpm --filter @liteutils/web exec vitest run src/flow/fixtures.test.ts
   entry point stays on the existing tool pages. No dependency was added.
 - **Commit:** `feat(recipes): add the recipe editor`. The tree was clean
   before the change; this record and the implementation are committed together.
+
+## Phase 6.7: Recipe run page and library
+
+- **Library (`/recipes`):** cards carry the recipe name, step icons and names,
+  a device-local last-run label, favorite, Edit and Run. Filters cover name,
+  description, step names, category and favorites; Import accepts a share link
+  or a recipe JSON file. Built-ins have their own section and come from
+  `TOOL_INDEX`; until Phase 6.8 defines any, the page says so and keeps the
+  import path visible.
+- **Run page (`/recipes/mine/:id`):** the input is derived from the first
+  active step's `io` — a text pane, a multi-file dropzone, or no input at all.
+  Ask-on-run fields render with `FieldControl` and validate before Run. One
+  input runs inline with per-step live progress and the final `ResultBlocks`;
+  several files on an `each` first step go through `CreateStack` and follow the
+  stack inline. The below-fold sections list the steps, how-to, FAQ and related
+  recipes. Favorite, share, edit and the primary Run action are in the header.
+- **Store and state:** recipes stay in `liteutils-recipes-v2`; favorites and
+  last-run times use separate local keys. `persistV2` dispatches
+  `RECIPES_CHANGED_EVENT`, so the shell refreshes its rows after a save or
+  import. Recipes are device-local and never enter the SSR payload.
+- **Search:** the App loads user and built-in rows lazily after hydration and
+  keeps them in its model. ⌘K ranks tools first, then saved recipes under a
+  "Recipes" group, then categories; Enter follows the same App route as a
+  click. Tool pages render "Recipes using this tool" from those rows after
+  hydration; the list itself is a lazy chunk.
+- **Routes and static shells:** `/recipes/new`, `/recipes/edit/:id` and
+  `/recipes/mine/:id/edit` stay on the editor; `/recipes/mine/:id` is the run
+  page and `/recipes/:slug` is reserved for built-ins in 6.8. `finalize-static`
+  serves the library shell for `/recipes/mine/:id` and adds the same rewrite to
+  `_redirects`; the client router reads the id from the path.
+- **Entry budget:** the palette and the tool-page recipe list moved into lazy
+  chunks, and the palette reports query/close/submit back to the App as
+  document events so the shell keeps the authoritative route choice.
+  `preloadSearchPalette` and `preloadRecipeSearch` warm both chunks at startup.
+  The entry is 18.4 KB gzip (18,856 bytes, budget 20 KB).
+- **Tests:** `e2e/recipes.spec.ts` covers the library filters, an inline run
+  with an ask-on-run replacement, a two-file stack with per-item status,
+  ⌘K search and the tool-page recipe link, plus the existing editor, chain, v1,
+  share and keyboard cases. `workspace.spec.ts` and `offline-phase1.spec.ts`
+  now build and run recipes through the library and run page instead of the old
+  builder, and `catalog.spec.ts` expects the library heading at `/recipes`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm check
+  # 18/18 tasks; typecheck, lint, XState guard, toolkit boundary guard and
+  # all 1,219 tests passed
+  # toolkit 85, flow 34, machines 22, tools 885, web 176, catalog 17
+
+  pnpm build
+  # 811 JS chunks and 332 HTML pages audited; static export audit passed
+  # entry assets/index-BBYBLimJ.js 18.4 KB gzip (18,856 bytes; budget 20 KB)
+  # home 77.1 KB; largest chunk 175.2 KB gzip
+
+  pnpm e2e
+  # 428 passed (9.6m), Chromium and dev projects
+  ```
+
+- **Deferred:** built-in definitions, the `/recipes/<slug>` prerender and
+  category grouping inside the built-in section arrive with Phase 6.8. The old
+  `pages/RecipePage.ts` remains on disk but is no longer imported; Phase 6.9
+  deletes it. No dependency was added.
+- **Commit:** `feat(recipes): add the recipe library and run page`. The tree
+  was clean before the change; this record and the implementation are committed
+  together.
