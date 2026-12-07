@@ -38,7 +38,7 @@ export const DiffBlockView = <Msg>(h: Html.H<Msg>, block: DiffBlock, key: string
           ),
         CopyButton(h, {
           key: `${key}-copy`,
-          props: { text: exact, label: "Copy", ariaLabel: "Copy diff" },
+          props: { text: exact, ariaLabel: "Copy diff" },
         }),
       ),
       h.div

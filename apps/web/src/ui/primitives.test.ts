@@ -10,6 +10,7 @@ import {
   buttonClassName,
   Card,
   cardClassName,
+  CopyIconButton,
   EmptyState,
   IconButton,
   iconButtonClassName,
@@ -73,6 +74,17 @@ const Demo = Html.component({
 })
 
 const renderDemo = Effect.map(HtmlServer.renderToHtml(Demo, {}), (rendered) => rendered.html)
+
+const CopyDemo = Html.component({
+  name: "CopyIconDemo",
+  props: Schema.Struct({ copied: Schema.Boolean }),
+  model: Schema.Struct({}),
+  message: Schema.Never,
+}).make({
+  init: () => ({}),
+  update: ($) => $.model,
+  view: (h) => CopyIconButton(h, { copied: h.props.copied, label: "Copy code" }),
+})
 
 const PageStateDemo = Html.component({
   name: "PageStateDemo",
@@ -138,6 +150,21 @@ describe("UI primitives", () => {
         .toHaveText("presses 1")
         .expect(HtmlLocator.role("button", { name: "Switch theme" }))
         .toHaveAttribute("aria-label", "Switch theme")
+    }),
+  )
+
+  it.effect("draws the copy action as a clipboard icon that becomes a check", () =>
+    Effect.gen(function* () {
+      const ready = yield* HtmlServer.renderToHtml(CopyDemo, { copied: false })
+      assert.isTrue(ready.html.includes('aria-label="Copy code"'))
+      assert.isTrue(ready.html.includes('title="Copy"'))
+      assert.isTrue(ready.html.includes('<path d="M8 8h12v12H8z"'))
+      assert.isFalse(ready.html.includes(">Copy<"))
+
+      const copied = yield* HtmlServer.renderToHtml(CopyDemo, { copied: true })
+      assert.isTrue(copied.html.includes('aria-label="Copied"'))
+      assert.isTrue(copied.html.includes('title="Copied"'))
+      assert.isTrue(copied.html.includes('<path d="m5 13 4 4L19 7"'))
     }),
   )
 

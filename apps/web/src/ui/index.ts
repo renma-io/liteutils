@@ -1,6 +1,7 @@
 export * from "./Badge.ts"
 export * from "./Button.ts"
 export * from "./Card.ts"
+export * from "./CopyIconButton.ts"
 export * from "./EmptyState.ts"
 export * from "./IconButton.ts"
 export * from "./PageHeader.ts"

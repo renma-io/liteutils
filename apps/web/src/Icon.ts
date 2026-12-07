@@ -113,6 +113,18 @@ const ICONS = {
   square: ["M5 5h14v14H5z", "M8 5v14"],
 } as const satisfies Record<IconName, ReadonlyArray<string>>
 
+/**
+ * Interface-only icons live outside the catalog vocabulary: a tool preset
+ * never draws a checkmark, but a copy button confirms one.
+ */
+const UI_ICONS = {
+  check: ["m5 13 4 4L19 7"],
+} as const
+
+const ALL_ICONS = { ...ICONS, ...UI_ICONS } as const
+
+export type UiIconName = IconName | keyof typeof UI_ICONS
+
 export type { IconName }
 
 const ICON_NAME_SET: ReadonlySet<string> = new Set(Object.keys(ICONS))
@@ -122,9 +134,9 @@ export const isIconName = (value: string): value is IconName => ICON_NAME_SET.ha
 
 // The stroke setup is shared by every icon; styles.css declares it once so a
 // page does not repeat six presentation attributes per icon.
-export const Icon = <Msg>(h: Html.H<Msg>, name: IconName, className = "size-4") =>
+export const Icon = <Msg>(h: Html.H<Msg>, name: UiIconName, className = "size-4") =>
   h.svg
     .class(`icon ${className}`)
     .attr("viewBox", "0 0 24 24")
     .attr("aria-hidden", "true")
-    .children(...ICONS[name].map((d) => h.path.attr("d", d)))
+    .children(...ALL_ICONS[name].map((d) => h.path.attr("d", d)))

@@ -69,7 +69,7 @@ export const CodeBlockView = Html.component({
           h.div.class(actionRowClass).children(
             CopyButton(h, {
               key: "copy",
-              props: { text: h.props.code, label: "Copy", ariaLabel: "Copy code" },
+              props: { text: h.props.code, ariaLabel: "Copy code" },
             }),
             Switch(h, {
               props: { checked: model.wrap },

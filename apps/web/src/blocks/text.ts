@@ -22,7 +22,7 @@ export const TextBlockView = <Msg>(h: Html.H<Msg>, block: TextBlock, key: string
         h.div.class(actionRowClass).children(
           CopyButton(h, {
             key: `${key}-copy`,
-            props: { text: block.text, label: "Copy", ariaLabel: "Copy text" },
+            props: { text: block.text, ariaLabel: "Copy text" },
           }),
           block.fileName === undefined
             ? null

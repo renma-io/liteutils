@@ -27,7 +27,6 @@ export const ListBlockView = <Msg>(h: Html.H<Msg>, block: ListBlock, key: string
               key: `${key}-copy-${index}`,
               props: {
                 text: item.copy ?? item.primary,
-                label: "Copy",
                 ariaLabel: `Copy ${item.primary}`,
               },
             }),

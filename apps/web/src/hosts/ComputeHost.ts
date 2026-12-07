@@ -607,7 +607,6 @@ export const makeComputeHost = <F extends Fields>(
                   key: "copy-result",
                   props: {
                     text: value.primaryText,
-                    label: "Copy",
                     ariaLabel: "Copy result",
                   },
                 }),

@@ -53,8 +53,9 @@ test("the development gallery renders every block kind with no console errors", 
   await expect(page.locator('[data-block-kind="file"] [data-block-kind]')).toHaveCount(0)
 
   // The controls are real: copy announces, wrap toggles, JSON switches view.
-  await page.getByRole("button", { name: "Copy code" }).click()
-  await expect(page.getByRole("button", { name: "Copy code" })).toHaveText("Copied")
+  const code = page.locator('[data-block-kind="code"]').first()
+  await code.getByRole("button", { name: "Copy code" }).click()
+  await expect(code.getByRole("button", { name: "Copied" })).toBeVisible()
 
   const wrap = page.getByRole("switch", { name: "Wrap lines" })
   await expect(wrap).toHaveAttribute("aria-checked", "false")

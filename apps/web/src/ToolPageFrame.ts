@@ -24,6 +24,7 @@ import { Recipe, listRecipes } from "./recipeStore.ts"
 import { ToolPipeline, ToolPipelineDispatch } from "./layers/ToolPipelineActor.ts"
 import { ToolFieldView } from "./ToolFields.ts"
 import { ToolResultView } from "./ToolResultView.ts"
+import { CopyIconButton } from "./ui/index.ts"
 import { uiHintFor } from "./toolUi.ts"
 
 const StagedFile = Schema.Struct({
@@ -814,13 +815,13 @@ const ToolPageFrameView = Html.component({
                             .children(model.deskBusy ? "Saving…" : "Save to Desk")
                         : null,
                       hasCopyableResult
-                        ? h.button
-                            .class(
-                              "inline-flex h-9 items-center rounded-[var(--radius-field)] bg-accent px-3 text-sm font-medium text-white transition-colors hover:bg-accent-2",
-                            )
-                            .attr("type", "button")
-                            .on("click", Message.CopyRequested())
-                            .children(model.copied ? "Copied" : "Copy")
+                        ? CopyIconButton(h, {
+                            copied: model.copied,
+                            label: "Copy result",
+                            variant: "primary",
+                            size: "md",
+                            onPress: Message.CopyRequested(),
+                          }).attr("data-testid", "copy-result")
                         : null,
                     ),
                   ),

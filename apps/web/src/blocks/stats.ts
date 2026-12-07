@@ -25,7 +25,6 @@ export const StatsBlockView = <Msg>(h: Html.H<Msg>, block: StatsBlock, key: stri
                   key: `${key}-copy-${index}`,
                   props: {
                     text: item.value,
-                    label: "Copy",
                     ariaLabel: `Copy ${item.label}`,
                   },
                 }),

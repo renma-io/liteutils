@@ -28,7 +28,7 @@ export const TableBlockView = <Msg>(h: Html.H<Msg>, block: TableBlock, key: stri
         h.div.class(actionRowClass).children(
           CopyButton(h, {
             key: `${key}-copy-tsv`,
-            props: { text: tsv, label: "Copy", ariaLabel: "Copy table as TSV" },
+            props: { text: tsv, ariaLabel: "Copy table as TSV" },
           }),
           block.csvName === undefined
             ? null

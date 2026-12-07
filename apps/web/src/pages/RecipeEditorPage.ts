@@ -46,8 +46,7 @@ import {
 import { chainFits, chainSuggestions } from "../flow/chainSession.ts"
 import { flowInputFor } from "../flow/legacy.ts"
 import { Icon } from "../Icon.ts"
-import { Button } from "../ui/index.ts"
-import { EmptyState } from "../ui/index.ts"
+import { Button, CopyIconButton, EmptyState } from "../ui/index.ts"
 
 const RunView = Schema.Struct({
   through: Schema.NullOr(Schema.String),
@@ -69,6 +68,7 @@ const Model = Schema.Struct({
   shareOpen: Schema.Boolean,
   includeText: Schema.Boolean,
   shareUrl: Schema.String,
+  shareCopied: Schema.Boolean,
   busy: Schema.NullOr(Schema.String),
   notice: Schema.NullOr(Schema.String),
   noticeTone: Schema.Literals(["info", "error"]),
@@ -151,6 +151,7 @@ const emptyModel: Model = {
   shareOpen: false,
   includeText: false,
   shareUrl: "",
+  shareCopied: false,
   busy: null,
   notice: null,
   noticeTone: "info",
@@ -1356,7 +1357,7 @@ export const RecipeEditorPageView = Html.component({
           noticeTone: "info",
         }
       case "ShareOpened":
-        return { ...model, shareOpen: true, shareUrl: "", notice: null }
+        return { ...model, shareOpen: true, shareUrl: "", shareCopied: false, notice: null }
       case "ShareClosed":
         return { ...model, shareOpen: false }
       case "ShareIncludeTextChanged":
@@ -1370,6 +1371,7 @@ export const RecipeEditorPageView = Html.component({
           ...model,
           busy: null,
           shareUrl: message.url,
+          shareCopied: false,
           notice: model.includeText
             ? "Share link created with text values."
             : "Share link created. Text values were left out.",
@@ -1380,7 +1382,7 @@ export const RecipeEditorPageView = Html.component({
           ? model
           : $.run(CopyText.make({ text: model.shareUrl }).pipe(Command.map(() => Message.Copied())))
       case "Copied":
-        return { ...model, notice: "Share link copied.", noticeTone: "info" }
+        return { ...model, shareCopied: true, notice: "Share link copied.", noticeTone: "info" }
       case "Error":
         return { ...model, busy: null, notice: message.message, noticeTone: "error" }
       case "NoticeDismissed":
@@ -1666,14 +1668,14 @@ export const RecipeEditorPageView = Html.component({
                       .children(model.busy === "share" ? "Creating…" : "Create share link"),
                     model.shareUrl.length === 0
                       ? null
-                      : Button(h, {
-                          variant: "quiet",
+                      : CopyIconButton(h, {
+                          copied: model.shareCopied,
+                          label: "Copy share link",
+                          title: "Copy link",
                           size: "sm",
-                          shape: "compact",
+                          variant: "quiet",
                           onPress: Message.CopyShare(),
-                        })
-                          .attr("data-testid", "copy-share-link")
-                          .children("Copy link"),
+                        }).attr("data-testid", "copy-share-link"),
                   ),
                   model.shareUrl.length === 0
                     ? null
