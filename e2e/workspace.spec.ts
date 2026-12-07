@@ -40,6 +40,37 @@ test("the page organizer reorders pages, deletes one and exports a PDF", async (
   expect((await download).suggestedFilename()).toBe("organized.pdf")
 })
 
+test("the image cropper changes ratio and exports a cropped PNG", async ({ page }) => {
+  await page.goto("/tools/image-crop")
+  await expect(page.getByTestId("workspace-empty")).toBeVisible()
+  await page.getByTestId("workspace-sample").click()
+
+  await expect(page.getByTestId("workspace-image-preview")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("workspace-crop-box")).toBeVisible()
+  await expect(page.getByTestId("workspace-action-export")).toBeEnabled()
+
+  await page.getByTestId("workspace-ratio-16x9").click()
+  await expect(page.getByTestId("workspace-ratio-16x9")).toHaveAttribute("aria-pressed", "true")
+  const offset = page.getByTestId("workspace-offset-x")
+  await offset.focus()
+  await page.keyboard.press("Home")
+  await expect(offset).toHaveValue("0")
+
+  await page.getByTestId("workspace-action-export").click()
+  const result = page.getByTestId("workspace-result")
+  await expect(result).toContainText(
+    "Cropped sample.png from 640×420 to 640×360 (16:9) at 0% / 50% offset.",
+    { timeout: 60_000 },
+  )
+  await expect(result).toContainText("sample-crop-16x9.png")
+  await expect(result.getByRole("button", { name: "Save to Desk" })).toBeVisible()
+  await expect(page.getByTestId("status-line")).toContainText("Exported 640 × 360")
+
+  const download = page.waitForEvent("download")
+  await result.getByRole("link", { name: "Download" }).click()
+  expect((await download).suggestedFilename()).toBe("sample-crop-16x9.png")
+})
+
 test("the Desk keeps a file across a reload and clears locally", async ({ page }) => {
   await page.goto("/desk")
   await page.getByTestId("desk-file-input").setInputFiles({

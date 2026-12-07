@@ -1374,20 +1374,23 @@
     "description": "Crop to any aspect ratio, then export.",
     "category": "images",
     "alsoIn": [],
-    "keywords": ["snapshot", "crop", "image", "snapshots"],
-    "icon": "camera",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["crop image", "crop photo", "aspect ratio crop", "image cropper", "square crop"],
+    "icon": "crop",
+    "kind": "workspace",
+    "impl": "image-crop",
     "accepts": ["image", "svg"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["image", "svg"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
