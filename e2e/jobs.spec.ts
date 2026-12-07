@@ -300,6 +300,27 @@ test("image compressor writes a smaller sample and downloads it", async ({ page 
   expect(bytes.subarray(8, 12).toString()).toBe("WEBP")
 })
 
+test("the sepia preset applies the shared image effect and downloads a PNG", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/sepia-filter")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("640 × 420")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Applied Sepia to sample.png and saved sample-sepia.png.",
+  )
+  await expect(page.getByTestId("job-result")).toContainText("640 × 420")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("sample-sepia.png")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-sepia.png"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
+})
+
 test("image rotator turns the sample 90 degrees and downloads it", async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto("/tools/image-rotate")

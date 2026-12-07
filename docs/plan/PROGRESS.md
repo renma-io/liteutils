@@ -7121,3 +7121,95 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
   distinguishes existing hosts from new implementations. The uncommitted tree
   contained only the coverage tool, its tests, the command/CI wiring and this
   record.
+
+## Phase 8.2: Image effects (first group)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `2a434eb`
+  (`feat(catalog): add inventory coverage report`), catalog at **157 pages
+  · 140 implementations · 0 legacy · 12 recipes**. This commit adds one native
+  implementation and the first 20 inventory presets. No second group, recipe,
+  or phase sign-off is included.
+- **Implementation:** `packages/tools/src/image-effects` is one `job` with
+  `runsIn: "main"`: one image in, one PNG out, no new dependency. The 20
+  presets are the inventory rows, in slug order, with the exact inventory
+  names, `category: "images"`, no `alsoIn`, and only `locked.effect` set:
+  `blur-image` (`blur`), `colorize-image` (`colorize`), `duotone-generator`
+  (`duotone`), `edge-detection` (`edges`), `emboss-image` (`emboss`),
+  `film-grain` (`grain`), `gamma-correction` (`gamma`), `grayscale-image`
+  (`grayscale`), `halftone-generator` (`halftone`), `hue-shift`
+  (`hue-saturation`), `invert-image` (`invert`), `photo-to-sketch` (`sketch`),
+  `pixel-art-maker` (`pixelate`), `posterize-image` (`posterize`),
+  `sepia-filter` (`sepia`), `sharpen-image` (`sharpen`), `solarize-image`
+  (`solarize`), `threshold-image` (`threshold`) and `vignette-effect`
+  (`vignette`). `image-effects` locks nothing, so the effect selector is live.
+- **Controls:** one shared field set (`effect`, strength, blur radius, gamma,
+  hue, saturation, levels, threshold, block size, dot spacing, screen angle,
+  tint, shadow colour, highlight colour). `visibleWhen` shows only the controls
+  an effect reads, so each narrow preset is a one- or two-control page. The
+  effect-specific defaults are preset defaults, not extra locks.
+- **Pixels:** all effects are deterministic in-place RGBA transforms in
+  `effects.ts`: separable box blur, tinted grayscale, duotone map, Sobel
+  edges, zero-sum emboss, positional film grain, gamma lookup, Rec. 709
+  grayscale, rotated halftone screen, HSL hue/saturation, invert, colour-dodge
+  pencil sketch, block averaging, posterize, sepia matrix, unsharp mask,
+  solarize, luminance threshold and smoothstep vignette. Film Grain uses the
+  fixed seed `0x9e3779b9`; the same image and strength always produce the same
+  grain. Alpha is preserved except where blur and block averaging deliberately
+  blur or average it. Output names are `-blur`, `-colorize`, `-duotone`,
+  `-edges`, `-emboss`, `-grain`, `-gamma`, `-grayscale`, `-halftone`, `-hue`,
+  `-invert`, `-sketch`, `-pixelate`, `-posterize`, `-sepia`, `-sharpen`,
+  `-solarize`, `-threshold` and `-vignette` before `.png`.
+- **Tests:** `image-effects.test.ts` has **48** cases: exact metadata, slug and
+  lock inventory, copy contract (description 20–120, ≥3 keywords, 2–5 how-to
+  steps, ≥1 FAQ, unique names), a default-path pixel check for every one of the
+  20 presets, a known-value or behavioural case for each effect, and edge
+  cases for empty/short frames, 1 × 1 frames and every field extreme. It also
+  checks grain repeatability and the fixed seed, default determinism across two
+  runs, and output naming.
+- **E2E:** `e2e/pages.spec.ts` now covers all **177** generated pages,
+  including the 20 new tool pages. `e2e/jobs.spec.ts` adds one representative
+  run: the Sepia Filter sample applies the shared effect, reports
+  `Applied Sepia to sample.png and saved sample-sepia.png.`, and downloads a
+  PNG. The catalog contract test was run for `sepia-filter`; the other 19
+  pages are covered by the generated catalog and the full page contract.
+  `apps/web/src/Catalog.test.ts` moves its exact generated tool count from 145
+  to 165; no other assertion changed.
+- **Catalog progression:** `pnpm run catalog` printed **177 pages · 165 tools ·
+  141 implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check`
+  printed the same. `pnpm run catalog:coverage --summary` now reports
+  `164 live · 399 uncovered`, `preset 160 · compatibility 4 · host 55 · new
+  344 · missing 0`, ledger `563 = 164 + 399` and `177 = 165 tools + 12
+  recipes`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/image-effects
+  # 1 file, 48 tests passed
+
+  pnpm e2e e2e/pages.spec.ts
+  # 177 passed (23.3s)
+
+  pnpm e2e e2e/catalog.spec.ts e2e/jobs.spec.ts -g sepia
+  # 2 passed (24.6s)
+
+  pnpm run catalog:check
+  # pages 177 · implementations 141 · legacy 0 · recipes 12
+  pnpm test:catalog
+  # 2 files, 37 passed
+
+  TURBO_FORCE=true pnpm build
+  # 200 prerender paths (165 tools, 12 recipes, 14 categories);
+  # 885 JS chunks and 396 HTML pages audited; entry 18.8 KB gzip (budget
+  # 20 KB); home 77.2 KB (budget 120 KB); image-effects chunk 9.47 kB raw /
+  # 3.68 kB gzip (budget 60 KB); static export audit passed.
+
+  pnpm check
+  # 15/15 typecheck tasks passed; lint and both guards passed with warnings
+  # only; 20/20 test tasks: toolkit 85, recipes 2, flow 35, machines 22,
+  # tools 977, web 183, catalog 37 = 1,341 passed.
+  ```
+
+- **Deferred:** the remaining Phase 8.2 groups, full batch sign-off, bundle
+  audit after 100 new pages, and any new chain recipe are untouched. The
+  `pnpm check` total is recorded above; the working tree was clean before this
+  group and is clean after the commit.

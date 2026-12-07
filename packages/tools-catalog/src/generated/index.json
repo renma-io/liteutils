@@ -213,6 +213,33 @@
     }
   },
   {
+    "slug": "blur-image",
+    "name": "Blur Image",
+    "description": "Soften a photo with a smooth blur and set the radius from a light haze to a heavy wash.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["blur image", "soften photo", "gaussian blur", "background blur", "motion haze"],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "bmi-calculator",
     "name": "BMI Calculator",
     "description": "Find BMI and the healthy weight range for a height in metric or imperial units, with a plain band.",
@@ -474,6 +501,33 @@
     }
   },
   {
+    "slug": "colorize-image",
+    "name": "Colorize Image",
+    "description": "Tint a photo with one colour while keeping its original light, shadow and detail.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["colorize image", "photo tint", "colour wash", "monochrome tint", "add colour"],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "compound-interest",
     "name": "Compound Interest",
     "description": "See savings grow year by year with regular deposits and any compounding schedule.",
@@ -728,6 +782,33 @@
     }
   },
   {
+    "slug": "duotone-generator",
+    "name": "Duotone Effect",
+    "description": "Map dark and light tones onto two colours for a bold duotone poster or cover.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["duotone effect", "two colour image", "duotone poster", "spot colour photo"],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "duplicate-files",
     "name": "Duplicate File Finder",
     "description": "Find files with identical content and see how much space the extra copies use.",
@@ -750,6 +831,60 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "edge-detection",
+    "name": "Edge Detection",
+    "description": "Find the outlines in a photo with a Sobel edge pass and a strength you control.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["edge detection", "image outlines", "sobel filter", "contour photo", "line art"],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "emboss-image",
+    "name": "Emboss Effect",
+    "description": "Turn a flat photo into raised grey relief with a classic emboss filter.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["emboss image", "emboss filter", "relief photo", "raised texture", "3d effect"],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
@@ -1027,6 +1162,33 @@
     }
   },
   {
+    "slug": "film-grain",
+    "name": "Film Grain",
+    "description": "Add repeatable monochrome grain to a photo at a strength that suits the scene.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["film grain", "add grain", "photo noise", "analog texture", "grain overlay"],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "find-replace",
     "name": "Find & Replace",
     "description": "Replace text literally or with a regular expression, one match at a time or every match.",
@@ -1127,6 +1289,33 @@
     }
   },
   {
+    "slug": "gamma-correction",
+    "name": "Gamma Correction",
+    "description": "Lift or deepen the midtones of an image with a precise gamma curve.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["gamma correction", "midtones", "brightness curve", "gamma adjust", "exposure"],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "gif-frames",
     "name": "GIF Frame Extractor",
     "description": "Split an animated GIF, or a short video, into numbered PNG frames in one ZIP.",
@@ -1182,6 +1371,33 @@
     }
   },
   {
+    "slug": "grayscale-image",
+    "name": "Grayscale Image",
+    "description": "Turn a colour photo into a clean greyscale image, with a mix slider for a softer wash.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["grayscale image", "black and white photo", "desaturate", "greyscale converter"],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "grocery-scaler",
     "name": "Grocery Scaler",
     "description": "Scale a shopping list by any factor, keeping units and line breaks, with every quantity multiplied in place.",
@@ -1207,6 +1423,39 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "halftone-generator",
+    "name": "Halftone Generator",
+    "description": "Rebuild a photo from dots at a chosen spacing and screen angle for a print look.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "halftone generator",
+      "dot screen",
+      "print dots",
+      "comic texture",
+      "halftone pattern"
+    ],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
@@ -1287,6 +1536,39 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "hue-shift",
+    "name": "Hue Shift",
+    "description": "Rotate every hue and tune saturation in one pass, then download the recoloured image.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "hue shift",
+      "change colours",
+      "hue rotate",
+      "saturation adjust",
+      "recolour photo"
+    ],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
@@ -1381,6 +1663,39 @@
     "icon": "crop",
     "kind": "workspace",
     "impl": "image-crop",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "image-effects",
+    "name": "Image Effects",
+    "description": "Apply blur, duotone, sketch, grain and more to one image, then download the PNG.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "image effects",
+      "photo filters",
+      "picture effects",
+      "image editor",
+      "photo effects"
+    ],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
     "accepts": ["image", "svg"],
     "acceptsMin": 1,
     "featured": false,
@@ -1582,6 +1897,33 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "invert-image",
+    "name": "Invert Colors",
+    "description": "Flip every channel to its opposite, fully or partly, for a negative or a muted wash.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["invert colors", "negative image", "colour negative", "invert photo"],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
@@ -2483,6 +2825,72 @@
     "steps": ["images-to-pdf", "pdf-page-numbers"]
   },
   {
+    "slug": "photo-to-sketch",
+    "name": "Photo to Pencil Sketch",
+    "description": "Turn a photo into a pencil-style drawing with soft shading and a light paper base.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "photo to sketch",
+      "pencil drawing",
+      "sketch filter",
+      "line drawing",
+      "drawing effect"
+    ],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "pixel-art-maker",
+    "name": "Pixelate Image",
+    "description": "Break a photo into square blocks for pixel art, censorship or a low-resolution look.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "pixelate image",
+      "pixel art maker",
+      "mosaic photo",
+      "blocky image",
+      "pixel filter"
+    ],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "pizza-dough",
     "name": "Pizza Dough Calculator",
     "description": "Scale pizza dough by ball count and weight, with flour, water, salt and instant yeast for any hydration.",
@@ -2535,6 +2943,39 @@
       }
     },
     "steps": ["extract-audio", "normalize-audio"]
+  },
+  {
+    "slug": "posterize-image",
+    "name": "Posterize Image",
+    "description": "Reduce a photo to a small set of flat colour levels for a screen-print look.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "posterize image",
+      "colour levels",
+      "screen print effect",
+      "flat colours",
+      "banding"
+    ],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
   },
   {
     "slug": "pregnancy-due-date",
@@ -3126,6 +3567,33 @@
     }
   },
   {
+    "slug": "sepia-filter",
+    "name": "Sepia Filter",
+    "description": "Give a photo a warm brown sepia tone at full strength or as a gentle mix.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["sepia filter", "sepia tone", "vintage photo", "brown photo", "old photo effect"],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "serving-planner",
     "name": "Serving Planner",
     "description": "Plan protein, starch, vegetables, sides, sauce and bread for a guest count, with a buffer for leftovers.",
@@ -3150,6 +3618,39 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "sharpen-image",
+    "name": "Sharpen Image",
+    "description": "Bring back crisp edges with an unsharp mask you can dial from subtle to strong.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "sharpen image",
+      "unsharp mask",
+      "crisp photo",
+      "edge sharpening",
+      "photo clarity"
+    ],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
@@ -3201,6 +3702,39 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "solarize-image",
+    "name": "Solarize",
+    "description": "Invert only the bright parts of a photo for a surreal solarised poster effect.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "solarize image",
+      "solarisation",
+      "invert highlights",
+      "surreal photo",
+      "poster effect"
+    ],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
@@ -3496,6 +4030,39 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "threshold-image",
+    "name": "Black & White Threshold",
+    "description": "Split a photo into pure black and white at a brightness threshold you choose.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "threshold image",
+      "black and white threshold",
+      "binary image",
+      "high contrast",
+      "stencil"
+    ],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
@@ -3912,6 +4479,39 @@
       "out": {
         "type": "files",
         "tokens": ["video"],
+        "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "vignette-effect",
+    "name": "Vignette",
+    "description": "Darken the corners of a photo to pull the eye toward the middle.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "vignette effect",
+      "dark corners",
+      "photo vignette",
+      "focus frame",
+      "edge darkening"
+    ],
+    "icon": "sparkles",
+    "kind": "job",
+    "impl": "image-effects",
+    "primaryAction": "Apply effect",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
         "arity": "one"
       }
     }

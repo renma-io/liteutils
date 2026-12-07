@@ -209,6 +209,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/image-crop/meta"),
     load: () => import("@liteutils/tools/image-crop"),
   },
+  "image-effects": {
+    meta: () => import("@liteutils/tools/image-effects/meta"),
+    load: () => import("@liteutils/tools/image-effects"),
+  },
   "image-palette": {
     meta: () => import("@liteutils/tools/image-palette/meta"),
     load: () => import("@liteutils/tools/image-palette"),
