@@ -9850,3 +9850,64 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 
 - **Deferred:** the remaining Batch 3 groups and the recipe. The working tree
   was clean before this group and is committed after it.
+
+## Phase 8.2 Batch 3: csv-convert (second group)
+
+- **Date:** 2026-12-08. **Starting point:** the screenshot-frame commit with
+  catalog at **319 pages · 305 tools · 158 implementations · 0 legacy · 14
+  recipes** and coverage at **304 live · 259 uncovered**. This commit adds one
+  compute implementation and the five inventory CSV converter presets.
+- **Implementation:** `packages/tools/src/csv-convert` is one `compute` with
+  `layout: "split-text"`, `output: "csv"` and `accepts: ["csv", "text"]`.
+  `csv.ts` reuses the frozen `parseDelimited` rules so quoted commas, doubled
+  quotes and quoted line breaks survive. Detection counts unquoted candidates
+  on the first row only; quoted fields are skipped. The writer supports
+  minimal or all-field quoting and LF or CRLF endings. `Validate` reports
+  parsing errors as notices, and ragged rows, blank rows, duplicate headers and
+  blank header cells as a warning table. No network, timer or new dependency is
+  involved.
+- **Presets:** the exact five inventory slugs, names, categories and locks:
+
+  | Slug                     | Name                    | Locked fields                              |
+  | ------------------------ | ----------------------- | ------------------------------------------ |
+  | `csv-delimiter-converter`| CSV Delimiter Converter | `mode: "convert"`                          |
+  | `csv-formatter`          | CSV Formatter           | `mode: "convert"`                          |
+  | `csv-to-tsv`             | CSV to TSV              | `mode: "convert"`, `from: "comma"`, `to: "tab"` |
+  | `csv-validator`          | CSV Validator           | `mode: "validate"`                         |
+  | `tsv-to-csv`             | TSV to CSV              | `mode: "convert"`, `from: "tab"`, `to: "comma"` |
+
+  Every preset keeps the inventory `data` category and declares `alsoIn: []`;
+  the inventory rows were `new`. The delimiter and line-ending choices use
+  select controls so all four formats stay reachable on a narrow screen.
+- **Tests:** `csv-convert.test.ts` has **8** cases. They cover the exact five
+  slugs/names/categories/locks, every preset default, comma/semicolon/tab/pipe
+  detection including quoted commas, quoted cell parsing, unclosed quotes and
+  empty input as notices, minimal/all quoting with LF and CRLF, ragged/blank
+  rows, duplicate and blank headers, quoted newlines through conversion, and
+  the visible convert-only fields.
+- **E2E:** `e2e/compute.spec.ts` adds `/tools/csv-delimiter-converter`:
+  prerendered CSV rows, then a switch to semicolons, with no pipeline
+  activation.
+- **Catalog progression:** `pnpm run catalog` printed **324 pages · 310 tools
+  · 159 implementations · 0 legacy · 14 recipes**. Coverage moved to **309 live
+  · 254 uncovered**, status `preset 305 · compatibility 4 · host 30 · new 224 ·
+  missing 0`, and the ledger balances at `563 = 309 + 254` and
+  `324 = 310 tools + 14 recipes`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/csv-convert
+  # 1 file, 8 tests passed
+  pnpm e2e e2e/compute.spec.ts -g "CSV Delimiter Converter"
+  # 1 passed
+  pnpm check
+  # 20/20 tasks passed
+  pnpm catalog:check
+  # pages 324 · implementations 159 · legacy 0 · recipes 14
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 309 live · 254 uncovered
+  ```
+
+- **Budgets:** the group adds one small compute chunk; the batch-level build
+  audit is recorded after the code-format group. **Deferred:** the remaining
+  Batch 3 groups and the recipe.

@@ -1959,3 +1959,29 @@ test("cURL Generator prerenders a safe command and updates it locally", async ({
   await expect(result).toContainText("say '\\''hi'\\''")
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("CSV Delimiter Converter prerenders rows and switches delimiters locally", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/csv-delimiter-converter")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("Ada Lovelace")
+  expect(html).toContain("data-compute-result")
+  expect(html).not.toContain("data-compute-skeleton")
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/tools/csv-delimiter-converter")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("CSV Delimiter Converter")
+  const result = page.locator('[data-compute-result] [data-block-kind="code"]')
+  await expect(result).toContainText("name,role")
+  await expect(result).toContainText("Ada Lovelace,Engineer,98")
+
+  await page.getByRole("combobox", { name: "To delimiter" }).click()
+  await page.getByRole("option", { name: "Semicolon", exact: true }).click()
+  await expect(result).toContainText("name;role")
+  await expect(result).toContainText("Ada Lovelace;Engineer;98")
+  expect(await pipelineActivations(page)).toBe(0)
+})

@@ -105,6 +105,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/csv-cleaner/meta"),
     load: () => import("@liteutils/tools/csv-cleaner"),
   },
+  "csv-convert": {
+    meta: () => import("@liteutils/tools/csv-convert/meta"),
+    load: () => import("@liteutils/tools/csv-convert"),
+  },
   "csv-studio": {
     meta: () => import("@liteutils/tools/csv-studio/meta"),
     load: () => import("@liteutils/tools/csv-studio"),
