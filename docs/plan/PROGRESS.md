@@ -9291,3 +9291,114 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 - **Deferred:** the URL tools group, the recipe, `password-generator`,
   `unit-converter` and the Batch 2 sign-off. The working tree was clean before
   this group and is committed after it.
+
+## Phase 8.2 Batch 2: URL tools (eighth group)
+
+- **Date:** 2026-12-08. **Starting point:** the tone-generator commit
+  `d314114`, with catalog at **297 pages · 284 tools · 157 implementations · 0
+  legacy · 13 recipes** and coverage at **283 live · 280 uncovered**. While this
+  group was in progress, another session added `9d2cb29` (`fix(web): remove
+  dotted borders from Desk history`); the commit is applied on top of that HEAD
+  and those UI changes are preserved. No recipe, password generator, unit
+  converter or Batch 2 sign-off is included.
+- **Implementation:** `packages/tools/src/url-tools` is one `compute` with
+  `layout: "form"`, `output: "text"` and `accepts: ["text", "markdown"]`. It is
+  pure URL string parsing and building: no `fetch`, request, DNS lookup,
+  redirect, timer, clock read or new dependency. The old URL-encoder query
+  helpers were extracted compatibly into `_shared/urlQuery.ts`; `url-encoder`
+  still imports `decodePercent`, `queryStringOf` and `queryPairs`, and its eight
+  tests pass unchanged.
+- **Presets:** the exact six inventory slugs, names and locked fields:
+
+  | Slug                   | Name                | Locked fields                              |
+  | ---------------------- | ------------------- | ------------------------------------------ |
+  | `query-string-builder` | Query String Builder| `mode: "query"`                            |
+  | `query-string-parser`  | Query String Parser | `mode: "parse"`, `parseView: "query"`      |
+  | `url-cleaner`          | URL Cleaner         | `mode: "clean"`, `cleanView: "tracking"`   |
+  | `url-parser`           | URL Parser          | `mode: "parse"`, `parseView: "url"`        |
+  | `utm-builder`          | UTM Link Builder    | `mode: "utm"`                              |
+  | `utm-cleaner`          | UTM Cleaner         | `mode: "clean"`, `cleanView: "utm"`        |
+
+  Every preset keeps the inventory `developer` category. `url-cleaner` adds
+  `security` and `social`, and `utm-builder` adds `business` and `social`,
+  exactly as the inventory says; the other four declare `alsoIn: []`.
+
+- **Query builder:** one key=value per line, duplicate keys kept in order,
+  replace or append, optional sorting by decoded key, optional form-style
+  spaces as `+`, percent-encoding of keys and values, and fragment preservation.
+  Append keeps the existing raw query parts before the new lines; replace drops
+  them. A query-only base may be empty and produces a leading `?`.
+- **Query parser:** accepts a full URL or a bare query string, decodes percent
+  escapes and optional `+` spaces, keeps every repeated key as its own row, and
+  reports malformed escapes with a warning while leaving them literal.
+  Fragments stop the query. A URL without a query returns a “No query string
+  found.” notice; an empty `?` returns “No parameters found.”.
+- **URL parser:** uses the browser's URL parser for scheme, credentials, host,
+  port, path, query and fragment, and shows the decoded query table. Relative
+  URLs return a specific notice instead of guessing a base; malformed absolute
+  URLs return a parse notice. No address is contacted.
+- **Cleaners:** URL Cleaner removes every `utm_*` field plus the common click
+  identifiers gclid, gclsrc, dclid, fbclid, msclkid, twclid, ttclid, igshid,
+  yclid, mc_cid, mc_eid, _ga and _gl. UTM Cleaner removes only `utm_*`. Both
+  preserve kept parameters, repeats, their original encoding and the fragment,
+  with optional empty-parameter removal, fragment removal and sorting. Kept
+  values are not re-encoded.
+- **UTM builder:** source, medium and campaign are required; term and content
+  are optional. Existing `utm_*` tags are removed and replaced in the standard
+  order, while all other parameters, repeated keys and the fragment remain.
+  Values are percent-encoded, including Unicode and ampersands.
+- **Tests:** `url-tools.test.ts` has **24** cases. They cover the exact six
+  slugs/names/categories/cross-listings/locks, every default preset, field
+  visibility, query building with Unicode and fragments, append, sorting,
+  plus-mode spaces, query-only input, line parsing, repeated and Unicode
+  parameters, literal plus, malformed escapes, no-query and empty-query
+  notices, URL parsing with port/path/credentials, relative and invalid URL
+  notices, tracking and empty removal, fragment removal, sorting, nothing-to-
+  remove, UTM replacement, required campaign fields, UTM-only cleaning,
+  repeated parameters and the pure helpers.
+- **E2E:** `e2e/compute.spec.ts` adds `/tools/url-parser` as a prerendered
+  default-answer case and `/tools/query-string-builder` as a field-change case.
+  `e2e/pages.spec.ts` now covers all **303** generated pages.
+- **Catalog progression:** `pnpm run catalog` printed **303 pages · 290 tools
+  · 158 implementations · 0 legacy · 13 recipes**. Coverage moved to **289 live
+  · 274 uncovered**, with status `preset 285 · compatibility 4 · host 45 · new
+  229 · missing 0`, impls `shared 118 · catalog-only 40 · inventory-only 145`,
+  and kind drift **9**. The ledger balances at `563 = 289 + 274` and
+  `303 = 290 tools + 13 recipes`.
+- **Budgets:** the production build reports eager **44.8 KiB gzip (budget
+  45 KiB)**, largest tool page **58.8 KB (budget 60 KB)**, largest chunk
+  **175.2 KB gzip**, entry **18.4 KB gzip (budget 20 KB)**, home
+  **63.3 KB (budget 120 KB)**, and **978 JS chunks / 648 HTML pages** audited.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/url-tools
+  # 1 file, 24 tests passed
+  pnpm --filter @liteutils/tools exec vitest run src/url-encoder
+  # 1 file, 8 tests passed (shared helper extraction is compatible)
+
+  pnpm e2e e2e/compute.spec.ts -g "URL Parser|Query String Builder"
+  # 2 passed; prerendered parser default and builder field update
+  pnpm e2e e2e/pages.spec.ts
+  # 303 passed
+
+  pnpm catalog:check
+  # pages 303 · implementations 158 · legacy 0 · recipes 13
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 289 live · 274 uncovered
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  TURBO_FORCE=true pnpm build
+  # eager 44.8 KiB gzip, largest tool 58.8 KB, static audit passed
+
+  pnpm check
+  # 20/20 tasks passed
+  ```
+
+- **Deferred:** the recipe, `password-generator`, `unit-converter` and the
+  Batch 2 sign-off. The tone-generator and URL-tools commits are the only
+  feature commits in this slice; the working tree carries no other-session
+  edits.

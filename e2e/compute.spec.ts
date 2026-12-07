@@ -464,6 +464,12 @@ const batchTwoComputeCases: ReadonlyArray<BatchComputeCase> = [
   { slug: "url-decoder", name: "URL Decoder", expected: "a b+c", prerender: true },
   { slug: "uuid-generator", name: "UUID Generator", expected: "5 UUIDs" },
   { slug: "csv-cleaner", name: "CSV Cleaner", expected: "Ada Lovelace", prerender: true },
+  {
+    slug: "url-parser",
+    name: "URL Parser",
+    expected: "example.com:8443",
+    prerender: true,
+  },
 ]
 
 for (const fixture of batchTwoComputeCases) {
@@ -590,6 +596,14 @@ const batchTwoInteractions: ReadonlyArray<BatchTwoInteraction> = [
       await expect(result).toContainText("tags 1")
       await expect(result).toContainText("math")
     },
+  },
+  {
+    slug: "query-string-builder",
+    name: "Query String Builder",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Parameters" }).fill("q=hello world\npage=2")
+    },
+    expected: "q=hello%20world&page=2",
   },
 ]
 

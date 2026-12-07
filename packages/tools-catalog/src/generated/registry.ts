@@ -581,6 +581,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/url-encoder/meta"),
     load: () => import("@liteutils/tools/url-encoder"),
   },
+  "url-tools": {
+    meta: () => import("@liteutils/tools/url-tools/meta"),
+    load: () => import("@liteutils/tools/url-tools"),
+  },
   "uuid-generator": {
     meta: () => import("@liteutils/tools/uuid-generator/meta"),
     load: () => import("@liteutils/tools/uuid-generator"),
