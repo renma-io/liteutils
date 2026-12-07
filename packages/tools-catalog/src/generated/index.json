@@ -912,6 +912,52 @@
     }
   },
   {
+    "slug": "csv-analyzer",
+    "name": "CSV Analyzer",
+    "description": "Profile every CSV column: inferred types, filled and missing cells, unique values and examples.",
+    "category": "data",
+    "alsoIn": [],
+    "keywords": ["csv analyzer", "csv profile", "column stats", "data profiling", "csv summary"],
+    "icon": "table",
+    "kind": "compute",
+    "impl": "csv-studio",
+    "accepts": ["csv", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["csv"]
+      }
+    }
+  },
+  {
+    "slug": "csv-chart",
+    "name": "CSV Charts",
+    "description": "Turn a numeric CSV column into a local bar, line or pie chart with a plain-text summary.",
+    "category": "data",
+    "alsoIn": [],
+    "keywords": ["csv chart", "csv graph", "chart csv", "bar chart csv", "csv visualization"],
+    "icon": "table",
+    "kind": "compute",
+    "impl": "csv-studio",
+    "accepts": ["csv", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["csv"]
+      }
+    }
+  },
+  {
     "slug": "csv-cleaner",
     "name": "CSV Cleaner",
     "description": "Trim cells, drop blank or duplicate rows, rename headers and split columns in a CSV, with a cleaned copy.",
@@ -921,6 +967,168 @@
     "icon": "sparkles",
     "kind": "compute",
     "impl": "csv-cleaner",
+    "accepts": ["csv", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["csv"]
+      }
+    }
+  },
+  {
+    "slug": "csv-duplicates",
+    "name": "Duplicate Row Finder",
+    "description": "Find repeated CSV rows by any key columns, compare duplicates side by side and remove them.",
+    "category": "data",
+    "alsoIn": [],
+    "keywords": [
+      "duplicate rows",
+      "csv duplicates",
+      "dedupe csv",
+      "find duplicates",
+      "remove duplicate rows"
+    ],
+    "icon": "table",
+    "kind": "compute",
+    "impl": "csv-studio",
+    "accepts": ["csv", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["csv"]
+      }
+    }
+  },
+  {
+    "slug": "csv-merge-columns",
+    "name": "Column Merger",
+    "description": "Join two or more CSV columns into one value with the separator and header you choose.",
+    "category": "data",
+    "alsoIn": [],
+    "keywords": [
+      "merge columns",
+      "join columns",
+      "csv merge",
+      "concatenate columns",
+      "combine columns"
+    ],
+    "icon": "table",
+    "kind": "compute",
+    "impl": "csv-studio",
+    "accepts": ["csv", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["csv"]
+      }
+    }
+  },
+  {
+    "slug": "csv-missing",
+    "name": "Missing Value Analyzer",
+    "description": "Count blank CSV cells in every column, inspect the affected rows and fill gaps with one value.",
+    "category": "data",
+    "alsoIn": [],
+    "keywords": [
+      "missing values",
+      "blank cells",
+      "csv missing",
+      "fill blanks",
+      "data completeness"
+    ],
+    "icon": "table",
+    "kind": "compute",
+    "impl": "csv-studio",
+    "accepts": ["csv", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["csv"]
+      }
+    }
+  },
+  {
+    "slug": "csv-sort-filter",
+    "name": "Sort & Filter Data",
+    "description": "Sort CSV rows by a column and keep only the rows that match your filter.",
+    "category": "data",
+    "alsoIn": [],
+    "keywords": ["sort csv", "filter csv", "csv sort", "csv filter", "row filter"],
+    "icon": "table",
+    "kind": "compute",
+    "impl": "csv-studio",
+    "accepts": ["csv", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["csv"]
+      }
+    }
+  },
+  {
+    "slug": "csv-split-column",
+    "name": "Column Splitter",
+    "description": "Split one CSV column into clean numbered columns on the separator you choose.",
+    "category": "data",
+    "alsoIn": [],
+    "keywords": [
+      "split column",
+      "csv split",
+      "separate column",
+      "delimited column",
+      "column splitter"
+    ],
+    "icon": "table",
+    "kind": "compute",
+    "impl": "csv-studio",
+    "accepts": ["csv", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["csv"]
+      }
+    }
+  },
+  {
+    "slug": "csv-studio",
+    "name": "CSV Studio",
+    "description": "Profile, chart, dedupe, merge, fill, sort or split CSV rows in one local workbench.",
+    "category": "data",
+    "alsoIn": [],
+    "keywords": ["csv studio", "csv editor", "csv toolkit", "csv workbench", "csv data"],
+    "icon": "table",
+    "kind": "compute",
+    "impl": "csv-studio",
     "accepts": ["csv", "text"],
     "featured": false,
     "io": {

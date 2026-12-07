@@ -7586,3 +7586,139 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
 - **Deferred:** the remaining Phase 8.2 groups, full batch sign-off, the bundle
   audit after all new pages and any new chain recipe are untouched. The working
   tree was clean before this group and is clean after the commit.
+
+## Phase 8.2: CSV Studio (sixth group)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `1976ec2`
+  (`feat(tools): add fancy text presets for Phase 8.2`), catalog at
+  **217 pages · 205 tools · 144 implementations · 0 legacy · 12 recipes**.
+  This commit adds one native implementation and the sixth group of eight
+  inventory presets. No other group, recipe or batch sign-off is included.
+- **Implementation:** `packages/tools/src/csv-studio` is one `compute` with
+  `layout: "split-text"`, `output: "csv"`, `accepts: ["csv", "text"]`, and no
+  new dependency. It reuses `_shared/json.ts` for parsing, header
+  de-duplication and CSV serialisation. The page is still a text-to-text
+  transform: no sheet state, worker, upload, network call or remote chart
+  library is involved.
+- **Reclassification:** the inventory proposed `csv-studio` as a workspace.
+  Every locked operation is a pure CSV transform, so the row and its seven
+  siblings ship as presets of one **compute** host. This is the expected
+  kind drift for the row (drift kind moves from 4 to 5); the general studio
+  selector is a field, not workspace state.
+- **Preserved host:** `csv-cleaner` stays the live compute implementation and
+  page at its own slug. It is not absorbed into `csv-studio`, its tests and
+  output contract are unchanged, and the new pages do not claim its slug.
+- **Presets:** the exact eight inventory slugs and names, in order:
+  `csv-analyzer` (CSV Analyzer), `csv-chart` (CSV Charts), `csv-duplicates`
+  (Duplicate Row Finder), `csv-merge-columns` (Column Merger), `csv-missing`
+  (Missing Value Analyzer), `csv-sort-filter` (Sort & Filter Data),
+  `csv-split-column` (Column Splitter) and `csv-studio` (CSV Studio). Every
+  preset is in Data with no extra category, so `alsoIn` is absent rather than
+  repeated or duplicated. The seven operation pages lock only `operation`;
+  CSV Studio locks nothing and keeps the selector editable.
+- **Fields:** one 28-field implementation. Shared controls are `text`,
+  `delimiter` (comma, semicolon or tab), `operation` and `trim`. Dedupe adds
+  `keyColumns`, `keepRow` and `matchCase`; merge adds `mergeColumns`,
+  `mergeHeader`, `mergeSeparator`, `mergeKeepSources` and `mergeSkipEmpty`;
+  missing adds `missingColumns`, `missingAction` and `fillValue`; chart adds
+  `chartColumn`, `chartLabel`, `chartType` and `chartAggregate`; sort adds
+  `sortColumn`, `sortDirection`, `sortNumeric`, `filterColumn`, `filterMode`,
+  `filterValue` and `filterCaseSensitive`; split adds `splitColumn` and
+  `splitOn`. Operation-specific controls use `visibleWhen`, and each preset
+  supplies its own starting table and values.
+- **Analyze:** profiles every column with filled, missing and unique counts
+  plus one example. A column is `boolean` when every filled cell is
+  true/false, `number` when every filled cell is finite and numeric, `date`
+  when every filled cell is a valid `YYYY-MM-DD` date, `empty` when nothing is
+  filled and `text` otherwise. Stats report rows, columns, complete rows and
+  missing cells; the profile is a table and a CSV answer.
+- **Chart:** chooses the named numeric and label columns, or the first numeric
+  and first text column when names are blank. Repeated labels aggregate by
+  sum, average or count; blank and non-numeric values are skipped and counted.
+  The result is a local typed chart block, a chart-data table, stats and a
+  plain-text summary; pie charts reject negative values. No chart library or
+  remote request is used.
+- **Dedupe:** compares only the chosen key columns, or every cell when the key
+  is blank. First/last occurrence is stable, case folding is optional, and the
+  duplicates table keeps original row numbers and copy numbers.
+- **Merge:** joins two or more chosen columns in listed order with a custom
+  separator, an optional new header and optional empty-part skipping. Source
+  columns are removed by default and kept on request; headers stay unique.
+- **Missing values:** blank or whitespace-only cells in the chosen columns are
+  counted with filled, missing and percentage columns. Report mode lists the
+  affected rows; fill mode replaces gaps with one value, including Unicode or
+  a separator that needs CSV quoting.
+- **Sort and filter:** filtering runs before sorting. Numeric sort keeps blank
+  or non-numeric rows at the end in both directions; text sort is
+  case-insensitive; filters support contains, equals, not-equals, empty and
+  not-empty with optional case matching.
+- **Split:** splits one named column on an exact separator, uses the widest
+  cell to create numbered headers, pads short rows and replaces the source
+  column. Quoted commas, Unicode, duplicate headers, BOM, CRLF and malformed
+  quotes are covered.
+- **Shared parser:** `_shared/json.ts` now tracks whether a field has started.
+  This preserves a trailing empty quoted field (`a,""`) and a one-cell empty
+  row (`""`) that the previous length check dropped. Every valid input keeps
+  its old bytes, `CsvParseError` is unchanged, and csv-cleaner still uses the
+  same parser.
+- **Copy:** eight original descriptions, examples, three-step how-to lists and
+  two FAQs each cover privacy, type inference, duplicates, merge gaps, missing
+  whitespace, numeric sorting, split padding and studio operation switching.
+- **Tests:** `csv-studio.test.ts` has **40** cases: exact metadata, names,
+  categories, `alsoIn`, field defaults, preset defaults and locks; all eight
+  preset runs; quoted delimiters, CRLF, BOM, empty quoted cells, Unicode and
+  duplicate headers; malformed and empty input; analyzer types; chart
+  aggregation, skipping, auto columns, count and negative pie; dedupe keying,
+  keep-last and clean tables; merge source handling and empty parts; missing
+  reporting, subset filling and clean input; sort/filter modes and blank
+  ordering; split width and quoted Unicode; every studio operation and
+  deterministic repeat runs.
+- **E2E:** `e2e/pages.spec.ts` now covers all **225** generated pages,
+  including the eight new tool pages. `e2e/compute.spec.ts` adds one
+  representative run: `/tools/csv-chart` prerenders `Revenue by month` and a
+  chart block, then redraws from `May,50` and `June,70` without a pipeline
+  activation. `apps/web/src/Catalog.test.ts` moves its exact generated tool
+  count from 205 to 213; no other assertion changed.
+- **Catalog progression:** `pnpm run catalog` printed **225 pages · 213 tools
+  · 145 implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check`
+  printed the same. `pnpm run catalog:coverage --check` now reports
+  `212 live · 351 uncovered`, status `preset 208 · compatibility 4 · host 45
+  · new 306 · missing 0`, ledger `563 = 212 + 351` and `225 = 213 tools + 12
+  recipes`; implementation drift is `shared 105 · catalog-only 40 ·
+  inventory-only 157`, kind drift 5.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/csv-studio
+  # 1 file, 40 tests passed
+
+  pnpm e2e e2e/pages.spec.ts
+  # 225 passed (28.7s)
+
+  pnpm e2e e2e/compute.spec.ts -g "CSV Charts"
+  # 1 passed (27.3s)
+
+  pnpm run catalog:check
+  # pages 225 · implementations 145 · legacy 0 · recipes 12
+  pnpm run catalog:coverage --check
+  # 212 live · 351 uncovered; ledger balanced
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  # The e2e build audited 244 nested routes, 906 JS chunks and 494 HTML
+  # pages; entry 18.9 KB gzip (budget 20 KB); home 78.2 KB (budget 120 KB);
+  # csv-studio chunk 12 KB raw / 4.28 KB gzip (budget 60 KB); static export
+  # audit passed.
+
+  pnpm check
+  # 15/15 typecheck tasks passed; lint and both guards passed with warnings
+  # only; 20/20 test tasks: toolkit 85, recipes 2, flow 35, machines 22,
+  # tools 1,093, web 183, catalog 37 = 1,457 passed.
+  ```
+
+- **Deferred:** the `json-transform`/batch recipe was not started, as
+  requested. The remaining Phase 8.2 groups, full batch sign-off and the
+  bundle audit after all new pages and any new chain recipe are untouched.
+  The working tree was clean before this group and is clean after the commit.

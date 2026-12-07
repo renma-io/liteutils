@@ -327,6 +327,32 @@ test("CSV to JSON updates from the text pane", async ({ page }) => {
   await expect(page.locator("[data-compute-result]")).toContainText('"age": "36"')
 })
 
+test("CSV Charts prerenders its local chart and redraws from new rows", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/csv-chart")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("Revenue by month")
+  expect(html).toContain('data-block-kind="chart"')
+  expect(html).not.toContain("data-compute-skeleton")
+
+  await page.goto("/tools/csv-chart")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("CSV Charts")
+  const result = page.locator("[data-compute-result]")
+  await expect(result.locator('[data-block-kind="chart"]')).toBeVisible()
+  await expect(result).toContainText("Jan")
+
+  await page.getByRole("textbox", { name: "CSV rows" }).fill("month,revenue\nMay,50\nJune,70")
+  await expect(result).toContainText("May")
+  await expect(result).toContainText("June")
+  await expect(result).not.toContainText("Jan")
+  await expect(result.locator('[data-block-kind="chart"]')).toBeVisible()
+  expect(await pipelineActivations(page)).toBe(0)
+})
+
 test("JSON formatter minifies from a field change", async ({ page }) => {
   await page.goto("/tools/json-formatter")
   await waitForReady(page)

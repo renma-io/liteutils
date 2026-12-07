@@ -114,6 +114,7 @@ export const parseDelimited = (source: string, delimiter: string): Array<Array<s
   let row: Array<string> = []
   let field = ""
   let quoted = false
+  let fieldStarted = false
   const text = source.startsWith("\uFEFF") ? source.slice(1) : source
 
   for (let index = 0; index < text.length; index += 1) {
@@ -133,22 +134,28 @@ export const parseDelimited = (source: string, delimiter: string): Array<Array<s
     }
     if (character === '"') {
       quoted = true
+      fieldStarted = true
     } else if (character === delimiter) {
       row.push(field)
       field = ""
+      fieldStarted = false
     } else if (character === "\n" || character === "\r") {
       if (character === "\r" && text[index + 1] === "\n") index += 1
       row.push(field)
       rows.push(row)
       row = []
       field = ""
+      fieldStarted = false
     } else {
       field += character
+      fieldStarted = true
     }
   }
   if (quoted)
     throw new CsvParseError("The CSV has an unclosed quoted field. Add the closing quote.")
-  if (field.length > 0 || row.length > 0) {
+  // `fieldStarted` keeps an empty quoted field (`a,""`) and a one-cell empty
+  // row (`""`) that the old length checks silently dropped.
+  if (fieldStarted || field.length > 0 || row.length > 0) {
     row.push(field)
     rows.push(row)
   }
