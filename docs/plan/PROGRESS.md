@@ -10108,3 +10108,73 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 - **Budgets:** the batch-level build audit is recorded after the code-format
   group. **Deferred:** the Markdown, pattern, random and code-format groups and
   the recipe.
+
+## Phase 8.2 Batch 3: markdown-tools (sixth group)
+
+- **Date:** 2026-12-08. **Starting point:** the json-studio commit with
+  catalog at **337 pages · 323 tools · 162 implementations · 0 legacy · 14
+  recipes** and coverage at **322 live · 241 uncovered**. This commit adds one
+  compute implementation and the four inventory Markdown presets.
+- **Implementation:** `packages/tools/src/markdown-tools` is one `compute` with
+  `layout: "split-text"`, `output: "markdown"` and
+  `accepts: ["markdown", "text"]`. `markdown.ts` is dependency-free:
+  - **HTML reader:** the documented subset is h1-h6, paragraphs, strong/b,
+    em/i, inline code, pre code blocks (with a `language-*` fence), links,
+    images, flat ordered/unordered lists, blockquotes, horizontal rules and
+    br. Script/style contents are dropped, entities are decoded, unsafe
+    `javascript:`/`vbscript:`/`data:` links are unwrapped to their text, and
+    unsupported tags keep their text. Tables are not turned into Markdown
+    tables; that limit is in the page FAQ.
+  - **Formatter:** normalizes headings, `*`/`+` bullets and blank runs, keeps
+    exactly two trailing spaces as a hard break, and never touches lines inside
+    fenced code or inline code spans.
+  - **Link extractor:** reads inline links and images in document order,
+    reference definitions, autolinks and bare URLs, skips fenced code, and
+    de-duplicates by URL with a 500-link cap.
+  - **TOC:** skips fenced code, applies the heading-depth limit, accent-folds
+    and slugifies heading text, and adds `-1`, `-2` suffixes for duplicates.
+- **Presets:** the exact four inventory slugs, names and locked modes:
+
+  | Slug                     | Name                    | Locked mode |
+  | ------------------------ | ----------------------- | ----------- |
+  | `html-to-markdown`       | HTML to Markdown        | `html`      |
+  | `markdown-formatter`     | Markdown Formatter      | `format`    |
+  | `markdown-link-extractor`| Markdown Link Extractor | `links`     |
+  | `markdown-toc`           | Markdown TOC Generator  | `toc`       |
+
+  Every preset keeps the inventory `text` category and declares `alsoIn: []`.
+  The existing `markdown-to-html` page remains a separate implementation and is
+  untouched.
+- **Tests:** `markdown-tools.test.ts` has **7** cases. They cover the exact four
+  slugs/names/categories/locks, every preset default, the documented HTML
+  subset, entities, unsafe links and script removal, image keeping/alt-only,
+  heading/bullet/blank normalization with fence and inline-code preservation,
+  the exact two-space hard break, link kinds in document order with fenced code
+  skipped and duplicates collapsed, safe/relative links, TOC depth and slug
+  duplicates, empty headings/links notices, and empty input.
+- **E2E:** `e2e/compute.spec.ts` adds `/tools/markdown-toc`: prerendered
+  `[Contents](#contents)`, then a new document at depth 2 that includes h1/h2
+  and omits h3, with no pipeline activation.
+- **Catalog progression:** `pnpm run catalog` printed **341 pages · 327 tools
+  · 163 implementations · 0 legacy · 14 recipes**. Coverage moved to **326 live
+  · 237 uncovered**, status `preset 322 · compatibility 4 · host 30 · new 207 ·
+  missing 0`, and the ledger balances at `563 = 326 + 237` and
+  `341 = 327 tools + 14 recipes`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/markdown-tools
+  # 1 file, 7 tests passed
+  pnpm e2e e2e/compute.spec.ts -g "Markdown TOC Generator"
+  # 1 passed
+  pnpm check
+  # 20/20 tasks passed
+  pnpm catalog:check
+  # pages 341 · implementations 163 · legacy 0 · recipes 14
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 326 live · 237 uncovered
+  ```
+
+- **Budgets:** the batch-level build audit is recorded after the code-format
+  group. **Deferred:** the pattern, random and code-format groups and the
+  recipe.

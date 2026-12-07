@@ -2035,3 +2035,31 @@ test("JSON Schema Generator prerenders a schema and infers a new one locally", a
   await expect(result).toContainText('"required"')
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("Markdown TOC Generator prerenders links and honours the heading depth", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/markdown-toc")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("[Contents](#contents)")
+  expect(html).toContain("data-compute-result")
+  expect(html).not.toContain("data-compute-skeleton")
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/tools/markdown-toc")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("Markdown TOC Generator")
+  const result = page.locator('[data-compute-result] [data-block-kind="code"]')
+  await expect(result).toContainText("[Field Notes](#field-notes)")
+
+  await page
+    .getByRole("textbox", { name: "Markdown or HTML", exact: true })
+    .fill("# One\n\n## Two\n\n### Three")
+  await page.getByRole("textbox", { name: "Deepest heading" }).fill("2")
+  await expect(result).toContainText("[One](#one)")
+  await expect(result).toContainText("[Two](#two)")
+  await expect(result).not.toContainText("[Three](#three)")
+  expect(await pipelineActivations(page)).toBe(0)
+})
