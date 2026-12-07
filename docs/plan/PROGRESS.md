@@ -9696,3 +9696,90 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
   ```
 
 - **Deferred:** the Batch 2 sign-off.
+
+## Phase 8.2 Batch 2: sign-off
+
+- **Date:** 2026-12-08. **Final head:** `411c38b`. Batch 2 started at
+  `da0e908` with **303 pages · 290 tools · 158 implementations · 0 legacy ·
+  13 recipes** and finished at **314 pages · 300 tools · 158 implementations ·
+  0 legacy · 14 recipes**. The batch added exactly ten tool pages and one
+  built-in recipe.
+- **Expected vs actual:** the target was **313 tool pages, none missing — 300
+  tools / 158 implementations / 14 recipes (314 catalog pages)**. The actual
+  catalog is **313 tool pages + 14 recipe pages = 314 pages**, with **300
+  tools, 158 implementations, 0 legacy and 14 recipes**. Coverage reports
+  **299 live · 264 uncovered**, `missing 0`, and neither a slug nor a recipe is
+  unresolved. The ledger balances at `314 = 300 tools + 14 recipes` and
+  `563 = 299 live + 264 uncovered`.
+- **Uncached check:** `TURBO_FORCE=true pnpm check` rebuilt every task with
+  **0 cached**: 15/15 typecheck tasks, lint and both guards passed, 20/20 test
+  tasks and **1,810 tests** (toolkit 85, recipes 4, flow 35, machines 22, tools
+  1,437, web 190, catalog 37).
+- **Catalog:** `pnpm catalog:check` printed **pages 314 · implementations 158 ·
+  legacy 0 · recipes 14**. `pnpm catalog:coverage --check` printed the balanced
+  ledger and `missing 0`; status is `preset 295 · compatibility 4 · host 35 ·
+  new 229 · missing 0`, implementation drift is `shared 118 · catalog-only 40 ·
+  inventory-only 145`, and kind drift is 9.
+- **Build and audit:** `TURBO_FORCE=true pnpm build` passed the static audit:
+  **332 nested routes finalized, 984 JS chunks and 670 HTML pages audited**,
+  largest chunk **175.2 KiB gzip** (`vendor-effect`), entry **17.9 KiB**,
+  home **63.4 KB**, largest tool page **58.8 KB** (`quote-generator`).
+- **§8.3 budgets against §7 limits:**
+
+  | Check                           | Result                                  | Limit        | Status |
+  | ------------------------------- | --------------------------------------- | ------------ | ------ |
+  | Entry chunk                     | 17.9 KiB gzip                           | 20 KiB       | pass   |
+  | Eager catalog chunk             | 19.1 KiB gzip                           | 45 KiB       | pass   |
+  | Eager catalog, projected 578    | 33.6 KiB                                | 45 KiB       | pass   |
+  | Eager catalog, projected 700    | 40.3 KiB                                | 45 KiB       | pass   |
+  | Lazy search index, projected 700| 21.2 KiB                                | 45 KiB       | pass   |
+  | Home `index.html`               | 63.4 KB                                 | 120 KB       | pass   |
+  | Any tool `index.html`           | 58.8 KB max                             | 60 KB        | pass   |
+  | Implementation chunk            | 7.26 KiB max (`pdf-structure`)          | 60 KiB       | pass   |
+  | Flow engine eager               | 5.58 KiB                                | 8 KiB        | pass   |
+  | Stack tray                      | 2.66 KiB lazy                           | —            | pass   |
+  | Compute first block in HTML     | every deterministic compute page        | present      | pass   |
+  | 20-image main-thread long tasks | under 200 ms (e2e)                      | < 200 ms     | pass   |
+
+  The eager-catalog and search projections are printed and enforced by
+  `scripts/audit-build.mjs`; no budget was raised or redefined.
+- **Full e2e:** `pnpm e2e` passed **929 tests in 12.8 minutes** on a fresh
+  e2e-mode build. The run had `reuseExistingServer: false` and bound :4173 with
+  `--strictPort`; port 4173 was checked free before the run and the log shows
+  the WebServer building `--mode e2e` and serving it. The suite includes all
+  **314 page contracts**, every recipe page, the compute/jobs/workspaces/
+  stacks/recipes/offline suites and the dev renderer gallery. A first full run
+  hit two timing-sensitive workspace flakes (page organizer, screenshot
+  studio); both passed alone and the clean rerun passed all 929.
+- **UI_SPEC §6 and accessibility:** the shell suite passes the sidebar count
+  and clipping checks, the 1440 px workspace top, the 390 px result visibility,
+  the single "nothing uploaded" proof and the keyboard Tab/⌘K checks. A new
+  representative-page test covers `/tools/pin-generator`,
+  `/tools/speed-converter` and `/recipes/audio-cleanup`: one H1, a 390 px
+  first block inside the viewport, one local-only proof, zero unnamed visible
+  buttons and zero unlabelled focusable controls. The recipe page also keeps
+  `Press Run` out of its copy. The Lighthouse baseline was not rerun because
+  the Lighthouse CLI is not a repository dependency and no network is used;
+  that is the same pre-existing limitation recorded in earlier phases, and the
+  deterministic §6/accessibility checks above pass.
+- **Sitemap and redirects:** the generated sitemap contains
+  `https://liteutils.site/recipes/audio-cleanup`, both new converter pages and
+  every other live page; the batch did not change any redirect. Saved links,
+  recipes, stacks, the Desk and the offline shell all pass inside the 929-test
+  run.
+- **Other-session commits:** none arrived after `da0e908` during this batch; all
+  commits below have the previous local commit as parent. The working tree was
+  clean before the sign-off and is clean after it.
+- **Commits in this batch, with parents:**
+
+  | Commit    | Parent    | Subject |
+  | --------- | --------- | ------- |
+  | `5021d9d` | `da0e908` | `perf(catalog): split eager shell from lazy search and page copy` |
+  | `deb7581` | `5021d9d` | `feat(tools): add password generator key presets` |
+  | `45ec2b7` | `deb7581` | `feat(tools): add unit converter category presets` |
+  | `ff0cddc` | `45ec2b7` | `feat(recipes): add audio cleanup built-in` |
+  | `f76cf1c` | `ff0cddc` | `fix(e2e): derive accepts from ports in the index fixture` |
+  | `1cadd14` | `f76cf1c` | `test(e2e): always start a fresh e2e-mode preview` |
+  | `771a4eb` | `1cadd14` | `style(catalog): format the new search and password files` |
+  | `dc1a8b6` | `771a4eb` | `test(e2e): check the Batch 2 sign-off pages` |
+  | `411c38b` | `dc1a8b6` | `fix(e2e): skip aria-hidden number fallbacks in the label check` |
