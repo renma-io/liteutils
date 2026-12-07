@@ -9486,3 +9486,76 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 - **Deferred:** the workspace fixture fix (separate commit), the recipe,
   `password-generator`, `unit-converter` and the Batch 2 sign-off. The working
   tree was clean before this group and is committed after it.
+
+## Phase 8.2 Batch 2: password-generator presets (tenth group)
+
+- **Date:** 2026-12-08. **Starting point:** `5021d9d` (catalog scaling), with
+  catalog at **303 pages · 290 tools · 158 implementations · 0 legacy · 13
+  recipes** and coverage at **289 live · 274 uncovered**.
+- **Implementation:** `packages/tools/src/password-generator` stays one
+  `compute` with `layout: "hero"`, `output: "text"`, `nondeterministic: true`
+  and `accepts: []`. No runtime dependency, network call or CSP change.
+- **Field extension:** a new `alphabet` choice field defaults to the safe
+  `alphanumeric` pool and is visible only in the new `charset` mode. Existing
+  `mode` values `password` and `passphrase`, every existing field id and
+  meaning, every existing default and `legacyOptions` are unchanged. The
+  generic `length` field is visible for `password` and `charset`; its meaning
+  is still the output length in characters.
+- **Presets:** the exact five inventory slugs, names, categories and locks:
+
+  | Slug              | Name                       | Category    | Locked alphabet |
+  | ----------------- | -------------------------- | ----------- | --------------- |
+  | `pin-generator`   | PIN Generator              | `security`  | `digits`        |
+  | `random-base64`   | Random Base64 / Key Generator | `security` | `base64`      |
+  | `random-hex`      | Random Hex Generator       | `security`  | `hex`           |
+  | `random-string`   | Random String Generator    | `developer` | `alphanumeric`  |
+  | `secret-generator`| Secret Key Generator       | `developer` | `base64url`     |
+
+  Every new preset declares `alsoIn: []` (the inventory's `developer` extra
+  category is the same as the primary and is not repeated), locks `mode:
+  "charset"` with its alphabet, and defaults to length 6 (PIN) or 24-32
+  (keys). The two existing presets are untouched.
+- **Randomness:** every draw now uses a whole 32-bit value from the host's
+  existing `ctx.random` (crypto-backed in the browser and worker hosts) with
+  rejection sampling, so `% max` cannot introduce modulo bias. A source stuck
+  in the rejection region for 128 draws falls back to a scaled draw and still
+  returns an in-range index. Character-set output uses `crypto`-backed draws
+  only; no `Math.random`.
+- **Output:** the first block is the generated token in monospace text; the
+  stats block reports the format label, length, alphabet size and entropy
+  (`length × log2(pool)`), and the notice repeats that generation is local.
+- **Tests:** `password-generator.test.ts` has **10** cases, including all seven
+  presets' defaults, exact PIN/hex draws under a constant source, Base64 and
+  URL-safe alphabets, the top-of-range source, entropy figures, the unchanged
+  legacy option mapping, and the complete preset/lock/copy table.
+- **E2E:** `e2e/compute.spec.ts` adds `/tools/random-hex` as the representative
+  nondeterministic preset; it mounts, shows `128.0 bits`, and activates no
+  pipeline. `e2e/pages.spec.ts` covers all **308** generated pages.
+- **Catalog progression:** `pnpm run catalog` printed **308 pages · 295 tools
+  · 158 implementations · 0 legacy · 13 recipes**. Coverage moved to **294 live
+  · 269 uncovered**, with status `preset 290 · compatibility 4 · host 40 · new
+  229 · missing 0`. The ledger balances at `563 = 294 + 269` and
+  `308 = 295 tools + 13 recipes`.
+- **Budgets:** the production build reports eager **18.7 KiB gzip (projected
+  33.6 KiB at 578 pages and 40.3 KiB at 700; budget 45)**, lazy search
+  **9.3 KiB (projected 21.2 KiB at 700)**, largest tool page **58.8 KB (budget
+  60)**, entry **17.9 KiB (budget 20)**, home **63.4 KB (budget 120)** and
+  **985 JS chunks / 660 HTML pages** audited.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/password-generator
+  # 1 file, 10 tests passed
+  pnpm e2e e2e/compute.spec.ts -g "Random Hex"
+  # 1 passed
+  pnpm check
+  # 20/20 tasks passed
+  pnpm catalog:check
+  # pages 308 · implementations 158 · legacy 0 · recipes 13
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 294 live · 269 uncovered
+  TURBO_FORCE=true pnpm build
+  # eager 18.7 KiB gzip, largest tool 58.8 KB, static audit passed
+  ```
+
+- **Deferred:** the recipe, `unit-converter` and the Batch 2 sign-off.

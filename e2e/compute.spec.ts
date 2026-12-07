@@ -463,6 +463,7 @@ const batchTwoComputeCases: ReadonlyArray<BatchComputeCase> = [
   { slug: "url-encoder", name: "URL Encoder", expected: "a%20b%26c", prerender: true },
   { slug: "url-decoder", name: "URL Decoder", expected: "a b+c", prerender: true },
   { slug: "uuid-generator", name: "UUID Generator", expected: "5 UUIDs" },
+  { slug: "random-hex", name: "Random Hex Generator", expected: "128.0 bits" },
   { slug: "csv-cleaner", name: "CSV Cleaner", expected: "Ada Lovelace", prerender: true },
   {
     slug: "url-parser",

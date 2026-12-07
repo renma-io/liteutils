@@ -26,7 +26,7 @@ const statsOf = (blocks: ReadonlyArray<{ readonly kind: string }>): StatsBlock =
 describe("password-generator", () => {
   it("every preset produces an answer from its defaults", () => {
     const results = runPresetDefaults(definition, { random: () => 0.5 })
-    expect(results).toHaveLength(2)
+    expect(results).toHaveLength(7)
     const password = results[0]
     const passphrase = results[1]
     if (password === undefined || passphrase === undefined) {
@@ -59,6 +59,13 @@ describe("password-generator", () => {
       { label: "Separator", value: '"-"' },
       { label: "Style", value: "Lowercase" },
     ])
+
+    const [pin, base64, hex, string, secret] = results.slice(2)
+    expect(pin?.primaryText).toMatch(/^\d{6}$/u)
+    expect(base64?.primaryText).toMatch(/^[A-Za-z0-9+/]{32}$/u)
+    expect(hex?.primaryText).toMatch(/^[0-9a-f]{32}$/u)
+    expect(string?.primaryText).toMatch(/^[A-Za-z0-9]{24}$/u)
+    expect(secret?.primaryText).toMatch(/^[A-Za-z0-9_-]{32}$/u)
   })
 
   it("uses the same four words when the random source is constant", () => {
@@ -68,7 +75,8 @@ describe("password-generator", () => {
       { random: () => 0.5 },
     )
 
-    const word = WORD_LIST[100]
+    // 2^31 % 200 = 48 with the rejection-sampled uint32 draw.
+    const word = WORD_LIST[48]
     if (word === undefined) throw new Error("the word list is too short")
     expect(result.primaryText).toBe([word, word, word, word].join("-"))
   })
@@ -121,7 +129,7 @@ describe("password-generator", () => {
       { random: () => 0.5 },
     )
 
-    expect(result.primaryText).toBe("Meadow".repeat(6))
+    expect(result.primaryText).toBe("Diamond".repeat(6))
     expect(statsOf(result.blocks).items).toEqual([
       { label: "Words", value: "6" },
       { label: "Word list", value: "200 words" },
@@ -129,6 +137,72 @@ describe("password-generator", () => {
       { label: "Separator", value: "(none)" },
       { label: "Style", value: "Capitalized" },
     ])
+  })
+
+  it("generates each locked alphabet at its preset default", () => {
+    const pin = computeWith(
+      definition,
+      { mode: "charset", alphabet: "digits", length: 6 },
+      { random: () => 0.5 },
+    )
+    expect(pin.primaryText).toBe("888888")
+    expect(pin.primaryText).toHaveLength(6)
+    expect(statsOf(pin.blocks).items).toEqual([
+      { label: "Format", value: "Digits" },
+      { label: "Length", value: "6 characters" },
+      { label: "Alphabet", value: "10 symbols" },
+      { label: "Entropy", value: "19.9 bits (weak)" },
+    ])
+
+    const hex = computeWith(
+      definition,
+      { mode: "charset", alphabet: "hex", length: 32 },
+      { random: () => 0.5 },
+    )
+    expect(hex.primaryText).toBe("0".repeat(32))
+    expect(statsOf(hex.blocks).items).toContainEqual({ label: "Entropy", value: "128.0 bits (very strong)" })
+
+    const base64 = computeWith(
+      definition,
+      { mode: "charset", alphabet: "base64", length: 32 },
+      { random: () => 0.5 },
+    )
+    expect(base64.primaryText).toMatch(/^[A-Za-z0-9+/]{32}$/u)
+    expect(statsOf(base64.blocks).items).toContainEqual({
+      label: "Alphabet",
+      value: "64 symbols",
+    })
+    expect(statsOf(base64.blocks).items).toContainEqual({
+      label: "Entropy",
+      value: "192.0 bits (very strong)",
+    })
+
+    const base64url = computeWith(
+      definition,
+      { mode: "charset", alphabet: "base64url", length: 32 },
+      { random: () => 0.5 },
+    )
+    expect(base64url.primaryText).toMatch(/^[A-Za-z0-9_-]{32}$/u)
+
+    const string = computeWith(
+      definition,
+      { mode: "charset", alphabet: "alphanumeric", length: 24 },
+      { random: () => 0.5 },
+    )
+    expect(string.primaryText).toMatch(/^[A-Za-z0-9]{24}$/u)
+    expect(statsOf(string.blocks).items).toContainEqual({
+      label: "Entropy",
+      value: "142.9 bits (very strong)",
+    })
+  })
+
+  it("stays inside the alphabet when the random source is at the top of its range", () => {
+    const result = computeWith(
+      definition,
+      { mode: "charset", alphabet: "base64", length: 64 },
+      { random: () => 0.999999999 },
+    )
+    expect(result.primaryText).toMatch(/^[A-Za-z0-9+/]{64}$/u)
   })
 
   it("returns a notice when no character set is selected", () => {
@@ -197,12 +271,12 @@ describe("password-generator", () => {
     expect(legacyOptions({ words: "1" }, "passphrase-generator")).toMatchObject({ words: 2 })
   })
 
-  it("ships both presets with complete copy and locked modes", () => {
+  it("ships every preset with complete copy and locked modes", () => {
     expect(definition.meta).toBe(meta)
     expect(meta.nondeterministic).toBe(true)
     expect(meta.layout).toBe("hero")
     expect(meta.output).toBe("text")
-    expect(meta.presets).toHaveLength(2)
+    expect(meta.presets).toHaveLength(7)
 
     const password = meta.presets[0]
     expect(password).toMatchObject({
@@ -220,6 +294,27 @@ describe("password-generator", () => {
       featured: true,
       locked: { mode: "passphrase" },
     })
+
+    const expected = [
+      ["pin-generator", "PIN Generator", "security", "digits", 6],
+      ["random-base64", "Random Base64 / Key Generator", "security", "base64", 32],
+      ["random-hex", "Random Hex Generator", "security", "hex", 32],
+      ["random-string", "Random String Generator", "developer", "alphanumeric", 24],
+      ["secret-generator", "Secret Key Generator", "developer", "base64url", 32],
+    ] as const
+    for (const [index, row] of expected.entries()) {
+      const [slug, name, category, alphabet, length] = row
+      const preset = meta.presets[index + 2]
+      expect(preset).toMatchObject({
+        slug,
+        name,
+        category,
+        alsoIn: [],
+        locked: { mode: "charset", alphabet },
+        defaults: { length },
+      })
+    }
+
     for (const preset of meta.presets) {
       expect(preset.description.length).toBeGreaterThanOrEqual(20)
       expect(preset.description.length).toBeLessThanOrEqual(120)
@@ -228,11 +323,17 @@ describe("password-generator", () => {
       expect(preset.copy.howTo).toHaveLength(3)
     }
     expect(meta.fields.mode).toMatchObject({ type: "choice", default: "password" })
+    expect(meta.fields.alphabet).toMatchObject({
+      type: "choice",
+      default: "alphanumeric",
+      visibleWhen: { field: "mode", is: ["charset"] },
+    })
     expect(meta.fields.length).toMatchObject({
       type: "number",
       default: 20,
       min: 4,
       max: 256,
+      visibleWhen: { field: "mode", is: ["password", "charset"] },
     })
     expect(meta.fields.words).toMatchObject({ type: "number", default: 4, min: 2, max: 16 })
     expect(meta.fields.separator).toMatchObject({ type: "text", default: "-" })
