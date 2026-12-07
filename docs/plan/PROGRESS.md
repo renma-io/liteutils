@@ -9190,3 +9190,104 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 - **Deferred:** the remaining Batch 2 groups, the recipe and the Batch 2
   sign-off. The working tree was clean before this group and is committed after
   it.
+
+## Phase 8.2 Batch 2: Tone generator (seventh group)
+
+- **Date:** 2026-12-08. **Starting point:** clean HTTP-client and PDF-layout
+  history at HEAD `a4a37f8`, catalog at **291 pages · 278 tools · 156
+  implementations · 0 legacy · 13 recipes** and coverage at **277 live · 286
+  uncovered**. This commit adds one worker job and the six inventory audio
+  generator presets. No URL tools, recipe, later group or Batch 2 sign-off is
+  included.
+- **Implementation:** `packages/tools/src/tone-generator` is one `job` with
+  `runsIn: "worker"`, no file input (`min: 0`, `max: 0`), no network, DOM or
+  runtime dependency, and one `audio` WAV output. `synth.ts` is pure PCM
+  synthesis; `index.ts` wraps it with `_shared/audio.ts` `audioFile()` and
+  `_shared/media.ts` `catchMediaInput()`. Every sample is generated locally
+  from the fields, then written as 16-bit PCM.
+- **Reclassification:** the inventory proposed `metronome`, `noise-generator`
+  and `tone-generator` as `compute`. Their accepted implementation produces a
+  binary WAV that already needs the pooled worker, so all six rows ship as one
+  **job** host. This is the expected kind drift for the three rows (drift kind
+  moves from 6 to 9); the shared `accepts` is deliberately empty and zero-file,
+  and the pages expose the generator controls instead of a drop target.
+- **Presets:** the exact six inventory slugs, names and locked mode:
+
+  | Slug             | Name                       | Locked mode |
+  | ---------------- | -------------------------- | ----------- |
+  | `binaural-beats` | Binaural Beats             | `binaural`  |
+  | `dtmf-generator` | DTMF Tone Generator        | `dtmf`      |
+  | `frequency-sweep`| Frequency Sweep            | `sweep`     |
+  | `metronome`      | Metronome                  | `metronome` |
+  | `noise-generator`| White / Pink / Brown Noise | `noise`     |
+  | `tone-generator` | Tone Generator             | `tone`      |
+
+  Every preset keeps the inventory category (`media` for the first three,
+  `utilities` for the last three) and declares `alsoIn: []`. The inventory's
+  self-referential `utilities` extra category is not repeated, matching the
+  catalog's rule that `alsoIn` cannot repeat the primary category. No seventh
+  page was invented.
+
+- **Synthesis:** tone and sweep use analytic phase; binaural writes a carrier
+  to the left channel and carrier + difference to the right; DTMF mixes the
+  standard 697/770/852/941 Hz rows with 1209/1336/1477/1633 Hz columns, with
+  100 ms tones and 50 ms gaps in the tests; metronome clicks land on exact beat
+  frames with a louder first beat and 1.5× pitch. Noise uses Mulberry32 seeded
+  per channel: white is flat, pink is a three-pole Kellet filter and brown is a
+  leaky integrated white signal. The same seed reproduces the same stereo WAV,
+  and the channels use different streams.
+- **Caps:** duration is 0.05–120 seconds, sample rate is 8,000–48,000 Hz, the
+  per-channel frame cap is **5,760,000** (120 s at 48 kHz), DTMF is limited to
+  **64 keys**, and invalid keys return a notice naming the character. A
+  metronome whose bars × beats × 60 / BPM exceeds the cap returns a notice
+  instead of a partial WAV. Continuous tones get a 5 ms fade at both ends.
+- **Tests:** `tone-generator.test.ts` has **19** cases. They cover the exact
+  job contract and six presets, every lock/default/category/empty `alsoIn`,
+  field visibility, all six generated WAVs, exact mono/stereo channel counts,
+  16-bit headers, 440 Hz mono length and frequency, waveform bounds, binaural
+  200/210 Hz channels, all sixteen DTMF pairs, exact DTMF tone/gap/sequence
+  frames, linear and exponential sweep frequencies, metronome length and
+  accents, deterministic white/pink/brown noise, independent channels, and the
+  duration/sample-rate/frame/DTMF caps.
+- **E2E:** `e2e/jobs.spec.ts` adds one representative run. `/tools/tone-generator`
+  runs with no staged file, reports `Generated a 440 Hz sine tone`, starts the
+  pooled worker, downloads `tone-440hz.wav`, and asserts RIFF/WAVE, mono,
+  44,100 Hz and a two-second data chunk.
+- **Catalog progression:** `pnpm run catalog` printed **297 pages · 284 tools
+  · 157 implementations · 0 legacy · 13 recipes**. Coverage moved to **283 live
+  · 280 uncovered**, with status `preset 279 · compatibility 4 · host 45 · new
+  235 · missing 0`, impls `shared 117 · catalog-only 40 · inventory-only 146`,
+  and kind drift **9**. The ledger balances at `563 = 283 + 280` and
+  `297 = 284 tools + 13 recipes`.
+- **Budgets:** the production build reports eager **44.3 KiB gzip (budget
+  45 KiB)**, largest tool page **58.8 KB (budget 60 KB)**, largest chunk
+  **175.2 KB gzip**, entry **18.4 KB gzip (budget 20 KB)**, home
+  **63.3 KB (budget 120 KB)**, and **971 JS chunks / 636 HTML pages** audited.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/tone-generator
+  # 1 file, 19 tests passed
+
+  pnpm e2e e2e/jobs.spec.ts -g "tone generator"
+  # 1 passed; zero-file worker run, RIFF/WAVE download, exact header
+
+  pnpm catalog:check
+  # pages 297 · implementations 157 · legacy 0 · recipes 13
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 283 live · 280 uncovered
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  TURBO_FORCE=true pnpm build
+  # eager 44.3 KiB gzip, largest tool 58.8 KB, static audit passed
+
+  pnpm check
+  # 20/20 tasks passed
+  ```
+
+- **Deferred:** the URL tools group, the recipe, `password-generator`,
+  `unit-converter` and the Batch 2 sign-off. The working tree was clean before
+  this group and is committed after it.

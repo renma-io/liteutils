@@ -543,6 +543,28 @@ test("favicon generator builds a sample icon ZIP and downloads it", async ({ pag
   ])
 })
 
+test("tone generator synthesizes a WAV with no input file", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/tone-generator")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Generated a 440 Hz sine tone")
+  expect(await workerStarts(page), "tone synthesis must run in a pooled worker").toBeGreaterThan(0)
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("tone-440hz.wav")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="tone-440hz.wav"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 4).toString()).toBe("RIFF")
+  expect(bytes.subarray(8, 12).toString()).toBe("WAVE")
+  expect(bytes.readUInt16LE(22)).toBe(1)
+  expect(bytes.readUInt32LE(24)).toBe(44_100)
+  expect(bytes.readUInt32LE(40)).toBe(2 * 44_100 * 2)
+  expect(wavHasSound(bytes)).toBe(true)
+})
+
 test("image to base64 encodes the sample in a worker and downloads the text", async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto("/tools/image-to-base64")

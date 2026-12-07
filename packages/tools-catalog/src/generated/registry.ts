@@ -553,6 +553,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/tip-split/meta"),
     load: () => import("@liteutils/tools/tip-split"),
   },
+  "tone-generator": {
+    meta: () => import("@liteutils/tools/tone-generator/meta"),
+    load: () => import("@liteutils/tools/tone-generator"),
+  },
   "totp-generator": {
     meta: () => import("@liteutils/tools/totp-generator/meta"),
     load: () => import("@liteutils/tools/totp-generator"),
