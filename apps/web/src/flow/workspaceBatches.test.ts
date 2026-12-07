@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import audioTrimmer from "@liteutils/tools/audio-trimmer"
 import imageCrop from "@liteutils/tools/image-crop"
 import videoTrim from "@liteutils/tools/video-trim"
 import voiceRecorder from "@liteutils/tools/voice-recorder"
@@ -19,6 +20,12 @@ describe("workspace batches", () => {
     const runnable = asRunnableDefinition(videoTrim)
     expect(runnable.runsIn).toBe("main")
     expect(runnable.meta.produces).toEqual({ type: "files", tokens: ["video"], arity: "one" })
+  })
+
+  it("exposes audio trim as a main-thread file step", () => {
+    const runnable = asRunnableDefinition(audioTrimmer)
+    expect(runnable.runsIn).toBe("main")
+    expect(runnable.meta.produces).toEqual({ type: "files", tokens: ["audio"], arity: "one" })
   })
 
   it("keeps the voice recorder out of recipes and stacks", () => {

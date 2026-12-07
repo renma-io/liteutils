@@ -13,6 +13,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/audio-converter/meta"),
     load: () => import("@liteutils/tools/audio-converter"),
   },
+  "audio-trimmer": {
+    meta: () => import("@liteutils/tools/audio-trimmer/meta"),
+    load: () => import("@liteutils/tools/audio-trimmer"),
+  },
   "audio-waveform": {
     meta: () => import("@liteutils/tools/audio-waveform/meta"),
     load: () => import("@liteutils/tools/audio-waveform"),

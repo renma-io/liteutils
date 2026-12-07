@@ -107,7 +107,7 @@ describe("recipe normalization", () => {
     })
   })
 
-  it("retargets an audio-trimmer recipe step without claiming its tool page", async () => {
+  it("retargets an audio-trimmer step to its own port once the slug is live", async () => {
     const recipe = await normalizeRecipe(
       {
         id: "r-audio",
@@ -115,10 +115,10 @@ describe("recipe normalization", () => {
         steps: [step("s1", "audio-trimmer", { start: "2", end: "8" })],
       },
       catalog({
-        entries: [entry("extract-audio", { impl: "extract-audio", kind: "job" })],
+        entries: [entry("audio-trimmer", { impl: "audio-trimmer", kind: "workspace" })],
         metas: {
-          "extract-audio": {
-            presets: [{ slug: "extract-audio", defaults: { start: 0, end: 0 } }],
+          "audio-trimmer": {
+            presets: [{ slug: "audio-trimmer", defaults: { start: 0, end: 0 } }],
             legacyOptions: (options) => ({
               start: Number(options["start"]),
               end: Number(options["end"]),
@@ -128,8 +128,8 @@ describe("recipe normalization", () => {
       }),
     )
     expect(recipe.steps[0]).toMatchObject({
-      tool: "extract-audio",
-      impl: "extract-audio",
+      tool: "audio-trimmer",
+      impl: "audio-trimmer",
       values: { start: 2, end: 8 },
     })
   })

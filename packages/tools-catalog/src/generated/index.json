@@ -60,20 +60,23 @@
     "description": "Cut a section of audio and save it as WAV.",
     "category": "media",
     "alsoIn": [],
-    "keywords": ["sound", "trim", "audio", "trimmer", "motion"],
+    "keywords": ["trim audio", "cut audio", "audio trimmer", "trim wav", "clip audio"],
     "icon": "waveform",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["video", "audio"],
+    "kind": "workspace",
+    "impl": "audio-trimmer",
+    "accepts": ["audio", "video"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
-        "tokens": ["video", "audio"],
-        "arity": "many"
+        "tokens": ["audio", "video"],
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["audio"],
+        "arity": "one"
       }
     }
   },

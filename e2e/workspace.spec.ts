@@ -115,6 +115,29 @@ test("the video trimmer cuts a section and downloads the clip", async ({ page })
   expect((await download).suggestedFilename()).toBe("sample-trim.webm")
 })
 
+test("the audio trimmer cuts a section and downloads a WAV", async ({ page }) => {
+  await page.goto("/tools/audio-trimmer")
+  await expect(page.getByTestId("workspace-empty")).toBeVisible()
+  await page.getByTestId("workspace-sample").click()
+
+  await expect(page.getByTestId("workspace-waveform")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("workspace-action-export")).toBeEnabled()
+  await page.getByTestId("workspace-start").fill("0.5")
+  await page.getByTestId("workspace-end").fill("1.5")
+
+  await page.getByTestId("workspace-action-export").click()
+  const result = page.getByTestId("workspace-result")
+  await expect(result).toContainText("Trimmed sample.wav", { timeout: 60_000 })
+  await expect(result).toContainText("Range: 0:00.5 – 0:01.5 (1.0 s)")
+  await expect(result).toContainText("Output: sample-trim.wav")
+  await expect(result.getByRole("button", { name: "Save to Desk" })).toBeVisible()
+  await expect(page.getByTestId("status-line")).toContainText("Trimmed to sample-trim.wav")
+
+  const download = page.waitForEvent("download")
+  await result.getByRole("link", { name: "Download" }).click()
+  expect((await download).suggestedFilename()).toBe("sample-trim.wav")
+})
+
 test("the Desk keeps a file across a reload and clears locally", async ({ page }) => {
   await page.goto("/desk")
   await page.getByTestId("desk-file-input").setInputFiles({
