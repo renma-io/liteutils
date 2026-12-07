@@ -138,6 +138,30 @@ test("the audio trimmer cuts a section and downloads a WAV", async ({ page }) =>
   expect((await download).suggestedFilename()).toBe("sample-trim.wav")
 })
 
+test("the screenshot studio frames an image with a caption", async ({ page }) => {
+  await page.goto("/tools/screenshot-studio")
+  await expect(page.getByTestId("workspace-empty")).toBeVisible()
+  await page.getByTestId("workspace-sample").click()
+
+  await expect(page.getByTestId("workspace-frame-preview")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("workspace-action-export")).toBeEnabled()
+  await page.getByTestId("workspace-caption").fill("Hello")
+
+  await page.getByTestId("workspace-action-export").click()
+  const result = page.getByTestId("workspace-result")
+  await expect(result).toContainText(
+    "Framed sample.png at 688×543 with 24px padding and the caption “Hello” and a soft shadow.",
+    { timeout: 60_000 },
+  )
+  await expect(result).toContainText("sample-framed.png")
+  await expect(result.getByRole("button", { name: "Save to Desk" })).toBeVisible()
+  await expect(page.getByTestId("status-line")).toContainText("Framed to sample-framed.png")
+
+  const download = page.waitForEvent("download")
+  await result.getByRole("link", { name: "Download" }).click()
+  expect((await download).suggestedFilename()).toBe("sample-framed.png")
+})
+
 test("the Desk keeps a file across a reload and clears locally", async ({ page }) => {
   await page.goto("/desk")
   await page.getByTestId("desk-file-input").setInputFiles({

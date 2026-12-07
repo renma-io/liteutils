@@ -3087,20 +3087,29 @@
     "description": "Frame screenshots with paper, shadows, and captions.",
     "category": "images",
     "alsoIn": [],
-    "keywords": ["photo", "frame", "screenshot", "studio", "snapshots"],
+    "keywords": [
+      "frame screenshot",
+      "screenshot background",
+      "add caption to screenshot",
+      "screenshot studio",
+      "photo frame"
+    ],
     "icon": "camera",
-    "kind": "legacy",
-    "impl": "legacy",
+    "kind": "workspace",
+    "impl": "screenshot-studio",
     "accepts": ["image", "svg"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["image", "svg"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },

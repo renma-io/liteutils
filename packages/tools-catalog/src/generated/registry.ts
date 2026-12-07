@@ -417,6 +417,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/savings-goal/meta"),
     load: () => import("@liteutils/tools/savings-goal"),
   },
+  "screenshot-studio": {
+    meta: () => import("@liteutils/tools/screenshot-studio/meta"),
+    load: () => import("@liteutils/tools/screenshot-studio"),
+  },
   "serving-planner": {
     meta: () => import("@liteutils/tools/serving-planner/meta"),
     load: () => import("@liteutils/tools/serving-planner"),
