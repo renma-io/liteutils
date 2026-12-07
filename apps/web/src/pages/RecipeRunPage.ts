@@ -750,7 +750,7 @@ const Header = (h: Html.H<Message>, model: Model) => {
                 : IconButton(h, {
                     label: `${model.favorite ? "Unfavorite" : "Favorite"} ${recipe.name}`,
                     size: "lg",
-                    variant: "quiet",
+                    variant: "outline",
                   })
                     .attr("data-testid", "recipe-run-favorite")
                     .attr("aria-pressed", model.favorite ? "true" : "false")
@@ -759,7 +759,7 @@ const Header = (h: Html.H<Message>, model: Model) => {
               IconButton(h, {
                 label: "Share this recipe",
                 size: "lg",
-                variant: "quiet",
+                variant: "outline",
               })
                 .attr("data-testid", "recipe-run-share")
                 .on("click", () => Message.ShareRequested())

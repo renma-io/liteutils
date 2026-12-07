@@ -153,6 +153,14 @@
     border-radius: 2px;
   }
 
+  /* Text fields already draw their own focus ring (accent border plus halo);
+     the global outline would stack a second ring on top of it. */
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
+
   ::selection {
     background: color-mix(in srgb, var(--color-accent) 30%, transparent);
   }
@@ -913,7 +921,7 @@
     @apply top-[2px] left-[2px] size-3 data-[checked]:translate-x-3;
   }
   .slider-control {
-    @apply relative flex h-6 items-center;
+    @apply relative flex h-6 w-full items-center;
   }
   .slider-track {
     @apply relative h-1 w-full rounded-full bg-surface-2;

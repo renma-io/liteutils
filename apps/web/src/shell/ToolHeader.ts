@@ -179,7 +179,7 @@ export const ToolHeader = <Msg>(h: Html.H<Msg>, props: ToolHeaderProps<Msg>) => 
           IconButton(h, {
             label: `Favorite ${tool.name}`,
             size: "lg",
-            variant: "quiet",
+            variant: "outline",
           })
             .attr("data-favorite-tool", tool.slug)
             .attr("aria-pressed", props.favorite ? "true" : "false")
@@ -187,7 +187,7 @@ export const ToolHeader = <Msg>(h: Html.H<Msg>, props: ToolHeaderProps<Msg>) => 
           IconButton(h, {
             label: "Copy link to this tool",
             size: "lg",
-            variant: "quiet",
+            variant: "outline",
           })
             .attr("data-copy-link", "")
             .children(Icon(h, "share")),
