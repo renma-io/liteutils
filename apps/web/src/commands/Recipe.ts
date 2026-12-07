@@ -1,7 +1,6 @@
 import { Command } from "effect/ui"
 import { Cause, Effect, Option, Schema } from "effect"
 import { errorMessage, FileArtifact, type ToolError } from "@liteutils/domain"
-import { getTool } from "@liteutils/tools-catalog"
 import { artifactOf } from "@liteutils/tools-catalog/core"
 import {
   FileWorkspace,
@@ -24,7 +23,6 @@ import {
   outputFileFor,
   saveRecipe,
 } from "../recipeStore.ts"
-import { transformLabel } from "../recipeTransforms.ts"
 import {
   firstFailure,
   flowInputFor,
@@ -69,14 +67,6 @@ const readableFailure = (cause: Cause.Cause<ToolError>): string => {
     .map((entry) => entry.trim())
     .find((entry) => entry.length > 0)
   return line ?? "The step failed without a message."
-}
-
-const stepName = (step: RecipeStep): string => {
-  if (step.kind === "output") return "Output file"
-  if (step.kind === "transform") {
-    return `Transform · ${transformLabel(step.options["operation"] ?? "trim")}`
-  }
-  return getTool(step.toolSlug)?.name ?? step.toolSlug
 }
 
 const doneDetail = (index: number, outcome: StepOutcome): string => {
@@ -156,7 +146,7 @@ const runSingleStep = (
   ids: ReadonlyArray<string> | undefined,
   jobs: JobStepOptions | undefined,
 ): Effect.Effect<StepOutcome> => {
-  const name = stepName(step)
+  const name = legacyStepName(step)
   return Effect.gen(function* () {
     if (isOutput(step)) return outputOutcome(step, text)
 

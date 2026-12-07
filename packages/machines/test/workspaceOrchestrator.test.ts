@@ -52,14 +52,14 @@ describe("workspaceOrchestratorMachine", () => {
       assert.deepStrictEqual(routed.context.suggestions, ["image-resize"])
 
       yield* send(actor, { type: "SELECT_TOOL", slug: "image-resize" })
-      const chained = yield* waitFor(actor, (state) => state.matches("activeChain"))
-      assert.deepStrictEqual(chained.context.chain, ["image-resize"])
+      const active = yield* waitFor(actor, (state) => state.matches("active"))
+      assert.strictEqual(active.context.selectedTool, "image-resize")
 
-      yield* send(actor, { type: "APPEND_STEP", slug: "image-convert", retainedBytes: 60 })
+      yield* send(actor, { type: "RETAIN", retainedBytes: 60 })
       const nearLimit = yield* waitFor(actor, (state) => state.context.retainedBytes === 60)
       assert.strictEqual(nearLimit.context.error, null)
 
-      yield* send(actor, { type: "APPEND_STEP", slug: "pdf-merge", retainedBytes: 60 })
+      yield* send(actor, { type: "RETAIN", retainedBytes: 60 })
       const warned = yield* waitFor(actor, (state) => state.matches("quotaWarning"), {
         timeout: "5 seconds",
       })

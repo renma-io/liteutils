@@ -20,10 +20,23 @@ import type { ToolExecutorApi } from "@liteutils/services"
 import { makeStepRunner, type JobStepOptions } from "./stepRunner.ts"
 import { recipeCatalog } from "./catalog.ts"
 import { legacyRecipeToRecipe, normalizeRecipe } from "@liteutils/flow"
-import { transformLabel } from "../recipeTransforms.ts"
 import type { RecipeStep as LegacyRecipeStep } from "../recipeStore.ts"
 
-/** Normalize the frozen v1 steps a page still hands to the commands. */
+/** Display labels for v1 transform steps in the frozen recipe panel. */
+const TRANSFORM_LABELS: Readonly<Record<string, string>> = {
+  trim: "Trim whitespace",
+  uppercase: "Uppercase",
+  lowercase: "Lowercase",
+  "collapse-spaces": "Collapse spaces",
+  "remove-blank-lines": "Remove blank lines",
+  "dedupe-lines": "Remove duplicate lines",
+  "sort-lines": "Sort lines",
+  replace: "Find and replace",
+}
+
+const transformLabel = (operation: string): string => TRANSFORM_LABELS[operation] ?? "Transform"
+
+/** Normalize the frozen v1 steps a legacy caller hands to the commands. */
 export const normalizeLegacySteps = async (
   steps: ReadonlyArray<LegacyRecipeStep>,
 ): Promise<Recipe> => {
@@ -34,7 +47,7 @@ export const normalizeLegacySteps = async (
 const activeStep = (steps: ReadonlyArray<RecipeStep>): RecipeStep | undefined =>
   steps.find((step) => step.off !== true)
 
-/** Pick the input the first step consumes, matching the old page's staging. */
+/** Pick the input the first step consumes, matching the legacy staging. */
 export const flowInputFor = (
   steps: ReadonlyArray<RecipeStep>,
   text: string,

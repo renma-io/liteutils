@@ -21,7 +21,6 @@ import { loadToolModule } from "@liteutils/tools-catalog/loaders"
 import type { ToolExecutorApi } from "@liteutils/services"
 import { recipeCatalog } from "./catalog.ts"
 import { makeStepRunner } from "./stepRunner.ts"
-import { applyTransform } from "../recipeTransforms.ts"
 import { STARTER_RECIPES, type RecipeStep as V1Step } from "../recipeStore.ts"
 
 const asInput = (recipe: Recipe): FlowInput => {
@@ -84,8 +83,7 @@ const v1Text = async (steps: ReadonlyArray<V1Step>, text: string): Promise<strin
   let current = text
   for (const step of steps) {
     if ((step.kind ?? "tool") === "transform") {
-      current = applyTransform(step.options, current)
-      continue
+      throw new Error("The starter parity fixtures do not contain transform steps.")
     }
     if ((step.kind ?? "tool") === "output") continue
     const legacySlug = getTool(step.toolSlug)?.legacySlugs?.[0] ?? step.toolSlug
@@ -200,20 +198,16 @@ describe("v1 recipe fixtures", () => {
       },
     )
     expect(doneText(events)).toBe("THE DOG SAT. CAT, SAT!")
-    const expected = applyTransform(
-      { operation: "uppercase" },
-      applyTransform(steps[0]!.options, "The cat sat. Cat, sat!"),
-    )
-    expect(doneText(events)).toBe(expected)
   })
 
-  it("maps every v1 transform operation to a ported preset and matches the v1 runner", async () => {
+  it("maps all eight v1 transform operations to ported presets with the expected output", async () => {
     const cases: ReadonlyArray<{
       readonly options: Readonly<Record<string, string>>
       readonly tool: string
       readonly impl: string
       readonly values: Readonly<Record<string, unknown>>
       readonly text: string
+      readonly expected: string
     }> = [
       {
         options: { operation: "trim" },
@@ -221,6 +215,7 @@ describe("v1 recipe fixtures", () => {
         impl: "text-cleaner",
         values: { operation: "trim" },
         text: "  alpha \n beta  ",
+        expected: "alpha \n beta",
       },
       {
         options: { operation: "uppercase" },
@@ -228,6 +223,7 @@ describe("v1 recipe fixtures", () => {
         impl: "case-converter",
         values: { mode: "upper" },
         text: "The cat sat. Cat, sat!",
+        expected: "THE CAT SAT. CAT, SAT!",
       },
       {
         options: { operation: "lowercase" },
@@ -235,6 +231,7 @@ describe("v1 recipe fixtures", () => {
         impl: "case-converter",
         values: { mode: "lower" },
         text: "The CAT sat. Cat, SAT!",
+        expected: "the cat sat. cat, sat!",
       },
       {
         options: { operation: "collapse-spaces" },
@@ -242,6 +239,7 @@ describe("v1 recipe fixtures", () => {
         impl: "text-cleaner",
         values: { operation: "collapse-spaces" },
         text: "one \t  two\nthree   four",
+        expected: "one two\nthree four",
       },
       {
         options: { operation: "remove-blank-lines" },
@@ -249,6 +247,7 @@ describe("v1 recipe fixtures", () => {
         impl: "text-cleaner",
         values: { operation: "remove-blank-lines" },
         text: "a\n\n b \n\t\nc",
+        expected: "a\n b \nc",
       },
       {
         options: { operation: "dedupe-lines" },
@@ -256,6 +255,7 @@ describe("v1 recipe fixtures", () => {
         impl: "remove-duplicate-lines",
         values: {},
         text: "b\na\nb\nc\na",
+        expected: "b\na\nc",
       },
       {
         options: { operation: "sort-lines" },
@@ -263,6 +263,7 @@ describe("v1 recipe fixtures", () => {
         impl: "sort-lines",
         values: {},
         text: "gamma\nalpha\nbeta",
+        expected: "alpha\nbeta\ngamma",
       },
       {
         options: { operation: "replace", find: "cat", replace: "dog" },
@@ -270,6 +271,7 @@ describe("v1 recipe fixtures", () => {
         impl: "find-replace",
         values: { find: "cat", replace: "dog" },
         text: "The cat sat. Cat, sat!",
+        expected: "The dog sat. Cat, sat!",
       },
       {
         options: { operation: "replace", find: "", replace: "x" },
@@ -277,6 +279,7 @@ describe("v1 recipe fixtures", () => {
         impl: "find-replace",
         values: { find: "", replace: "x" },
         text: "The cat sat.",
+        expected: "The cat sat.",
       },
     ]
 
@@ -306,9 +309,7 @@ describe("v1 recipe fixtures", () => {
         },
         fixture.text,
       )
-      expect(doneText(events), fixture.options["operation"]).toBe(
-        applyTransform(fixture.options, fixture.text),
-      )
+      expect(doneText(events), fixture.options["operation"]).toBe(fixture.expected)
     }
   })
 
@@ -585,7 +586,12 @@ describe("v1 recipe fixtures", () => {
           foreground: "#111111",
           background: "#F4F0E8",
         },
-        nonDefault: { pattern: "stripes", size: "32", foreground: "#2A9D8F", background: "#FFFFFF" },
+        nonDefault: {
+          pattern: "stripes",
+          size: "32",
+          foreground: "#2A9D8F",
+          background: "#FFFFFF",
+        },
         nonDefaultValues: {
           pattern: "stripes",
           size: 32,

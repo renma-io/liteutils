@@ -6433,3 +6433,78 @@ pnpm --filter @liteutils/web exec vitest run src/flow/fixtures.test.ts
   foundation commit `feat(recipes): add the built-in recipe package`. The tree
   was clean before Phase 6.8; both records and the implementation are
   committed together.
+
+## Phase 6.9: Remove the old recipe and stack pages
+
+- **Date:** 2026-12-07. **Gate:** the tree was clean at HEAD `144cab6`
+  (`feat(recipes): add public built-in recipe pages`); Phase 6.8 was complete.
+- **Old pages:** deleted `apps/web/src/pages/RecipePage.ts` and
+  `apps/web/src/pages/StackPage.ts` with their local `Model` and tagged
+  `Message` enums. `/recipes` and `/stacks` already resolve only to the new
+  pages (`RecipesLibrary`, `RecipeRunPage`, `StacksInbox`, `StackDetail`);
+  `App.ts`, `entry-client.ts` and `routes.ts` were checked and needed no route
+  change. The shared library/run-page chunk barrel `RecipePages.ts` became
+  `pages/Recipes.ts`, so no `RecipePage` substring remains in `apps/` or
+  `packages/`.
+- **Transforms:** deleted `apps/web/src/recipeTransforms.ts` and its test, and
+  deleted the frozen fallback copy `apps/web/src/flow/frozenTransforms.ts`.
+  `makeStepRunner` no longer executes `legacy-transform` steps and the editor
+  preview no longer applies one. `LEGACY_TRANSFORM_TARGETS` stays in
+  `packages/flow/src/legacyTransforms.ts`; all eight v1 operations (`trim`,
+  `uppercase`, `lowercase`, `collapse-spaces`, `remove-blank-lines`,
+  `dedupe-lines`, `sort-lines`, `replace`) retarget in `normalizeRecipe` to
+  `text-cleaner`, `case-converter`, `remove-duplicate-lines`, `sort-lines` or
+  `find-replace`. The planner's synthetic `legacy-transform` entry is gone, so
+  an operation with no mapping stays transitional and reports `unknown-tool`.
+  The frozen recipe panel's v1 step labels moved to
+  `apps/web/src/flow/legacy.ts` (display only).
+- **Tests:** `apps/web/src/flow/fixtures.test.ts` now asserts all eight
+  mappings with explicit expected output, and
+  `packages/flow/src/recipe.test.ts` asserts an unmapped or malformed
+  transform becomes `unknown-tool`. The old `applyTransform` unit test was
+  deleted with its module.
+- **Commands:** `commands/Recipe.ts` and `commands/Stack.ts` remain as the
+  Phase 6.x thin adapters for the frozen `ToolPageFrame` recipe panel and the
+  App/SSR layers. `commands/Recipe.ts` now reuses `legacyStepName` instead of a
+  second transform-label copy.
+- **Machine:** `workspaceOrchestratorMachine` no longer carries a `chain`:
+  context uses `selectedTool`, `APPEND_STEP` became `RETAIN`, the
+  `routingSuggestions → active` states and the quota warning/evict path keep
+  working without a step list. `docs/ARCHITECTURE.md` describes the
+  chain-free responsibility.
+- **Docs:** CONTRACTS §11.5 rule 5 now states there is no transform execution
+  fallback.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm check
+  # 15/15 typecheck tasks, 20/20 test tasks, 0 cached; lint, XState guard,
+  # toolkit boundary guard passed
+  # toolkit 85, recipes 2, flow 35, machines 22, tools 885, web 172,
+  # catalog 23 = 1,224 tests passed
+
+  pnpm build
+  # 811 JS chunks and 356 HTML pages audited; 175 nested routes finalized
+  # entry assets/index-hxjfwP0I.js 18.4 KB gzip (budget 20 KB)
+  # home 77.1 KB (budget 120 KB); largest chunk 175.2 KB gzip
+  # the Recipes lazy chunk is 19.15 KB gzip; no old page chunks remain
+
+  pnpm e2e
+  # 587 passed (9.5m), Chromium and dev projects, exit 0
+
+  pnpm catalog:check
+  # pages 157 · implementations 132 · legacy 8 · recipes 12
+
+  grep -rn "RecipePage\|StackPage\|applyTransform" apps packages \
+    --exclude-dir=node_modules --exclude-dir=dist --exclude='*.map'
+  # no matches (exit 1)
+
+  grep -rn "chain" packages/machines/src/workspaceOrchestratorMachine.ts \
+    packages/machines/test/workspaceOrchestrator.test.ts
+  # no matches (exit 1)
+  ```
+
+- **Runtime dependencies:** none added, removed or upgraded.
+- **Commit:** `refactor(web): remove the legacy recipe and stack pages`. This
+  record is part of that commit; the final hash is reported in the handoff
+  because a commit cannot embed its own hash.

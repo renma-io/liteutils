@@ -64,7 +64,7 @@ const StackTrayLazy = Component.lazy("StackTray", () =>
 const SearchPaletteLazy = Component.lazy("SearchPalette", () =>
   import("./search/SearchPalette.ts").then((module) => module.SearchPalette),
 )
-const recipePages = () => import("./pages/RecipePages.ts")
+const recipePages = () => import("./pages/Recipes.ts")
 const RecipeLibraryLazy = Component.lazy("RecipesLibrary", () =>
   recipePages().then((module) => module.RecipesLibrary),
 )

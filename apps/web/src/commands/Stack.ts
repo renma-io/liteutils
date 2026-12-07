@@ -28,10 +28,9 @@ import {
 
 /**
  * One file in a stack run. `artifacts` keeps the serializable metadata for the
- * files this input produced; StackPage combines those artifacts into a ZIP
- * after every item has settled. The legacy per-run `zipUrl`/`zipName` stay on
- * the result for callers that used the old command shape, but the stack page
- * builds its own combined archive.
+ * files this input produced; the old command shape still carries them so a
+ * legacy caller can combine the artifacts into an archive. The stack pages
+ * build their own archives from the persistent queue.
  */
 export const StackItemSchema = Schema.Struct({
   fileId: Schema.String,

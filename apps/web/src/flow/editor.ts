@@ -1,10 +1,4 @@
-import {
-  LEGACY_TRANSFORM_IMPL,
-  plan,
-  type FlowInput,
-  type Recipe,
-  type RecipeStep,
-} from "@liteutils/flow"
+import { plan, type FlowInput, type Recipe, type RecipeStep } from "@liteutils/flow"
 import {
   decodeValues,
   F,
@@ -19,7 +13,6 @@ import {
 import { getTool, loadToolDefinition, type CatalogTool } from "@liteutils/tools-catalog"
 import { rawValue, rawValues } from "../fields/model.ts"
 import { loadRecipeMeta } from "./catalog.ts"
-import { applyFrozenTransform } from "./frozenTransforms.ts"
 
 /** What the editor renders for one step, loaded through the generated registry. */
 export interface EditorStepInfo {
@@ -132,16 +125,6 @@ const kindOf = (
 
 const loadInfo = async (step: RecipeStep): Promise<EditorStepInfo | undefined> => {
   const tool = getTool(step.tool)
-  if (step.impl === LEGACY_TRANSFORM_IMPL) {
-    return {
-      fields: {},
-      locked: new Set(),
-      defaults: {},
-      kind: "legacy",
-      version: 1,
-      nondeterministic: false,
-    }
-  }
   const isLegacy = step.impl === "legacy" || tool?.kind === "legacy"
   if (isLegacy) {
     const fields = legacyFields(tool)
@@ -302,17 +285,6 @@ export const previewRecipe = (recipe: Recipe, text: string): EditorPreview => {
 
   for (const step of recipe.steps) {
     if (step.off === true || stopped) continue
-    if (step.impl === LEGACY_TRANSFORM_IMPL) {
-      const output = applyFrozenTransform(step.values, current)
-      previews.push({
-        stepId: step.id,
-        result: { blocks: [], primaryText: output },
-        text: output,
-      })
-      current = output
-      first = false
-      continue
-    }
     const plannedStep = planned.get(step.id)
     if (plannedStep === undefined || blocked.has(step.id) || plannedStep.kind !== "compute") {
       stopped = true

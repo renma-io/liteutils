@@ -7,12 +7,7 @@ import {
   type TextFormat,
 } from "@liteutils/toolkit"
 import type { RecipeStep } from "./recipe.ts"
-import {
-  LEGACY_TRANSFORM_IMPL,
-  LEGACY_TRANSFORM_LABEL,
-  LEGACY_TRANSFORM_TOOL,
-  type FlowEntry,
-} from "./types.ts"
+import type { FlowEntry } from "./types.ts"
 
 /** What the first step receives (CONTRACTS §11.3). */
 export type FlowInput =
@@ -233,19 +228,6 @@ const countAfter = (port: Port, mode: "each" | "all", before: number): number =>
   return port.arity === "one" ? 1 : Math.max(1, before)
 }
 
-const pseudoTransform = (_step: RecipeStep): FlowEntry => ({
-  slug: LEGACY_TRANSFORM_TOOL,
-  name: LEGACY_TRANSFORM_LABEL,
-  impl: LEGACY_TRANSFORM_IMPL,
-  kind: "legacy",
-  accepts: [],
-  featured: false,
-  io: {
-    in: { type: "text", formats: [] },
-    out: { type: "text", formats: ["text"] },
-  },
-})
-
 /**
  * Check a chain against the eager catalog. Pure and synchronous; the editor
  * calls it on every change and the engine refuses to run a plan with issues.
@@ -264,7 +246,7 @@ export const plan = (
 
   for (const step of steps) {
     if (step.off === true) continue
-    const entry = step.impl === LEGACY_TRANSFORM_IMPL ? pseudoTransform(step) : lookup(step.tool)
+    const entry = lookup(step.tool)
     const stepId = step.id
     if (entry === undefined) {
       issues.push({

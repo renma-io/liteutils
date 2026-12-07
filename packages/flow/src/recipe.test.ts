@@ -169,7 +169,7 @@ describe("recipe normalization", () => {
     expect(recipe.steps[0]).toMatchObject({ v: 2, values: { renamed: true, from: 1 } })
   })
 
-  it("rule 5: maps a transform to a ported preset, and keeps the frozen fallback", async () => {
+  it("rule 5: maps a transform to a ported preset, and leaves an unmapped target for the planner", async () => {
     const v1: LegacyRecipe = {
       name: "Five",
       steps: [
@@ -181,18 +181,37 @@ describe("recipe normalization", () => {
         },
       ],
     }
-    const fallback = await normalizeRecipe(
+    const unmapped = await normalizeRecipe(
       v1,
       catalog({ entries: [entry("case-converter", { kind: "legacy", impl: "legacy" })] }),
     )
-    expect(fallback.steps[0]).toMatchObject({
+    expect(unmapped.steps[0]).toMatchObject({
       tool: LEGACY_TRANSFORM_TOOL,
       impl: LEGACY_TRANSFORM_IMPL,
       values: { operation: "uppercase" },
     })
-    const fallbackPlan = plan(fallback.steps, () => undefined, textInput)
-    expect(fallbackPlan.issues).toEqual([])
-    expect(fallbackPlan.steps[0]?.mode).toBe("each")
+    const unmappedPlan = plan(unmapped.steps, () => undefined, textInput)
+    expect(unmappedPlan.issues[0]?.code).toBe("unknown-tool")
+
+    const malformed = await normalizeRecipe(
+      {
+        name: "Five",
+        steps: [
+          {
+            id: "s1",
+            kind: "transform",
+            toolSlug: "",
+            options: { operation: "not-a-transform" },
+          },
+        ],
+      },
+      catalog({}),
+    )
+    expect(malformed.steps[0]).toMatchObject({
+      tool: LEGACY_TRANSFORM_TOOL,
+      impl: LEGACY_TRANSFORM_IMPL,
+    })
+    expect(plan(malformed.steps, () => undefined, textInput).issues[0]?.code).toBe("unknown-tool")
 
     const mapped = await normalizeRecipe(
       v1,
@@ -212,7 +231,7 @@ describe("recipe normalization", () => {
     })
   })
 
-  it("rule 6: removes an output step into the recipe output and back for the old page", async () => {
+  it("rule 6: removes an output step into the recipe output and back for the legacy view", async () => {
     const v1: LegacyRecipe = {
       id: "r6",
       name: "Six",

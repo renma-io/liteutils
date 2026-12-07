@@ -18,7 +18,7 @@ The split we enforce:
 | Palette open, query, hover, scroll, staged-file summaries | `effect/ui` Model              |
 | Engine load, processing, cancel, timeout, retry           | `toolPipelineMachine`          |
 | Idle worker eviction, crash isolation                     | `workerSlotMachine`            |
-| File sniffing, chain state, quota warning                 | `workspaceOrchestratorMachine` |
+| File sniffing, selected tool, quota warning               | `workspaceOrchestratorMachine` |
 | Online/offline, update prompt                             | `pwaLifecycleMachine`          |
 | Worker spawn, WASM fetch, OPFS, clipboard                 | Effect services                |
 

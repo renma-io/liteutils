@@ -1090,8 +1090,9 @@ through the registry), in order, per step:
 5. A v1 `transform` step becomes the matching preset through the table in
    `packages/flow/src/legacyTransforms.ts` (`uppercase` → `case-converter` with
    case upper, `dedupe-lines` → `remove-duplicate-lines`, `replace` →
-   `find-replace` and so on). It applies only when the target preset is
-   ported. Until then the step runs on a frozen copy of `applyTransform`.
+   `find-replace` and so on). All eight operations map to ported presets, so
+   there is no transform execution fallback: a step whose operation has no
+   mapping stays as `legacy-transform` and the planner reports `unknown-tool`.
 6. A v1 `output` step is removed, and its `filename` option becomes
    `output.naming` with `deliver: "files"`.
 7. An unknown slug stays in place. The planner reports `unknown-tool`, and the

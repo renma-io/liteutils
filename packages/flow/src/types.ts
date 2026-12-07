@@ -20,4 +20,3 @@ export interface FlowEntry {
 export const LEGACY_TRANSFORM_IMPL = "legacy-transform"
 /** Transitional tool id for a v1 transform pseudo-step. */
 export const LEGACY_TRANSFORM_TOOL = "legacy-transform"
-export const LEGACY_TRANSFORM_LABEL = "Text transform"

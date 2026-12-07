@@ -1,11 +1,8 @@
 import { Cause, Effect, Layer, Option, Schema, Stream } from "effect"
 import {
-  LEGACY_TRANSFORM_IMPL,
-  LEGACY_TRANSFORM_TOOL,
   extensionForFormat,
   itemsFromResult,
   pathStem,
-  textItem,
   type Item,
   type PlannedStep,
   type StepRunnerApi,
@@ -29,7 +26,6 @@ import type { JobWorkerEvent, WorkerJobRequest } from "@liteutils/services"
 import type { JobLane, JobPoolApi } from "../workers/JobPool.ts"
 import { loadJobDefinition, runJobOnMain } from "../workers/jobRunner.ts"
 import { isResult } from "../workers/jobValues.ts"
-import { applyFrozenTransform } from "./frozenTransforms.ts"
 
 export interface JobStepOptions {
   /** The pool from `WebLive`; absent during prerender and in unit fixtures. */
@@ -264,27 +260,6 @@ const runJob = (
     return { result, items: itemsOfJobResult(result, items, definition) }
   })
 
-const runTransform = (
-  step: PlannedStep,
-  values: Readonly<Record<string, unknown>>,
-  items: ReadonlyArray<Item>,
-  fallbackText: string,
-): { readonly result: Result; readonly items: ReadonlyArray<Item> } => {
-  const text = applyFrozenTransform(values, textOf(items, fallbackText))
-  const source = items[0]?.source ?? ""
-  const path = items.find((item) => item.type === "text")?.path
-  const next = textItem({
-    text,
-    format: "text",
-    source,
-    ...(path === undefined ? {} : { path }),
-  })
-  return {
-    result: { blocks: [], primaryText: text },
-    items: [next],
-  }
-}
-
 const runLegacy = (
   executor: ToolExecutorApi,
   step: PlannedStep,
@@ -334,12 +309,6 @@ export const makeStepRunner = (
 ): StepRunnerApi =>
   StepRunner.of({
     run: (step, values, items, ctx) => {
-      if (step.impl === LEGACY_TRANSFORM_IMPL || step.tool === LEGACY_TRANSFORM_TOOL) {
-        if (ctx.signal.aborted) {
-          return Effect.fail(new StepFailure({ message: "The step was cancelled." }))
-        }
-        return Effect.sync(() => runTransform(step, values, items, ctx.text ?? ""))
-      }
       if (step.kind === "compute") {
         return Effect.tryPromise({
           try: () => runCompute(step, values, items, ctx.signal),

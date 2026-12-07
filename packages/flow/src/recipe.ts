@@ -296,9 +296,9 @@ export const normalizeRecipe = async (
 }
 
 /**
- * Convert a v2 recipe back to the frozen v1 shape the old RecipePage still
- * renders. Phase 6 replaces the page; until then this keeps saved recipes and
- * their output steps visible through the page's existing controls.
+ * Convert a v2 recipe back to the frozen v1 shape the legacy commands and the
+ * ToolPageFrame recipe panel still consume. The run pages use the v2 model
+ * directly; this view keeps the frozen panel working until Phase 9.
  */
 export const recipeToLegacyView = (recipe: Recipe): LegacyRecipeView => {
   const steps: Array<LegacyRecipeViewStep> = []

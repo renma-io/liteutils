@@ -163,7 +163,7 @@ export const readRecipesV2 = (): ReadonlyArray<RecipeV2> => {
 
 export const writeRecipesV2 = (recipes: ReadonlyArray<RecipeV2>): void => persistV2(recipes)
 
-/** The frozen v1 view the old RecipePage still renders. */
+/** The frozen v1 view the legacy commands and recipe panel still consume. */
 export const listRecipes = (): ReadonlyArray<Recipe> => readRecipesV2().map(recipeToLegacyView)
 
 export const saveRecipe = (recipe: Recipe): ReadonlyArray<Recipe> => {

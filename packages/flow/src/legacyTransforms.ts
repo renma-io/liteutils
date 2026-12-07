@@ -1,10 +1,9 @@
 /**
  * The frozen v1 transform operations and the presets that replace them
  * (CONTRACTS §11.5 rule 5). Every current operation has a ported target since
- * Phase 4.5; a mapping is still used only when the target preset is in the
- * index as a non-legacy entry. The frozen `applyTransform` copy in apps/web is
- * now only a defensive fallback for malformed v2 steps and is deleted with the
- * old pages in Phase 6.9.
+ * Phase 4.5, and normalization retargets it to that preset; there is no
+ * execution fallback. A step whose operation has no mapping stays as the
+ * transitional `legacy-transform` shape and the planner reports it.
  */
 export interface LegacyTransformTarget {
   readonly tool: string

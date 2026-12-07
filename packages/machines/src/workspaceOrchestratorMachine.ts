@@ -33,7 +33,7 @@ export const WorkspaceContext = Schema.Struct({
   files: Schema.Array(WorkspaceFile),
   mimes: Schema.Array(Schema.String),
   suggestions: Schema.Array(Schema.String),
-  chain: Schema.Array(Schema.String),
+  selectedTool: Schema.NullOr(Schema.String),
   retainedBytes: Schema.Finite,
   quotaBytes: Schema.Finite,
   error: Schema.NullOr(Schema.String),
@@ -53,7 +53,7 @@ export const workspaceOrchestratorMachine = setupEffect({
       }),
       FILES_REJECTED: Schema.Struct({ reason: Schema.String }),
       SELECT_TOOL: Schema.Struct({ slug: Schema.String }),
-      APPEND_STEP: Schema.Struct({ slug: Schema.String, retainedBytes: Schema.Finite }),
+      RETAIN: Schema.Struct({ retainedBytes: Schema.Finite }),
       EVICT: Schema.Struct({ bytes: Schema.Finite }),
       CLEAR: Schema.Struct({}),
       DISMISS_QUOTA: Schema.Struct({}),
@@ -74,7 +74,7 @@ export const workspaceOrchestratorMachine = setupEffect({
     files: [],
     mimes: [],
     suggestions: [],
-    chain: [],
+    selectedTool: null,
     retainedBytes: 0,
     quotaBytes: input.quotaBytes,
     error: null,
@@ -88,7 +88,7 @@ export const workspaceOrchestratorMachine = setupEffect({
             files: event.files,
             mimes: [],
             suggestions: [],
-            chain: [],
+            selectedTool: null,
             error: null,
           }),
         },
@@ -120,21 +120,20 @@ export const workspaceOrchestratorMachine = setupEffect({
     routingSuggestions: {
       on: {
         SELECT_TOOL: {
-          target: "activeChain",
-          context: ({ event }) => ({ chain: [event.slug], error: null }),
+          target: "active",
+          context: ({ event }) => ({ selectedTool: event.slug, error: null }),
         },
         CLEAR: { target: "empty" },
       },
     },
-    activeChain: {
+    active: {
       on: {
-        APPEND_STEP: ({ context, event, guards }) => {
+        RETAIN: ({ context, event, guards }) => {
           const retainedBytes = context.retainedBytes + event.retainedBytes
           if (guards.fitsQuota(context.retainedBytes, context.quotaBytes, event.retainedBytes)) {
             return {
-              target: "activeChain",
+              target: "active",
               context: {
-                chain: [...context.chain, event.slug],
                 retainedBytes,
                 error: null,
               },
@@ -144,15 +143,14 @@ export const workspaceOrchestratorMachine = setupEffect({
             target: "quotaWarning",
             context: {
               retainedBytes,
-              error: `Adding ${event.slug} would exceed the ${context.quotaBytes} byte workspace budget.`,
+              error: `Adding ${event.retainedBytes} bytes would exceed the ${context.quotaBytes} byte workspace budget.`,
             },
           }
         },
         EVICT: ({ context, event }) => ({
-          target: "activeChain",
+          target: "active",
           context: {
             retainedBytes: Math.max(0, context.retainedBytes - event.bytes),
-            chain: context.chain.slice(0, -1),
             error: null,
           },
         }),
@@ -165,10 +163,9 @@ export const workspaceOrchestratorMachine = setupEffect({
           const retainedBytes = Math.max(0, context.retainedBytes - event.bytes)
           if (guards.fitsAfterEvict(context.retainedBytes, context.quotaBytes, event.bytes)) {
             return {
-              target: "activeChain",
+              target: "active",
               context: {
                 retainedBytes,
-                chain: context.chain.slice(0, -1),
                 error: null,
               },
             }
@@ -178,7 +175,7 @@ export const workspaceOrchestratorMachine = setupEffect({
             context: { retainedBytes },
           }
         },
-        DISMISS_QUOTA: { target: "activeChain" },
+        DISMISS_QUOTA: { target: "active" },
         CLEAR: { target: "empty" },
       },
     },
@@ -198,7 +195,7 @@ export const WorkspaceSnapshot = Schema.Struct({
 export type WorkspaceSnapshot = typeof WorkspaceSnapshot.Type
 
 /**
- * Persisted chain metadata references OPFS paths, never raw bytes. The codec
+ * Persisted workspace metadata references OPFS paths, never raw bytes. The codec
  * makes IndexedDB snapshots versioned and schema-validated.
  */
 export const workspaceSnapshotCodec = createSnapshotCodec(
