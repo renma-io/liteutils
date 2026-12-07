@@ -245,6 +245,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/image-to-base64/meta"),
     load: () => import("@liteutils/tools/image-to-base64"),
   },
+  "image-transform": {
+    meta: () => import("@liteutils/tools/image-transform/meta"),
+    load: () => import("@liteutils/tools/image-transform"),
+  },
   "image-watermark": {
     meta: () => import("@liteutils/tools/image-watermark/meta"),
     load: () => import("@liteutils/tools/image-watermark"),

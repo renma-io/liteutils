@@ -283,6 +283,39 @@
     }
   },
   {
+    "slug": "batch-crop",
+    "name": "Batch Crop to Ratio",
+    "description": "Crop a batch of images to one exact ratio, choose the focal offset and download every result in a ZIP.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "batch crop",
+      "crop to ratio",
+      "bulk crop images",
+      "aspect ratio crop",
+      "image zip"
+    ],
+    "icon": "crop",
+    "kind": "job",
+    "impl": "image-transform",
+    "primaryAction": "Transform",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image", "zip"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "batch-images",
     "name": "Batch Image Processor",
     "description": "Resize, convert and compress a batch of images into one tidy ZIP.",
@@ -332,6 +365,39 @@
       "out": {
         "type": "files",
         "tokens": ["zip"],
+        "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "batch-rotate",
+    "name": "Batch Rotate",
+    "description": "Rotate a batch of images by any angle with optional flips, then download the whole set as one tidy ZIP.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "batch rotate",
+      "bulk rotate images",
+      "rotate photos",
+      "straighten photos",
+      "image zip"
+    ],
+    "icon": "crop",
+    "kind": "job",
+    "impl": "image-transform",
+    "primaryAction": "Transform",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image", "zip"],
         "arity": "one"
       }
     }
@@ -632,6 +698,39 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "circle-crop",
+    "name": "Circle Crop",
+    "description": "Crop an image to a centred square and mask it into a transparent circle PNG.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "circle crop",
+      "round crop",
+      "circular image",
+      "profile picture crop",
+      "transparent png"
+    ],
+    "icon": "crop",
+    "kind": "job",
+    "impl": "image-transform",
+    "primaryAction": "Transform",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image", "zip"],
+        "arity": "one"
       }
     }
   },
@@ -2302,6 +2401,33 @@
     }
   },
   {
+    "slug": "image-border",
+    "name": "Add Border & Frame",
+    "description": "Add a solid border frame around one or many images and keep transparency inside a PNG.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["image border", "add frame", "photo border", "picture frame", "transparent png"],
+    "icon": "crop",
+    "kind": "job",
+    "impl": "image-transform",
+    "primaryAction": "Transform",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image", "zip"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "image-compare",
     "name": "Image Compare",
     "description": "Compare two images side by side or as an amplified difference image.",
@@ -2442,6 +2568,33 @@
     }
   },
   {
+    "slug": "image-flip",
+    "name": "Image Flipper",
+    "description": "Flip an image horizontally or vertically, or mirror it both ways, and download a PNG.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["flip image", "mirror image", "horizontal flip", "vertical flip", "reverse photo"],
+    "icon": "crop",
+    "kind": "job",
+    "impl": "image-transform",
+    "primaryAction": "Transform",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image", "zip"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "image-palette",
     "name": "Palette from Image",
     "description": "Pull up to six dominant colors from a photo and copy the CSS.",
@@ -2544,6 +2697,39 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "image-transform",
+    "name": "Rotate, Flip & Crop (Batch)",
+    "description": "Rotate, flip and crop images in one local batch, with a selector for each operation.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "image transform",
+      "rotate flip crop",
+      "batch image editor",
+      "photo transformer",
+      "crop rotate flip"
+    ],
+    "icon": "crop",
+    "kind": "job",
+    "impl": "image-transform",
+    "primaryAction": "Transform",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image", "zip"],
+        "arity": "one"
       }
     }
   },
@@ -4844,6 +5030,39 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "rounded-corners",
+    "name": "Rounded Corners",
+    "description": "Round the corners of an image with an exact pixel radius while keeping the outside transparent.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "rounded corners",
+      "round image corners",
+      "corner radius",
+      "transparent corners",
+      "png"
+    ],
+    "icon": "crop",
+    "kind": "job",
+    "impl": "image-transform",
+    "primaryAction": "Transform",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image", "zip"],
+        "arity": "one"
       }
     }
   },

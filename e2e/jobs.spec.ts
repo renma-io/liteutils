@@ -419,6 +419,29 @@ test("batch image processor writes an accurate ZIP of two samples", async ({ pag
   expect([...zipEntryNames(bytes)].sort()).toEqual(["sample-2.webp", "sample.webp"])
 })
 
+test("batch crop writes a two-image ZIP with collision-free names", async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto("/tools/batch-crop")
+  await sample(page)
+  await dropSecondPng(page)
+  await expect(page.getByTestId("job-file")).toHaveCount(2)
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("2 of 2 images")
+  await expect(page.getByTestId("job-result")).toContainText("ZIP: batch-crop.zip")
+  await expect(page.getByTestId("job-result")).toContainText("sample-crop-1x1.png")
+  await expect(page.getByTestId("job-result")).toContainText("sample-crop-1x1-2.png")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("batch-crop.zip")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="batch-crop.zip"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 2).toString()).toBe("PK")
+  expect([...zipEntryNames(bytes)].sort()).toEqual(["sample-crop-1x1-2.png", "sample-crop-1x1.png"])
+})
+
 test("image compare builds a side-by-side sample and downloads it", async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto("/tools/image-compare")

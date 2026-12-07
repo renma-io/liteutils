@@ -7991,3 +7991,126 @@ inventory-only 156`, kind drift 5.
   batch sign-off and the bundle audit after all new pages are untouched, as
   requested. The working tree was clean before this group and is clean after
   the commit.
+
+## Phase 8.2: Image transforms (ninth group)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `f7e732d`
+  (`feat(tools): add css generator presets for Phase 8.2`), catalog at
+  **240 pages · 228 tools · 147 implementations · 0 legacy · 12 recipes** and
+  coverage at **227 live · 336 uncovered**. This commit adds one native
+  implementation and the ninth group of seven inventory presets. No other
+  group, recipe, pdf-structure work or batch sign-off is included.
+- **Implementation:** `packages/tools/src/image-transform` is one `job` with
+  `runsIn: "main"`, `accepts.multiple: true` and no new dependency. It reuses
+  `_shared/image.ts` for MIME detection, `createImageBitmap` with the `<img>`
+  fallback, the 12,000 px / 48 megapixel canvas guard, encoding and formatting,
+  and `_shared/zip.ts` for the deterministic archive and collision-free entry
+  names. The crop window and rotated bounding box mirror the frozen
+  `image-crop` and `image-rotate` pages.
+- **Host and outputs:** the implementation id is `image-transform`; one image
+  returns a PNG file block, while two or more inputs return one ZIP. The
+  archive is named after the preset slug (`batch-crop.zip`, `image-transform.zip`
+  and so on). `produces` declares both `image` and `zip` tokens with arity
+  `one`, so the page is honest whichever branch runs.
+- **Presets:** the exact seven inventory slugs and names, in order:
+  `batch-crop` (Batch Crop to Ratio), `batch-rotate` (Batch Rotate),
+  `circle-crop` (Circle Crop), `image-border` (Add Border & Frame),
+  `image-flip` (Image Flipper), `image-transform` (Rotate, Flip & Crop
+  (Batch)) and `rounded-corners` (Rounded Corners). Every preset keeps the
+  inventory `images` category and uses `alsoIn: []`; no eighth page was
+  invented and no existing image page changed.
+- **Locks:** each narrow preset locks the inventory intent:
+  `batch-crop` → `operation: "crop"`, `batch-rotate` →
+  `operation: "rotate"`, `circle-crop` → `operation: "crop"` plus
+  `cropShape: "circle"`, `image-border` → `operation: "frame"`,
+  `image-flip` → `operation: "rotate"` plus `flip: "h"` (with `angle: 0` as its
+  starting value), and `rounded-corners` → `operation: "round"`. The general
+  `image-transform` page is the operation selector: it locks nothing and
+  starts at `operation: "rotate"`, matching the inventory focus while still
+  offering crop, rotate, frame and round in one place.
+- **Controls:** one shared field set. `operation` selects crop, rotate, frame or
+  round; only that operation's fields appear. Crop carries an exact
+  `width:height` ratio (`1:1`, `4:3`, `16:9`, …), a rectangle/circle shape and
+  horizontal/vertical offsets. Rotate carries a clockwise angle (−360° to
+  360°) and a none/horizontal/vertical/both flip. Frame carries a 0–200 px
+  border width and colour. Round carries a 0–500 px radius.
+- **Crop math:** the largest window with the requested ratio is fitted to the
+  source, then the percentage offsets place it. A circle crop always uses a
+  centred square, so the circular mask cannot become an ellipse. Dimensions
+  stay at least 1 × 1 even for extreme ratios and 1 × 1 sources.
+- **Rotate and flip:** the output canvas is the rotated bounding box, rounded
+  to whole pixels (`640×420` at 90° becomes `420×640`; at 45° both sides become
+  750). Flips are applied inside the rotated space. Areas no source pixel
+  reaches stay transparent rather than being filled white.
+- **Frame and corners:** the border is painted outside the source, so a 24 px
+  frame turns `640×420` into `688×468` without covering the photo; width 0
+  keeps the original size. Rounded corners clamp the radius to half the
+  shorter side and clip a rounded rectangle over a transparent canvas. Alpha
+  survives every crop, rotation, frame and corner mask because every result is
+  encoded as PNG and crop/rotate/round never paint a background.
+- **Batch names:** every entry keeps the source stem and gains an exact suffix
+  such as `-crop-1x1`, `-circle`, `-rot90`, `-flipx`, `-frame-24` or
+  `-round-32`. `uniqueZipPath` numbers collisions (`sample-crop-1x1.png`,
+  `sample-crop-1x1-2.png`) case-insensitively. One unreadable file is skipped
+  with a warning while the ZIP still finishes; if every file fails, the job
+  returns an error notice and no archive.
+- **Tests:** `image-transform.test.ts` has **39** cases. They cover the exact
+  job contract, all seven slugs/names/categories/empty `alsoIn`, preset
+  defaults and every lock, lock precedence, and `visibleWhen` masks; exact
+  ratio parsing, landscape/portrait/1 × 1 crop windows, offsets, circle
+  squares, 45°/90°/180°/270° bounding boxes, frame sizes and radius clamps;
+  drawing calls for rectangle and circle crops, rotation plus both flips,
+  borders and rounded clips; single-image PNG runs for all operations; honest
+  naming; the general selector choosing crop; one 1 × 1 run for every preset;
+  multi-output ZIP contents; duplicate stem collisions; distinct stems;
+  unreadable members; all-failed batches; and an empty drop.
+- **E2E:** `e2e/pages.spec.ts` now covers all **247** generated pages,
+  including the seven new tool pages. `e2e/jobs.spec.ts` adds one
+  representative multi-image run: `/tools/batch-crop` stages two sample PNGs,
+  reports `2 of 2 images` and `ZIP: batch-crop.zip`, and downloads a ZIP whose
+  entries are `sample-crop-1x1.png` and `sample-crop-1x1-2.png`.
+  `apps/web/src/Catalog.test.ts` moves its exact generated tool count from 228
+  to 235; no other assertion changed.
+- **Catalog progression:** `pnpm run catalog` printed **247 pages · 235 tools
+  · 148 implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check`
+  printed the same. `pnpm run catalog:coverage --check` reports
+  `234 live · 329 uncovered`, status
+  `preset 230 · compatibility 4 · host 45 · new 284 · missing 0`, ledger
+  `563 = 234 + 329` and `247 = 235 tools + 12 recipes`; implementation drift
+  is `shared 108 · catalog-only 40 · inventory-only 154`, kind drift 5 and the
+  only extra catalog tool remains `word-count`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/image-transform
+  # 1 file, 39 tests passed
+
+  pnpm e2e e2e/pages.spec.ts
+  # 247 passed (37.9s)
+
+  pnpm e2e e2e/jobs.spec.ts -g "batch crop"
+  # 1 passed (33.5s)
+
+  pnpm run catalog:check
+  # pages 247 · implementations 148 · legacy 0 · recipes 12
+  pnpm run catalog:coverage --check
+  # 234 live · 329 uncovered; ledger balanced
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  # The e2e build audited 921 JS chunks and 538 HTML pages; entry 18.9 KB
+  # gzip (budget 20 KB); home 78.2 KB (budget 120 KB); image-transform chunk
+  # 7.79 KB raw / 3.13 KB gzip; static export audit passed.
+
+  pnpm check
+  # 15/15 typecheck tasks passed; lint and both guards passed with warnings
+  # only; 20/20 test tasks: toolkit 85, recipes 2, flow 35, machines 22,
+  # tools 1,232, web 183, catalog 37 = 1,596 passed.
+  ```
+
+- **Deferred:** pdf-structure, the remaining Phase 8.2 groups, full batch
+  sign-off and the bundle audit after all new pages are untouched, as
+  requested. The working tree was clean before this group and is clean after
+  the commit.
