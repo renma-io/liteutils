@@ -19,7 +19,7 @@ const tableOf = (blocks: ReadonlyArray<{ readonly kind: string }>): TableBlock =
 describe("unit-converter", () => {
   it("every preset produces an answer from its defaults", () => {
     const results = runPresetDefaults(definition)
-    expect(results).toHaveLength(1)
+    expect(results).toHaveLength(6)
     const result = results[0]
     if (result === undefined) throw new Error("the preset produced no result")
 
@@ -33,6 +33,13 @@ describe("unit-converter", () => {
     expect(table.rows).toHaveLength(9)
     expect(table.rows[2]).toEqual(["Metre", "1 m"])
     expect(table.rows[5]).toEqual(["Foot", "3.28084 ft"])
+
+    const [length, weight, area, volume, speed] = results.slice(1)
+    expect(length?.primaryText).toBe("1 m = 3.28084 ft")
+    expect(weight?.primaryText).toBe("1 kg = 2.204623 lb")
+    expect(area?.primaryText).toBe("1 m² = 10.76391 ft²")
+    expect(volume?.primaryText).toBe("1 L = 0.264172 gal")
+    expect(speed?.primaryText).toBe("1 km/h = 0.621371 mph")
   })
 
   it("matches known mass and temperature conversions", () => {
@@ -185,11 +192,31 @@ describe("unit-converter", () => {
       category: "utilities",
       featured: true,
     })
-    expect(preset.description.length).toBeGreaterThanOrEqual(20)
-    expect(preset.description.length).toBeLessThanOrEqual(120)
-    expect(preset.keywords.length).toBeGreaterThanOrEqual(3)
-    expect(preset.copy.faq.length).toBeGreaterThanOrEqual(1)
-    expect(preset.copy.howTo).toHaveLength(3)
+    for (const item of meta.presets) {
+      expect(item.description.length).toBeGreaterThanOrEqual(20)
+      expect(item.description.length).toBeLessThanOrEqual(120)
+      expect(item.keywords.length).toBeGreaterThanOrEqual(3)
+      expect(item.copy.faq.length).toBeGreaterThanOrEqual(1)
+      expect(item.copy.howTo).toHaveLength(3)
+    }
+    const expected = [
+      ["length-converter", "Length Converter", "length", "m", "ft"],
+      ["weight-converter", "Weight Converter", "mass", "kg", "lb"],
+      ["area-converter", "Area Converter", "area", "m2", "ft2"],
+      ["volume-converter", "Volume Converter", "volume", "l", "gallon"],
+      ["speed-converter", "Speed Converter", "speed", "kmh", "mph"],
+    ] as const
+    for (const [index, row] of expected.entries()) {
+      const [slug, name, category, fromUnit, toUnit] = row
+      expect(meta.presets[index + 1]).toMatchObject({
+        slug,
+        name,
+        category: "utilities",
+        alsoIn: [],
+        locked: { category },
+        defaults: { value: 1, fromUnit, toUnit },
+      })
+    }
     expect(meta.output).toBe("text")
     expect(meta.fields.category).toMatchObject({ type: "choice", default: "length" })
     expect(meta.fields.value).toMatchObject({ type: "number", default: 1 })

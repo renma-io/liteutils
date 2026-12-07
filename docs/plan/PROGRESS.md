@@ -9559,3 +9559,71 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
   ```
 
 - **Deferred:** the recipe, `unit-converter` and the Batch 2 sign-off.
+
+## Phase 8.2 Batch 2: unit-converter presets (eleventh group)
+
+- **Date:** 2026-12-08. **Starting point:** `deb7581` (password presets), with
+  catalog at **308 pages · 295 tools · 158 implementations · 0 legacy · 13
+  recipes** and coverage at **294 live · 269 uncovered**.
+- **Implementation:** `packages/tools/src/unit-converter` remains one
+  `compute` with `layout: "form"`, `output: "text"`, `accepts: []` and the same
+  ten unit categories, factors, display rules and `legacyOptions`. No field,
+  default or meaning changed; the existing `unit-converter` preset is
+  untouched and still defaults to 1 m → ft.
+- **Presets:** the exact five inventory slugs, names and locked categories,
+  each with unit defaults from the same catalogue:
+
+  | Slug               | Name             | Locked category | Defaults       |
+  | ------------------ | ---------------- | --------------- | -------------- |
+  | `length-converter` | Length Converter | `length`        | 1 m → ft       |
+  | `weight-converter` | Weight Converter | `mass`          | 1 kg → lb      |
+  | `area-converter`   | Area Converter   | `area`          | 1 m² → ft²     |
+  | `volume-converter` | Volume Converter | `volume`        | 1 L → US gal   |
+  | `speed-converter`  | Speed Converter  | `speed`         | 1 km/h → mph   |
+
+  Every new preset keeps the inventory `utilities` category and declares
+  `alsoIn: []`. Locking the category hides the category picker; the from and
+  to lists still share one catalogue, so a mismatched pair returns the
+  existing notice rather than a guess.
+- **Copy:** each preset has its own description, three how-to steps, at least
+  one FAQ and four or more keywords. The weight page explains that the
+  implementation treats weight as mass and uses the international pound; the
+  volume page names the US liquid measures; the length page separates the
+  international and nautical mile.
+- **Tests:** `unit-converter.test.ts` has **8** cases. `runPresetDefaults`
+  now covers all six presets and asserts the five new default answers; the
+  preset table checks locks, defaults, categories, empty cross-listings and
+  complete copy; the existing known-value, scientific-notation, mismatch and
+  legacy-option cases pass unchanged.
+- **E2E:** `e2e/compute.spec.ts` adds `/tools/speed-converter` as the
+  representative prerendered preset; it shows `1 km/h = 0.621371 mph` in the
+  static HTML and after mount, with no pipeline activation. `e2e/pages.spec.ts`
+  covers all **313** generated pages.
+- **Catalog progression:** `pnpm run catalog` printed **313 pages · 300 tools
+  · 158 implementations · 0 legacy · 13 recipes**. Coverage moved to **299 live
+  · 264 uncovered**, with status `preset 295 · compatibility 4 · host 35 · new
+  229 · missing 0`. The ledger balances at `563 = 299 + 264` and
+  `313 = 300 tools + 13 recipes`.
+- **Budgets:** the production build reports eager **19.0 KiB gzip (projected
+  33.5 KiB at 578 pages and 40.2 KiB at 700; budget 45)**, lazy search
+  **9.5 KiB (projected 21.2 KiB at 700)**, largest tool page **58.8 KB (budget
+  60)**, entry **17.9 KiB (budget 20)**, home **63.4 KB (budget 120)** and the
+  static audit passed.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/unit-converter
+  # 1 file, 8 tests passed
+  pnpm e2e e2e/compute.spec.ts -g "Speed Converter"
+  # 1 passed
+  pnpm check
+  # 20/20 tasks passed
+  pnpm catalog:check
+  # pages 313 · implementations 158 · legacy 0 · recipes 13
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 299 live · 264 uncovered
+  TURBO_FORCE=true pnpm build
+  # eager 19.0 KiB gzip, largest tool 58.8 KB, static audit passed
+  ```
+
+- **Deferred:** the recipe and the Batch 2 sign-off.
