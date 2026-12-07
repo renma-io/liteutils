@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./legacy": "./src/legacy.ts",
     "./loaders": "./src/loaders.ts",
     "./registry": "./src/registry.ts",
     "./artifacts": "./src/impl/artifactStore.ts",

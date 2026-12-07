@@ -16,7 +16,8 @@ import {
   StepRunner,
 } from "@liteutils/flow"
 import { ToolExecutionError } from "@liteutils/domain"
-import { getLegacyManifest, getTool, TOOL_INDEX } from "@liteutils/tools-catalog"
+import { getTool, TOOL_INDEX } from "@liteutils/tools-catalog"
+import { getLegacyManifest } from "@liteutils/tools-catalog/legacy"
 import { loadToolModule } from "@liteutils/tools-catalog/loaders"
 import type { ToolExecutorApi } from "@liteutils/services"
 import { recipeCatalog } from "./catalog.ts"

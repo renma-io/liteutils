@@ -11,20 +11,24 @@ import {
 } from "@liteutils/domain"
 import {
   ALL_RECIPE_SLUGS,
-  CATALOG,
   CATALOG_INDEX,
   CATEGORIES,
   RECIPE_INDEX,
   TOOL_INDEX,
   TOOL_MANIFESTS,
   TOOL_REGISTRY,
-  getLegacyManifest,
   getRecipe,
   getTool,
   loadToolDefinition,
   searchTools,
   toolsByCategory,
 } from "@liteutils/tools-catalog"
+import {
+  LEGACY_CATALOG,
+  LEGACY_MANIFEST_BY_SLUG,
+  LEGACY_MANIFESTS,
+  getLegacyManifest,
+} from "@liteutils/tools-catalog/legacy"
 import { TOOL_LOADERS } from "@liteutils/tools-catalog/loaders"
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -86,7 +90,7 @@ describe("category taxonomy", () => {
         )
       }
 
-      for (const drawer of CATALOG.categories) {
+      for (const drawer of LEGACY_CATALOG.categories) {
         const category = TAXONOMY.find(
           (candidate) => candidate.id === LEGACY_CATEGORY_MAP[drawer.id],
         )
@@ -273,22 +277,43 @@ describe("catalog integrity", () => {
     Effect.sync(() => {
       for (const tool of TOOL_MANIFESTS) {
         assert.isTrue(tool.description.trim().length > 0, `${tool.slug} has no description`)
-        assert.isTrue(tool.example.trim().length > 0, `${tool.slug} has no example`)
         assert.isTrue(tool.faq.question.trim().length > 0, `${tool.slug} has no FAQ question`)
         assert.isTrue(tool.faq.answer.trim().length > 0, `${tool.slug} has no FAQ answer`)
-        assert.isTrue(tool.seoTitle.trim().length > 0, `${tool.slug} has no SEO title`)
-        assert.isTrue(tool.seoDescription.trim().length > 0, `${tool.slug} has no SEO description`)
         assert.isTrue(tool.keywords.length > 0, `${tool.slug} has no keywords`)
         assert.include(tool.capabilities, "local-only", `${tool.slug} is not marked local-only`)
+
+        // The full frozen manifest is still the source for the old copy.
+        // The eager slice keeps its exact FAQ and related list; this test
+        // checks both against the full file.
+        const frozen = LEGACY_MANIFEST_BY_SLUG.get(tool.slug)
+        if (frozen !== undefined) {
+          assert.deepEqual(tool.faq, frozen.faq, `${tool.slug} changed its frozen FAQ`)
+          for (const related of frozen.relatedSlugs) {
+            assert.isDefined(
+              getTool(related),
+              `${tool.slug} frozen related slug ${related} no longer resolves`,
+            )
+          }
+          assert.isTrue(frozen.example.trim().length > 0, `${tool.slug} has no example`)
+          assert.isTrue(frozen.seoTitle.trim().length > 0, `${tool.slug} has no SEO title`)
+          assert.isTrue(
+            frozen.seoDescription.trim().length > 0,
+            `${tool.slug} has no SEO description`,
+          )
+        } else {
+          assert.isTrue(tool.example.trim().length > 0, `${tool.slug} has no example`)
+          assert.isTrue(tool.seoTitle.trim().length > 0, `${tool.slug} has no SEO title`)
+          assert.isTrue(
+            tool.seoDescription.trim().length > 0,
+            `${tool.slug} has no SEO description`,
+          )
+        }
 
         const fieldIds = new Set<string>()
         for (const field of tool.fields) {
           assert.isFalse(fieldIds.has(field.id), `${tool.slug} repeats field ${field.id}`)
           fieldIds.add(field.id)
-          assert.isTrue(
-            field.label.trim().length > 0,
-            `${tool.slug} field ${field.id} has no label`,
-          )
+          assert.isTrue(field.id.trim().length > 0, `${tool.slug} field ${field.id} has no id`)
         }
 
         const copy = `${tool.description} ${tool.example} ${tool.faq.answer}`.toLowerCase()
@@ -296,6 +321,18 @@ describe("catalog integrity", () => {
           /coming soon|not implemented|\btodo\b|\bstub\b/.test(copy),
           `${tool.slug} still has placeholder copy`,
         )
+      }
+
+      for (const manifest of LEGACY_MANIFESTS) {
+        assert.isTrue(manifest.example.trim().length > 0, `${manifest.slug} has no example`)
+        assert.isTrue(manifest.seoTitle.trim().length > 0, `${manifest.slug} has no SEO title`)
+        assert.isTrue(
+          manifest.seoDescription.trim().length > 0,
+          `${manifest.slug} has no SEO description`,
+        )
+        for (const field of manifest.fields) {
+          assert.isTrue(field.label.trim().length > 0, `${manifest.slug} has an unlabeled field`)
+        }
       }
     }),
   )

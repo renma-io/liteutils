@@ -1,0 +1,1823 @@
+{
+  "tools": {
+    "pdf-merge": {
+      "faq": {
+        "question": "Does it upload my PDFs?",
+        "answer": "No. The merge happens in this tab."
+      },
+      "relatedSlugs": ["pdf-split", "pdf-compress", "pdf-organizer"],
+      "fields": [["outputName", "text"]]
+    },
+    "pdf-split": {
+      "faq": {
+        "question": "Can I split a scan?",
+        "answer": "Yes. Scans are split by page, not by text."
+      },
+      "relatedSlugs": ["pdf-compress", "pdf-organizer", "pdf-sign"],
+      "fields": [
+        ["mode", "select"],
+        ["ranges", "text"],
+        ["chunkSize", "number"]
+      ]
+    },
+    "pdf-compress": {
+      "faq": {
+        "question": "Will compression blur the text?",
+        "answer": "No. Images may soften; text stays sharp."
+      },
+      "relatedSlugs": ["pdf-organizer", "pdf-sign", "pdf-redact"],
+      "fields": [
+        ["level", "select"],
+        ["outputName", "text"]
+      ]
+    },
+    "pdf-organizer": {
+      "faq": {
+        "question": "Can I undo a reorder?",
+        "answer": "Yes, until you export."
+      },
+      "relatedSlugs": ["pdf-sign", "pdf-redact", "pdf-watermark"],
+      "fields": [
+        ["order", "textarea"],
+        ["outputName", "text"]
+      ]
+    },
+    "pdf-sign": {
+      "faq": {
+        "question": "Is this a certificate signature?",
+        "answer": "No. It is a visual signature, not a cryptographic one."
+      },
+      "relatedSlugs": ["pdf-redact", "pdf-watermark", "pdf-page-numbers"],
+      "fields": [
+        ["signature", "text"],
+        ["page", "number"],
+        ["position", "select"],
+        ["size", "number"],
+        ["style", "select"],
+        ["line", "checkbox"],
+        ["includeDate", "checkbox"],
+        ["color", "color"],
+        ["outputName", "text"]
+      ]
+    },
+    "pdf-redact": {
+      "faq": {
+        "question": "Is the hidden text really gone?",
+        "answer": "Yes. The page is flattened after redaction."
+      },
+      "relatedSlugs": ["pdf-watermark", "pdf-page-numbers", "images-to-pdf"],
+      "fields": [
+        ["search", "text"],
+        ["matchCase", "checkbox"],
+        ["wholeWord", "checkbox"],
+        ["pages", "text"],
+        ["dpi", "number"],
+        ["padding", "number"],
+        ["outputName", "text"]
+      ]
+    },
+    "pdf-watermark": {
+      "faq": {
+        "question": "Can I remove a watermark later?",
+        "answer": "Only from the original file; the export is permanent."
+      },
+      "relatedSlugs": ["pdf-page-numbers", "images-to-pdf", "pdf-to-images"],
+      "fields": [
+        ["text", "text"],
+        ["angle", "number"],
+        ["opacity", "number"],
+        ["size", "number"],
+        ["color", "color"],
+        ["outputName", "text"]
+      ]
+    },
+    "pdf-page-numbers": {
+      "faq": {
+        "question": "Can I skip the cover?",
+        "answer": "Yes. Set the start page."
+      },
+      "relatedSlugs": ["images-to-pdf", "pdf-to-images", "pdf-flatten"],
+      "fields": [
+        ["format", "text"],
+        ["position", "select"],
+        ["startPage", "number"],
+        ["startNumber", "number"],
+        ["fontSize", "number"],
+        ["margin", "number"],
+        ["color", "color"],
+        ["outputName", "text"]
+      ]
+    },
+    "images-to-pdf": {
+      "faq": {
+        "question": "Does it keep image quality?",
+        "answer": "Yes. Pick the page size and fit."
+      },
+      "relatedSlugs": ["pdf-to-images", "pdf-flatten", "pdf-compare"],
+      "fields": [
+        ["pageSize", "select"],
+        ["orientation", "select"],
+        ["fit", "select"],
+        ["margin", "number"],
+        ["background", "color"],
+        ["outputName", "text"]
+      ]
+    },
+    "pdf-to-images": {
+      "faq": {
+        "question": "What DPI should I use?",
+        "answer": "150 for screens, 300 for print."
+      },
+      "relatedSlugs": ["pdf-flatten", "pdf-compare"],
+      "fields": [
+        ["format", "select"],
+        ["dpi", "number"],
+        ["pages", "text"],
+        ["quality", "number"],
+        ["prefix", "text"]
+      ]
+    },
+    "pdf-flatten": {
+      "faq": {
+        "question": "Will the form still be editable?",
+        "answer": "No. Flattening makes it read-only."
+      },
+      "relatedSlugs": ["pdf-compare"],
+      "fields": [
+        ["updateAppearances", "checkbox"],
+        ["removeMetadata", "checkbox"],
+        ["outputName", "text"]
+      ]
+    },
+    "pdf-compare": {
+      "faq": {
+        "question": "Does it compare scans?",
+        "answer": "Only pages with a text layer; image-only scans need OCR."
+      },
+      "relatedSlugs": [],
+      "fields": [
+        ["mode", "select"],
+        ["dpi", "number"],
+        ["includeUnchanged", "checkbox"],
+        ["outputName", "text"]
+      ]
+    },
+    "image-resize": {
+      "faq": {
+        "question": "Will resizing sharpen a blurry photo?",
+        "answer": "No. It only changes dimensions."
+      },
+      "relatedSlugs": ["image-convert", "image-compress", "image-crop"],
+      "fields": [
+        ["mode", "select"],
+        ["width", "number"],
+        ["height", "number"],
+        ["percent", "number"],
+        ["lockAspect", "checkbox"]
+      ]
+    },
+    "image-convert": {
+      "faq": {
+        "question": "Which format is smallest?",
+        "answer": "WebP or AVIF for photos; PNG for flat graphics."
+      },
+      "relatedSlugs": ["image-compress", "image-crop", "image-rotate"],
+      "fields": [
+        ["format", "select"],
+        ["quality", "range"]
+      ]
+    },
+    "image-compress": {
+      "faq": {
+        "question": "Can I compress many images?",
+        "answer": "Yes, with a Stack."
+      },
+      "relatedSlugs": ["image-crop", "image-rotate", "image-watermark"],
+      "fields": [
+        ["format", "select"],
+        ["quality", "range"]
+      ]
+    },
+    "image-crop": {
+      "faq": {
+        "question": "Does it change the original?",
+        "answer": "No. The export is a new file."
+      },
+      "relatedSlugs": ["image-rotate", "image-watermark", "image-to-base64"],
+      "fields": [
+        ["ratio", "select"],
+        ["offsetX", "range"],
+        ["offsetY", "range"]
+      ]
+    },
+    "image-rotate": {
+      "faq": {
+        "question": "Does rotation lose quality?",
+        "answer": "Only if the format re-encodes; PNG stays lossless."
+      },
+      "relatedSlugs": ["image-watermark", "image-to-base64", "image-palette"],
+      "fields": [
+        ["angle", "number"],
+        ["flipHorizontal", "checkbox"],
+        ["flipVertical", "checkbox"]
+      ]
+    },
+    "image-watermark": {
+      "faq": {
+        "question": "Can each image get a different watermark?",
+        "answer": "Not in this version."
+      },
+      "relatedSlugs": ["image-to-base64", "image-palette", "favicon-generator"],
+      "fields": [
+        ["text", "text"],
+        ["opacity", "range"],
+        ["corner", "select"],
+        ["size", "range"]
+      ]
+    },
+    "image-to-base64": {
+      "faq": {
+        "question": "When should I use a data URI?",
+        "answer": "For small icons and prototypes; large images bloat the HTML."
+      },
+      "relatedSlugs": ["image-palette", "favicon-generator", "remove-background"],
+      "fields": []
+    },
+    "image-palette": {
+      "faq": {
+        "question": "Can I lock a color?",
+        "answer": "Not yet. Copy the hex you want to keep."
+      },
+      "relatedSlugs": ["favicon-generator", "remove-background", "screenshot-studio"],
+      "fields": [["colors", "range"]]
+    },
+    "favicon-generator": {
+      "faq": {
+        "question": "Do I need a square source?",
+        "answer": "Yes. Non-square art is padded."
+      },
+      "relatedSlugs": ["remove-background", "screenshot-studio", "image-compare"],
+      "fields": [
+        ["letter", "text"],
+        ["background", "color"],
+        ["shape", "select"]
+      ]
+    },
+    "remove-background": {
+      "faq": {
+        "question": "Does it work on busy backgrounds?",
+        "answer": "It is tuned for plain, high-contrast backgrounds."
+      },
+      "relatedSlugs": ["screenshot-studio", "image-compare"],
+      "fields": [["tolerance", "range"]]
+    },
+    "screenshot-studio": {
+      "faq": {
+        "question": "Can I use my own background?",
+        "answer": "Yes. Drop an image or pick a paper color."
+      },
+      "relatedSlugs": ["image-compare"],
+      "fields": [
+        ["padding", "number"],
+        ["background", "color"],
+        ["caption", "text"],
+        ["shadow", "checkbox"],
+        ["radius", "number"]
+      ]
+    },
+    "image-compare": {
+      "faq": {
+        "question": "Does it align the images automatically?",
+        "answer": "No. Both should be the same size."
+      },
+      "relatedSlugs": [],
+      "fields": [
+        ["mode", "select"],
+        ["gap", "number"]
+      ]
+    },
+    "video-trim": {
+      "faq": {
+        "question": "Is the trim lossless?",
+        "answer": "It re-encodes in the browser; keep the original."
+      },
+      "relatedSlugs": ["video-converter", "extract-audio", "audio-trimmer"],
+      "fields": [
+        ["start", "number"],
+        ["end", "number"],
+        ["quality", "select"],
+        ["fps", "number"]
+      ]
+    },
+    "video-converter": {
+      "faq": {
+        "question": "Why is conversion slow?",
+        "answer": "Encoding is CPU-heavy and runs locally."
+      },
+      "relatedSlugs": ["extract-audio", "audio-trimmer", "audio-converter"],
+      "fields": [
+        ["format", "select"],
+        ["quality", "select"],
+        ["fps", "number"]
+      ]
+    },
+    "extract-audio": {
+      "faq": {
+        "question": "Can I trim while extracting?",
+        "answer": "Yes. Set the start and end."
+      },
+      "relatedSlugs": ["audio-trimmer", "audio-converter", "normalize-audio"],
+      "fields": [
+        ["start", "number"],
+        ["end", "number"]
+      ]
+    },
+    "audio-trimmer": {
+      "faq": {
+        "question": "Does it keep the sample rate?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["audio-converter", "normalize-audio", "video-to-gif"],
+      "fields": [
+        ["start", "number"],
+        ["end", "number"]
+      ]
+    },
+    "audio-converter": {
+      "faq": {
+        "question": "Can it export MP3?",
+        "answer": "Browsers cannot encode MP3 reliably; WAV is the safe output."
+      },
+      "relatedSlugs": ["normalize-audio", "video-to-gif", "gif-frames"],
+      "fields": [["sampleRate", "select"]]
+    },
+    "normalize-audio": {
+      "faq": {
+        "question": "Does normalization change the tone?",
+        "answer": "No. It applies gain."
+      },
+      "relatedSlugs": ["video-to-gif", "gif-frames", "voice-recorder"],
+      "fields": [["targetPeak", "number"]]
+    },
+    "video-to-gif": {
+      "faq": {
+        "question": "Why is the GIF large?",
+        "answer": "GIF has a limited palette; shorten or resize."
+      },
+      "relatedSlugs": ["gif-frames", "voice-recorder", "audio-waveform"],
+      "fields": [
+        ["start", "number"],
+        ["end", "number"],
+        ["fps", "number"],
+        ["width", "number"],
+        ["loop", "checkbox"]
+      ]
+    },
+    "gif-frames": {
+      "faq": {
+        "question": "Can I rebuild the GIF?",
+        "answer": "Yes, with Photo to Paper or a future GIF tool."
+      },
+      "relatedSlugs": ["voice-recorder", "audio-waveform", "mute-video"],
+      "fields": [
+        ["maxFrames", "number"],
+        ["fps", "number"]
+      ]
+    },
+    "voice-recorder": {
+      "faq": {
+        "question": "Where is the recording stored?",
+        "answer": "In memory until you download it."
+      },
+      "relatedSlugs": ["audio-waveform", "mute-video", "video-resize"],
+      "fields": [
+        ["duration", "number"],
+        ["quality", "select"]
+      ]
+    },
+    "audio-waveform": {
+      "faq": {
+        "question": "Can I export a transparent waveform?",
+        "answer": "Yes. PNG with alpha."
+      },
+      "relatedSlugs": ["mute-video", "video-resize"],
+      "fields": [
+        ["width", "number"],
+        ["height", "number"],
+        ["color", "color"],
+        ["background", "color"],
+        ["transparent", "checkbox"]
+      ]
+    },
+    "mute-video": {
+      "faq": {
+        "question": "Does it remove the audio track?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["video-resize"],
+      "fields": [
+        ["quality", "select"],
+        ["fps", "number"]
+      ]
+    },
+    "video-resize": {
+      "faq": {
+        "question": "Does resizing reduce file size?",
+        "answer": "Usually. Bitrate and codec matter more."
+      },
+      "relatedSlugs": [],
+      "fields": [
+        ["width", "number"],
+        ["height", "number"],
+        ["fps", "number"],
+        ["quality", "select"]
+      ]
+    },
+    "json-format": {
+      "faq": {
+        "question": "Does it validate as it formats?",
+        "answer": "Yes. Invalid JSON shows the line and column."
+      },
+      "relatedSlugs": ["json-to-csv", "csv-to-json", "csv-cleaner"],
+      "fields": [
+        ["indent", "select"],
+        ["minify", "checkbox"]
+      ]
+    },
+    "json-to-csv": {
+      "faq": {
+        "question": "What happens to nested objects?",
+        "answer": "They become dot-path columns."
+      },
+      "relatedSlugs": ["csv-to-json", "csv-cleaner", "regex-tester"],
+      "fields": [["delimiter", "select"]]
+    },
+    "csv-to-json": {
+      "faq": {
+        "question": "Can I infer numbers?",
+        "answer": "Yes. Enable type inference in the options."
+      },
+      "relatedSlugs": ["csv-cleaner", "regex-tester", "text-diff"],
+      "fields": [
+        ["delimiter", "select"],
+        ["inferTypes", "checkbox"]
+      ]
+    },
+    "csv-cleaner": {
+      "faq": {
+        "question": "Does it change my original file?",
+        "answer": "No. Download the cleaned copy."
+      },
+      "relatedSlugs": ["regex-tester", "text-diff", "hash-generate"],
+      "fields": [
+        ["delimiter", "select"],
+        ["trim", "checkbox"],
+        ["dropEmpty", "checkbox"],
+        ["dedupe", "checkbox"],
+        ["rename", "text"],
+        ["splitColumns", "text"],
+        ["splitDelimiter", "text"]
+      ]
+    },
+    "regex-tester": {
+      "faq": {
+        "question": "Which regex flavor?",
+        "answer": "JavaScript regular expressions."
+      },
+      "relatedSlugs": ["text-diff", "hash-generate", "jwt-decoder"],
+      "fields": [
+        ["pattern", "text"],
+        ["flags", "text"],
+        ["replacement", "text"]
+      ]
+    },
+    "text-diff": {
+      "faq": {
+        "question": "Can I ignore whitespace?",
+        "answer": "Yes. Turn on the whitespace option."
+      },
+      "relatedSlugs": ["hash-generate", "jwt-decoder", "base64"],
+      "fields": [
+        ["before", "textarea"],
+        ["after", "textarea"],
+        ["ignoreWhitespace", "checkbox"]
+      ]
+    },
+    "hash-generate": {
+      "faq": {
+        "question": "Is hashing encryption?",
+        "answer": "No. It is one-way."
+      },
+      "relatedSlugs": ["jwt-decoder", "base64", "url-encoder"],
+      "fields": [
+        ["algorithm", "select"],
+        ["source", "select"],
+        ["secret", "text"]
+      ]
+    },
+    "jwt-decoder": {
+      "faq": {
+        "question": "Does it verify the signature?",
+        "answer": "It can verify HMAC when you supply the secret."
+      },
+      "relatedSlugs": ["base64", "url-encoder", "url-decoder"],
+      "fields": [["secret", "text"]]
+    },
+    "base64": {
+      "faq": {
+        "question": "Is Base64 encryption?",
+        "answer": "No. It is encoding, not secrecy."
+      },
+      "relatedSlugs": ["url-encoder", "url-decoder", "sql-formatter"],
+      "fields": [
+        ["mode", "select"],
+        ["urlSafe", "checkbox"],
+        ["dataUrl", "checkbox"]
+      ]
+    },
+    "url-encoder": {
+      "faq": {
+        "question": "Should I encode the whole URL?",
+        "answer": "No. Encode values, not separators."
+      },
+      "relatedSlugs": ["url-decoder", "sql-formatter"],
+      "fields": [
+        ["mode", "select"],
+        ["spaceAsPlus", "checkbox"]
+      ]
+    },
+    "url-decoder": {
+      "faq": {
+        "question": "Does a plus sign become a space?",
+        "answer": "Yes, in query strings."
+      },
+      "relatedSlugs": ["sql-formatter"],
+      "fields": [
+        ["mode", "select"],
+        ["plusAsSpace", "checkbox"]
+      ]
+    },
+    "sql-formatter": {
+      "faq": {
+        "question": "Does it execute SQL?",
+        "answer": "Never. It only formats text."
+      },
+      "relatedSlugs": [],
+      "fields": []
+    },
+    "word-count": {
+      "faq": {
+        "question": "Does it count emoji?",
+        "answer": "Each emoji counts as one character cluster."
+      },
+      "relatedSlugs": ["case-converter", "find-replace", "remove-duplicate-lines"],
+      "fields": [["wpm", "number"]]
+    },
+    "case-converter": {
+      "faq": {
+        "question": "Can I convert to camelCase?",
+        "answer": "Yes, plus snake, kebab, and constant."
+      },
+      "relatedSlugs": ["find-replace", "remove-duplicate-lines", "sort-lines"],
+      "fields": [["mode", "select"]]
+    },
+    "find-replace": {
+      "faq": {
+        "question": "Can I use capture groups?",
+        "answer": "Yes, in regex mode."
+      },
+      "relatedSlugs": ["remove-duplicate-lines", "sort-lines", "markdown-preview"],
+      "fields": [
+        ["search", "text"],
+        ["replace", "text"],
+        ["mode", "select"],
+        ["flags", "text"],
+        ["all", "checkbox"]
+      ]
+    },
+    "remove-duplicate-lines": {
+      "faq": {
+        "question": "Is the order preserved?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["sort-lines", "markdown-preview", "markdown-to-html"],
+      "fields": [
+        ["trim", "checkbox"],
+        ["ignoreCase", "checkbox"]
+      ]
+    },
+    "sort-lines": {
+      "faq": {
+        "question": "Can I sort case-insensitively?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["markdown-preview", "markdown-to-html", "slug-generator"],
+      "fields": [
+        ["order", "select"],
+        ["direction", "select"],
+        ["ignoreCase", "checkbox"]
+      ]
+    },
+    "markdown-preview": {
+      "faq": {
+        "question": "Is the HTML sanitized?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["markdown-to-html", "slug-generator", "reading-time"],
+      "fields": []
+    },
+    "markdown-to-html": {
+      "faq": {
+        "question": "Does it keep tables?",
+        "answer": "Yes. GitHub-style tables are supported."
+      },
+      "relatedSlugs": ["slug-generator", "reading-time", "flashcards"],
+      "fields": [["title", "text"]]
+    },
+    "slug-generator": {
+      "faq": {
+        "question": "Does it handle accents?",
+        "answer": "Yes. They are transliterated."
+      },
+      "relatedSlugs": ["reading-time", "flashcards", "lorem-ipsum"],
+      "fields": [["separator", "select"]]
+    },
+    "reading-time": {
+      "faq": {
+        "question": "What reading speed is used?",
+        "answer": "200 words per minute, adjustable."
+      },
+      "relatedSlugs": ["flashcards", "lorem-ipsum", "text-cleaner"],
+      "fields": [
+        ["wpm", "number"],
+        ["speakingWpm", "number"]
+      ]
+    },
+    "flashcards": {
+      "faq": {
+        "question": "Does it save my deck?",
+        "answer": "Only in the tab until you export or clear it."
+      },
+      "relatedSlugs": ["lorem-ipsum", "text-cleaner"],
+      "fields": [["separator", "text"]]
+    },
+    "lorem-ipsum": {
+      "faq": {
+        "question": "Is it real Latin?",
+        "answer": "It is classic filler text, not a translation."
+      },
+      "relatedSlugs": ["text-cleaner"],
+      "fields": [
+        ["paragraphs", "number"],
+        ["sentencesPerParagraph", "number"]
+      ]
+    },
+    "text-cleaner": {
+      "faq": {
+        "question": "Can I remove smart quotes?",
+        "answer": "Yes. Turn on punctuation cleanup."
+      },
+      "relatedSlugs": [],
+      "fields": [
+        ["trim", "checkbox"],
+        ["removeEmpty", "checkbox"],
+        ["punctuation", "checkbox"],
+        ["collapseSpaces", "checkbox"],
+        ["dedupe", "checkbox"],
+        ["sort", "checkbox"]
+      ]
+    },
+    "color-tools": {
+      "faq": {
+        "question": "Can I pick from an image?",
+        "answer": "Yes. Drop an image and sample it."
+      },
+      "relatedSlugs": ["contrast-checker", "palette-generator", "gradient-generator"],
+      "fields": [
+        ["color", "color"],
+        ["name", "text"]
+      ]
+    },
+    "contrast-checker": {
+      "faq": {
+        "question": "Does it check APCA?",
+        "answer": "Not yet. WCAG 2.1 is included."
+      },
+      "relatedSlugs": ["palette-generator", "gradient-generator", "css-shadow"],
+      "fields": [
+        ["foreground", "color"],
+        ["background", "color"]
+      ]
+    },
+    "palette-generator": {
+      "faq": {
+        "question": "Can I export CSS variables?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["gradient-generator", "css-shadow", "border-radius"],
+      "fields": [
+        ["base", "color"],
+        ["harmony", "select"],
+        ["steps", "number"]
+      ]
+    },
+    "gradient-generator": {
+      "faq": {
+        "question": "Can I copy the CSS?",
+        "answer": "Yes, in one click."
+      },
+      "relatedSlugs": ["css-shadow", "border-radius", "type-scale"],
+      "fields": [
+        ["type", "select"],
+        ["angle", "number"],
+        ["shape", "select"],
+        ["position", "text"],
+        ["colors", "textarea"]
+      ]
+    },
+    "css-shadow": {
+      "faq": {
+        "question": "Does it support inset shadows?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["border-radius", "type-scale", "px-to-rem"],
+      "fields": [["inset", "checkbox"]]
+    },
+    "border-radius": {
+      "faq": {
+        "question": "Can I make a blob?",
+        "answer": "Yes. Use the organic mode."
+      },
+      "relatedSlugs": ["type-scale", "px-to-rem", "svg-optimizer"],
+      "fields": [
+        ["mode", "select"],
+        ["unit", "select"],
+        ["topLeft", "number"],
+        ["topRight", "number"],
+        ["bottomRight", "number"],
+        ["bottomLeft", "number"]
+      ]
+    },
+    "type-scale": {
+      "faq": {
+        "question": "Can I use a custom base?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["px-to-rem", "svg-optimizer", "svg-to-png"],
+      "fields": [
+        ["base", "number"],
+        ["ratio", "number"],
+        ["steps", "number"]
+      ]
+    },
+    "px-to-rem": {
+      "faq": {
+        "question": "Does it handle nested em?",
+        "answer": "It uses the parent size you provide."
+      },
+      "relatedSlugs": ["svg-optimizer", "svg-to-png", "css-pattern-generator"],
+      "fields": [
+        ["value", "number"],
+        ["unit", "select"],
+        ["root", "number"],
+        ["parent", "number"]
+      ]
+    },
+    "svg-optimizer": {
+      "faq": {
+        "question": "Will it break animations?",
+        "answer": "It preserves animation elements."
+      },
+      "relatedSlugs": ["svg-to-png", "css-pattern-generator", "color-blindness-simulator"],
+      "fields": [["stripMetadata", "checkbox"]]
+    },
+    "svg-to-png": {
+      "faq": {
+        "question": "Does it keep transparency?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["css-pattern-generator", "color-blindness-simulator"],
+      "fields": [
+        ["width", "number"],
+        ["height", "number"],
+        ["background", "color"],
+        ["transparent", "checkbox"]
+      ]
+    },
+    "css-pattern-generator": {
+      "faq": {
+        "question": "Are the patterns pure CSS?",
+        "answer": "Yes. No images."
+      },
+      "relatedSlugs": ["color-blindness-simulator"],
+      "fields": [
+        ["pattern", "select"],
+        ["size", "number"],
+        ["foreground", "color"],
+        ["background", "color"]
+      ]
+    },
+    "color-blindness-simulator": {
+      "faq": {
+        "question": "Which types are included?",
+        "answer": "Protanopia, deuteranopia, tritanopia, and achromatopsia."
+      },
+      "relatedSlugs": [],
+      "fields": [["simulation", "select"]]
+    },
+    "loan-calculator": {
+      "faq": {
+        "question": "Can I add extra payments?",
+        "answer": "Yes, and see the payoff month."
+      },
+      "relatedSlugs": ["compound-interest", "savings-goal", "tip-split"],
+      "fields": [
+        ["principal", "number"],
+        ["annualRate", "number"],
+        ["years", "number"],
+        ["extraPayment", "number"]
+      ]
+    },
+    "compound-interest": {
+      "faq": {
+        "question": "Can I change the compounding frequency?",
+        "answer": "Yes, annual to daily."
+      },
+      "relatedSlugs": ["savings-goal", "tip-split", "salary-converter"],
+      "fields": [
+        ["principal", "number"],
+        ["annualRate", "number"],
+        ["years", "number"],
+        ["frequency", "select"],
+        ["monthlyContribution", "number"]
+      ]
+    },
+    "savings-goal": {
+      "faq": {
+        "question": "Does it include interest?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["tip-split", "salary-converter", "vat-calculator"],
+      "fields": [
+        ["target", "number"],
+        ["current", "number"],
+        ["annualRate", "number"],
+        ["years", "number"]
+      ]
+    },
+    "tip-split": {
+      "faq": {
+        "question": "Does it handle uneven splits?",
+        "answer": "Not yet. It splits evenly."
+      },
+      "relatedSlugs": ["salary-converter", "vat-calculator", "invoice-generator"],
+      "fields": [
+        ["bill", "number"],
+        ["tipPercent", "number"],
+        ["people", "number"],
+        ["taxPercent", "number"]
+      ]
+    },
+    "salary-converter": {
+      "faq": {
+        "question": "Does it include unpaid leave?",
+        "answer": "Add your actual weeks."
+      },
+      "relatedSlugs": ["vat-calculator", "invoice-generator", "quote-generator"],
+      "fields": [
+        ["mode", "select"],
+        ["hourlyRate", "number"],
+        ["annualSalary", "number"],
+        ["hoursPerWeek", "number"],
+        ["weeksPerYear", "number"]
+      ]
+    },
+    "vat-calculator": {
+      "faq": {
+        "question": "Can I work backwards from a gross price?",
+        "answer": "Yes. Choose inclusive."
+      },
+      "relatedSlugs": ["invoice-generator", "quote-generator", "receipt-generator"],
+      "fields": [
+        ["amount", "number"],
+        ["rate", "number"],
+        ["mode", "select"]
+      ]
+    },
+    "invoice-generator": {
+      "faq": {
+        "question": "Does it store my client data?",
+        "answer": "Only in this tab until you clear it."
+      },
+      "relatedSlugs": ["quote-generator", "receipt-generator", "profit-margin"],
+      "fields": [
+        ["clientName", "text"],
+        ["invoiceNumber", "text"],
+        ["date", "text"],
+        ["lineItems", "textarea"],
+        ["taxPercent", "number"],
+        ["discountPercent", "number"],
+        ["notes", "textarea"]
+      ]
+    },
+    "quote-generator": {
+      "faq": {
+        "question": "Can I convert a quote to an invoice?",
+        "answer": "Not yet. Export and duplicate."
+      },
+      "relatedSlugs": ["receipt-generator", "profit-margin", "roi-calculator"],
+      "fields": [
+        ["clientName", "text"],
+        ["quoteNumber", "text"],
+        ["date", "text"],
+        ["validityDays", "number"],
+        ["lineItems", "textarea"],
+        ["taxPercent", "number"],
+        ["discountPercent", "number"],
+        ["notes", "textarea"]
+      ]
+    },
+    "receipt-generator": {
+      "faq": {
+        "question": "Can I add a logo?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["profit-margin", "roi-calculator", "unit-price"],
+      "fields": [
+        ["payer", "text"],
+        ["amount", "number"],
+        ["date", "text"],
+        ["method", "select"],
+        ["note", "textarea"]
+      ]
+    },
+    "profit-margin": {
+      "faq": {
+        "question": "What is the difference between margin and markup?",
+        "answer": "Margin is profit/revenue; markup is profit/cost."
+      },
+      "relatedSlugs": ["roi-calculator", "unit-price"],
+      "fields": [
+        ["cost", "number"],
+        ["price", "number"]
+      ]
+    },
+    "roi-calculator": {
+      "faq": {
+        "question": "Does it account for inflation?",
+        "answer": "No. Use real values if you need that."
+      },
+      "relatedSlugs": ["unit-price"],
+      "fields": [
+        ["initial", "number"],
+        ["final", "number"],
+        ["years", "number"]
+      ]
+    },
+    "unit-price": {
+      "faq": {
+        "question": "Can I compare different units?",
+        "answer": "Only compatible units."
+      },
+      "relatedSlugs": [],
+      "fields": [
+        ["priceA", "number"],
+        ["sizeA", "number"],
+        ["unitA", "select"],
+        ["priceB", "number"],
+        ["sizeB", "number"],
+        ["unitB", "select"]
+      ]
+    },
+    "zip-create": {
+      "faq": {
+        "question": "Is the ZIP compressed?",
+        "answer": "It uses standard deflate where possible."
+      },
+      "relatedSlugs": ["zip-tool", "batch-rename", "duplicate-files"],
+      "fields": [
+        ["archiveName", "text"],
+        ["level", "select"]
+      ]
+    },
+    "zip-tool": {
+      "faq": {
+        "question": "Can I preview files first?",
+        "answer": "Yes, for text and images."
+      },
+      "relatedSlugs": ["batch-rename", "duplicate-files", "file-compare"],
+      "fields": [["entries", "textarea"]]
+    },
+    "batch-rename": {
+      "faq": {
+        "question": "Can I use photo dates?",
+        "answer": "Not yet."
+      },
+      "relatedSlugs": ["duplicate-files", "file-compare", "file-inspector"],
+      "fields": [
+        ["pattern", "text"],
+        ["start", "number"],
+        ["padding", "number"],
+        ["archiveName", "text"]
+      ]
+    },
+    "duplicate-files": {
+      "faq": {
+        "question": "Does it compare names?",
+        "answer": "No. Content hash only."
+      },
+      "relatedSlugs": ["file-compare", "file-inspector", "file-type-detector"],
+      "fields": [["algorithm", "select"]]
+    },
+    "file-compare": {
+      "faq": {
+        "question": "Can it compare large files?",
+        "answer": "It streams the hash."
+      },
+      "relatedSlugs": ["file-inspector", "file-type-detector", "zip-browser"],
+      "fields": []
+    },
+    "file-inspector": {
+      "faq": {
+        "question": "Does it trust the extension?",
+        "answer": "No. It reads the magic bytes."
+      },
+      "relatedSlugs": ["file-type-detector", "zip-browser", "folder-inspector"],
+      "fields": []
+    },
+    "file-type-detector": {
+      "faq": {
+        "question": "How many formats?",
+        "answer": "Common images, documents, archives, audio, and video."
+      },
+      "relatedSlugs": ["zip-browser", "folder-inspector", "file-hash"],
+      "fields": []
+    },
+    "zip-browser": {
+      "faq": {
+        "question": "Can I open nested ZIPs?",
+        "answer": "Yes, one level at a time."
+      },
+      "relatedSlugs": ["folder-inspector", "file-hash", "hex-viewer"],
+      "fields": [["maxEntries", "number"]]
+    },
+    "folder-inspector": {
+      "faq": {
+        "question": "Does it upload the folder?",
+        "answer": "No. The browser reads it locally."
+      },
+      "relatedSlugs": ["file-hash", "hex-viewer", "batch-images"],
+      "fields": [["sortBy", "select"]]
+    },
+    "file-hash": {
+      "faq": {
+        "question": "Can I verify a download?",
+        "answer": "Yes. Paste the published checksum."
+      },
+      "relatedSlugs": ["hex-viewer", "batch-images"],
+      "fields": [
+        ["algorithm", "select"],
+        ["uppercase", "checkbox"]
+      ]
+    },
+    "hex-viewer": {
+      "faq": {
+        "question": "Can I edit bytes?",
+        "answer": "Not yet. This is a read-only inspector."
+      },
+      "relatedSlugs": ["batch-images"],
+      "fields": [
+        ["search", "text"],
+        ["bytes", "number"]
+      ]
+    },
+    "batch-images": {
+      "faq": {
+        "question": "Can I set a different size per image?",
+        "answer": "Not yet. One recipe per stack."
+      },
+      "relatedSlugs": [],
+      "fields": [
+        ["archiveName", "text"],
+        ["format", "select"],
+        ["maxWidth", "number"],
+        ["quality", "number"]
+      ]
+    },
+    "password-generator": {
+      "faq": {
+        "question": "Are passwords generated locally?",
+        "answer": "Yes. Nothing is sent."
+      },
+      "relatedSlugs": ["passphrase-generator", "uuid-generator", "encrypt-text"],
+      "fields": [
+        ["length", "number"],
+        ["uppercase", "checkbox"],
+        ["lowercase", "checkbox"],
+        ["digits", "checkbox"],
+        ["symbols", "checkbox"],
+        ["excludeAmbiguous", "checkbox"]
+      ]
+    },
+    "passphrase-generator": {
+      "faq": {
+        "question": "How many words should I use?",
+        "answer": "Four to six for most accounts."
+      },
+      "relatedSlugs": ["uuid-generator", "encrypt-text", "decrypt-text"],
+      "fields": [
+        ["words", "number"],
+        ["separator", "text"],
+        ["capitalize", "checkbox"]
+      ]
+    },
+    "uuid-generator": {
+      "faq": {
+        "question": "Which version should I use?",
+        "answer": "v7 for sortable IDs, v4 for random."
+      },
+      "relatedSlugs": ["encrypt-text", "decrypt-text", "encrypt-file"],
+      "fields": [
+        ["version", "select"],
+        ["count", "number"]
+      ]
+    },
+    "encrypt-text": {
+      "faq": {
+        "question": "Which cipher?",
+        "answer": "AES-256-GCM with a key derived from your passphrase."
+      },
+      "relatedSlugs": ["decrypt-text", "encrypt-file", "decrypt-file"],
+      "fields": [["passphrase", "text"]]
+    },
+    "decrypt-text": {
+      "faq": {
+        "question": "Can I recover a lost passphrase?",
+        "answer": "No. There is no server-side key."
+      },
+      "relatedSlugs": ["encrypt-file", "decrypt-file", "exif-viewer"],
+      "fields": [["passphrase", "text"]]
+    },
+    "encrypt-file": {
+      "faq": {
+        "question": "Is the file uploaded?",
+        "answer": "No. Encryption happens in the browser."
+      },
+      "relatedSlugs": ["decrypt-file", "exif-viewer", "exif-remover"],
+      "fields": [["passphrase", "text"]]
+    },
+    "decrypt-file": {
+      "faq": {
+        "question": "Can I decrypt on another device?",
+        "answer": "Yes, with the same passphrase."
+      },
+      "relatedSlugs": ["exif-viewer", "exif-remover", "jwt-inspect"],
+      "fields": [["passphrase", "text"]]
+    },
+    "exif-viewer": {
+      "faq": {
+        "question": "Does it upload the photo?",
+        "answer": "No."
+      },
+      "relatedSlugs": ["exif-remover", "jwt-inspect", "totp-generator"],
+      "fields": []
+    },
+    "exif-remover": {
+      "faq": {
+        "question": "Does it re-encode the image?",
+        "answer": "No. Metadata is stripped from the container."
+      },
+      "relatedSlugs": ["jwt-inspect", "totp-generator", "text-redactor"],
+      "fields": []
+    },
+    "jwt-inspect": {
+      "faq": {
+        "question": "Does it verify signatures?",
+        "answer": "It can verify HMAC with a secret."
+      },
+      "relatedSlugs": ["totp-generator", "text-redactor"],
+      "fields": [["secret", "text"]]
+    },
+    "totp-generator": {
+      "faq": {
+        "question": "Are codes generated offline?",
+        "answer": "Yes. The clock is your device clock."
+      },
+      "relatedSlugs": ["text-redactor"],
+      "fields": [["secret", "text"]]
+    },
+    "text-redactor": {
+      "faq": {
+        "question": "Can I restore the redaction?",
+        "answer": "No. Keep the original."
+      },
+      "relatedSlugs": [],
+      "fields": [
+        ["redactEmails", "checkbox"],
+        ["redactPhones", "checkbox"],
+        ["redactCards", "checkbox"],
+        ["redactNames", "checkbox"]
+      ]
+    },
+    "unit-converter": {
+      "faq": {
+        "question": "Does it support cooking units?",
+        "answer": "Yes. The Kitchen tools use the same table."
+      },
+      "relatedSlugs": ["timezone-converter", "number-base-converter", "roman-numeral-converter"],
+      "fields": [
+        ["category", "select"],
+        ["value", "number"],
+        ["fromUnit", "select"],
+        ["toUnit", "select"]
+      ]
+    },
+    "timezone-converter": {
+      "faq": {
+        "question": "Does it handle daylight saving?",
+        "answer": "Yes, through the IANA database."
+      },
+      "relatedSlugs": [
+        "number-base-converter",
+        "roman-numeral-converter",
+        "fuel-economy-converter"
+      ],
+      "fields": [
+        ["date", "text"],
+        ["time", "text"],
+        ["sourceZone", "select"],
+        ["zones", "text"]
+      ]
+    },
+    "number-base-converter": {
+      "faq": {
+        "question": "Does it handle large integers?",
+        "answer": "Yes, with BigInt."
+      },
+      "relatedSlugs": ["roman-numeral-converter", "fuel-economy-converter", "typography-converter"],
+      "fields": [
+        ["value", "text"],
+        ["fromBase", "number"],
+        ["toBase", "number"]
+      ]
+    },
+    "roman-numeral-converter": {
+      "faq": {
+        "question": "What is the range?",
+        "answer": "1–3999."
+      },
+      "relatedSlugs": ["fuel-economy-converter", "typography-converter", "date-difference"],
+      "fields": [
+        ["mode", "select"],
+        ["value", "text"]
+      ]
+    },
+    "fuel-economy-converter": {
+      "faq": {
+        "question": "Can I estimate trip cost?",
+        "answer": "Add a fuel price."
+      },
+      "relatedSlugs": ["typography-converter", "date-difference", "age-calculator"],
+      "fields": [
+        ["value", "number"],
+        ["fromUnit", "select"],
+        ["distance", "number"],
+        ["distanceUnit", "select"],
+        ["fuelPrice", "number"],
+        ["priceUnit", "select"]
+      ]
+    },
+    "typography-converter": {
+      "faq": {
+        "question": "Does it handle a custom root?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["date-difference", "age-calculator", "percentage-calculator"],
+      "fields": [
+        ["value", "number"],
+        ["fromUnit", "select"],
+        ["toUnit", "select"],
+        ["rootSize", "number"],
+        ["parentSize", "number"]
+      ]
+    },
+    "date-difference": {
+      "faq": {
+        "question": "Can I skip weekends?",
+        "answer": "Yes. Use business days."
+      },
+      "relatedSlugs": ["age-calculator", "percentage-calculator", "random-picker"],
+      "fields": [
+        ["start", "text"],
+        ["end", "text"],
+        ["businessDays", "checkbox"]
+      ]
+    },
+    "age-calculator": {
+      "faq": {
+        "question": "Does it handle leap days?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["percentage-calculator", "random-picker", "qr-generator"],
+      "fields": [
+        ["birthDate", "text"],
+        ["asOf", "text"]
+      ]
+    },
+    "percentage-calculator": {
+      "faq": {
+        "question": "Can I calculate a reverse percentage?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["random-picker", "qr-generator", "qr-scanner"],
+      "fields": [
+        ["mode", "select"],
+        ["percent", "number"],
+        ["value", "number"],
+        ["from", "number"],
+        ["to", "number"]
+      ]
+    },
+    "random-picker": {
+      "faq": {
+        "question": "Is it cryptographically random?",
+        "answer": "It uses the browser's secure random source."
+      },
+      "relatedSlugs": ["qr-generator", "qr-scanner"],
+      "fields": [
+        ["items", "textarea"],
+        ["count", "number"],
+        ["showOrder", "checkbox"]
+      ]
+    },
+    "qr-generator": {
+      "faq": {
+        "question": "Can I download SVG?",
+        "answer": "Yes, for crisp print."
+      },
+      "relatedSlugs": ["qr-scanner"],
+      "fields": [
+        ["mode", "select"],
+        ["text", "textarea"],
+        ["url", "text"],
+        ["wifiSsid", "text"],
+        ["wifiPassword", "text"],
+        ["wifiSecurity", "select"],
+        ["wifiHidden", "checkbox"],
+        ["size", "number"],
+        ["errorCorrection", "select"]
+      ]
+    },
+    "qr-scanner": {
+      "faq": {
+        "question": "Does the camera feed leave my device?",
+        "answer": "No."
+      },
+      "relatedSlugs": [],
+      "fields": [["payload", "text"]]
+    },
+    "recipe-scaler": {
+      "faq": {
+        "question": "Does it convert units?",
+        "answer": "It keeps the unit and scales the number."
+      },
+      "relatedSlugs": ["baking-pan-converter", "ingredient-converter", "coffee-ratio"],
+      "fields": [
+        ["fromServings", "number"],
+        ["toServings", "number"]
+      ]
+    },
+    "baking-pan-converter": {
+      "faq": {
+        "question": "Does it keep the depth?",
+        "answer": "It matches volume when depths differ."
+      },
+      "relatedSlugs": ["ingredient-converter", "coffee-ratio", "sourdough-hydration"],
+      "fields": [
+        ["shape", "select"],
+        ["diameter", "number"],
+        ["depth", "number"]
+      ]
+    },
+    "ingredient-converter": {
+      "faq": {
+        "question": "Why do densities vary?",
+        "answer": "Brand, grind, and packing change the weight."
+      },
+      "relatedSlugs": ["coffee-ratio", "sourdough-hydration", "pizza-dough"],
+      "fields": [
+        ["ingredient", "select"],
+        ["amount", "number"],
+        ["unit", "select"]
+      ]
+    },
+    "coffee-ratio": {
+      "faq": {
+        "question": "What ratio for pour-over?",
+        "answer": "Start at 1:16."
+      },
+      "relatedSlugs": ["sourdough-hydration", "pizza-dough", "brine-calculator"],
+      "fields": [
+        ["coffee", "number"],
+        ["ratio", "text"],
+        ["water", "number"]
+      ]
+    },
+    "sourdough-hydration": {
+      "faq": {
+        "question": "Does starter count as flour and water?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["pizza-dough", "brine-calculator", "oven-temperature-converter"],
+      "fields": [
+        ["flour", "number"],
+        ["hydration", "number"],
+        ["starter", "number"],
+        ["starterHydration", "number"],
+        ["salt", "number"]
+      ]
+    },
+    "pizza-dough": {
+      "faq": {
+        "question": "What hydration for Neapolitan?",
+        "answer": "Start at 60–65%."
+      },
+      "relatedSlugs": ["brine-calculator", "oven-temperature-converter", "cooking-time"],
+      "fields": [
+        ["balls", "number"],
+        ["ballWeight", "number"],
+        ["hydration", "number"],
+        ["salt", "number"],
+        ["yeast", "number"]
+      ]
+    },
+    "brine-calculator": {
+      "faq": {
+        "question": "Should I use weight or volume?",
+        "answer": "Weight is more accurate."
+      },
+      "relatedSlugs": ["oven-temperature-converter", "cooking-time", "serving-planner"],
+      "fields": [
+        ["mode", "select"],
+        ["water", "number"],
+        ["salt", "number"],
+        ["food", "number"]
+      ]
+    },
+    "oven-temperature-converter": {
+      "faq": {
+        "question": "Does it adjust for fan ovens?",
+        "answer": "Yes. Subtract 20°C."
+      },
+      "relatedSlugs": ["cooking-time", "serving-planner", "grocery-scaler"],
+      "fields": [
+        ["temperature", "number"],
+        ["unit", "select"]
+      ]
+    },
+    "cooking-time": {
+      "faq": {
+        "question": "Is this food-safe?",
+        "answer": "Use a thermometer. Times are guidance only."
+      },
+      "relatedSlugs": ["serving-planner", "grocery-scaler", "butter-converter"],
+      "fields": [
+        ["food", "select"],
+        ["weight", "number"],
+        ["temperature", "number"]
+      ]
+    },
+    "serving-planner": {
+      "faq": {
+        "question": "Does it account for leftovers?",
+        "answer": "Add a buffer percentage."
+      },
+      "relatedSlugs": ["grocery-scaler", "butter-converter"],
+      "fields": [
+        ["guests", "number"],
+        ["sides", "number"],
+        ["buffer", "number"]
+      ]
+    },
+    "grocery-scaler": {
+      "faq": {
+        "question": "Can I round to pack sizes?",
+        "answer": "Not yet."
+      },
+      "relatedSlugs": ["butter-converter"],
+      "fields": [["factor", "number"]]
+    },
+    "butter-converter": {
+      "faq": {
+        "question": "Is this US butter?",
+        "answer": "Yes. Australian sticks differ."
+      },
+      "relatedSlugs": [],
+      "fields": [
+        ["amount", "number"],
+        ["unit", "select"]
+      ]
+    },
+    "bmi-calculator": {
+      "faq": {
+        "question": "Does BMI measure body fat?",
+        "answer": "No. It is a screening estimate."
+      },
+      "relatedSlugs": ["tdee-calculator", "macro-calculator", "body-fat-calculator"],
+      "fields": [
+        ["units", "select"],
+        ["height", "number"],
+        ["weight", "number"]
+      ]
+    },
+    "tdee-calculator": {
+      "faq": {
+        "question": "Which formula?",
+        "answer": "Mifflin-St Jeor."
+      },
+      "relatedSlugs": ["macro-calculator", "body-fat-calculator", "pace-calculator"],
+      "fields": [
+        ["sex", "select"],
+        ["age", "number"],
+        ["height", "number"],
+        ["weight", "number"],
+        ["activity", "select"]
+      ]
+    },
+    "macro-calculator": {
+      "faq": {
+        "question": "Do macros need to hit 100%?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["body-fat-calculator", "pace-calculator", "one-rep-max"],
+      "fields": [
+        ["calories", "number"],
+        ["protein", "number"],
+        ["carbs", "number"],
+        ["fat", "number"]
+      ]
+    },
+    "body-fat-calculator": {
+      "faq": {
+        "question": "Is it as accurate as DEXA?",
+        "answer": "No. It is a field estimate."
+      },
+      "relatedSlugs": ["pace-calculator", "one-rep-max", "sleep-calculator"],
+      "fields": [
+        ["sex", "select"],
+        ["height", "number"],
+        ["waist", "number"],
+        ["neck", "number"],
+        ["hip", "number"],
+        ["weight", "number"]
+      ]
+    },
+    "pace-calculator": {
+      "faq": {
+        "question": "Can I use miles?",
+        "answer": "Yes."
+      },
+      "relatedSlugs": ["one-rep-max", "sleep-calculator", "heart-rate-zones"],
+      "fields": [
+        ["mode", "select"],
+        ["distance", "number"],
+        ["distanceUnit", "select"],
+        ["hours", "number"],
+        ["minutes", "number"],
+        ["seconds", "number"],
+        ["pace", "text"]
+      ]
+    },
+    "one-rep-max": {
+      "faq": {
+        "question": "Which formula?",
+        "answer": "Epley, Brzycki, and Lombardi averaged."
+      },
+      "relatedSlugs": ["sleep-calculator", "heart-rate-zones", "pregnancy-due-date"],
+      "fields": [
+        ["weight", "number"],
+        ["reps", "number"]
+      ]
+    },
+    "sleep-calculator": {
+      "faq": {
+        "question": "Are cycles always 90 minutes?",
+        "answer": "No. It is an average."
+      },
+      "relatedSlugs": ["heart-rate-zones", "pregnancy-due-date", "water-intake"],
+      "fields": [
+        ["mode", "select"],
+        ["wakeTime", "text"],
+        ["bedtime", "text"],
+        ["cycles", "number"]
+      ]
+    },
+    "heart-rate-zones": {
+      "faq": {
+        "question": "Which method?",
+        "answer": "Karvonen with resting heart rate."
+      },
+      "relatedSlugs": ["pregnancy-due-date", "water-intake", "step-stride"],
+      "fields": [
+        ["method", "select"],
+        ["age", "number"],
+        ["maxHr", "number"],
+        ["restingHr", "number"]
+      ]
+    },
+    "pregnancy-due-date": {
+      "faq": {
+        "question": "Is this medical advice?",
+        "answer": "No. Confirm with a clinician."
+      },
+      "relatedSlugs": ["water-intake", "step-stride", "waist-to-height"],
+      "fields": [
+        ["method", "select"],
+        ["date", "text"]
+      ]
+    },
+    "water-intake": {
+      "faq": {
+        "question": "Does food count?",
+        "answer": "No. This is a fluid estimate."
+      },
+      "relatedSlugs": ["step-stride", "waist-to-height"],
+      "fields": [
+        ["weight", "number"],
+        ["exercise", "number"],
+        ["climate", "select"]
+      ]
+    },
+    "step-stride": {
+      "faq": {
+        "question": "How do I measure stride?",
+        "answer": "Walk 10 steps and divide by 10."
+      },
+      "relatedSlugs": ["waist-to-height"],
+      "fields": [
+        ["steps", "number"],
+        ["stride", "number"],
+        ["strideUnit", "select"],
+        ["height", "number"],
+        ["outputUnit", "select"]
+      ]
+    },
+    "waist-to-height": {
+      "faq": {
+        "question": "What is a healthy ratio?",
+        "answer": "Below 0.5 is the common screening target."
+      },
+      "relatedSlugs": [],
+      "fields": [
+        ["waist", "number"],
+        ["height", "number"]
+      ]
+    }
+  },
+  "loaders": {
+    "pdf-merge": "paperwork",
+    "pdf-split": "paperwork",
+    "pdf-compress": "paperwork",
+    "pdf-organizer": "paperwork",
+    "pdf-sign": "paperwork",
+    "pdf-redact": "paperwork",
+    "pdf-watermark": "paperwork",
+    "pdf-page-numbers": "paperwork",
+    "images-to-pdf": "paperwork",
+    "pdf-to-images": "paperwork",
+    "pdf-flatten": "paperwork",
+    "pdf-compare": "paperwork",
+    "image-resize": "snapshots",
+    "image-convert": "snapshots",
+    "image-compress": "snapshots",
+    "image-crop": "snapshots",
+    "image-rotate": "snapshots",
+    "image-watermark": "snapshots",
+    "image-to-base64": "snapshots",
+    "image-palette": "snapshots",
+    "favicon-generator": "snapshots",
+    "remove-background": "snapshots",
+    "screenshot-studio": "snapshots",
+    "image-compare": "snapshots",
+    "video-trim": "motion",
+    "video-converter": "motion",
+    "extract-audio": "motion",
+    "audio-trimmer": "motion",
+    "audio-converter": "motion",
+    "normalize-audio": "motion",
+    "video-to-gif": "motion",
+    "gif-frames": "motion",
+    "voice-recorder": "motion",
+    "audio-waveform": "motion",
+    "mute-video": "motion",
+    "video-resize": "motion",
+    "json-format": "code",
+    "json-to-csv": "code",
+    "csv-to-json": "code",
+    "csv-cleaner": "code",
+    "regex-tester": "code",
+    "text-diff": "code",
+    "hash-generate": "code",
+    "jwt-decoder": "code",
+    "base64": "code",
+    "url-encoder": "code",
+    "url-decoder": "code",
+    "sql-formatter": "code",
+    "word-count": "words",
+    "case-converter": "words",
+    "find-replace": "words",
+    "remove-duplicate-lines": "words",
+    "sort-lines": "words",
+    "markdown-preview": "words",
+    "markdown-to-html": "words",
+    "slug-generator": "words",
+    "reading-time": "words",
+    "flashcards": "words",
+    "lorem-ipsum": "words",
+    "text-cleaner": "words",
+    "color-tools": "studio",
+    "contrast-checker": "studio",
+    "palette-generator": "studio",
+    "gradient-generator": "studio",
+    "css-shadow": "studio",
+    "border-radius": "studio",
+    "type-scale": "studio",
+    "px-to-rem": "studio",
+    "svg-optimizer": "studio",
+    "svg-to-png": "studio",
+    "css-pattern-generator": "studio",
+    "color-blindness-simulator": "studio",
+    "loan-calculator": "ledger",
+    "compound-interest": "ledger",
+    "savings-goal": "ledger",
+    "tip-split": "ledger",
+    "salary-converter": "ledger",
+    "vat-calculator": "ledger",
+    "invoice-generator": "ledger",
+    "quote-generator": "ledger",
+    "receipt-generator": "ledger",
+    "profit-margin": "ledger",
+    "roi-calculator": "ledger",
+    "unit-price": "ledger",
+    "zip-create": "desk",
+    "zip-tool": "desk",
+    "batch-rename": "desk",
+    "duplicate-files": "desk",
+    "file-compare": "desk",
+    "file-inspector": "desk",
+    "file-type-detector": "desk",
+    "zip-browser": "desk",
+    "folder-inspector": "desk",
+    "file-hash": "desk",
+    "hex-viewer": "desk",
+    "batch-images": "desk",
+    "password-generator": "signal",
+    "passphrase-generator": "signal",
+    "uuid-generator": "signal",
+    "encrypt-text": "signal",
+    "decrypt-text": "signal",
+    "encrypt-file": "signal",
+    "decrypt-file": "signal",
+    "exif-viewer": "signal",
+    "exif-remover": "signal",
+    "jwt-inspect": "signal",
+    "totp-generator": "signal",
+    "text-redactor": "signal",
+    "unit-converter": "everyday",
+    "timezone-converter": "everyday",
+    "number-base-converter": "everyday",
+    "roman-numeral-converter": "everyday",
+    "fuel-economy-converter": "everyday",
+    "typography-converter": "everyday",
+    "date-difference": "everyday",
+    "age-calculator": "everyday",
+    "percentage-calculator": "everyday",
+    "random-picker": "everyday",
+    "qr-generator": "everyday",
+    "qr-scanner": "everyday",
+    "recipe-scaler": "kitchen",
+    "baking-pan-converter": "kitchen",
+    "ingredient-converter": "kitchen",
+    "coffee-ratio": "kitchen",
+    "sourdough-hydration": "kitchen",
+    "pizza-dough": "kitchen",
+    "brine-calculator": "kitchen",
+    "oven-temperature-converter": "kitchen",
+    "cooking-time": "kitchen",
+    "serving-planner": "kitchen",
+    "grocery-scaler": "kitchen",
+    "butter-converter": "kitchen",
+    "bmi-calculator": "body",
+    "tdee-calculator": "body",
+    "macro-calculator": "body",
+    "body-fat-calculator": "body",
+    "pace-calculator": "body",
+    "one-rep-max": "body",
+    "sleep-calculator": "body",
+    "heart-rate-zones": "body",
+    "pregnancy-due-date": "body",
+    "water-intake": "body",
+    "step-stride": "body",
+    "waist-to-height": "body"
+  }
+}

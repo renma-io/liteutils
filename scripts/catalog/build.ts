@@ -113,11 +113,32 @@ export interface BuildInput {
   readonly recipes?: ReadonlyArray<BuiltinRecipeDefinition>
 }
 
+/**
+ * The slice of each frozen manifest the live app still needs after every page
+ * has a native implementation. The full manifest stays in `catalog.json`
+ * behind `@liteutils/tools-catalog/legacy`; this compact record keeps the
+ * exact FAQ, related list and field types in the eager shell without shipping
+ * the 317 KB source file.
+ */
+export interface LegacyCompatTool {
+  readonly faq: ToolManifest["faq"]
+  readonly relatedSlugs: ReadonlyArray<string>
+  /** `[id, type]` keeps the eager slice small; labels live in the full file. */
+  readonly fields: ReadonlyArray<readonly [string, ToolManifest["fields"][number]["type"]]>
+}
+
+export interface LegacyCompat {
+  readonly tools: Readonly<Record<string, LegacyCompatTool>>
+  /** The legacy drawer loader for every frozen slug, for the old loader path. */
+  readonly loaders: Readonly<Record<string, LegacyDrawerId>>
+}
+
 export interface BuildResult {
   readonly entries: ReadonlyArray<IndexEntry>
   readonly registry: ReadonlyArray<string>
   readonly summary: CatalogSummary
   readonly redirects: ReadonlyMap<string, string>
+  readonly legacyCompat: LegacyCompat
 }
 
 const CATEGORY_BY_ID = new Map<string, (typeof CATEGORIES)[number]>(
@@ -1245,6 +1266,22 @@ export const buildEntries = ({
     if (!slugs.has(to)) fail(`legacySlug redirect "${from}" points at missing slug "${to}".`)
   }
 
+  const legacyCompat: LegacyCompat = {
+    tools: Object.fromEntries(
+      legacyTools.map((tool) => [
+        tool.slug,
+        {
+          faq: tool.faq,
+          relatedSlugs: [...tool.relatedSlugs],
+          fields: tool.fields.map((field) => [field.id, field.type] as const),
+        },
+      ]),
+    ),
+    loaders: Object.fromEntries(
+      legacyTools.map((tool) => [tool.slug, tool.primaryCategory] as const),
+    ),
+  }
+
   return {
     entries,
     registry: sortedImplementations.map((implementation) => implementation.directory),
@@ -1254,6 +1291,7 @@ export const buildEntries = ({
       legacy: legacyCount,
     },
     redirects,
+    legacyCompat,
   }
 }
 
@@ -1320,7 +1358,7 @@ export const buildCatalog = async (): Promise<BuildResult> => {
   return result
 }
 
-const GENERATED_FILES = ["index.json", "registry.ts"] as const
+const GENERATED_FILES = ["index.json", "legacy-compat.json", "registry.ts"] as const
 
 const renderRegistry = async (implementations: ReadonlyArray<string>): Promise<string> => {
   const source = [
@@ -1359,9 +1397,16 @@ const renderIndex = async (entries: ReadonlyArray<IndexEntry>): Promise<string> 
     printWidth: 100,
   })
 
+const renderLegacyCompat = async (legacyCompat: LegacyCompat): Promise<string> =>
+  formatWithPrettier(`${JSON.stringify(legacyCompat, null, 2)}\n`, {
+    parser: "json",
+    printWidth: 100,
+  })
+
 const filesFor = async (result: BuildResult): Promise<ReadonlyMap<string, string>> =>
   new Map([
     ["index.json", await renderIndex(result.entries)],
+    ["legacy-compat.json", await renderLegacyCompat(result.legacyCompat)],
     ["registry.ts", await renderRegistry(result.registry)],
   ])
 

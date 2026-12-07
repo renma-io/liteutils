@@ -1,5 +1,5 @@
 import type { LegacyDrawerId } from "@liteutils/domain"
-import { LEGACY_MANIFESTS } from "./index.ts"
+import rawLegacyCompat from "./generated/legacy-compat.json"
 import type { ToolModule } from "./index.ts"
 
 export interface ToolModuleChunk {
@@ -27,8 +27,14 @@ const loadersByCategory: Readonly<Record<LegacyDrawerId, ToolModuleLoader>> = {
   body: () => import("./impl/body.ts"),
 }
 
+const legacyLoaders = (
+  rawLegacyCompat as unknown as {
+    readonly loaders: Readonly<Record<string, LegacyDrawerId>>
+  }
+).loaders
+
 export const TOOL_LOADERS: Readonly<Record<string, ToolModuleLoader>> = Object.fromEntries(
-  LEGACY_MANIFESTS.map((tool) => [tool.slug, loadersByCategory[tool.primaryCategory]]),
+  Object.entries(legacyLoaders).map(([slug, drawer]) => [slug, loadersByCategory[drawer]]),
 )
 
 const moduleCache = new WeakMap<ToolModuleLoader, Promise<ToolModuleChunk>>()

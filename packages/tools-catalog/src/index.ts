@@ -1,4 +1,3 @@
-import { Schema } from "effect"
 import type {
   Category,
   CategoryId,
@@ -8,44 +7,29 @@ import type {
   ToolRunInput,
   ToolStreamEvent,
 } from "@liteutils/domain"
-import { CATEGORIES, Catalog } from "@liteutils/domain"
+import { CATEGORIES } from "@liteutils/domain"
 import type { IndexEntry, IndexKind } from "./types.ts"
-import rawCatalog from "./catalog.json"
 import rawIndex from "./generated/index.json"
+import rawLegacyCompat from "./generated/legacy-compat.json"
 import { TOOL_REGISTRY } from "./generated/registry.ts"
 import type { ImplementationId } from "./generated/registry.ts"
 
-/**
- * The frozen pre-ADR-0005 catalog. It stays decodable until Phase 9 so the
- * legacy workbench and old recipe steps keep running.
- */
-export const LEGACY_CATALOG: Catalog = Schema.decodeUnknownSync(Catalog)(rawCatalog)
-
-const validateCatalog = (catalog: Catalog): void => {
-  const slugs = new Set<string>()
-  for (const tool of catalog.tools) {
-    if (slugs.has(tool.slug)) {
-      throw new Error(`Duplicate tool slug in catalog: ${tool.slug}`)
-    }
-    slugs.add(tool.slug)
-    if (!tool.categories.includes(tool.primaryCategory)) {
-      throw new Error(
-        `Tool ${tool.slug} has primaryCategory "${tool.primaryCategory}" outside its categories array.`,
-      )
-    }
-  }
+interface LegacyCompatTool {
+  readonly faq: ToolManifest["faq"]
+  readonly relatedSlugs: ReadonlyArray<string>
+  readonly fields: ReadonlyArray<readonly [string, ToolManifest["fields"][number]["type"]]>
 }
 
-validateCatalog(LEGACY_CATALOG)
-
-/** @deprecated Use `LEGACY_CATALOG`; the generated index is the catalog now. */
-export const CATALOG = LEGACY_CATALOG
-
-/** The legacy manifests in `catalog.json`, keyed by their stable slug. */
-export const LEGACY_MANIFESTS: ReadonlyArray<ToolManifest> = LEGACY_CATALOG.tools
-export const LEGACY_MANIFEST_BY_SLUG: ReadonlyMap<string, ToolManifest> = new Map(
-  LEGACY_MANIFESTS.map((tool) => [tool.slug, tool]),
-)
+/**
+ * The compact frozen-manifest slice generated from `catalog.json`. The full
+ * source is behind `@liteutils/tools-catalog/legacy`; this record keeps the
+ * exact FAQ and related copy in the eager shell while the raw file stays out
+ * of the startup chunk.
+ */
+const LEGACY_COMPAT = rawLegacyCompat as unknown as {
+  readonly tools: Readonly<Record<string, LegacyCompatTool>>
+  readonly loaders: Readonly<Record<string, LegacyDrawerId>>
+}
 
 /** The ADR 0005 category list, in display order. */
 export { CATEGORIES }
@@ -145,23 +129,33 @@ const compatibilityManifest = (entry: IndexEntry): ToolManifest => {
   }
 }
 
+const legacyCompatFor = (entry: IndexEntry): LegacyCompatTool | undefined => {
+  const direct = LEGACY_COMPAT.tools[entry.slug]
+  if (direct !== undefined) return direct
+  const renamed = (entry.legacySlugs ?? []).find(
+    (legacySlug) => LEGACY_COMPAT.tools[legacySlug] !== undefined,
+  )
+  return renamed === undefined ? undefined : LEGACY_COMPAT.tools[renamed]
+}
+
 const toCatalogTool = (entry: IndexEntry): CatalogTool => {
-  const renamedManifest = (entry.legacySlugs ?? [])
-    .map((legacySlug) => LEGACY_MANIFEST_BY_SLUG.get(legacySlug))
-    .find((manifest) => manifest !== undefined)
-  const legacyManifest = LEGACY_MANIFEST_BY_SLUG.get(entry.slug) ?? renamedManifest
-  const manifest = legacyManifest ?? compatibilityManifest(entry)
-  if (legacyManifest === undefined) {
-    return { ...manifest, ...entry }
-  }
-  const relatedSlugs = legacyManifest.relatedSlugs.map(
+  const compat = legacyCompatFor(entry)
+  const manifest = compatibilityManifest(entry)
+  if (compat === undefined) return { ...manifest, ...entry }
+
+  // The compact record carries the copy and field types the live pages use.
+  // Keep the compatibility shell for the remaining manifest fields until
+  // Phase 9 deletes the legacy path; no legacy-kind page is live.
+  const fields = compat.fields.map(([id, type]) => ({ id, type, label: id }))
+  const relatedSlugs = compat.relatedSlugs.map(
     (related) => LEGACY_SLUG_TARGETS.get(related) ?? related,
   )
   return {
     ...manifest,
     ...entry,
+    faq: compat.faq,
     relatedSlugs,
-    legacyManifest: { ...legacyManifest, relatedSlugs },
+    fields,
   }
 }
 
@@ -197,18 +191,14 @@ export const getToolBySlug = getTool
 /** A public built-in recipe from the eager index; never a tool lookup. */
 export const getRecipe = (slug: string): IndexEntry | undefined => RECIPE_BY_SLUG.get(slug)
 
-/** The frozen fields, input mode, example and sample for a legacy page. */
-export const getLegacyManifest = (slug: string): ToolManifest | undefined =>
-  LEGACY_MANIFEST_BY_SLUG.get(slug)
-
 export const toolsByCategory = (category: CategoryId): ReadonlyArray<CatalogTool> =>
   TOOL_MANIFESTS.filter((tool) => tool.category === category || tool.alsoIn.includes(category))
 
 export const relatedTools = (slug: string): ReadonlyArray<CatalogTool> => {
   const tool = getTool(slug)
   if (tool === undefined) return []
-  if (tool.legacyManifest !== undefined) {
-    return tool.legacyManifest.relatedSlugs.flatMap((related) => {
+  if (tool.relatedSlugs.length > 0) {
+    return tool.relatedSlugs.flatMap((related) => {
       const candidate = getTool(related)
       return candidate === undefined ? [] : [candidate]
     })

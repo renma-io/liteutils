@@ -78,7 +78,12 @@ export const privateFieldsFor = async (step: RecipeStep): Promise<ReadonlyArray<
   }
   const tool = getTool(step.tool)
   if (tool === undefined) return Object.keys(step.values)
-  return tool.fields
+  const legacyFields =
+    tool.fields.length > 0
+      ? tool.fields
+      : ((await import("@liteutils/tools-catalog/legacy")).getLegacyManifest(tool.slug)?.fields ??
+        [])
+  return legacyFields
     .filter((field) => field.type === "text" || field.type === "textarea")
     .map((field) => field.id)
     .filter((key) => key in step.values)

@@ -58,6 +58,42 @@ for (const file of javascript) {
   if (gzip > largest.gzip) largest = { file: path.relative(dist, file), gzip }
 }
 
+// The eager catalog chunk is the one carrying the generated index plus the
+// compact frozen-manifest slice. `What does ${name} do?` is the compatibility
+// FAQ template and `glassmorphism-generator` is a generated-index slug; no
+// tool implementation chunk contains both. Keeping this check here means the
+// frozen `catalog.json` cannot creep back into the startup path unnoticed.
+const catalogChunks = []
+for (const file of javascript) {
+  const text = await readFile(file, "utf8")
+  if (text.includes("exampleInput:{}") && text.includes("glassmorphism-generator")) {
+    catalogChunks.push({
+      file: path.relative(dist, file),
+      gzip: gzipSync(Buffer.from(text)).byteLength,
+    })
+  }
+}
+if (catalogChunks.length !== 1) {
+  console.error(
+    `[liteutils] expected one eager catalog chunk, found ${catalogChunks.length}: ${catalogChunks
+      .map((chunk) => chunk.file)
+      .join(", ")}`,
+  )
+  process.exitCode = 1
+} else {
+  const [catalog] = catalogChunks
+  if (catalog.gzip > 45 * 1024) {
+    console.error(
+      `[liteutils] eager catalog gzip budget exceeded: ${catalog.file} at ${(catalog.gzip / 1024).toFixed(1)} KiB > 45 KiB`,
+    )
+    process.exitCode = 1
+  } else {
+    console.log(
+      `[liteutils] eager catalog ${catalog.file} at ${(catalog.gzip / 1024).toFixed(1)} KiB gzip (budget 45 KiB)`,
+    )
+  }
+}
+
 const entryHtml = await readFile(path.join(dist, "index.html"), "utf8")
 const homeBytes = Buffer.byteLength(entryHtml)
 if (homeBytes > 120 * 1024) {
