@@ -6,8 +6,7 @@
 
 const WORD_PATTERN = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu
 
-export const wordList = (text: string): ReadonlyArray<string> =>
-  text.match(WORD_PATTERN) ?? []
+export const wordList = (text: string): ReadonlyArray<string> => text.match(WORD_PATTERN) ?? []
 
 const graphemes = (value: string): ReadonlyArray<string> => {
   if (typeof Intl.Segmenter === "function") {
@@ -20,9 +19,7 @@ const graphemes = (value: string): ReadonlyArray<string> => {
 export const sentenceTotal = (text: string): number => {
   const normalized = text.replace(/\s+/gu, " ").trim()
   if (normalized.length === 0) return 0
-  const parts = normalized
-    .split(/(?<=[.!?…])\s+/u)
-    .filter((part) => /[\p{L}\p{N}]/u.test(part))
+  const parts = normalized.split(/(?<=[.!?…])\s+/u).filter((part) => /[\p{L}\p{N}]/u.test(part))
   return parts.length === 0 ? (wordList(normalized).length > 0 ? 1 : 0) : parts.length
 }
 
@@ -31,6 +28,25 @@ export const paragraphTotal = (text: string): number =>
     .replace(/\r\n?/gu, "\n")
     .split(/\n[ \t]*\n/u)
     .filter((paragraph) => paragraph.trim().length > 0).length
+
+/**
+ * Line totals follow an editor's model: newline-separated rows, blank rows
+ * counted, and a final newline does not invent an extra empty row. Empty text
+ * has no lines.
+ */
+export const lineTotal = (text: string): number => {
+  const normalized = text.replace(/\r\n?/gu, "\n")
+  if (normalized.length === 0) return 0
+  const lines = normalized.split("\n")
+  if (lines[lines.length - 1] === "") lines.pop()
+  return lines.length
+}
+
+export const nonEmptyLineTotal = (text: string): number =>
+  text
+    .replace(/\r\n?/gu, "\n")
+    .split("\n")
+    .filter((line) => line.trim().length > 0).length
 
 export const formatReadingTime = (seconds: number): string => {
   if (!Number.isFinite(seconds) || seconds <= 0) return "0 min"

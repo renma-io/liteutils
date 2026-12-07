@@ -1397,7 +1397,7 @@ const compactIndexEntry = (entry: IndexEntry): Readonly<Record<string, unknown>>
   // Leaving them out keeps the eager catalog inside its 45 KiB gzip budget.
   if (entry.alsoIn.length === 0) delete raw["alsoIn"]
   if (entry.accepts.length === 0) delete raw["accepts"]
-  if (entry.featured === false) delete raw["featured"]
+  if (!entry.featured) delete raw["featured"]
   if (entry.acceptsMin === 1) delete raw["acceptsMin"]
   if (entry.impl === entry.slug) delete raw["impl"]
   if (entry.icon === iconForCategory(entry.category)) delete raw["icon"]

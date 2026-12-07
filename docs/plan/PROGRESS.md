@@ -8593,3 +8593,104 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 - **Deferred:** text-analyzer, the remaining Batch 2 groups, the recipe and
   the Batch 2 sign-off. The working tree was clean before this group and is
   committed after it.
+
+## Phase 8.2 Batch 2: Text analyzer (second group)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `1a51c5e`
+  (`feat(tools): add audio tool presets for Phase 8.2`), catalog at
+  **261 pages · 248 tools · 151 implementations · 0 legacy · 13 recipes** and
+  coverage at **247 live · 316 uncovered**. This commit adds one compute
+  implementation and the six inventory text-counter presets. No later group,
+  recipe or Batch 2 sign-off is included.
+- **Implementation:** `packages/tools/src/text-analyzer` is one `compute` with
+  `layout: "split-text"`, `output: "text"` and `accepts: ["text", "markdown"]`.
+  The single pass calls the shared `textStatistics` rules, so words, grapheme
+  characters, sentences and paragraphs match Word Counter and the PDF text
+  tools. `_shared/textStats.ts` gains `lineTotal` and `nonEmptyLineTotal`:
+  newline-separated rows are counted, blank rows stay lines, and a final
+  newline does not invent an extra row.
+- **Presets and focus:** the exact six inventory slugs, names, locked focus
+  and starting focus:
+
+  | Slug                | Name               | Locked `focus` | Default `focus` |
+  | ------------------- | ------------------ | -------------- | --------------- |
+  | `character-counter` | Character Counter  | `characters`   | locked          |
+  | `line-counter`      | Line Counter       | none           | `lines`         |
+  | `paragraph-counter` | Paragraph Counter  | none           | `paragraphs`    |
+  | `sentence-counter`  | Sentence Counter   | none           | `sentences`     |
+  | `text-analyzer`     | Text Analyzer      | none           | `all`           |
+  | `word-counter`      | Word Count Checker | `words`        | locked          |
+
+  Every preset keeps the inventory `text` category and uses `alsoIn: []`; no
+  seventh page was invented. The new `word-counter` page is named **Word Count
+  Checker** because the existing `/word-count` page already uses the name
+  **Word Counter**; the slug stays the inventory slug and both pages share the
+  same counting rules.
+
+- **Result contract:** the first block is a metric chosen by `focus`
+  (Characters, Lines, Paragraphs, Sentences, Words, or Words for All). The
+  seven-row stats block always reports characters, characters without spaces,
+  words, lines with a non-empty count, sentences, paragraphs and reading time.
+  The code block is the copyable receipt, named `characters-count.txt`,
+  `lines-count.txt`, `paragraphs-count.txt`, `sentences-count.txt`,
+  `text-analysis.txt` or `words-count.txt` by focus.
+- **Controls:** one primary multiline text field accepts `.txt` and `.md`;
+  the reading speed starts at 200 wpm with the shared 50–1000 range; the focus
+  selector is a select on pages that do not lock it. The default sample is
+  three paragraphs with sentences, so every preset prerenders a non-zero
+  answer. Empty text returns a notice instead of a zero metric.
+- **Tests:** `text-analyzer.test.ts` has **15** cases. They cover the exact
+  compute contract, all six slugs/names/categories/empty `alsoIn`, the two
+  locks and four starting focuses, the distinct Word Count Checker name, all
+  field defaults and options, exact characters/words/lines/sentences/
+  paragraphs and receipt, grapheme clusters and composed emoji, CRLF and blank
+  line semantics, newspaper-style punctuation, the shared word rules, every
+  focus headline, all six preset defaults without an error notice, every code
+  file name, the full stats row values, empty text, adjusted reading speed and
+  the out-of-range speed issue.
+- **E2E:** `e2e/compute.spec.ts` adds one representative run:
+  `/tools/character-counter` prerenders its metric, `Characters` is present
+  before hydration, filling `Hello world` updates the metric to 11 and the
+  result shows `1 (1 non-empty)` line, with no pipeline activation.
+  `e2e/pages.spec.ts` now covers all **267** generated pages, including the six
+  new tool pages. `apps/web/src/Catalog.test.ts` moved its exact generated tool
+  count from 248 to 254; no other assertion changed.
+- **Catalog progression:** `pnpm run catalog` printed **267 pages · 254 tools
+  · 152 implementations · 0 legacy · 13 recipes**; coverage moved to
+  **253 live · 310 uncovered**. `pnpm run catalog:check` printed the same,
+  `pnpm test:catalog` passed 37 cases, and the coverage ledger balances at
+  `563 = 253 + 310` and `267 = 254 tools + 13 recipes`.
+- **Budgets:** the e2e build reports eager **44.5 KiB gzip (budget 45)**,
+  largest tool page **58.2 KB (budget 60)**, entry 18.7 KB gzip (budget 20),
+  home 63.2 KB (budget 120), and **948 JS chunks / 578 HTML pages** audited.
+  The six new text pages measure 39,757–43,133 B (the largest is
+  `paragraph-counter`), and the six audio pages are 31,223–31,291 B.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/text-analyzer
+  # 1 file, 15 tests passed
+
+  pnpm e2e e2e/compute.spec.ts -g "character counter"
+  # 1 passed; eager 44.5 KiB, largest tool 58.2 KB, static audit passed
+
+  pnpm e2e e2e/pages.spec.ts
+  # 267 passed
+
+  pnpm catalog:check
+  # pages 267 · implementations 152 · legacy 0 · recipes 13
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 253 live · 310 uncovered
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  pnpm check
+  # 20/20 tasks passed; toolkit 85, recipes 3, flow 35, machines 22,
+  # tools 1,299, web 187, catalog 37 = 1,668 passed.
+  ```
+
+- **Deferred:** the remaining Batch 2 groups, the recipe and the Batch 2
+  sign-off. The working tree was clean before this group and is committed
+  after it.

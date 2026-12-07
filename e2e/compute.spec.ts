@@ -625,6 +625,32 @@ test("ROT13 prerenders its answer and updates from the text pane", async ({ page
   expect(await pipelineActivations(page)).toBe(0)
 })
 
+test("character counter reports the default text and updates from the pane", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/character-counter")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("data-compute-result")
+  expect(html).toContain("Characters")
+  expect(html).not.toContain("data-compute-skeleton")
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/tools/character-counter")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("Character Counter")
+  const metric = page.locator('[data-compute-result] [data-block-kind="metric"]')
+  await expect(metric).toContainText("Characters")
+
+  await page.getByRole("textbox", { name: "Text" }).fill("Hello world")
+  await expect(metric).toContainText("11")
+  const result = page.locator("[data-compute-result]")
+  await expect(result).toContainText("Lines")
+  await expect(result).toContainText("1 (1 non-empty)")
+  expect(await pipelineActivations(page)).toBe(0)
+})
+
 test("Bold Text Generator styles and restores text without a job", async ({ page, request }) => {
   const response = await request.get("/tools/bold-text-generator")
   expect(response.ok()).toBe(true)
