@@ -6,7 +6,6 @@ import { Router } from "effect/ui"
 import { HtmlLocator, HtmlPlay, Ssr } from "effect/ui/html/testing"
 import { TestHost } from "effect/ui/testing"
 import { PrerenderStatic } from "@liteutils/services"
-import { TOOL_INDEX } from "@liteutils/tools-catalog"
 import { App, preloadRoute, preloadSearchPalette } from "./App.ts"
 import { StageFiles } from "./commands/StageFiles.ts"
 import { StageSample } from "./commands/StageSample.ts"
@@ -106,7 +105,7 @@ describe("App", () => {
     Effect.gen(function* () {
       const rendered = yield* Ssr.ssr(App, { route: AppRoute.Home() }, { static: true })
       assert.isTrue(rendered.html.includes("Liteutils"))
-      assert.isTrue(rendered.html.includes(`Search ${TOOL_INDEX.length} tools`))
+      assert.isTrue(rendered.html.includes("Search tools and recipes"))
       assert.isTrue(rendered.adopted.length > 0)
     }).pipe(
       Effect.provide(Layer.mergeAll(TestLive, TestHost.layer(), routerAt(AppRoute.Home()))),

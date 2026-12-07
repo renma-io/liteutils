@@ -233,7 +233,9 @@ export const HomePage = <Msg>(h: Html.H<Msg>, props: HomePageProps<Msg>) =>
         h.div.class("flex max-w-[780px] flex-col gap-5").children(
           h.p
             .class("m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3")
-            .children(`A local-first desk · ${CATEGORIES.length} categories · no uploads`),
+            .children(
+              `A local-first desk · ${TOOL_INDEX.length} tools · recipes · stacks · no uploads`,
+            ),
           h.h1
             .class(
               "max-w-[16ch] text-4xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-6xl",
@@ -242,14 +244,14 @@ export const HomePage = <Msg>(h: Html.H<Msg>, props: HomePageProps<Msg>) =>
               "Put it on the desk. ",
               h.span
                 .class("hero-accent text-brand underline decoration-2 underline-offset-4")
-                .children("Keep it to yourself."),
+                .children("One tool, a recipe, or a stack."),
             ),
           h.p
             .class("max-w-[62ch] text-base leading-relaxed text-ink-2 sm:text-lg")
             .children(
-              "A warm little workbench for the small jobs: merge a PDF, trim a clip, settle a recipe, check a hash. Drop a file and the desk finds the tool; every byte stays on your device.",
+              "Pick a tool for one job, chain tools into a recipe that runs as one, or stack a batch of files and let them run in the background. Every byte stays on your device.",
             ),
-          h.div.class("flex flex-col gap-2 sm:flex-row sm:items-center").children(
+          h.div.class("flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center").children(
             h.button
               .class(
                 Html.classNames(
@@ -262,7 +264,7 @@ export const HomePage = <Msg>(h: Html.H<Msg>, props: HomePageProps<Msg>) =>
               .on("click", props.onOpenSearch)
               .children(
                 Icon(h, "search"),
-                h.span.class("flex-1 text-left").children(`Search ${TOOL_INDEX.length} tools`),
+                h.span.class("flex-1 text-left").children("Search tools and recipes"),
                 h.kbd
                   .class(
                     "rounded border border-hairline bg-surface px-1.5 py-0.5 font-mono text-[11px]",
@@ -274,6 +276,14 @@ export const HomePage = <Msg>(h: Html.H<Msg>, props: HomePageProps<Msg>) =>
               .class(buttonClassName({ variant: "secondary" }))
               .attr("href", "/tools")
               .children("All tools", Icon(h, "arrow-right", "size-4")),
+            h.a
+              .class(buttonClassName({ variant: "quiet", size: "md" }))
+              .attr("href", "/recipes")
+              .children("Recipes"),
+            h.a
+              .class(buttonClassName({ variant: "quiet", size: "md" }))
+              .attr("href", "/stacks")
+              .children("Stacks"),
           ),
         ),
       ),
