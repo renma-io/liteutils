@@ -17,6 +17,6 @@ describe("built-in recipes", () => {
     const legacySteps = BUILTIN_RECIPES.flatMap((recipe) =>
       recipe.steps.filter((step) => step.allowLegacy === true).map((step) => step.tool),
     )
-    expect(legacySteps).toEqual(["pdf-redact"])
+    expect(legacySteps).toEqual([])
   })
 })

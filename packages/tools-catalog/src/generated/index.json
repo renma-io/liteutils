@@ -2237,20 +2237,29 @@
     "description": "Permanently remove text instead of drawing a box over it.",
     "category": "pdf",
     "alsoIn": [],
-    "keywords": ["blackout", "pdf", "redact", "paperwork"],
-    "icon": "folder",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "redact pdf",
+      "remove pdf text",
+      "black out pdf",
+      "flatten redaction",
+      "hide pdf text"
+    ],
+    "icon": "eye-off",
+    "kind": "workspace",
+    "impl": "pdf-redact",
     "accepts": ["pdf"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["pdf"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
       }
     }
   },
@@ -2843,7 +2852,7 @@
     "category": "pdf",
     "alsoIn": [],
     "keywords": ["redact pdf locally", "flatten pdf after redaction", "remove pdf text"],
-    "icon": "folder",
+    "icon": "eye-off",
     "kind": "recipe",
     "impl": "",
     "accepts": ["pdf"],
@@ -2852,7 +2861,7 @@
       "in": {
         "type": "files",
         "tokens": ["pdf"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
         "type": "files",

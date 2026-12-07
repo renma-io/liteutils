@@ -192,6 +192,33 @@ test("the PDF signer places a typed signature on a page", async ({ page }) => {
   expect((await download).suggestedFilename()).toBe("signed.pdf")
 })
 
+test("the PDF redactor finds text, burns it out and flattens the page", async ({ page }) => {
+  await page.goto("/tools/pdf-redact")
+  await expect(page.getByTestId("workspace-empty")).toBeVisible()
+  await page.getByTestId("workspace-sample").click()
+
+  await expect(page.getByTestId("workspace-action-export")).toBeEnabled({ timeout: 60_000 })
+  await page.getByTestId("workspace-action-scan").click()
+  await expect(page.getByTestId("status-line")).toContainText("1 match on page 1")
+
+  await page.getByTestId("workspace-action-export").click()
+  const result = page.getByTestId("workspace-result")
+  await expect(result).toContainText(
+    "Redacted 1 match for “Account number” on page 1 of sample.pdf.",
+    { timeout: 90_000 },
+  )
+  await expect(result).toContainText(
+    "Flattened 1 page so the hidden text is gone; 2 pages kept their selectable text.",
+  )
+  await expect(result).toContainText("redacted.pdf")
+  await expect(result.getByRole("button", { name: "Save to Desk" })).toBeVisible()
+  await expect(page.getByTestId("status-line")).toContainText("Redacted to redacted.pdf")
+
+  const download = page.waitForEvent("download")
+  await result.getByRole("link", { name: "Download" }).click()
+  expect((await download).suggestedFilename()).toBe("redacted.pdf")
+})
+
 test("the Desk keeps a file across a reload and clears locally", async ({ page }) => {
   await page.goto("/desk")
   await page.getByTestId("desk-file-input").setInputFiles({

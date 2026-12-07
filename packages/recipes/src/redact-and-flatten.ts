@@ -10,7 +10,6 @@ export default defineRecipe({
   steps: [
     {
       tool: "pdf-redact",
-      allowLegacy: true,
       ask: ["search"],
       values: {
         search: "Account number",

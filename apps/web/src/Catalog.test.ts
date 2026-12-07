@@ -25,7 +25,7 @@ import {
   searchTools,
   toolsByCategory,
 } from "@liteutils/tools-catalog"
-import { TOOL_LOADERS, loadToolModule } from "@liteutils/tools-catalog/loaders"
+import { TOOL_LOADERS } from "@liteutils/tools-catalog/loaders"
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null
@@ -188,7 +188,7 @@ describe("catalog integrity", () => {
     }),
   )
 
-  it.effect("keeps the full legacy manifest behind the generated entry", () =>
+  it.effect("keeps the frozen manifest behind the ported entry", () =>
     Effect.sync(() => {
       const manifest = getLegacyManifest("pdf-redact")
       assert.isDefined(manifest)
@@ -197,7 +197,7 @@ describe("catalog integrity", () => {
       assert.isTrue(manifest.fields.length > 0)
       assert.equal(manifest.inputMode, "files")
       assert.equal(manifest.sample, "pdf")
-      assert.equal(getTool("pdf-redact")?.kind, "legacy")
+      assert.equal(getTool("pdf-redact")?.kind, "workspace")
     }),
   )
 
@@ -255,7 +255,16 @@ describe("catalog integrity", () => {
           }
         }
 
-        assert.isUndefined(yield* Effect.promise(() => loadToolDefinition("pdf-redact")))
+        const definition = yield* Effect.promise(() => loadToolDefinition("pdf-redact"))
+        assert.isTrue(isRecord(definition))
+        if (isRecord(definition)) {
+          const meta = definition["meta"]
+          assert.isTrue(isRecord(meta))
+          if (isRecord(meta)) {
+            assert.equal(meta["id"], "pdf-redact")
+            assert.equal(meta["kind"], "workspace")
+          }
+        }
       }),
     15_000,
   )
@@ -302,19 +311,15 @@ describe("catalog integrity", () => {
     }),
   )
 
-  it.effect("loads the legacy workbench module for every legacy entry", () =>
-    Effect.gen(function* () {
-      let count = 0
-      for (const tool of TOOL_INDEX) {
-        if (tool.kind !== "legacy") continue
-        count += 1
-        const module = yield* Effect.promise(() => loadToolModule(tool.slug))
-        assert.isDefined(module, `${tool.slug} has no loadable implementation`)
-        if (module === undefined) continue
-        assert.equal(module.slug, tool.slug, `${tool.slug} loaded the wrong implementation`)
-        assert.equal(typeof module.run, "function", `${tool.slug} has no run function`)
-      }
-      assert.isAbove(count, 0, "the frozen catalog lost all of its legacy pages")
+  it.effect("serves every frozen page from a native implementation", () =>
+    Effect.sync(() => {
+      const legacy = TOOL_INDEX.filter((tool) => tool.kind === "legacy")
+      assert.deepEqual(
+        legacy.map((tool) => tool.slug),
+        [],
+        "every frozen workspace page now has a native implementation",
+      )
+      assert.equal(TOOL_INDEX.length, 145)
     }),
   )
 

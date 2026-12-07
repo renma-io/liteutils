@@ -79,10 +79,7 @@ export const createCanvas = (width: number, height: number): HTMLCanvasElement =
   return canvas
 }
 
-const context2d = (
-  canvas: HTMLCanvasElement,
-  readFrequently = false,
-): CanvasRenderingContext2D => {
+const context2d = (canvas: HTMLCanvasElement, readFrequently = false): CanvasRenderingContext2D => {
   const context = canvas.getContext(
     "2d",
     readFrequently ? { willReadFrequently: true } : undefined,
@@ -125,7 +122,9 @@ export const openPdf = async (file: File): Promise<OpenedPdf> => {
     if (message.toLowerCase().includes("password")) {
       return fail(`${file.name} is password-protected. Save an unlocked copy and try again.`)
     }
-    return fail(`Could not read ${file.name} for rendering. Try another PDF or repair this one first.`)
+    return fail(
+      `Could not read ${file.name} for rendering. Try another PDF or repair this one first.`,
+    )
   }
 }
 
@@ -134,7 +133,11 @@ export const closePdf = async (opened: OpenedPdf | undefined): Promise<void> => 
   await opened.loadingTask.destroy().catch(() => undefined)
 }
 
-export const canvasBlob = (canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Blob> =>
+export const canvasBlob = (
+  canvas: HTMLCanvasElement,
+  mime: string,
+  quality?: number,
+): Promise<Blob> =>
   new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
@@ -211,7 +214,7 @@ const textItemOf = (value: unknown): PdfTextItem | undefined => {
   return { str, hasEOL: record["hasEOL"] === true, transform, width, height }
 }
 
-const pageTextItems = async (page: PDFPageProxy): Promise<PdfTextItem[]> => {
+export const pageTextItems = async (page: PDFPageProxy): Promise<PdfTextItem[]> => {
   const content = await page.getTextContent()
   const items: PdfTextItem[] = []
   for (const raw of content.items) {
@@ -228,6 +231,123 @@ const textOfItems = (items: ReadonlyArray<PdfTextItem>): string => {
     if (item.hasEOL) text += "\n"
   }
   return text
+}
+
+export interface PdfBox {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+const numberAt = (values: ReadonlyArray<number>, index: number, fallback: number): number =>
+  values[index] ?? fallback
+
+/** The page-space box behind one pdf.js text item, copied from the frozen PDF job. */
+export const pdfTextBoxOf = (item: PdfTextItem): PdfBox => {
+  const a = numberAt(item.transform, 0, 1)
+  const b = numberAt(item.transform, 1, 0)
+  const c = numberAt(item.transform, 2, 0)
+  const d = numberAt(item.transform, 3, 1)
+  const e = numberAt(item.transform, 4, 0)
+  const f = numberAt(item.transform, 5, 0)
+  const width = item.width
+  const height = item.height
+  const points = [
+    { x: e, y: f },
+    { x: a * width + e, y: b * width + f },
+    { x: c * height + e, y: d * height + f },
+    { x: a * width + c * height + e, y: b * width + d * height + f },
+  ]
+  const xs = points.map((point) => point.x)
+  const ys = points.map((point) => point.y)
+  const minX = Math.min(...xs)
+  const minY = Math.min(...ys)
+  const maxX = Math.max(...xs)
+  const maxY = Math.max(...ys)
+  return {
+    x: minX,
+    y: minY,
+    width: Math.max(maxX - minX, 0.5),
+    height: Math.max(maxY - minY, 0.5),
+  }
+}
+
+const isWordCharacter = (character: string | undefined): boolean =>
+  character !== undefined && /[\p{L}\p{N}_]/u.test(character)
+
+/** Find every search hit across the joined text items and return its boxes. */
+export const findPdfTextBoxes = (
+  items: ReadonlyArray<PdfTextItem>,
+  search: string,
+  matchCase: boolean,
+  wholeWord: boolean,
+): { readonly boxes: ReadonlyArray<PdfBox>; readonly matchCount: number } => {
+  if (items.length === 0) return { boxes: [], matchCount: 0 }
+  const parts: Array<{ readonly index: number; readonly text: string }> = []
+  items.forEach((item, index) => {
+    const text = item.str.replace(/\s+/gu, " ").trim()
+    if (text.length > 0) parts.push({ index, text })
+  })
+  if (parts.length === 0) return { boxes: [], matchCount: 0 }
+  const joined = parts.map((part) => part.text).join(" ")
+  const haystack = matchCase ? joined : joined.toLowerCase()
+  const needle = (matchCase ? search : search.toLowerCase()).replace(/\s+/gu, " ").trim()
+  if (needle.length === 0) return { boxes: [], matchCount: 0 }
+  const starts: number[] = []
+  let cursor = 0
+  for (const part of parts) {
+    starts.push(cursor)
+    cursor += part.text.length + 1
+  }
+  const indexes = new Set<number>()
+  let matchCount = 0
+  let from = 0
+  while (from <= haystack.length - needle.length) {
+    const found = haystack.indexOf(needle, from)
+    if (found === -1) break
+    const end = found + needle.length
+    const wholeWordMatch =
+      !wholeWord || (!isWordCharacter(haystack[found - 1]) && !isWordCharacter(haystack[end]))
+    if (wholeWordMatch) {
+      matchCount += 1
+      for (let partIndex = 0; partIndex < parts.length; partIndex += 1) {
+        const part = parts[partIndex]
+        if (part === undefined) continue
+        const start = starts[partIndex] ?? 0
+        if (start < end && start + part.text.length > found) indexes.add(part.index)
+      }
+    }
+    from = found + Math.max(1, needle.length)
+  }
+  const boxes: PdfBox[] = []
+  for (const index of indexes) {
+    const item = items[index]
+    if (item !== undefined) boxes.push(pdfTextBoxOf(item))
+  }
+  return { boxes, matchCount }
+}
+
+/** Map a page-space box to the rendered canvas, with the frozen padding. */
+export const pdfCanvasBoxOf = (box: PdfBox, viewport: PageViewport, padding: number): PdfBox => {
+  const corners = [
+    viewport.convertToViewportPoint(box.x, box.y) as ReadonlyArray<number>,
+    viewport.convertToViewportPoint(box.x + box.width, box.y) as ReadonlyArray<number>,
+    viewport.convertToViewportPoint(box.x, box.y + box.height) as ReadonlyArray<number>,
+    viewport.convertToViewportPoint(box.x + box.width, box.y + box.height) as ReadonlyArray<number>,
+  ]
+  const xs = corners.map((corner) => corner[0] ?? 0)
+  const ys = corners.map((corner) => corner[1] ?? 0)
+  const minX = Math.min(...xs) - padding
+  const minY = Math.min(...ys) - padding
+  const maxX = Math.max(...xs) + padding
+  const maxY = Math.max(...ys) + padding
+  return {
+    x: minX,
+    y: minY,
+    width: Math.max(maxX - minX, 1),
+    height: Math.max(maxY - minY, 1),
+  }
 }
 
 export const extractPageText = async (

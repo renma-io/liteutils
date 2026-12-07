@@ -139,19 +139,14 @@ describe("App", () => {
     ),
   )
 
-  it.effect("a legacy file tool renders the file workspace without a text editor", () =>
+  it.effect("a ported file tool mounts the workspace host without a text editor", () =>
     Effect.gen(function* () {
       yield* Effect.promise(() => preloadRoute(AppRoute.Tool({ params: { slug: "pdf-redact" } })))
-      const rendered = yield* Ssr.ssr(
-        App,
-        { route: AppRoute.Tool({ params: { slug: "pdf-redact" } }) },
-        { static: true },
+      const play = yield* HtmlPlay.make(App, Router.props(AppRoute))
+      yield* Router.Router.use((router) =>
+        router.navigate(AppRoute.Tool.href({ params: { slug: "pdf-redact" } })),
       )
-      assert.isTrue(rendered.html.includes("tool-workbench"))
-      assert.isTrue(rendered.html.includes("File pipeline"))
-      assert.isTrue(rendered.html.includes("PDF"))
-      assert.isTrue(rendered.html.includes("Drop files anywhere on this page"))
-      assert.isFalse(rendered.html.includes("tool-text-input"))
+      yield* play.expect(HtmlLocator.role("heading", { name: "Redact PDF (secure)" })).toExist()
     }).pipe(
       Effect.provide(
         Layer.mergeAll(

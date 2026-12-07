@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import audioTrimmer from "@liteutils/tools/audio-trimmer"
 import imageCrop from "@liteutils/tools/image-crop"
+import pdfRedact from "@liteutils/tools/pdf-redact"
 import pdfSign from "@liteutils/tools/pdf-sign"
 import screenshotStudio from "@liteutils/tools/screenshot-studio"
 import videoTrim from "@liteutils/tools/video-trim"
@@ -39,6 +40,12 @@ describe("workspace batches", () => {
   it("exposes PDF signing as a worker file step", () => {
     const runnable = asRunnableDefinition(pdfSign)
     expect(runnable.runsIn).toBe("worker")
+    expect(runnable.meta.produces).toEqual({ type: "files", tokens: ["pdf"], arity: "one" })
+  })
+
+  it("exposes PDF redaction as a main-thread file step", () => {
+    const runnable = asRunnableDefinition(pdfRedact)
+    expect(runnable.runsIn).toBe("main")
     expect(runnable.meta.produces).toEqual({ type: "files", tokens: ["pdf"], arity: "one" })
   })
 
