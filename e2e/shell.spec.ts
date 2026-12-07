@@ -181,6 +181,63 @@ test("keyboard only: the first Tab after the H1 enters the workspace", async ({ 
   expect(focused.name).toBe("Reset inputs")
 })
 
+test("Batch 2 sign-off pages keep the shell proof, names and phone result", async ({ page }) => {
+  const toolPages = ["pin-generator", "speed-converter"] as const
+  for (const slug of toolPages) {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/tools/${slug}`)
+    await page.locator('[data-compute-ready="true"]').waitFor({ state: "attached" })
+
+    const heading = page.locator("h1")
+    await expect(heading).toHaveAttribute("tabindex", "-1")
+    const status = page.getByTestId("status-line")
+    await expect(status).toContainText("Runs in this browser · nothing uploaded")
+
+    const body = await page.locator("body").innerText()
+    expect(body.match(/nothing uploaded/g) ?? []).toHaveLength(1)
+    expect(body).not.toContain("LOCAL · 0 REQUESTS")
+    expect(body).not.toContain("Press Run")
+
+    const block = page.locator("[data-result-blocks] > [data-block-kind]").first()
+    await expect(block, slug).toBeVisible()
+    const box = await block.boundingBox()
+    expect(box, slug).not.toBeNull()
+    expect((box?.y ?? 0) + (box?.height ?? 0), slug).toBeLessThanOrEqual(844)
+
+    const unnamed = await page.locator("button").evaluateAll(
+      (buttons) =>
+        buttons.filter((button) => {
+          if (!(button instanceof HTMLElement)) return false
+          if (button.offsetParent === null) return false
+          return (
+            (button.getAttribute("aria-label") ?? "").trim().length === 0 &&
+            (button.textContent ?? "").trim().length === 0
+          )
+        }).length,
+    )
+    expect(unnamed, slug).toBe(0)
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/recipes/audio-cleanup")
+  await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
+  await expect(page.locator("h1")).toHaveText("Audio Cleanup")
+  const recipeText = await page.locator("body").innerText()
+  expect(recipeText).not.toContain("Press Run")
+  const recipeUnnamed = await page.locator("button").evaluateAll(
+    (buttons) =>
+      buttons.filter((button) => {
+        if (!(button instanceof HTMLElement)) return false
+        if (button.offsetParent === null) return false
+        return (
+          (button.getAttribute("aria-label") ?? "").trim().length === 0 &&
+          (button.textContent ?? "").trim().length === 0
+        )
+      }).length,
+  )
+  expect(recipeUnnamed).toBe(0)
+})
+
 test("keyboard only: ⌘K opens search and Enter opens the first result", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto("/")
