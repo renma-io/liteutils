@@ -33,6 +33,9 @@ jobs:
       - name: Catalog check (generated files up to date)
         run: pnpm catalog:check
 
+      - name: Inventory coverage (ledger)
+        run: pnpm catalog:coverage --check
+
       - name: Typecheck (effect-tsgo tsrs)
         run: pnpm typecheck
 

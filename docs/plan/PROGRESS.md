@@ -7032,3 +7032,92 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
   catalog is **157 pages · 140 implementations · 0 legacy · 12 recipes**. The
   repository was clean before and after the runs; only this record and the
   reduced `e2e/legacy-tools.spec.ts` change in the sign-off commit.
+
+## Phase 8.1: Inventory coverage report
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `8cb5d66`
+  (`docs(plan): record Phase 7.2 sign-off`), with the generated catalog at
+  **157 pages · 140 implementations · 0 legacy · 12 recipes**. No Phase 8.2
+  implementation was started, no generated file was hand-edited, and the
+  157-page catalog is unchanged.
+- **Scope:** `scripts/catalog/coverage.ts`, wired as `pnpm catalog:coverage`
+  (with `--summary` and `--check`), plus `scripts/catalog/coverage.test.ts`.
+  The tool reads `docs/plan/tool-inventory.csv` and the committed
+  `packages/tools-catalog/src/generated/index.json`, validates both, joins each
+  inventory row by `slug`, then by a generated `legacySlugs` redirect, then by
+  the row's `liteutils_slug`, and classifies it exactly once:
+  - `preset`: live at its own inventory slug.
+  - `compatibility`: an `exists-renamed` page (or one reached through an old
+    slug/redirect) is live.
+  - `host`: not live, but the inventory's `proposed_impl` already has a native
+    page, so the missing rows can be added as presets without a new host.
+  - `new`: not live, the CSV status is `new`, and no host exists yet.
+  - `missing`: not live, the CSV row already existed, and no host exists.
+- **Accounting:** every inventory row is one preset, and the per-category
+  totals use the CSV's primary `category`; generated category drift is counted
+  separately rather than silently re-bucketing pages. The summary prints the
+  exact ledgers: `inventory = live + uncovered` and
+  `catalog pages = tool pages + recipe pages`. It also reports inventory and
+  catalog implementation overlap, live rows whose generated
+  implementation/category/kind differs from the inventory heuristic, and live
+  tool pages with no inventory row.
+- **Coverage result (563 inventory rows):**
+  - live **144** · uncovered **419**;
+    `preset 140 · compatibility 4 · host 55 · new 364 · missing 0`.
+  - Implementations: inventory **262**, catalog **140**, shared **100**,
+    catalog-only **40**, inventory-only **162**. Uncovered proposed
+    implementations: **181**.
+  - Per category, inventory/live/uncovered: Images 99/19/80, PDF 58/11/47,
+    Media 35/11/24, Developer 99/16/83, Data 38/4/34, Text 51/14/37,
+    Design 21/6/15, Utilities 84/21/63, Business 21/5/16, Social 16/0/16,
+    Security 8/5/3, Files 12/11/1, Kitchen 11/11/0, Health 10/10/0.
+  - The catalog's extra tool page is `word-count` (the deliberate companion to
+    the inventory's `pdf-word-counter` row); the 12 built-in recipe pages are
+    outside inventory coverage. The 4 compatibility rows are
+    `json-formatter`, `pdf-word-counter`, `salary-calculator` and
+    `temperature-converter`.
+  - Heuristic drift among the 144 live rows: implementation **39**, category
+    **26**, kind **4**. The top uncovered groups are `image-effects` 20/20,
+    `encoding-converter` 11/11, `image-convert` 10/11 (existing host),
+    `social-image-maker` 10/10 and `fancy-text` 9/9.
+- **Determinism:** two full runs produced byte-identical output (672 lines,
+  SHA-256 `4102bfa5…39f64dc`); unit coverage also classifies a reversed
+  inventory/index and formats the same report.
+- **Tests:** `coverage.test.ts` has **14** cases: CSV quoting/BOM/CRLF and
+  error handling, generated-index validation, all five statuses, old-slug and
+  redirect resolution, group ordering and counts, category order, deterministic
+  formatting, ledger tamper detection, the report/summary contract, and a real
+  committed-inventory ledger read. `pnpm test:catalog` is now **37** cases
+  (23 generator + 14 coverage).
+- **CI:** `.github/workflows/ci.yml` runs `pnpm catalog:coverage --check` after
+  `catalog:check`; `--check` validates the ledger and prints the summary without
+  failing on the expected 419 uncovered pages.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm catalog:coverage --check
+  # inventory 563 pages · 262 implementations · 14 categories
+  # catalog 157 pages · 145 tools · 140 implementations · 0 legacy · 12 recipes
+  # coverage 144 live · 419 uncovered
+  # status preset 140 · compatibility 4 · host 55 · new 364 · missing 0
+  # coverage: ledger balanced
+
+  pnpm catalog:check
+  # pages 157 · implementations 140 · legacy 0 · recipes 12
+
+  pnpm test:catalog
+  # 2 files, 37 passed (23 generator + 14 coverage)
+
+  TURBO_FORCE=true pnpm check
+  # 15/15 typecheck tasks; lint and both guards passed (0 errors);
+  # 20/20 test tasks: toolkit 85, recipes 2, flow 35, machines 22,
+  # tools 929, web 183, catalog 37 = 1,293 passed.
+  ```
+
+- **Outcome:** Phase 8.1 holds. The report runs from the real CSV and generated
+  index, its catalogue and category ledgers match the CSV (563 = 144 live + 419
+  uncovered), missing slugs are grouped by `proposed_impl` and sorted by
+  missing count then preset count with deterministic tie-breaks, and the output
+  distinguishes existing hosts from new implementations. The uncommitted tree
+  contained only the coverage tool, its tests, the command/CI wiring and this
+  record.
