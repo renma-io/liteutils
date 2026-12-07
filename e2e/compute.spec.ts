@@ -362,6 +362,31 @@ test("JSON formatter minifies from a field change", async ({ page }) => {
   )
 })
 
+test("CSS Button Generator prerenders and updates its ruleset locally", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/css-button-generator")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("box-shadow: 0 6px 0 #111111;")
+  expect(html).toContain("data-compute-result")
+  expect(html).not.toContain("data-compute-skeleton")
+
+  await page.goto("/tools/css-button-generator")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("CSS Button Generator")
+  const result = page.locator("[data-compute-result]")
+  const code = result.locator('[data-block-kind="code"] code')
+  await expect(code.first()).toHaveText(".button {")
+  await expect(result).toContainText("box-shadow: 0 6px 0 #111111;")
+
+  await page.getByRole("textbox", { name: "Corner radius" }).fill("0")
+  await expect(result).toContainText("border-radius: 0px;")
+  await expect(result).not.toContainText("border-radius: 12px;")
+  expect(await pipelineActivations(page)).toBe(0)
+})
+
 test("JSONPath Tester resolves a safe path and explains a missing match", async ({
   page,
   request,

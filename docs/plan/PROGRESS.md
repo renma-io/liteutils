@@ -7178,8 +7178,8 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
   141 implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check`
   printed the same. `pnpm run catalog:coverage --summary` now reports
   `164 live · 399 uncovered`, `preset 160 · compatibility 4 · host 55 · new
-  344 · missing 0`, ledger `563 = 164 + 399` and `177 = 165 tools + 12
-  recipes`.
+344 · missing 0`, ledger `563 = 164 + 399` and `177 = 165 tools + 12
+recipes`.
 - **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
 
   ```sh
@@ -7275,8 +7275,8 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
   · 142 implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check`
   printed the same. `pnpm run catalog:coverage --summary` now reports
   `175 live · 388 uncovered`, `preset 171 · compatibility 4 · host 55 · new
-  333 · missing 0`, ledger `563 = 175 + 388` and `188 = 176 tools + 12
-  recipes`.
+333 · missing 0`, ledger `563 = 175 + 388` and `188 = 176 tools + 12
+recipes`.
 - **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
 
   ```sh
@@ -7361,7 +7361,7 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
   · 142 implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check`
   printed the same. `pnpm run catalog:coverage --summary` now reports
   `185 live · 378 uncovered`, status `preset 181 · compatibility 4 · host 45
-  · new 333 · missing 0`, ledger `563 = 185 + 378` and
+· new 333 · missing 0`, ledger `563 = 185 + 378` and
   `198 = 186 tools + 12 recipes`.
 - **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
 
@@ -7453,8 +7453,8 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
 - **Catalog progression:** `pnpm run catalog` printed **208 pages · 143
   implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check` printed
   the same. `pnpm run catalog:coverage --check` now reports `195 live · 368
-  uncovered`, status `preset 191 · compatibility 4 · host 45 · new 323 ·
-  missing 0`, ledger `563 = 195 + 368` and `208 = 196 tools + 12 recipes`.
+uncovered`, status `preset 191 · compatibility 4 · host 45 · new 323 ·
+missing 0`, ledger `563 = 195 + 368` and `208 = 196 tools + 12 recipes`.
 - **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
 
   ```sh
@@ -7549,8 +7549,8 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
   · 144 implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check`
   printed the same. `pnpm run catalog:coverage --check` now reports
   `204 live · 359 uncovered`, status `preset 200 · compatibility 4 · host 45
-  · new 314 · missing 0`, ledger `563 = 204 + 359` and `217 = 205 tools + 12
-  recipes`.
+· new 314 · missing 0`, ledger `563 = 204 + 359` and `217 = 205 tools + 12
+recipes`.
 - **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
 
   ```sh
@@ -7683,9 +7683,9 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
   · 145 implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check`
   printed the same. `pnpm run catalog:coverage --check` now reports
   `212 live · 351 uncovered`, status `preset 208 · compatibility 4 · host 45
-  · new 306 · missing 0`, ledger `563 = 212 + 351` and `225 = 213 tools + 12
-  recipes`; implementation drift is `shared 105 · catalog-only 40 ·
-  inventory-only 157`, kind drift 5.
+· new 306 · missing 0`, ledger `563 = 212 + 351` and `225 = 213 tools + 12
+recipes`; implementation drift is `shared 105 · catalog-only 40 ·
+inventory-only 157`, kind drift 5.
 - **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
 
   ```sh
@@ -7813,9 +7813,9 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
   · 146 implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check`
   printed the same. `pnpm run catalog:coverage --check` now reports
   `220 live · 343 uncovered`, status `preset 216 · compatibility 4 · host 45
-  · new 298 · missing 0`, ledger `563 = 220 + 343` and `233 = 221 tools + 12
-  recipes`; implementation drift is `shared 106 · catalog-only 40 ·
-  inventory-only 156`, kind drift 5.
+· new 298 · missing 0`, ledger `563 = 220 + 343` and `233 = 221 tools + 12
+recipes`; implementation drift is `shared 106 · catalog-only 40 ·
+inventory-only 156`, kind drift 5.
 - **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
 
   ```sh
@@ -7852,3 +7852,142 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
   not started, as requested. The remaining Phase 8.2 groups and the bundle
   audit after all new pages and any new chain recipe are untouched. The
   working tree was clean before this group and is clean after the commit.
+
+## Phase 8.2: CSS generators (eighth group)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `2cb8413`
+  (`feat(tools): add json transform presets for Phase 8.2`), catalog at
+  **233 pages · 221 tools · 146 implementations · 0 legacy · 12 recipes** and
+  coverage at **220 live · 343 uncovered**. This commit adds one native
+  implementation and the eighth group of seven inventory presets. No other
+  group, recipe, image-transform work or batch sign-off is included.
+- **Implementation:** `packages/tools/src/css-generator` is one `compute` with
+  `layout: "form"`, `output: "css"` and no new dependency. It reuses
+  `_shared/color.ts` for HEX, RGB, HSL, HSV, OKLCH, named and alpha colors,
+  `formatHex`, `formatRgb`, `mixColors` and `colorOf`, and follows the
+  `css-shadow` and `gradient-generator` declaration style. Every answer is a
+  complete local stylesheet: no worker, upload, network call, image asset,
+  font download or `eval` is involved.
+- **Host:** the implementation id is `css-generator`; it has no page of its
+  own. Exactly the seven inventory slugs are presets, so no eighth page was
+  invented and no existing design page changed.
+- **Presets:** the exact seven inventory slugs and names, in order:
+  `css-blob-generator` (CSS Blob Generator), `css-button-generator` (CSS
+  Button Generator), `css-noise-generator` (CSS Noise Generator),
+  `glassmorphism-generator` (Glassmorphism Generator),
+  `neo-brutalism-generator` (Neo-Brutalism Generator),
+  `neumorphism-generator` (Neumorphism Generator) and
+  `text-shadow-generator` (Text Shadow Generator). Every preset locks only
+  `generator`, with `blob`, `button`, `noise`, `glassmorphism`,
+  `neo-brutalism`, `neumorphism` and `text-shadow` respectively.
+- **Categories:** every inventory row lists `design` as its category and has
+  an empty `also_in` column, so every preset keeps Design as its primary
+  category and uses `alsoIn: []`.
+- **Fields:** one twenty-field implementation, each field visible only where
+  it applies. `className` names the emitted rule; `baseColor` and `inkColor`
+  carry the two colors; `radius`, `size`, `paddingX`, `paddingY`,
+  `borderWidth`, `shadowX`, `shadowY`, `shadowBlur`, `opacity` and `blur`
+  control layout and effects; `blobSeed`/`blobVariation`,
+  `noiseFrequency`/`noiseOctaves`/`noiseSeed` and `layers` control the
+  generator-specific geometry. Presets pin their starting values and the
+  catalog helper validates every default and lock before generation.
+- **Blob:** the eight radii come from a seeded mulberry32 PRNG. The horizontal
+  and vertical four-value lists are both derived from `blobVariation`, are
+  rounded and clamped to 0–100%, and are joined with the CSS slash form. The
+  output also carries the square size, background color and safe class name.
+  A variation of 0% gives four even 50% radii; 50% can reach the box edge.
+- **Button:** the output is a base rule plus `:hover`, `:active` and
+  `:focus-visible` states. Padding, border width, radius and box-shadow are
+  all generated from fields; hover lifts the shadow by two pixels and active
+  drops it by four, clamped to the same range. A zero border becomes
+  `border: 0` and a zero blur stays crisp.
+- **Noise:** the output is a normal CSS class whose `background-image` is a
+  percent-encoded SVG data URI containing `feTurbulence` (fractal noise),
+  `feColorMatrix` desaturation and a scaled `rect`. Tile size, base frequency,
+  octaves, seed and opacity fully determine the URI. The encoding leaves no
+  raw `<`, `>`, `"`, `#` or whitespace in the data URI, and the noise remains
+  deterministic for the same inputs.
+- **Glassmorphism:** a card with a tinted `rgba` background, a brighter
+  same-hue border, an ink-colored text value, a soft ink-tinted box-shadow and
+  both `backdrop-filter` and `-webkit-backdrop-filter`. Tint opacity and
+  backdrop blur are independent; a zero tint is transparent and a zero blur
+  stays valid.
+- **Neo-brutalism:** a flat card with a thick ink border, square-or-chosen
+  radius, ink text and a hard offset shadow in the ink color. The hover state
+  grows the offset and lifts the card; Border width 0 removes the border while
+  keeping the shadow and motion.
+- **Neumorphism:** two shadows are mixed from the surface color toward white
+  and black, so the light and dark values preserve the chosen hue. The resting
+  rule uses the paired outer shadows; `:active` repeats them with `inset`.
+  Zero offsets and a zero blur still produce a valid, repeatable pair.
+- **Text shadow:** each layer multiplies the offset by its one-based position,
+  keeps the blur, and fades the ink tint from full strength toward 40% across
+  up to eight layers. One layer stays a single shadow, and zero offsets plus
+  zero blur produce a valid `0 0 0` stack.
+- **Safety:** every class name is normalized to ASCII letters, digits, dashes
+  and underscores, collapsed, length-capped and prefixed when it would start
+  with a digit; an empty result falls back to `css-art`. Quotes, braces,
+  semicolons, newlines and URL fragments in a class name cannot escape the
+  selector. Colors are parsed by the shared color parser with a known-good
+  fallback, numbers are rounded and clamped, zero borders are emitted as one
+  token, and generated CSS contains no `@import`, remote URL, `font-family`,
+  script or `eval`.
+- **Tests:** `css-generator.test.ts` (29) and `css.test.ts` (8) = **37**
+  scoped cases. They cover exact metadata, names, categories, empty `alsoIn`,
+  field defaults, preset defaults, locks and generator field visibility; all seven
+  preset runs; exact blob,
+  button, glass, neumorphism and text-shadow output; noise URI determinism,
+  seed/size/frequency sensitivity and percent-encoding; HEX/RGB/HSL/OKLCH/
+  named/alpha color forms; hostile and empty class names; zero radii, padding,
+  borders, offsets, blur and opacity; variation 0–50%; one and eight text
+  layers; range decode errors; swatch normalization; and the no-eval,
+  no-network, no-font contract.
+- **E2E:** `e2e/pages.spec.ts` now covers all **240** generated pages, including
+  the seven new tool pages. `e2e/compute.spec.ts` adds one representative run:
+  `/tools/css-button-generator` prerenders its box-shadow, mounts its
+  `.button` ruleset, updates the radius from 12px to 0px from a field change,
+  and never activates the pipeline. `apps/web/src/Catalog.test.ts` moves its
+  exact generated tool count from 221 to 228; no other assertion changed.
+- **Catalog progression:** `pnpm run catalog` printed **240 pages · 228 tools
+  · 147 implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check`
+  printed the same. `pnpm run catalog:coverage --check` now reports
+  `227 live · 336 uncovered`, status
+  `preset 223 · compatibility 4 · host 45 · new 291 · missing 0`, ledger
+  `563 = 227 + 336` and `240 = 228 tools + 12 recipes`; implementation drift
+  is `shared 107 · catalog-only 40 · inventory-only 155`, kind drift 5 and the
+  only extra catalog tool remains `word-count`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/css-generator
+  # 2 files, 37 tests passed
+
+  pnpm e2e e2e/pages.spec.ts
+  # 240 passed (34.9s)
+
+  pnpm e2e e2e/compute.spec.ts -g "CSS Button Generator"
+  # 1 passed (30.7s)
+
+  pnpm run catalog:check
+  # pages 240 · implementations 147 · legacy 0 · recipes 12
+  pnpm run catalog:coverage --check
+  # 227 live · 336 uncovered; ledger balanced
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  # The e2e build audited 916 JS chunks and 524 HTML pages; entry 18.9 KB
+  # gzip (budget 20 KB); home 78.2 KB (budget 120 KB); css-generator chunk
+  # 7.77 KB raw / 2.84 KB gzip; static export audit passed.
+
+  pnpm check
+  # 15/15 typecheck tasks passed; lint and both guards passed with warnings
+  # only; 20/20 test tasks: toolkit 85, recipes 2, flow 35, machines 22,
+  # tools 1,193, web 183, catalog 37 = 1,557 passed.
+  ```
+
+- **Deferred:** image-transform work, the remaining Phase 8.2 groups, full
+  batch sign-off and the bundle audit after all new pages are untouched, as
+  requested. The working tree was clean before this group and is clean after
+  the commit.

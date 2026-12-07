@@ -85,6 +85,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/cooking-time/meta"),
     load: () => import("@liteutils/tools/cooking-time"),
   },
+  "css-generator": {
+    meta: () => import("@liteutils/tools/css-generator/meta"),
+    load: () => import("@liteutils/tools/css-generator"),
+  },
   "css-pattern-generator": {
     meta: () => import("@liteutils/tools/css-pattern-generator/meta"),
     load: () => import("@liteutils/tools/css-pattern-generator"),

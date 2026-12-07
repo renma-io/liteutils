@@ -867,6 +867,72 @@
     }
   },
   {
+    "slug": "css-blob-generator",
+    "name": "CSS Blob Generator",
+    "description": "Create an organic blob shape with a deterministic border-radius you can copy into any stylesheet.",
+    "category": "design",
+    "alsoIn": [],
+    "keywords": ["css blob", "blob generator", "organic shape", "border radius blob", "css shape"],
+    "icon": "palette",
+    "kind": "compute",
+    "impl": "css-generator",
+    "accepts": [],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["css"]
+      }
+    }
+  },
+  {
+    "slug": "css-button-generator",
+    "name": "CSS Button Generator",
+    "description": "Style a complete CSS button with padding, border, radius, hover, active and focus states.",
+    "category": "design",
+    "alsoIn": [],
+    "keywords": ["css button", "button generator", "css button style", "hover button", "css ui"],
+    "icon": "palette",
+    "kind": "compute",
+    "impl": "css-generator",
+    "accepts": [],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["css"]
+      }
+    }
+  },
+  {
+    "slug": "css-noise-generator",
+    "name": "CSS Noise Generator",
+    "description": "Generate a deterministic SVG noise texture as a CSS data URI, with no image file or request.",
+    "category": "design",
+    "alsoIn": [],
+    "keywords": ["css noise", "noise texture", "svg noise", "grain texture", "css background"],
+    "icon": "palette",
+    "kind": "compute",
+    "impl": "css-generator",
+    "accepts": [],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["css"]
+      }
+    }
+  },
+  {
     "slug": "css-pattern-generator",
     "name": "CSS Pattern Generator",
     "description": "Build a tileable CSS background pattern from dots, grid, stripes or hatching.",
@@ -1934,6 +2000,28 @@
         "type": "files",
         "tokens": ["image"],
         "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "glassmorphism-generator",
+    "name": "Glassmorphism Generator",
+    "description": "Build a frosted glass card with a tinted background, backdrop blur, border and soft shadow.",
+    "category": "design",
+    "alsoIn": [],
+    "keywords": ["glassmorphism", "glass card", "frosted glass css", "backdrop filter", "css card"],
+    "icon": "palette",
+    "kind": "compute",
+    "impl": "css-generator",
+    "accepts": [],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["css"]
       }
     }
   },
@@ -3319,6 +3407,50 @@
         "type": "files",
         "tokens": ["video"],
         "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "neo-brutalism-generator",
+    "name": "Neo-Brutalism Generator",
+    "description": "Make a neo-brutalist card with a thick border, flat color and hard offset shadow.",
+    "category": "design",
+    "alsoIn": [],
+    "keywords": ["neo brutalism", "brutalist css", "hard shadow", "css card", "flat design"],
+    "icon": "palette",
+    "kind": "compute",
+    "impl": "css-generator",
+    "accepts": [],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["css"]
+      }
+    }
+  },
+  {
+    "slug": "neumorphism-generator",
+    "name": "Neumorphism Generator",
+    "description": "Generate a soft neumorphic card with paired light and dark shadows and a pressed state.",
+    "category": "design",
+    "alsoIn": [],
+    "keywords": ["neumorphism", "soft ui", "neumorphic css", "css card", "soft shadow"],
+    "icon": "palette",
+    "kind": "compute",
+    "impl": "css-generator",
+    "accepts": [],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["css"]
       }
     }
   },
@@ -5359,6 +5491,34 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "text-shadow-generator",
+    "name": "Text Shadow Generator",
+    "description": "Stack layered text shadows with controlled offsets, blur and a fading shadow color.",
+    "category": "design",
+    "alsoIn": [],
+    "keywords": [
+      "text shadow",
+      "css text shadow",
+      "layered shadow",
+      "css typography",
+      "text effect"
+    ],
+    "icon": "palette",
+    "kind": "compute",
+    "impl": "css-generator",
+    "accepts": [],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["css"]
       }
     }
   },
