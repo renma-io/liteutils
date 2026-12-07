@@ -652,8 +652,7 @@ const buildJobHost = <F extends Fields>(
           if (issueCount(decoded.issues) > 0) {
             return {
               ...$.model,
-              notice:
-                decoded.issues[0]?.message ?? "Check the options before starting a stack.",
+              notice: decoded.issues[0]?.message ?? "Check the options before starting a stack.",
             }
           }
           const files = message.files.filter((file) =>
@@ -1130,7 +1129,7 @@ const buildJobHost = <F extends Fields>(
             drop
               .trigger(
                 h.button.class(
-                  "flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-ink-2 no-underline hover:bg-surface hover:text-ink",
+                  "flex min-h-9 w-full items-center gap-2 rounded-md bg-transparent px-2 text-left text-sm text-ink-2 no-underline hover:bg-surface hover:text-ink",
                 ),
               )
               .attr("data-testid", "job-run-each")
@@ -1502,14 +1501,16 @@ const buildJobHost = <F extends Fields>(
             .attr("data-testid", "job-run-many-prompt")
             .attr("role", "status")
             .children(
-              h.div.class("flex min-w-0 flex-col gap-0.5").children(
-                h.p.class("m-0 text-sm font-medium text-ink").children("Run on many files"),
-                h.p
-                  .class("m-0 text-xs leading-relaxed text-ink-3")
-                  .children(
-                    `${model.files.length} files will run as a background stack with these options. You can keep working while they finish.`,
-                  ),
-              ),
+              h.div
+                .class("flex min-w-0 flex-col gap-0.5")
+                .children(
+                  h.p.class("m-0 text-sm font-medium text-ink").children("Run on many files"),
+                  h.p
+                    .class("m-0 text-xs leading-relaxed text-ink-3")
+                    .children(
+                      `${model.files.length} files will run as a background stack with these options. You can keep working while they finish.`,
+                    ),
+                ),
               Button(h, {
                 variant: "primary",
                 size: "md",
@@ -1827,7 +1828,14 @@ const buildJobHost = <F extends Fields>(
               .children(
                 h.div
                   .class("flex min-w-0 flex-col gap-3")
-                  .children(filesSection, manyPrompt, notice, progressCard, failureNotice, resultCard),
+                  .children(
+                    filesSection,
+                    manyPrompt,
+                    notice,
+                    progressCard,
+                    failureNotice,
+                    resultCard,
+                  ),
                 optionsPanel,
               )
 

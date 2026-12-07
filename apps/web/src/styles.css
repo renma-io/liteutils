@@ -25,17 +25,19 @@
   --color-surface-2: #1a1a1a0f;
   --color-ink: #1a1a1a;
   --color-ink-2: #474747;
-  --color-ink-3: #767676;
-  --color-ink-4: #a8a8a8;
+  --color-ink-3: #5f5f5f;
+  --color-ink-4: #686868;
   --color-hairline: #1a1a1a14;
   --color-hairline-2: #1a1a1a2e;
   --color-accent: #1d4ed8;
   --color-accent-2: #1e40af;
   --color-accent-soft: #1d4ed814;
-  --color-brand: #e4572e;
-  --color-ok: #0a8f4f;
-  --color-warn: #b86e00;
-  --color-bad: #d92d2d;
+  --color-on-accent: #ffffff;
+  --color-on-brand: #ffffff;
+  --color-brand: #c2410c;
+  --color-ok: #087a43;
+  --color-warn: #9a5c00;
+  --color-bad: #c62828;
 
   --radius-field: 10px;
   --radius-card: 14px;
@@ -54,13 +56,15 @@
   --color-surface-2: #ffffff12;
   --color-ink: #f4f4f4;
   --color-ink-2: #c6c6c6;
-  --color-ink-3: #8f8f8f;
-  --color-ink-4: #636363;
+  --color-ink-3: #a0a0a0;
+  --color-ink-4: #949494;
   --color-hairline: #ffffff1a;
   --color-hairline-2: #ffffff33;
-  --color-accent: #5b7cff;
-  --color-accent-2: #7d97ff;
-  --color-accent-soft: #5b7cff1f;
+  --color-accent: #7d97ff;
+  --color-accent-2: #93a8ff;
+  --color-accent-soft: #7d97ff1f;
+  --color-on-accent: #1a1a1a;
+  --color-on-brand: #1a1a1a;
   --color-brand: #ff8a6b;
   --color-ok: #3ecf8e;
   --color-warn: #f5b301;
@@ -242,7 +246,7 @@
    written with @apply so the tokens and variants stay in one place. */
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 font-medium no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex items-center justify-center gap-2 bg-transparent font-medium no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-sm {
     @apply h-8 px-2 text-xs;
@@ -260,7 +264,7 @@
     @apply rounded-md;
   }
   .btn-primary {
-    @apply bg-accent text-white hover:bg-accent-2 disabled:bg-accent;
+    @apply bg-accent text-on-accent hover:bg-accent-2 disabled:bg-accent;
   }
   .btn-secondary {
     @apply border border-hairline bg-card text-ink-2 hover:bg-surface;
@@ -276,7 +280,7 @@
   }
 
   .icon-btn {
-    @apply grid shrink-0 place-items-center rounded-lg text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-45;
+    @apply grid shrink-0 place-items-center rounded-lg bg-transparent text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-45;
   }
   .icon-btn-sm {
     @apply size-8;
@@ -294,7 +298,7 @@
     @apply text-ink-2 hover:bg-surface hover:text-ink;
   }
   .icon-btn-primary {
-    @apply bg-accent text-white hover:bg-accent-2;
+    @apply bg-accent text-on-accent hover:bg-accent-2;
   }
 
   .badge {
@@ -375,7 +379,7 @@
     @apply inline-flex min-h-10 items-center gap-2 text-ink no-underline;
   }
   .sidebar-brand-mark {
-    @apply grid size-8 place-items-center rounded-lg bg-brand text-sm font-semibold text-white;
+    @apply grid size-8 place-items-center rounded-lg bg-brand text-sm font-semibold text-on-brand;
   }
   .sidebar-brand-name {
     @apply text-[17px] font-semibold tracking-tight;
@@ -555,10 +559,10 @@
     @apply flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 sm:px-6;
   }
   .tool-header-icon {
-    @apply grid size-9 shrink-0 place-items-center rounded-[var(--radius-field)] border;
+    @apply order-1 grid size-9 shrink-0 place-items-center rounded-[var(--radius-field)] border;
   }
   .tool-header-main {
-    @apply flex min-w-0 flex-1 flex-col;
+    @apply order-2 flex min-w-0 flex-1 flex-col;
   }
   .tool-header-category {
     @apply truncate text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 no-underline hover:text-ink;
@@ -567,7 +571,7 @@
     @apply m-0 truncate text-xl font-semibold leading-tight tracking-tight text-ink;
   }
   .tool-header-actions {
-    @apply flex w-full flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:w-auto;
+    @apply order-3 flex w-full flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:w-auto;
   }
   .related-menu-list {
     @apply absolute right-0 z-50 mt-1 flex w-64 flex-col gap-1 rounded-[var(--radius-field)] border border-hairline-2 bg-canvas p-1 text-ink shadow-pop;
@@ -865,7 +869,7 @@
     @apply inline-flex w-fit flex-wrap gap-0.5 rounded-[var(--radius-field)] border border-hairline bg-surface p-0.5;
   }
   .segment-btn {
-    @apply h-8 rounded-md px-3 text-sm font-medium text-ink-2 transition-colors aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-sm;
+    @apply h-8 rounded-md bg-transparent px-3 text-sm font-medium text-ink-2 transition-colors aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-sm;
   }
   .chip-group {
     @apply flex flex-wrap gap-1.5;

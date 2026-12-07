@@ -175,14 +175,6 @@ export const ToolHeader = <Msg>(h: Html.H<Msg>, props: ToolHeaderProps<Msg>) => 
                 },
           )
           .children(Icon(h, toolIcon(tool), "size-5")),
-        h.div.class("tool-header-main").children(
-          chain.length === 0 ? null : breadcrumb(h, chain),
-          h.a
-            .class("tool-header-category")
-            .attr("href", categoryHref(tool.category))
-            .children(category?.name ?? tool.category),
-          h.h1.class("tool-header-title").children(tool.name),
-        ),
         h.div.class("tool-header-actions").children(
           IconButton(h, {
             label: `Favorite ${tool.name}`,
@@ -216,6 +208,14 @@ export const ToolHeader = <Msg>(h: Html.H<Msg>, props: ToolHeaderProps<Msg>) => 
             .attr("data-copy-status", "")
             .attr("role", "status")
             .attr("aria-live", "polite"),
+        ),
+        h.div.class("tool-header-main").children(
+          chain.length === 0 ? null : breadcrumb(h, chain),
+          h.a
+            .class("tool-header-category")
+            .attr("href", categoryHref(tool.category))
+            .children(category?.name ?? tool.category),
+          h.h1.class("tool-header-title").attr("tabindex", "-1").children(tool.name),
         ),
       ),
     )

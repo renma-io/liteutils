@@ -51,7 +51,7 @@ export const MobileNav = <Msg>(h: Html.H<Msg>, props: MobileNavProps<Msg>) =>
               .children(
                 h.span
                   .class(
-                    "grid size-8 place-items-center rounded-lg bg-brand text-sm font-semibold text-white",
+                    "grid size-8 place-items-center rounded-lg bg-brand text-sm font-semibold text-on-brand",
                   )
                   .children("L"),
                 h.span.class("text-[16px] font-semibold tracking-tight").children("Liteutils"),
@@ -98,7 +98,7 @@ export const MobileNav = <Msg>(h: Html.H<Msg>, props: MobileNavProps<Msg>) =>
                       .children(
                         h.span
                           .class(
-                            "grid size-8 place-items-center rounded-lg bg-brand text-sm font-semibold text-white",
+                            "grid size-8 place-items-center rounded-lg bg-brand text-sm font-semibold text-on-brand",
                           )
                           .children("L"),
                         h.span

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { readFileSync } from "node:fs"
+import { readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
 import { CATEGORIES } from "@liteutils/domain"
 
@@ -105,7 +105,7 @@ for (const slug of TOOL_PAGES) {
   })
 }
 
-test("at 390 px the file picker and the text pane are visible without scrolling", async ({
+test("at 390 px the file picker and the first result block are visible without scrolling", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -123,11 +123,11 @@ test("at 390 px the file picker and the text pane are visible without scrolling"
   expect(workspaceChooseBox?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(844)
 
   await page.goto("/tools/json-formatter")
-  const textarea = page.getByRole("textbox", { name: "JSON" })
-  await expect(textarea).toBeVisible()
-  const textBox = await textarea.boundingBox()
-  expect(textBox?.y ?? Number.POSITIVE_INFINITY).toBeGreaterThanOrEqual(0)
-  expect((textBox?.y ?? 0) + (textBox?.height ?? 0)).toBeLessThanOrEqual(844)
+  const output = page.locator("[data-result-blocks] > [data-block-kind]").first()
+  await expect(output).toBeVisible()
+  const outputBox = await output.boundingBox()
+  expect(outputBox?.y ?? Number.POSITIVE_INFINITY).toBeGreaterThanOrEqual(0)
+  expect((outputBox?.y ?? 0) + (outputBox?.height ?? 0)).toBeLessThanOrEqual(844)
 
   // The mobile top bar opens the same sidebar as a kit Drawer.
   await page.getByRole("button", { name: "Open navigation" }).click()
@@ -135,6 +135,58 @@ test("at 390 px the file picker and the text pane are visible without scrolling"
   await expect(page.getByRole("dialog").locator(".sidebar-category")).toHaveCount(CATEGORIES.length)
   await page.getByRole("button", { name: "Close navigation" }).click()
   await expect(page.getByRole("dialog")).toHaveCount(0)
+})
+
+test("at 390 px every split-text result block is fully visible", async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.setViewportSize({ width: 390, height: 844 })
+  const root = path.resolve("apps/web/dist/tools")
+  const splitPages = readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .filter((slug) => {
+      try {
+        return readFileSync(path.join(root, slug, "index.html"), "utf8").includes(
+          'class="split-text"',
+        )
+      } catch {
+        return false
+      }
+    })
+  expect(splitPages.length).toBeGreaterThan(0)
+
+  for (const slug of splitPages) {
+    await page.goto(`/tools/${slug}`)
+    await page
+      .locator('[data-compute-ready="true"]')
+      .waitFor({ state: "attached", timeout: 10_000 })
+    const block = page.locator("[data-result-blocks] > [data-block-kind]").first()
+    await expect(block, slug).toBeVisible()
+    const box = await block.boundingBox()
+    expect(box, slug).not.toBeNull()
+    expect(box?.y ?? Number.POSITIVE_INFINITY, slug).toBeGreaterThanOrEqual(0)
+    expect((box?.y ?? 0) + (box?.height ?? 0), slug).toBeLessThanOrEqual(844)
+  }
+})
+
+test("keyboard only: the first Tab after the H1 enters the workspace", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/tools/loan-calculator")
+
+  const heading = page.locator("h1")
+  await expect(heading).toHaveAttribute("tabindex", "-1")
+  await heading.focus()
+  await page.keyboard.press("Tab")
+
+  const focused = await page.evaluate(() => {
+    const element = document.activeElement
+    return {
+      inWorkspace: element?.closest('[data-testid="tool-workspace"]') !== null,
+      name: element?.getAttribute("aria-label") ?? element?.textContent?.trim() ?? "",
+    }
+  })
+  expect(focused.inWorkspace).toBe(true)
+  expect(focused.name).toBe("Reset inputs")
 })
 
 test("keyboard only: ⌘K opens search and Enter opens the first result", async ({ page }) => {
