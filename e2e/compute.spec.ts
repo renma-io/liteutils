@@ -1985,3 +1985,28 @@ test("CSV Delimiter Converter prerenders rows and switches delimiters locally", 
   await expect(result).toContainText("Ada Lovelace;Engineer;98")
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("IP Address Converter prerenders address forms and converts locally", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/ip-converter")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("3232235786")
+  expect(html).toContain("data-compute-result")
+  expect(html).not.toContain("data-compute-skeleton")
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/tools/ip-converter")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("IP Address Converter")
+  const result = page.locator("[data-compute-result]")
+  await expect(result).toContainText("192.168.1.10")
+  await expect(result).toContainText("0xc0a8010a")
+
+  await page.getByRole("textbox", { name: "IP address or CIDR" }).fill("10.0.0.1")
+  await expect(result).toContainText("167772161")
+  await expect(result).toContainText("0x0a000001")
+  expect(await pipelineActivations(page)).toBe(0)
+})

@@ -325,6 +325,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/mute-video/meta"),
     load: () => import("@liteutils/tools/mute-video"),
   },
+  "network-tools": {
+    meta: () => import("@liteutils/tools/network-tools/meta"),
+    load: () => import("@liteutils/tools/network-tools"),
+  },
   "normalize-audio": {
     meta: () => import("@liteutils/tools/normalize-audio/meta"),
     load: () => import("@liteutils/tools/normalize-audio"),

@@ -9911,3 +9911,66 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 - **Budgets:** the group adds one small compute chunk; the batch-level build
   audit is recorded after the code-format group. **Deferred:** the remaining
   Batch 3 groups and the recipe.
+
+## Phase 8.2 Batch 3: network-tools (third group)
+
+- **Date:** 2026-12-08. **Starting point:** the csv-convert commit with catalog
+  at **324 pages · 310 tools · 159 implementations · 0 legacy · 14 recipes**
+  and coverage at **309 live · 254 uncovered**. This commit adds one compute
+  implementation and the five inventory network presets.
+- **Implementation:** `packages/tools/src/network-tools` is one `compute` with
+  `layout: "form"`, `output: "text"` and `accepts: []`. `ip.ts` is pure BigInt
+  address math: IPv4 octets, IPv6 groups with `::`, an embedded IPv4 tail and
+  bracket stripping, compressed/expanded formatting, prefix masks, host ranges,
+  equal subnet splitting and a greedy range-to-CIDR cover. No DNS lookup,
+  socket, timer or new dependency is used.
+- **Caps:** subnet splits and range covers stop at **4,096** output rows and
+  return an info/warn notice with the full count. Address forms for IPv6 are
+  fixed-width 32-hex-digit and 128-bit strings, so output stays bounded.
+- **Presets:** the exact five inventory slugs, names and locked modes:
+
+  | Slug                | Name                    | Locked mode |
+  | ------------------- | ----------------------- | ----------- |
+  | `cidr-splitter`     | Subnet Splitter         | `split`     |
+  | `ip-converter`      | IP Address Converter    | `convert`   |
+  | `ip-range-to-cidr`  | IP Range to CIDR        | `range`     |
+  | `ipv6-calculator`   | IPv6 Calculator         | `ipv6`      |
+  | `subnet-calculator` | Subnet / CIDR Calculator| `subnet`    |
+
+  Every preset keeps the inventory `developer` category and declares
+  `alsoIn: []`. IPv4 subnet facts cover /31 (two addresses) and /32 (one);
+  IPv6 reports exact powers of two, including 2^64 = 18,446,744,073,709,551,616
+  for a /64. The IPv4 subnet page asks visitors to use the IPv6 preset rather
+  than showing a meaningless broadcast column.
+- **Tests:** `network-tools.test.ts` has **8** cases. They cover the exact five
+  slugs/names/categories/locks, all five preset defaults, /24 subnet facts,
+  /31 and /32 host counts, IPv4 decimal/hex/binary forms, IPv6 compression,
+  expansion, embedded IPv4, invalid groups/zones and multiple `::`, equal
+  /26 splitting with first/last hosts, the 4,096 cap, the exact seven-block
+  range cover, reversed and malformed ranges, and version/prefix errors.
+- **E2E:** `e2e/compute.spec.ts` adds `/tools/ip-converter`: prerendered decimal
+  and hexadecimal forms, then a local change to `10.0.0.1`, with no pipeline
+  activation.
+- **Catalog progression:** `pnpm run catalog` printed **329 pages · 315 tools
+  · 160 implementations · 0 legacy · 14 recipes**. Coverage moved to **314 live
+  · 249 uncovered**, status `preset 310 · compatibility 4 · host 30 · new 219 ·
+  missing 0`, and the ledger balances at `563 = 314 + 249` and
+  `329 = 315 tools + 14 recipes`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/network-tools
+  # 1 file, 8 tests passed
+  pnpm e2e e2e/compute.spec.ts -g "IP Address Converter"
+  # 1 passed
+  pnpm check
+  # 20/20 tasks passed
+  pnpm catalog:check
+  # pages 329 · implementations 160 · legacy 0 · recipes 14
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 314 live · 249 uncovered
+  ```
+
+- **Budgets:** the batch-level build audit is recorded after the code-format
+  group. **Deferred:** the video, JSON, Markdown, pattern, random and
+  code-format groups and the recipe.
