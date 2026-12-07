@@ -42,24 +42,26 @@ export const ToolDetails = Html.component({
     const tool = getToolDetail(h.props.slug)
     if (tool === undefined) return h.span.class("hidden")
     const related = relatedToolsDetailed(tool.slug)
-    return h.div.class("tool-notes-extra").children(
-      h.section
-        .attr("aria-labelledby", "questions")
-        .children(
-          h.h2.id("questions").class("tool-section-title").children("A question people ask"),
-          h.details
-            .class("faq-item")
-            .children(
-              h.summary.class("faq-summary").children(tool.faq.question),
-              h.p.class("faq-answer").children(tool.faq.answer),
-            ),
-        ),
-      h.section
-        .attr("aria-labelledby", "related-tools")
-        .children(
-          h.h2.id("related-tools").class("tool-section-title").children("Related tools"),
-          RelatedList(h, related),
-        ),
-    )
+    return h.div
+      .class("tool-notes-extra")
+      .children(
+        h.section
+          .attr("aria-labelledby", "questions")
+          .children(
+            h.h2.id("questions").class("tool-section-title").children("A question people ask"),
+            h.details
+              .class("faq-item")
+              .children(
+                h.summary.class("faq-summary").children(tool.faq.question),
+                h.p.class("faq-answer").children(tool.faq.answer),
+              ),
+          ),
+        h.section
+          .attr("aria-labelledby", "related-tools")
+          .children(
+            h.h2.id("related-tools").class("tool-section-title").children("Related tools"),
+            RelatedList(h, related),
+          ),
+      )
   },
 })

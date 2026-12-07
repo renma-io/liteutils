@@ -160,7 +160,10 @@ describe("password-generator", () => {
       { random: () => 0.5 },
     )
     expect(hex.primaryText).toBe("0".repeat(32))
-    expect(statsOf(hex.blocks).items).toContainEqual({ label: "Entropy", value: "128.0 bits (very strong)" })
+    expect(statsOf(hex.blocks).items).toContainEqual({
+      label: "Entropy",
+      value: "128.0 bits (very strong)",
+    })
 
     const base64 = computeWith(
       definition,

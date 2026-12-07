@@ -34,18 +34,23 @@ export const meta = defineMeta({
       unit: "characters",
       visibleWhen: { field: "mode", is: ["password", "charset"] },
     }),
-    alphabet: F.choice("Alphabet", "alphanumeric", [
-      ["alphanumeric", "Letters + digits"],
-      ["lowercase", "Lowercase letters"],
-      ["uppercase", "Uppercase letters"],
-      ["digits", "Digits"],
-      ["hex", "Hex (0-9a-f)"],
-      ["base64", "Base64 (A-Za-z0-9+/)"],
-      ["base64url", "Base64 URL-safe (A-Za-z0-9-_)"],
-    ], {
-      hint: "The fixed symbol pool for a character-set token. Presets lock it.",
-      visibleWhen: { field: "mode", is: ["charset"] },
-    }),
+    alphabet: F.choice(
+      "Alphabet",
+      "alphanumeric",
+      [
+        ["alphanumeric", "Letters + digits"],
+        ["lowercase", "Lowercase letters"],
+        ["uppercase", "Uppercase letters"],
+        ["digits", "Digits"],
+        ["hex", "Hex (0-9a-f)"],
+        ["base64", "Base64 (A-Za-z0-9+/)"],
+        ["base64url", "Base64 URL-safe (A-Za-z0-9-_)"],
+      ],
+      {
+        hint: "The fixed symbol pool for a character-set token. Presets lock it.",
+        visibleWhen: { field: "mode", is: ["charset"] },
+      },
+    ),
     uppercase: F.toggle("Uppercase", true, {
       visibleWhen: { field: "mode", is: ["password"] },
     }),
@@ -272,7 +277,13 @@ export const meta = defineMeta({
         "Generate a high-entropy URL-safe secret key for APIs, sessions and local test credentials.",
       category: "developer",
       alsoIn: [],
-      keywords: ["secret key generator", "api secret", "url safe key", "random secret", "developer"],
+      keywords: [
+        "secret key generator",
+        "api secret",
+        "url safe key",
+        "random secret",
+        "developer",
+      ],
       locked: { mode: "charset", alphabet: "base64url" },
       defaults: { length: 32 },
       copy: {

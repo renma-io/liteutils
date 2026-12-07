@@ -11,10 +11,7 @@ import rawSearch from "./generated/search.json"
 const KEYWORDS_BY_SLUG = new Map<string, ReadonlyArray<string>>()
 for (const row of rawSearch as unknown as ReadonlyArray<readonly [string, string]>) {
   const [slug, keywords] = row
-  KEYWORDS_BY_SLUG.set(
-    slug,
-    keywords.length === 0 ? [] : keywords.split("|"),
-  )
+  KEYWORDS_BY_SLUG.set(slug, keywords.length === 0 ? [] : keywords.split("|"))
 }
 
 const withKeywords = (entry: IndexEntry): IndexEntry => ({
@@ -31,8 +28,7 @@ const SEARCH_BY_SLUG: ReadonlyMap<string, IndexEntry> = new Map(
 )
 
 /** The search view of one page, or `undefined` when the slug is unknown. */
-export const getSearchEntry = (slug: string): IndexEntry | undefined =>
-  SEARCH_BY_SLUG.get(slug)
+export const getSearchEntry = (slug: string): IndexEntry | undefined => SEARCH_BY_SLUG.get(slug)
 
 /** Every keyword row must name a real catalog page exactly once. */
 export const searchIndexIssues = (): ReadonlyArray<string> => {
