@@ -1882,3 +1882,29 @@ test("countdown uses the current clock and recomputes for a new target", async (
   await expect(result).toContainText("Time remaining")
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("SemVer Calculator prerenders its comparison and bumps the next versions", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/semver-calculator")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("1.4.2-beta.1+build.42 &lt; 1.4.2")
+  expect(html).toContain("data-compute-result")
+  expect(html).not.toContain("data-compute-skeleton")
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/tools/semver-calculator")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("SemVer Calculator")
+  const result = page.locator("[data-compute-result]")
+  await expect(result).toContainText("1.4.2-beta.1+build.42 < 1.4.2")
+  await expect(result).toContainText("2.0.0")
+
+  await page.getByRole("textbox", { name: "Version", exact: true }).fill("2.0.0")
+  await page.getByRole("textbox", { name: "Compare with", exact: true }).fill("1.9.9")
+  await expect(result).toContainText("2.0.0 > 1.9.9")
+  await expect(result).toContainText("3.0.0")
+  expect(await pipelineActivations(page)).toBe(0)
+})

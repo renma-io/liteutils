@@ -49,7 +49,7 @@ interface RawIndexEntry
     IndexEntry,
     "alsoIn" | "accepts" | "featured" | "impl" | "icon" | "io" | "keywords"
   > {
-  readonly alsoIn?: IndexEntry["alsoIn"]
+  readonly alsoIn?: IndexEntry["alsoIn"] | string
   readonly accepts?: IndexEntry["accepts"]
   readonly featured?: IndexEntry["featured"]
   readonly impl?: IndexEntry["impl"]
@@ -61,21 +61,6 @@ interface RawIndexEntry
 const DEFAULT_COMPUTE_IO: Io = {
   in: { type: "none" },
   out: { type: "text", formats: ["text"] },
-}
-
-const TEXT_FORMAT_BY_TOKEN: Readonly<Record<AcceptToken, TextFormat | null>> = {
-  image: null,
-  pdf: null,
-  video: null,
-  audio: null,
-  zip: null,
-  font: null,
-  svg: "svg",
-  csv: "csv",
-  json: "json",
-  text: "text",
-  markdown: "markdown",
-  any: null,
 }
 
 const decodePort = (value: string): Port => {
@@ -99,25 +84,43 @@ const decodePort = (value: string): Port => {
 }
 
 const decodeIo = (value: string): Io | null => {
-  const [input, output, extra] = value.split(">")
-  if (input === undefined || output === undefined || extra !== undefined) return null
-  return { in: decodePort(input), out: decodePort(output) }
+  const [input, output] = value.split(">")
+  return input === undefined || output === undefined
+    ? null
+    : { in: decodePort(input), out: decodePort(output) }
+}
+
+const ACCEPT_FOR_FORMAT: Readonly<Record<TextFormat, AcceptToken>> = {
+  text: "text",
+  json: "json",
+  csv: "csv",
+  tsv: "csv",
+  markdown: "markdown",
+  html: "text",
+  xml: "text",
+  yaml: "text",
+  css: "text",
+  js: "text",
+  sql: "text",
+  svg: "svg",
+}
+
+const acceptsFromIo = (io: Io | null): ReadonlyArray<AcceptToken> => {
+  if (io === null) return []
+  switch (io.in.type) {
+    case "text":
+      return io.in.formats.map((format) => ACCEPT_FOR_FORMAT[format])
+    case "files":
+      return io.in.tokens
+    default:
+      return []
+  }
 }
 
 const ioFor = (entry: RawIndexEntry): Io | null => {
   if (typeof entry.io === "string") return decodeIo(entry.io)
   if (entry.io !== undefined) return entry.io
-  if (entry.kind !== "compute") return null
-  const accepts = entry.accepts ?? []
-  if (accepts.length === 0) return DEFAULT_COMPUTE_IO
-  const formats = [
-    ...new Set(
-      accepts
-        .map((token) => TEXT_FORMAT_BY_TOKEN[token])
-        .filter((format): format is TextFormat => format !== null),
-    ),
-  ]
-  return { in: { type: "text", formats }, out: { type: "text", formats: ["text"] } }
+  return entry.kind === "compute" ? DEFAULT_COMPUTE_IO : null
 }
 
 /**
@@ -127,19 +130,25 @@ const ioFor = (entry: RawIndexEntry): Io | null => {
  */
 export const CATALOG_INDEX: ReadonlyArray<IndexEntry> = (
   rawIndex as ReadonlyArray<RawIndexEntry>
-).map((entry) => ({
-  ...entry,
-  alsoIn: entry.alsoIn ?? [],
-  accepts: entry.accepts ?? [],
-  featured: entry.featured ?? false,
-  impl: entry.impl ?? entry.slug,
-  icon:
-    entry.icon ??
-    (CATEGORY_BY_ID.get(entry.category)?.icon as IndexEntry["icon"] | undefined) ??
-    "grid",
-  keywords: typeof entry.keywords === "string" ? entry.keywords.split("|") : entry.keywords,
-  io: ioFor(entry),
-}))
+).map((entry) => {
+  const io = ioFor(entry)
+  return {
+    ...entry,
+    alsoIn:
+      typeof entry.alsoIn === "string"
+        ? (entry.alsoIn.split(",") as Array<CategoryId>)
+        : (entry.alsoIn ?? []),
+    accepts: entry.accepts ?? acceptsFromIo(io),
+    featured: entry.featured ?? false,
+    impl: entry.impl ?? entry.slug,
+    icon:
+      entry.icon ??
+      (CATEGORY_BY_ID.get(entry.category)?.icon as IndexEntry["icon"] | undefined) ??
+      "grid",
+    keywords: typeof entry.keywords === "string" ? entry.keywords.split("|") : entry.keywords,
+    io,
+  }
+})
 export const RECIPE_INDEX: ReadonlyArray<IndexEntry> = CATALOG_INDEX.filter(
   (entry) => entry.kind === "recipe",
 )

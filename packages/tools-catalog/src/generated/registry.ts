@@ -197,6 +197,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/gif-frames/meta"),
     load: () => import("@liteutils/tools/gif-frames"),
   },
+  "git-tools": {
+    meta: () => import("@liteutils/tools/git-tools/meta"),
+    load: () => import("@liteutils/tools/git-tools"),
+  },
   "gradient-generator": {
     meta: () => import("@liteutils/tools/gradient-generator/meta"),
     load: () => import("@liteutils/tools/gradient-generator"),

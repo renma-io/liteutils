@@ -8817,3 +8817,147 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 - **Deferred:** the remaining Batch 2 groups, the recipe and the Batch 2
   sign-off. The working tree was clean before this group and is committed after
   it.
+
+## Phase 8.2 Batch 2: Git tools (fourth group)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `12cb43f`
+  (`feat(tools): add date tool presets for Phase 8.2`), catalog at
+  **273 pages · 260 tools · 153 implementations · 0 legacy · 13 recipes** and
+  coverage at **259 live · 304 uncovered**. This commit adds one compute
+  implementation and the six inventory Git presets. No later group, recipe or
+  Batch 2 sign-off is included.
+- **Implementation:** `packages/tools/src/git-tools` is one `compute` with
+  `layout: "form"`, `output: "text"` and no uploaded input. `commit.ts` builds
+  Conventional Commits, `branch.ts` normalises branch refs, `github.ts` parses
+  URLs, `gitignore.ts` owns the template library, and `semver.ts` implements
+  strict Semantic Versioning 2.0.0. Every mode is local and deterministic: no
+  network request, clock read, timer or new dependency. A locked `mode` chooses
+  the preset; the two SemVer pages share `mode: "semver"` and lock
+  `semverView` to `calculate` or `parse`.
+- **Presets:** the exact six inventory slugs, names and locked fields:
+
+  | Slug                  | Name                        | Locked fields                               |
+  | --------------------- | --------------------------- | ------------------------------------------- |
+  | `conventional-commit` | Conventional Commit Builder | `mode: "commit"`                            |
+  | `git-branch-name`     | Git Branch Name Generator   | `mode: "branch"`                            |
+  | `github-url-parser`   | GitHub URL Parser           | `mode: "github"`                            |
+  | `gitignore-generator` | Gitignore Generator         | `mode: "gitignore"`                         |
+  | `semver-calculator`   | SemVer Calculator           | `mode: "semver"`, `semverView: "calculate"` |
+  | `semver-parser`       | SemVer Parser               | `mode: "semver"`, `semverView: "parse"`     |
+
+  Every preset keeps the inventory `developer` category and explicitly declares
+  `alsoIn: []`; no seventh page was invented. The six inventory rows were `new`
+  and are now live at exactly these slugs, so this group adds no implementation,
+  category or kind drift. The pre-existing catalog drift reported by
+  `catalog:coverage` (39 implementation, 26 category, 5 kind and one extra
+  catalog tool) is unchanged and outside this group.
+
+- **Conventional Commit:** the eleven standard types are `feat`, `fix`, `docs`,
+  `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`.
+  Scope is optional and limited to letters, digits, dots, underscores, slashes
+  and hyphens, starting with a letter or digit, with a bare `*` also accepted.
+  The summary collapses whitespace onto one line; `!` marks a breaking change;
+  the body is CRLF-normalised, trailing-space trimmed and separated from the
+  header by one blank line. Empty summaries and invalid scopes return a notice.
+- **Branch names:** type prefixes are `feature`, `fix`, `bugfix`, `hotfix`,
+  `chore`, `docs`, `refactor`, `release` and `experiment`, plus `none` for a
+  bare name. The description is accent-folded to ASCII, lowercased and reduced
+  to kebab-case (`&` becomes `and`, apostrophes are removed). The ticket is
+  upper-cased and keeps its `PK-412` shape; a leading `#` is removed and spaces
+  or underscores become hyphens. The result is checked against Git's ref rules
+  — the 255-byte limit, forbidden control/`~^:?*[\` characters, no leading or
+  trailing slash or dot, no `..`, `@{`, `//` or `.lock` component — before a
+  `git switch -c` command is produced.
+- **GitHub URLs:** the parser reads repository, `/blob/` file, `/tree/`
+  directory, `/raw/`, issue, pull request (`/pull/` and `/pulls/`), commit,
+  release tag, compare, wiki, actions, page/generic and gist URLs, plus
+  `git@github.com:owner/repo.git` and `ssh://git@github.com/...` clones. It
+  derives repository, HTTPS/SSH clone, raw file, pull-request patch and archive
+  links locally. Percent-encoded path segments are decoded. A branch containing
+  a slash is necessarily split at the first segment because offline parsing
+  cannot resolve the longest matching ref; the page explains this limitation.
+  Non-GitHub hosts and malformed owner, repository, number, ref or path inputs
+  are rejected rather than guessed.
+- **Gitignore:** twenty canonical templates cover Node.js, Next.js, React,
+  Python, Go, Rust, Java/Gradle/Maven, .NET, Ruby/Rails, PHP/Composer,
+  Swift/Xcode, Android, Terraform, Docker, macOS, Windows, Linux, VS Code,
+  JetBrains and Vim/Emacs. Names and common aliases are matched
+  case-insensitively; duplicates collapse and sections follow the library order,
+  not typing order. Custom rules are appended once under a `Custom rules`
+  comment. The file always ends with one newline, and the result reports
+  template/rule/byte counts under a `.gitignore` download name.
+- **SemVer:** parsing is strict Semantic Versioning 2.0.0 with one optional
+  leading `v`/`V` stripped. Core numbers and numeric prerelease identifiers
+  reject leading zeros; build identifiers may keep them. Numeric identifiers
+  use `BigInt`, so versions beyond 2^53 compare and increment exactly.
+  Precedence ignores build metadata and follows the specification's
+  `alpha < alpha.1 < alpha.beta < beta < beta.2 < beta.11 < rc.1 < release`
+  chain. The calculator compares the entered version with a second version and
+  lists `major`, `minor`, `patch`, `premajor`, `preminor`, `prepatch`,
+  `prerelease` and `release` next versions with npm-compatible prerelease
+  behaviour. The parser page exposes the parts and a JSON receipt.
+- **Tests:** `git-tools.test.ts` has **25** cases. They cover the exact six
+  slugs/names/categories/empty `alsoIn`, every lock and visible field, all six
+  default answers, commit header/body/breaking/scope errors, branch accent
+  folding, tickets, no-prefix mode, invalid descriptions, punctuation-only
+  tickets and the byte limit, repository/file/tree/raw/issue/pull/commit/
+  release/compare/gist/SSH URL forms, percent decoding, malformed GitHub URLs,
+  stable gitignore sections and aliases, custom-only and invalid selections,
+  strict SemVer parsing and error messages, build metadata and huge-number
+  precedence, the full precedence chain, every increment and both SemVer views.
+- **E2E:** `e2e/compute.spec.ts` adds one representative run:
+  `/tools/semver-calculator` prerenders the comparison in static HTML, mounts
+  without a skeleton, shows the next versions, then accepts `2.0.0` against
+  `1.9.9`, reports `2.0.0 > 1.9.9` and `3.0.0`, and never activates a pipeline.
+  `e2e/pages.spec.ts` covers all **279** generated pages, including the six new
+  Git pages. `apps/web/src/Catalog.test.ts` moved its exact generated tool count
+  from 260 to 266; no other assertion changed.
+- **Catalog progression:** `pnpm run catalog` printed **279 pages · 266 tools
+  · 154 implementations · 0 legacy · 13 recipes**; coverage moved to
+  **265 live · 298 uncovered**. `pnpm run catalog:check` printed the same,
+  `pnpm test:catalog` passed 37 cases, and the coverage ledger balances at
+  `563 = 265 + 298` and `279 = 266 tools + 13 recipes`.
+- **Catalog compaction:** the generated index now also joins non-empty
+  `alsoIn` arrays into one comma-separated string, and omits `accepts` when the
+  encoded `io` input reproduces the same tokens in the same order.
+  `@liteutils/tools-catalog` reconstructs both fields at import time. A text
+  input port with no file acceptors is no longer treated as derivable, so its
+  `io` string stays explicit rather than turning into an empty input. The
+  change keeps the eager catalog inside its existing 45 KiB budget while adding
+  the six pages. No recipe or route metadata changed.
+- **Budgets:** the production build reports eager **45.0 KiB gzip (budget
+  45 KiB; 46,054 B)**, largest tool page **58.2 KB (budget 60 KB)**, largest
+  chunk **175.2 KB gzip**, entry **18.5 KB gzip (budget 20 KB)**, home
+  **63.2 KB (budget 120 KB)**, **297** nested routes finalized, and **957 JS
+  chunks / 600 HTML pages** audited.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/git-tools
+  # 1 file, 25 tests passed
+
+  pnpm e2e e2e/compute.spec.ts -g "SemVer Calculator"
+  # 1 passed; static comparison, field edits, no pipeline activation
+  pnpm e2e e2e/pages.spec.ts
+  # 279 passed
+
+  pnpm build
+  # eager 45.0 KiB gzip, largest tool 58.2 KB, static audit passed
+
+  pnpm catalog:check
+  # pages 279 · implementations 154 · legacy 0 · recipes 13
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 265 live · 298 uncovered
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  pnpm check
+  # 20/20 tasks passed; toolkit 85, recipes 3, flow 35, machines 22,
+  # tools 1,357, web 187, catalog 37 = 1,726 passed.
+  ```
+
+- **Deferred:** the remaining Batch 2 groups, the recipe and the Batch 2
+  sign-off. The working tree was clean before this group and is committed after
+  it.

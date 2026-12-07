@@ -1410,10 +1410,7 @@ const sameFormats = (left: ReadonlyArray<TextFormat>, right: ReadonlyArray<TextF
  */
 const hasDerivableComputeIo = (entry: IndexEntry): boolean => {
   if (entry.kind !== "compute" || !hasDefaultTextOutput(entry.io)) return false
-  const input = entry.io?.in
-  if (input?.type === "none") return entry.accepts.length === 0
-  if (input?.type !== "text") return false
-  return sameFormats(input.formats, textFormatsForAccepts(entry.accepts))
+  return entry.io?.in.type === "none" && entry.accepts.length === 0
 }
 
 const encodePort = (port: Port): string => {
@@ -1431,19 +1428,47 @@ const encodePort = (port: Port): string => {
 
 const encodeIo = (io: Io): string => `${encodePort(io.in)}>${encodePort(io.out)}`
 
+const sameStrings = (left: ReadonlyArray<string>, right: ReadonlyArray<string>): boolean =>
+  left.length === right.length && left.every((value, index) => value === right[index])
+
+/** Accept tokens are usually the same as the input port's decoded tokens. */
+const acceptsForIo = (io: string): ReadonlyArray<string> => {
+  const [input] = io.split(">")
+  if (input === undefined) return []
+  if (input.startsWith("t:")) {
+    const formats = input
+      .slice(2)
+      .split(",")
+      .filter((format) => format.length > 0)
+    return formats.map((format) => TEXT_FORMAT_FOR_TOKEN[format as TextFormat] ?? format)
+  }
+  if (input.startsWith("f:")) {
+    return (input.split(":")[1] ?? "").split(",").filter((token) => token.length > 0)
+  }
+  return []
+}
+
 const compactIndexEntry = (entry: IndexEntry): Readonly<Record<string, unknown>> => {
   const raw: Record<string, unknown> = { ...entry }
   // Defaults are reconstructed by @liteutils/tools-catalog at import time.
   // Leaving them out keeps the eager catalog inside its 45 KiB gzip budget.
   if (entry.alsoIn.length === 0) delete raw["alsoIn"]
+  else raw["alsoIn"] = entry.alsoIn.join(",")
   if (entry.accepts.length === 0) delete raw["accepts"]
   raw["keywords"] = entry.keywords.join("|")
   if (!entry.featured) delete raw["featured"]
   if (entry.acceptsMin === 1) delete raw["acceptsMin"]
   if (entry.impl === entry.slug) delete raw["impl"]
   if (entry.icon === iconForCategory(entry.category)) delete raw["icon"]
-  if (hasDerivableComputeIo(entry)) delete raw["io"]
-  else if (entry.io !== null) raw["io"] = encodeIo(entry.io)
+  if (hasDerivableComputeIo(entry)) {
+    delete raw["io"]
+  } else if (entry.io !== null) {
+    const io = encodeIo(entry.io)
+    raw["io"] = io
+    if (entry.kind !== "recipe" && sameStrings(entry.accepts, acceptsForIo(io))) {
+      delete raw["accepts"]
+    }
+  }
   return raw
 }
 
