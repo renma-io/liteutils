@@ -9410,12 +9410,13 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
   live · 274 uncovered**, eager catalog **44.8 KiB gzip**. No feature preset,
   recipe or sign-off is included.
 - **Measured per-page cost.** The old eager chunk carried three growing tables:
-  the positional index (24.4 KiB gzip at 303 rows), the frozen
-  `legacy-compat` FAQ slice (7.6 KiB, fixed for 144 pages) and the generated
-  registry/mapDeps table (about 7.7 KiB), plus the decoder code. The index row
+  the positional index (24,429 B / 23.9 KiB gzip at 303 rows), the frozen
+  `legacy-compat` FAQ slice (7.4 KiB, fixed for 144 pages) and the generated
+  registry/mapDeps table (about 7.6 KiB), plus the decoder code. The index row
   grew at about 81 bytes gzip per page, so 564 tool pages plus recipes would
-  have projected to roughly **66 KiB** in one eager chunk before code. Row
-  compaction could no longer recover the 45 KiB budget.
+  have projected to about 46.6 KB for the index alone and roughly **62 KiB**
+  of generated data before decoder code. Row compaction could no longer
+  recover the 45 KiB budget.
 - **Structural change.** The eager index keeps only what the shell renders on
   every route: slug, name, description, category, cross-listings, icon, kind,
   implementation id, legacy slugs, featured flag and ports (`io`, accepts,
