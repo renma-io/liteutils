@@ -449,6 +449,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/slug-generator/meta"),
     load: () => import("@liteutils/tools/slug-generator"),
   },
+  "social-image-maker": {
+    meta: () => import("@liteutils/tools/social-image-maker/meta"),
+    load: () => import("@liteutils/tools/social-image-maker"),
+  },
   "sort-lines": {
     meta: () => import("@liteutils/tools/sort-lines/meta"),
     load: () => import("@liteutils/tools/sort-lines"),

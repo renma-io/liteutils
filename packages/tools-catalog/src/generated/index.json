@@ -2195,6 +2195,72 @@
     }
   },
   {
+    "slug": "instagram-post-image",
+    "name": "Instagram Post (1080×1080)",
+    "description": "Create a square 1080 by 1080 Instagram post with your own headline, colours and photo.",
+    "category": "social",
+    "alsoIn": [],
+    "keywords": [
+      "instagram post",
+      "1080x1080",
+      "square post",
+      "social image",
+      "instagram template"
+    ],
+    "icon": "share",
+    "kind": "job",
+    "impl": "social-image-maker",
+    "primaryAction": "Generate image",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 0,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "instagram-story-image",
+    "name": "Instagram Story (1080×1920)",
+    "description": "Build a vertical 1080 by 1920 Instagram story with wrapped copy and an optional photo background.",
+    "category": "social",
+    "alsoIn": [],
+    "keywords": [
+      "instagram story",
+      "1080x1920",
+      "story template",
+      "vertical image",
+      "social image"
+    ],
+    "icon": "share",
+    "kind": "job",
+    "impl": "social-image-maker",
+    "primaryAction": "Generate image",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 0,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "invert-image",
     "name": "Invert Colors",
     "description": "Flip every channel to its opposite, fully or partly, for a negative or a muted wash.",
@@ -2417,6 +2483,66 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "linkedin-banner-image",
+    "name": "LinkedIn Banner (1584×396)",
+    "description": "Design a 1584 by 396 LinkedIn profile banner with a headline that fits the wide crop.",
+    "category": "social",
+    "alsoIn": [],
+    "keywords": [
+      "linkedin banner",
+      "1584x396",
+      "profile banner",
+      "linkedin background",
+      "social image"
+    ],
+    "icon": "share",
+    "kind": "job",
+    "impl": "social-image-maker",
+    "primaryAction": "Generate image",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 0,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "linkedin-post-image",
+    "name": "LinkedIn Post (1200×627)",
+    "description": "Make a 1200 by 627 LinkedIn share image with a short headline and a colour background.",
+    "category": "social",
+    "alsoIn": [],
+    "keywords": ["linkedin post", "1200x627", "linkedin image", "share card", "social image"],
+    "icon": "share",
+    "kind": "job",
+    "impl": "social-image-maker",
+    "primaryAction": "Generate image",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 0,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
@@ -2681,6 +2807,33 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "og-image-maker",
+    "name": "Open Graph Image (1200×630)",
+    "description": "Create a 1200 by 630 Open Graph image that gives shared links a clear title card.",
+    "category": "developer",
+    "alsoIn": [],
+    "keywords": ["open graph image", "og image", "1200x630", "link preview", "social card"],
+    "icon": "share",
+    "kind": "job",
+    "impl": "social-image-maker",
+    "primaryAction": "Generate image",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 0,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
@@ -4201,6 +4354,39 @@
     }
   },
   {
+    "slug": "social-image-maker",
+    "name": "Social Image Maker",
+    "description": "Build a social image at any size with wrapped text, a gradient or solid background and an optional photo.",
+    "category": "social",
+    "alsoIn": [],
+    "keywords": [
+      "social image maker",
+      "social media image",
+      "custom image size",
+      "graphic maker",
+      "social card"
+    ],
+    "icon": "share",
+    "kind": "job",
+    "impl": "social-image-maker",
+    "primaryAction": "Generate image",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 0,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "solarize-image",
     "name": "Solarize",
     "description": "Invert only the bright parts of a photo for a surreal solarised poster effect.",
@@ -5271,6 +5457,120 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "x-header-image",
+    "name": "X / Twitter Header (1500×500)",
+    "description": "Create a 1500 by 500 X header with a concise line and room for your profile photo.",
+    "category": "social",
+    "alsoIn": [],
+    "keywords": ["x header", "twitter header", "1500x500", "profile banner", "social image"],
+    "icon": "share",
+    "kind": "job",
+    "impl": "social-image-maker",
+    "primaryAction": "Generate image",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 0,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "x-post-image",
+    "name": "X / Twitter Post Image (1600×900)",
+    "description": "Make a 1600 by 900 X post image that fills the timeline with one clear idea.",
+    "category": "social",
+    "alsoIn": [],
+    "keywords": ["x post image", "twitter image", "1600x900", "timeline card", "social image"],
+    "icon": "share",
+    "kind": "job",
+    "impl": "social-image-maker",
+    "primaryAction": "Generate image",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 0,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "youtube-banner-image",
+    "name": "YouTube Banner (2560×1440)",
+    "description": "Design a 2560 by 1440 YouTube channel banner with centred copy and an optional photo.",
+    "category": "social",
+    "alsoIn": [],
+    "keywords": ["youtube banner", "2560x1440", "channel art", "youtube header", "social image"],
+    "icon": "share",
+    "kind": "job",
+    "impl": "social-image-maker",
+    "primaryAction": "Generate image",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 0,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "youtube-thumbnail-image",
+    "name": "YouTube Thumbnail (1280×720)",
+    "description": "Build a 1280 by 720 YouTube thumbnail with a bold headline, wrapped text and a photo background.",
+    "category": "social",
+    "alsoIn": [],
+    "keywords": [
+      "youtube thumbnail",
+      "1280x720",
+      "video thumbnail",
+      "thumbnail maker",
+      "social image"
+    ],
+    "icon": "share",
+    "kind": "job",
+    "impl": "social-image-maker",
+    "primaryAction": "Generate image",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 0,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },

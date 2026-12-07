@@ -359,6 +359,24 @@ test("image rotator turns the sample 90 degrees and downloads it", async ({ page
   expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
 })
 
+test("social image maker builds a locked Instagram post PNG with no photo", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/instagram-post-image")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Generated instagram-post-image.png at 1080 × 1080 with a gradient background.",
+  )
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("instagram-post-image.png")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="instagram-post-image.png"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
+})
+
 test("image watermark stamps the sample and downloads the copy", async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto("/tools/image-watermark")

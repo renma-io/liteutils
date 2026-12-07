@@ -7398,3 +7398,95 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
 - **Deferred:** the remaining Phase 8.2 groups, full batch sign-off, the
   bundle audit after 100 new pages and any new chain recipe are untouched.
   The working tree was clean before this group and is clean after the commit.
+
+## Phase 8.2: Social image maker (fourth group)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `117254d`
+  (`feat(tools): add image-convert presets for Phase 8.2`), catalog at
+  **198 pages · 186 tools · 142 implementations · 0 legacy · 12 recipes**.
+  This commit adds one native implementation and the fourth group of ten
+  inventory presets. No other group, recipe or batch sign-off is included.
+- **Implementation:** `packages/tools/src/social-image-maker` is one `job`
+  with `runsIn: "main"` and one PNG out. The background photo is optional
+  (`accepts.min: 0`, `multiple: false`, `max: 1`), so the page renders a
+  complete image with no file staged. It uses the shared `_shared/image.ts`
+  canvas, colour and text primitives and the existing `system-ui` fallback
+  stack; no dependency, font request or network call was added.
+- **Presets:** the exact ten inventory slugs, names and categories, in order:
+  `instagram-post-image` (Instagram Post (1080×1080)), `instagram-story-image`
+  (Instagram Story (1080×1920)), `linkedin-banner-image` (LinkedIn Banner
+  (1584×396)), `linkedin-post-image` (LinkedIn Post (1200×627)), `og-image-maker`
+  (Open Graph Image (1200×630), Developer), `social-image-maker` (Social Image
+  Maker), `x-header-image` (X / Twitter Header (1500×500)), `x-post-image`
+  (X / Twitter Post Image (1600×900)), `youtube-banner-image` (YouTube Banner
+  (2560×1440)) and `youtube-thumbnail-image` (YouTube Thumbnail (1280×720)).
+  Every other preset is in Social. No row has `alsoIn`.
+- **Locks:** the nine platform presets lock only `width` and `height` to the
+  exact inventory dimensions. The mixed `social-image-maker` preset locks
+  nothing, so both dimensions stay editable; its defaults are 1200 × 630.
+  Every other control remains visible on every page.
+- **Layout:** one shared field set covers canvas size, headline and supporting
+  line, text colour, gradient or solid background, gradient angle, photo fit,
+  photo overlay, alignment, vertical position, text scale and padding. The
+  gradient is a CSS-style linear angle; solid mode paints one colour. A photo
+  is placed with Cover (fill and crop) or Contain (letterbox onto the chosen
+  background) and can carry an optional dark overlay for legibility. Text is
+  measured, word-wrapped with a character fallback for over-long words, and
+  positioned inside the padding.
+- **Copy and naming:** every preset has original descriptions, keywords,
+  examples, how-to steps and FAQs. Output is always a PNG; the file is named
+  after the preset, or after the source stem plus the preset when a background
+  photo is supplied.
+- **Tests:** `social-image-maker.test.ts` has **15** cases: the job contract,
+  exactly ten inventory names/categories/copy, all ten exact dimensions and
+  locks, editable generic dimensions, shared defaults, output naming, Cover
+  and Contain placement, word/line/over-long-word wrapping, gradient geometry,
+  type metrics, solid and gradient painting, empty-input generation, a photo
+  run with overlay and cleanup, long-headline wrapping and a solid background
+  with no text layers.
+- **E2E:** `e2e/pages.spec.ts` now covers all **208** generated pages,
+  including the ten new tool pages. `e2e/jobs.spec.ts` adds one representative
+  run: `/tools/instagram-post-image` generates a 1080 × 1080 PNG with no file
+  staged and downloads `instagram-post-image.png` with a valid PNG signature.
+  `apps/web/src/Catalog.test.ts` moves its exact generated tool count from
+  186 to 196.
+- **Catalog progression:** `pnpm run catalog` printed **208 pages · 143
+  implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check` printed
+  the same. `pnpm run catalog:coverage --check` now reports `195 live · 368
+  uncovered`, status `preset 191 · compatibility 4 · host 45 · new 323 ·
+  missing 0`, ledger `563 = 195 + 368` and `208 = 196 tools + 12 recipes`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/social-image-maker
+  # 1 file, 15 tests passed
+
+  pnpm e2e e2e/pages.spec.ts
+  # 208 passed (27.8s)
+
+  pnpm e2e e2e/jobs.spec.ts -g "social image maker"
+  # 1 passed (26.1s)
+
+  pnpm run catalog:check
+  # pages 208 · implementations 143 · legacy 0 · recipes 12
+  pnpm run catalog:coverage --check
+  # 195 live · 368 uncovered; ledger balanced
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  # The e2e build audited 231 prerender paths (196 tools, 12 recipes,
+  # 14 categories), 896 JS chunks and 460 HTML pages; entry 18.9 KB gzip
+  # (budget 20 KB); home 78.2 KB (budget 120 KB); social-image-maker chunk
+  # 4.34 kB raw / 2.04 kB gzip (budget 60 KB); static export audit passed.
+
+  pnpm check
+  # 15/15 typecheck tasks passed; lint and both guards passed with warnings
+  # only; 20/20 test tasks: toolkit 85, recipes 2, flow 35, machines 22,
+  # tools 1,030, web 183, catalog 37 = 1,394 passed.
+  ```
+
+- **Deferred:** the remaining Phase 8.2 groups, full batch sign-off, the bundle
+  audit after all new pages, `fancy-text` and any new chain recipe are untouched.
+  The working tree was clean before this group and is clean after the commit.
