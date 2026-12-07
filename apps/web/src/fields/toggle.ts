@@ -33,22 +33,8 @@ export const ToggleControl = <Msg>(h: Html.H<Msg>, options: ToggleOptions<Msg>) 
                 .children(
                   field.label(h.label.class(labelClass)).children(options.spec.label),
                   parts
-                    .root(
-                      field.control(
-                        h.button
-                          .class(
-                            "relative h-6 w-11 shrink-0 rounded-full border border-hairline-2 transition-colors data-[checked]:border-accent data-[checked]:bg-accent data-[unchecked]:bg-surface-2",
-                          )
-                          .attr("type", "button"),
-                      ),
-                    )
-                    .children(
-                      parts.thumb(
-                        h.span.class(
-                          "absolute top-0.5 left-0.5 size-[18px] rounded-full bg-white shadow transition-transform data-[checked]:translate-x-5",
-                        ),
-                      ),
-                    ),
+                    .root(field.control(h.button.class("switch switch-md").attr("type", "button")))
+                    .children(parts.thumb(h.span.class("switch-thumb switch-thumb-md"))),
                 ),
               options.spec.hint === undefined
                 ? null

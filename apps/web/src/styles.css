@@ -264,10 +264,10 @@
     @apply rounded-md;
   }
   .btn-primary {
-    @apply bg-accent text-on-accent hover:bg-accent-2 disabled:bg-accent;
+    @apply bg-accent text-on-accent shadow-sm hover:bg-accent-2 hover:shadow disabled:bg-accent;
   }
   .btn-secondary {
-    @apply border border-hairline bg-card text-ink-2 hover:bg-surface;
+    @apply border border-hairline bg-card text-ink-2 hover:border-hairline-2 hover:bg-surface hover:text-ink;
   }
   .btn-quiet {
     @apply text-ink-2 hover:bg-surface;
@@ -292,7 +292,7 @@
     @apply size-11;
   }
   .icon-btn-outline {
-    @apply border border-hairline bg-card text-ink-2 hover:bg-surface hover:text-ink;
+    @apply bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink;
   }
   .icon-btn-quiet {
     @apply text-ink-2 hover:bg-surface hover:text-ink;
@@ -866,16 +866,50 @@
   }
 
   .segment-group {
-    @apply inline-flex w-fit flex-wrap gap-0.5 rounded-[var(--radius-field)] border border-hairline bg-surface p-0.5;
+    @apply inline-flex w-fit flex-wrap gap-0.5 rounded-[var(--radius-field)] bg-canvas-2 p-0.5;
   }
   .segment-btn {
-    @apply h-8 rounded-md bg-transparent px-3 text-sm font-medium text-ink-2 transition-colors aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-sm;
+    @apply h-8 rounded-lg px-3 text-sm font-medium text-ink-3 transition-colors hover:text-ink aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-sm;
   }
   .chip-group {
     @apply flex flex-wrap gap-1.5;
   }
   .chip-btn {
-    @apply h-8 rounded-full border border-hairline bg-card px-3 text-xs font-medium text-ink-2 transition-colors hover:border-hairline-2 hover:text-ink aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent;
+    @apply h-8 rounded-full bg-surface-2 px-3 text-xs font-medium text-ink-2 transition-colors hover:text-ink aria-pressed:bg-accent-soft aria-pressed:text-accent;
+  }
+
+  /* Switch and slider visuals are shared so every host draws them the same.
+     The kit parts supply the state data attributes; these classes supply the
+     look. */
+  .switch {
+    @apply relative inline-flex shrink-0 items-center rounded-full bg-surface-2 transition-colors duration-150 data-[checked]:bg-accent disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .switch-md {
+    @apply h-6 w-11;
+  }
+  .switch-sm {
+    @apply h-4 w-7;
+  }
+  .switch-thumb {
+    @apply absolute rounded-full bg-canvas shadow-sm ring-1 ring-hairline-2 transition-transform duration-150;
+  }
+  .switch-thumb-md {
+    @apply top-[3px] left-[3px] size-[18px] data-[checked]:translate-x-5;
+  }
+  .switch-thumb-sm {
+    @apply top-[2px] left-[2px] size-3 data-[checked]:translate-x-3;
+  }
+  .slider-control {
+    @apply relative flex h-6 items-center;
+  }
+  .slider-track {
+    @apply relative h-1 w-full rounded-full bg-surface-2;
+  }
+  .slider-indicator {
+    @apply absolute h-full rounded-full bg-accent;
+  }
+  .slider-thumb {
+    @apply absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow-sm ring-[3px] ring-accent/15 transition-[box-shadow] hover:ring-accent/25 focus-within:ring-accent/40;
   }
 
   .field-label {

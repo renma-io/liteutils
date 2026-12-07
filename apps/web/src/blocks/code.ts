@@ -79,20 +79,8 @@ export const CodeBlockView = Html.component({
                   .class("inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-ink-3")
                   .children(
                     parts
-                      .root(
-                        h.button
-                          .class(
-                            "relative h-4 w-7 rounded-full border border-hairline bg-surface-2 transition-colors data-[checked]:border-accent data-[checked]:bg-accent",
-                          )
-                          .attr("aria-label", "Wrap lines"),
-                      )
-                      .children(
-                        parts.thumb(
-                          h.span.class(
-                            "block size-2.5 translate-x-0.5 rounded-full bg-card transition-transform data-[checked]:translate-x-3.5",
-                          ),
-                        ),
-                      ),
+                      .root(h.button.class("switch switch-sm").attr("aria-label", "Wrap lines"))
+                      .children(parts.thumb(h.span.class("switch-thumb switch-thumb-sm"))),
                     "Wrap",
                   ),
             }),

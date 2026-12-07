@@ -183,21 +183,19 @@ export const ColorControl = <Msg>(h: Html.H<Msg>, options: ColorOptions<Msg>) =>
                           .children(`${Math.round(alpha * 100)}%`),
                       ),
                     slider.root(h.div.class("relative flex h-6 items-center")).children(
-                      slider.control(h.div.class("relative flex h-6 items-center")).children(
+                      slider.control(h.div.class("slider-control")).children(
                         slider
-                          .track(h.div.class("relative h-1.5 w-full rounded-full bg-surface-2"))
+                          .track(h.div.class("slider-track"))
                           .children(
                             slider.indicator(
                               h.div
-                                .class("absolute h-full rounded-full bg-accent")
+                                .class("slider-indicator")
                                 .attr("style", "left:0;width:var(--slider-indicator-size)"),
                             ),
                           ),
                         slider.thumb({
                           element: h.div
-                            .class(
-                              "absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-accent shadow",
-                            )
+                            .class("slider-thumb")
                             .attr("style", "left:var(--slider-thumb-position)"),
                           input: field.member(h.input).attrs({
                             "aria-label": `${options.spec.label} opacity`,
