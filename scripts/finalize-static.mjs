@@ -50,10 +50,14 @@ console.log(`[liteutils] finalized ${copied} nested route(s) as index.html`)
 
 // A stack id or recipe id is not known at build time. The shell reads the id
 // from the address bar, so every detail URL gets that shell rather than a 404.
+// The stacks rule uses `:id` rather than `*`: Cloudflare rejects a wildcard
+// rule whose target is an index file (`/stacks/* /stacks/index.html`) as an
+// infinite loop, because `/stacks/index.html` redirects back to `/stacks/`.
 await appendFile(
   path.join(dist, "_redirects"),
   [
-    "/stacks/* /stacks/index.html 200",
+    "/stacks/:id /stacks/index.html 200",
+    "/stacks/:id/ /stacks/ 200",
     "/recipes/mine/:id /recipes/index.html 200",
     "/recipes/edit/:id /recipes/new/index.html 200",
     "/recipes/mine/:id/edit /recipes/new/index.html 200",
