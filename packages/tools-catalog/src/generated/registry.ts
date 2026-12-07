@@ -457,6 +457,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/quote-generator/meta"),
     load: () => import("@liteutils/tools/quote-generator"),
   },
+  "random-generator": {
+    meta: () => import("@liteutils/tools/random-generator/meta"),
+    load: () => import("@liteutils/tools/random-generator"),
+  },
   "random-picker": {
     meta: () => import("@liteutils/tools/random-picker/meta"),
     load: () => import("@liteutils/tools/random-picker"),

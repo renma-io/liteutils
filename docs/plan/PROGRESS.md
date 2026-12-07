@@ -10237,3 +10237,66 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 
 - **Budgets:** the batch-level build audit is recorded after the code-format
   group. **Deferred:** the random and code-format groups and the recipe.
+
+## Phase 8.2 Batch 3: random-generator (eighth group)
+
+- **Date:** 2026-12-08. **Starting point:** the pattern-generator commit with
+  catalog at **345 pages · 331 tools · 164 implementations · 0 legacy · 14
+  recipes** and coverage at **330 live · 233 uncovered**. This commit adds one
+  compute implementation and the four inventory random presets.
+- **Implementation:** `packages/tools/src/random-generator` is one `compute`
+  with `layout: "hero"`, `output: "text"`, `nondeterministic: true` and no file
+  input. Every draw uses `ctx.random` (crypto-backed in the browser host); no
+  `Math.random` call exists.
+- **Randomness:** `randomBelow(max)` combines two 32-bit draws into a 53-bit
+  value and uses rejection sampling before the modulo, so a small remainder
+  cannot favour low values. Unique number and dice draws use a partial
+  Fisher-Yates shuffle for ranges up to 100,000 (exact, and it terminates even
+  with a stuck source); larger ranges use rejection with a forward-probe
+  fallback after 500 collisions. Unique names shuffle the finite combinations
+  instead of retrying random pairs, so a constant source cannot loop forever.
+- **Presets:** the exact four inventory slugs, names and locked modes:
+
+  | Slug             | Name                    | Locked mode |
+  | ---------------- | ----------------------- | ----------- |
+  | `dice-roller`    | Dice Roller & Coin Flip | `dice`      |
+  | `random-color`   | Random Color Generator  | `color`     |
+  | `random-name`    | Random Name Generator   | `name`      |
+  | `random-number`  | Random Number Generator | `number`    |
+
+  Every preset keeps the inventory `utilities` category and declares
+  `alsoIn: []`. Dice cover d4/d6/d8/d10/d12/d20/d100 and a coin flip, colors
+  cover hex and RGB, names cover people and project names, and numbers take an
+  inclusive safe-integer range with an optional unique draw.
+- **Tests:** `random-generator.test.ts` has **6** cases. They cover the exact
+  four slugs/names/categories/locks, nondeterminism and no file input, every
+  preset default under a constant source, bounds for `randomBelow` across
+  powers of two and 16-bit colours, an explicit proof that `Math.random` is not
+  called, deterministic repeated rolls, coin faces, the too-few-faces notice,
+  unique inclusive numbers, backwards and impossible ranges, hex/RGB shapes,
+  unique people and project names, and a 100-name non-unique draw.
+- **E2E:** `e2e/compute.spec.ts` adds `/tools/dice-roller`: the HTML is a
+  skeleton (nondeterministic), then a mounted `6d6` result changes to `6d20`
+  locally with no pipeline activation.
+- **Catalog progression:** `pnpm run catalog` printed **349 pages · 335 tools
+  · 165 implementations · 0 legacy · 14 recipes**. Coverage moved to **334 live
+  · 229 uncovered**, status `preset 330 · compatibility 4 · host 30 · new 199 ·
+  missing 0`, and the ledger balances at `563 = 334 + 229` and
+  `349 = 335 tools + 14 recipes`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/random-generator
+  # 1 file, 6 tests passed
+  pnpm e2e e2e/compute.spec.ts -g "Dice Roller"
+  # 1 passed
+  pnpm check
+  # 20/20 tasks passed
+  pnpm catalog:check
+  # pages 349 · implementations 165 · legacy 0 · recipes 14
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 334 live · 229 uncovered
+  ```
+
+- **Budgets:** the batch-level build audit is recorded after the code-format
+  group. **Deferred:** the code-format group and the recipe.

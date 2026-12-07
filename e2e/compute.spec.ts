@@ -2063,3 +2063,26 @@ test("Markdown TOC Generator prerenders links and honours the heading depth", as
   await expect(result).not.toContainText("[Three](#three)")
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("Dice Roller uses crypto randomness and updates without a pipeline", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/dice-roller")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("data-compute-skeleton")
+  expect(html).not.toContain("data-compute-result")
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/tools/dice-roller")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("Dice Roller & Coin Flip")
+  const result = page.locator("[data-compute-result]")
+  await expect(result).toContainText("6d6")
+
+  await page.getByRole("combobox", { name: "Die", exact: true }).click()
+  await page.getByRole("option", { name: "d20", exact: true }).click()
+  await expect(result).toContainText("6d20")
+  expect(await pipelineActivations(page)).toBe(0)
+})
