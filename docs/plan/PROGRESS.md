@@ -9079,3 +9079,114 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 - **Deferred:** the remaining Batch 2 groups, the recipe and the Batch 2
   sign-off. The working tree was clean before this group and is committed after
   it.
+
+## Phase 8.2 Batch 2: PDF layout presets (sixth group)
+
+- **Date:** 2026-12-08. **Starting point:** clean HTTP-client group commit
+  `32a8d84`, catalog at **285 pages · 272 tools · 155 implementations · 0
+  legacy · 13 recipes** and coverage at **271 live · 292 uncovered**. This
+  commit adds one worker job and the six inventory PDF layout presets. No
+  recipe, later group or Batch 2 sign-off is included.
+- **Implementation:** `packages/tools/src/pdf-layout` is one `job` with
+  `runsIn: "worker"`, `sample: "pdf"` and `primaryAction: "Arrange"`.
+  `layout.ts` holds the pure geometry: millimetre conversion, paper sizes,
+  saddle-stitch sheet order, N-up grids and boxes, rotation-aware placement and
+  visual page sizes. `index.ts` switches on the locked `mode`, loads PDFs
+  through the shared pdf-lib helpers and returns one PDF. No network request,
+  canvas, DOM or new dependency is involved.
+- **Presets:** the exact six inventory slugs, names and locks:
+
+  | Slug             | Name                       | Locked mode |
+  | ---------------- | -------------------------- | ----------- |
+  | `pdf-booklet`    | PDF Booklet Maker          | `booklet`   |
+  | `pdf-crop`       | Crop PDF                   | `crop`      |
+  | `pdf-interleave` | Merge Front & Back Scans   | `alternate` |
+  | `pdf-margins`    | Add Margins to PDF         | `margins`   |
+  | `pdf-n-up`       | N-up PDF (Pages per Sheet) | `nup`       |
+  | `pdf-resize`     | Resize PDF Pages           | `resize`    |
+
+  Every preset keeps the inventory `pdf` category and explicitly declares
+  `alsoIn: []`. The shared job accepts PDFs with `multiple: true`, `min: 1`,
+  `max: 2`; only `alternate` consumes two files, and every one-file mode
+  returns a notice if more than one PDF is staged. `pdf-crop` is intentionally
+  reclassified from the inventory's workspace to a numeric-box worker job, so
+  the coverage kind drift moves from 5 to 6; the other five rows keep their
+  proposed kind.
+
+- **Booklet:** saddle-stitch imposition uses the standard four-page fold and
+  pads to a multiple of four with blank slots. Each sheet side is landscape
+  paper with two cells, a sheet margin and an optional gutter. The order for
+  eight pages is `8, 1 | 2, 7 | 6, 3 | 4, 5`; the last fold is blank-padded
+  when needed. The result explains the short-edge duplex flip.
+- **Crop:** four numeric fields trim top, right, bottom and left in
+  millimetres from each page's current crop box. Both the media and crop boxes
+  are reduced to the same rectangle, so viewers that ignore the crop box still
+  show the trimmed page. A crop that removes the whole page returns a notice.
+- **Interleave:** exactly two PDFs are paired front, back, front, back. The
+  second scan is reversed by default because a flipped stack usually scans its
+  backs backwards; `Keep` preserves the scanner order. If one scan is longer,
+  the remaining pages are appended instead of dropped. Pages are copied with
+  `copyPages`, so sizes, rotation and page content are preserved.
+- **Margins:** each page box grows by the chosen millimetre margin on every
+  side. The original page is fitted into the enlarged box without shrinking,
+  and the existing crop box is used as the visible source.
+- **N-up:** 2, 4, 6 or 9 pages are placed left to right, then top to bottom.
+  Auto uses a landscape sheet for 2-up and portrait for the larger grids;
+  landscape swaps a 2x3 grid to 3x2. Every source page is scaled to fit its
+  cell with proportions kept, and the final sheet may have blank cells.
+- **Resize:** every page becomes one page of A4, US Letter or US Legal in
+  portrait or landscape. `Fit inside` preserves proportions and may leave
+  white bars; `Stretch` fills the sheet. Source crop boxes and page rotation
+  are respected by the placement math.
+- **Tests:** `pdf-layout.test.ts` has **13** cases. They cover the exact six
+  slugs/names/categories/empty `alsoIn` and locks, the shared accepts contract,
+  booklet padding and order, N-up grids/boxes, contain/stretch/rotation
+  placement, landscape sheet size, blank-fold counts, crop dimensions and
+  all-page rejection, margins, 2-up and 4-up sheet dimensions, resize paper
+  and fit, interleave order with and without reversing, oversize scans and
+  non-PDF notices.
+- **E2E:** `e2e/jobs.spec.ts` adds two representative runs. `/tools/pdf-booklet`
+  stages the sample, imposes a one-sheet booklet, reports the blank fold, runs
+  in a pooled worker and downloads a `%PDF-` file. `/tools/pdf-interleave`
+  stages the sample plus a second scan, pairs them, and downloads a `%PDF-`
+  file. `e2e/pages.spec.ts` covers all **291** generated pages.
+- **Catalog progression:** `pnpm run catalog` printed **291 pages · 278 tools
+  · 156 implementations · 0 legacy · 13 recipes**. Coverage moved to
+  **277 live · 286 uncovered**, with status
+  `preset 273 · compatibility 4 · host 45 · new 241 · missing 0`, impls
+  `shared 116 · catalog-only 40 · inventory-only 147`, and kind drift **6**.
+  The ledger balances at `563 = 277 + 286` and `291 = 278 tools + 13 recipes`.
+- **Budgets:** the production build reports eager **43.6 KiB gzip (budget
+  45 KiB)**, largest tool page **58.2 KB (budget 60 KB)**, largest chunk
+  **175.2 KB gzip**, entry **18.5 KB gzip (budget 20 KB)**, home
+  **63.4 KB (budget 120 KB)**, and **967 JS chunks / 624 HTML pages** audited.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/pdf-layout
+  # 1 file, 13 tests passed
+
+  pnpm e2e e2e/jobs.spec.ts -g "pdf booklet|pdf interleave"
+  # 2 passed; sample PDFs imposed, pooled worker, PDF downloads
+  pnpm e2e e2e/pages.spec.ts
+  # 291 passed
+
+  pnpm build
+  # eager 43.6 KiB gzip, largest tool 58.2 KB, static audit passed
+
+  pnpm catalog:check
+  # pages 291 · implementations 156 · legacy 0 · recipes 13
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 277 live · 286 uncovered
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  pnpm check
+  # 20/20 tasks passed
+  ```
+
+- **Deferred:** the remaining Batch 2 groups, the recipe and the Batch 2
+  sign-off. The working tree was clean before this group and is committed after
+  it.

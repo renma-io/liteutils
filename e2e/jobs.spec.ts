@@ -599,6 +599,45 @@ test("pdf merge runs in a pooled worker without main-thread long tasks", async (
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
 })
 
+test("pdf booklet imposes the sample into a printable PDF", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/pdf-booklet")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("Pages: 3")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Imposed sample.pdf (3 pages) as a 1-sheet booklet",
+  )
+  await expect(page.getByTestId("job-result")).toContainText("1 blank page was added")
+  expect(await workerStarts(page), "the booklet must run in a pooled worker").toBeGreaterThan(0)
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="sample-booklet.pdf"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+})
+
+test("pdf interleave pairs a sample with a second scan", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/pdf-interleave")
+  await sample(page)
+  await dropSecondPdf(page)
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Interleaved sample.pdf and second.pdf",
+  )
+  expect(await workerStarts(page), "interleaving must run in a pooled worker").toBeGreaterThan(0)
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="sample-interleaved.pdf"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+})
+
 test("pdf split writes one PDF per range from a sample", async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto("/tools/pdf-split")
