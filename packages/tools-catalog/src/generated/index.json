@@ -2260,20 +2260,23 @@
     "description": "Draw or type a signature and place it on any page.",
     "category": "pdf",
     "alsoIn": [],
-    "keywords": ["ink", "sign", "pdf", "paperwork"],
-    "icon": "folder",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["sign pdf", "add signature", "pdf signature", "type signature", "fill and sign"],
+    "icon": "pen",
+    "kind": "workspace",
+    "impl": "pdf-sign",
     "accepts": ["pdf"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["pdf"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
       }
     }
   },

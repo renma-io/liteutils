@@ -162,6 +162,36 @@ test("the screenshot studio frames an image with a caption", async ({ page }) =>
   expect((await download).suggestedFilename()).toBe("sample-framed.png")
 })
 
+test("the PDF signer places a typed signature on a page", async ({ page }) => {
+  await page.goto("/tools/pdf-sign")
+  await expect(page.getByTestId("workspace-empty")).toBeVisible()
+  await page.getByTestId("workspace-sample").click()
+
+  await expect(page.getByTestId("workspace-page-preview")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("workspace-action-export")).toBeEnabled()
+  await page.getByTestId("workspace-position-bottom-left").click()
+  await expect(page.getByTestId("workspace-position-bottom-left")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  )
+
+  await page.getByTestId("workspace-action-export").click()
+  const result = page.getByTestId("workspace-result")
+  await expect(result).toContainText("Signed page 2 of 3 at bottom left with “Ada Lovelace”.", {
+    timeout: 60_000,
+  })
+  await expect(result).toContainText(
+    "This is a visual signature, not a cryptographic certificate signature.",
+  )
+  await expect(result).toContainText("signed.pdf")
+  await expect(result.getByRole("button", { name: "Save to Desk" })).toBeVisible()
+  await expect(page.getByTestId("status-line")).toContainText("Signed page 2 to signed.pdf")
+
+  const download = page.waitForEvent("download")
+  await result.getByRole("link", { name: "Download" }).click()
+  expect((await download).suggestedFilename()).toBe("signed.pdf")
+})
+
 test("the Desk keeps a file across a reload and clears locally", async ({ page }) => {
   await page.goto("/desk")
   await page.getByTestId("desk-file-input").setInputFiles({

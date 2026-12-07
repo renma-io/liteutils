@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import audioTrimmer from "@liteutils/tools/audio-trimmer"
 import imageCrop from "@liteutils/tools/image-crop"
+import pdfSign from "@liteutils/tools/pdf-sign"
 import screenshotStudio from "@liteutils/tools/screenshot-studio"
 import videoTrim from "@liteutils/tools/video-trim"
 import voiceRecorder from "@liteutils/tools/voice-recorder"
@@ -33,6 +34,12 @@ describe("workspace batches", () => {
     const runnable = asRunnableDefinition(screenshotStudio)
     expect(runnable.runsIn).toBe("main")
     expect(runnable.meta.produces).toEqual({ type: "files", tokens: ["image"], arity: "one" })
+  })
+
+  it("exposes PDF signing as a worker file step", () => {
+    const runnable = asRunnableDefinition(pdfSign)
+    expect(runnable.runsIn).toBe("worker")
+    expect(runnable.meta.produces).toEqual({ type: "files", tokens: ["pdf"], arity: "one" })
   })
 
   it("keeps the voice recorder out of recipes and stacks", () => {

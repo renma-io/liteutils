@@ -325,6 +325,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-page-numbers/meta"),
     load: () => import("@liteutils/tools/pdf-page-numbers"),
   },
+  "pdf-sign": {
+    meta: () => import("@liteutils/tools/pdf-sign/meta"),
+    load: () => import("@liteutils/tools/pdf-sign"),
+  },
   "pdf-split": {
     meta: () => import("@liteutils/tools/pdf-split/meta"),
     load: () => import("@liteutils/tools/pdf-split"),
