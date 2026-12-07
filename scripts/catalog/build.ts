@@ -1168,7 +1168,10 @@ export const buildEntries = ({
           seen.add(mapped)
         }
       }
-      requireStringArray(preset.keywords, `${where}.keywords`, 3)
+      const keywords = requireStringArray(preset.keywords, `${where}.keywords`, 3)
+      if (keywords.some((keyword) => keyword.includes("|"))) {
+        fail(`${where}.keywords must not contain the "|" catalog separator.`)
+      }
       if (preset.icon !== undefined) requireIcon(preset.icon, `${where}.icon`)
       if (preset.featured !== undefined) {
         requireBoolean(preset.featured, `${where}.featured`)
@@ -1391,16 +1394,56 @@ const renderRegistry = async (implementations: ReadonlyArray<string>): Promise<s
   })
 }
 
+const hasDefaultTextOutput = (io: Io | null): boolean =>
+  io !== null &&
+  io.out.type === "text" &&
+  io.out.formats.length === 1 &&
+  io.out.formats[0] === "text"
+
+const sameFormats = (left: ReadonlyArray<TextFormat>, right: ReadonlyArray<TextFormat>): boolean =>
+  left.length === right.length && left.every((format, index) => format === right[index])
+
+/**
+ * Compute entries whose ports are fully derivable from `kind`, `accepts` and
+ * the default text output. The importer rebuilds these below, saving the
+ * repeated `io` object in the eager catalog.
+ */
+const hasDerivableComputeIo = (entry: IndexEntry): boolean => {
+  if (entry.kind !== "compute" || !hasDefaultTextOutput(entry.io)) return false
+  const input = entry.io?.in
+  if (input?.type === "none") return entry.accepts.length === 0
+  if (input?.type !== "text") return false
+  return sameFormats(input.formats, textFormatsForAccepts(entry.accepts))
+}
+
+const encodePort = (port: Port): string => {
+  switch (port.type) {
+    case "none":
+      return "n"
+    case "unknown":
+      return "u"
+    case "text":
+      return `t:${port.formats.join(",")}`
+    case "files":
+      return `f:${port.tokens.join(",")}:${port.arity}`
+  }
+}
+
+const encodeIo = (io: Io): string => `${encodePort(io.in)}>${encodePort(io.out)}`
+
 const compactIndexEntry = (entry: IndexEntry): Readonly<Record<string, unknown>> => {
   const raw: Record<string, unknown> = { ...entry }
   // Defaults are reconstructed by @liteutils/tools-catalog at import time.
   // Leaving them out keeps the eager catalog inside its 45 KiB gzip budget.
   if (entry.alsoIn.length === 0) delete raw["alsoIn"]
   if (entry.accepts.length === 0) delete raw["accepts"]
+  raw["keywords"] = entry.keywords.join("|")
   if (!entry.featured) delete raw["featured"]
   if (entry.acceptsMin === 1) delete raw["acceptsMin"]
   if (entry.impl === entry.slug) delete raw["impl"]
   if (entry.icon === iconForCategory(entry.category)) delete raw["icon"]
+  if (hasDerivableComputeIo(entry)) delete raw["io"]
+  else if (entry.io !== null) raw["io"] = encodeIo(entry.io)
   return raw
 }
 

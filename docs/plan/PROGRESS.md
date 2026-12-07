@@ -8694,3 +8694,126 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 - **Deferred:** the remaining Batch 2 groups, the recipe and the Batch 2
   sign-off. The working tree was clean before this group and is committed
   after it.
+
+## Phase 8.2 Batch 2: Date tools (third group)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `1d278af`
+  (`feat(tools): add text analyzer presets for Phase 8.2`), catalog at
+  **267 pages · 254 tools · 152 implementations · 0 legacy · 13 recipes** and
+  coverage at **253 live · 310 uncovered**. This commit adds one compute
+  implementation and the six inventory date presets. No later group, recipe or
+  Batch 2 sign-off is included.
+- **Implementation:** `packages/tools/src/date-tools` is one `compute` with
+  `layout: "form"`, `output: "text"` and no uploaded input. `calendar.ts` owns
+  local wall-time parsing, offsets, ISO weeks, working-day arithmetic and
+  relative phrasing; `duration.ts` owns duration parsing and formatting. Every
+  instant without `Z` or a numeric offset is local time on the device. Date-only
+  calendar maths stays on UTC midnight so daylight-saving changes never add or
+  remove a day. A spring-forward wall time that does not exist returns a notice;
+  an ambiguous fall-back time resolves to the earlier occurrence, matching the
+  browser `Date` constructor.
+- **Nondeterminism:** Countdown and Relative Time read `ctx.now`, so the
+  implementation is marked `nondeterministic` and the host computes all six
+  pages after mount. The other four modes are pure functions of their fields and
+  are fully tested with an injected clock. Countdown is deliberately a snapshot,
+  not a timer: it shows whole seconds from now to the target (or elapsed time
+  after it) and recomputes only on load or field change.
+- **Presets:** the exact six inventory slugs, names and locked mode:
+
+  | Slug                  | Name                    | Locked `mode` |
+  | --------------------- | ----------------------- | ------------- |
+  | `countdown-timer`     | Countdown               | `countdown`   |
+  | `duration-calculator` | Duration Calculator     | `duration`    |
+  | `iso-8601-formatter`  | ISO 8601 Formatter      | `iso`         |
+  | `relative-time`       | Relative Time           | `relative`    |
+  | `week-number`         | Week Number             | `week`        |
+  | `working-days`        | Working Days Calculator | `workdays`    |
+
+  Every preset keeps the inventory `utilities` category and explicitly declares
+  `alsoIn: []`; no seventh page was invented.
+
+- **Countdown and relative time:** Countdown accepts a date or date-time with an
+  optional offset, breaks the difference into days/hours/minutes/seconds, labels
+  a passed target as Elapsed, and reports the target weekday, inclusive Mon–Fri
+  count and total hours. Relative Time selects seconds, minutes, hours, days,
+  weeks, months or years with `Intl.RelativeTimeFormat`, uses the interface
+  locale and shows the exact signed difference plus local/UTC/Unix timestamps.
+- **Duration calculator:** up to three durations can be mixed as human units
+  (`1h 30m`, `2d 4h`, `90m`), clock time (`1:30`, `2:20:00`) or ISO 8601
+  (`PT1H30M`, `P1DT2H`). The total is shown as human text, ISO 8601 duration,
+  clock time, decimal hours, minutes and seconds. Years and calendar months are
+  rejected because their length varies; fractional input rounds once to whole
+  seconds.
+- **ISO 8601 formatter:** one date-time yields UTC ISO with milliseconds,
+  local-offset ISO, date-only, ISO week date, ordinal date, RFC 2822/HTTP,
+  Unix seconds, Unix milliseconds and a locale string, with the local zone and
+  offset beside them. Explicit input offsets are applied before local and locale
+  formatting. Leap days are accepted and impossible dates, times and offsets are
+  rejected.
+- **Week number and working days:** Week Number reports the ISO week and week
+  year, weekday, day of year, weeks in the ISO year, quarter and the Monday–Sunday
+  range. Working Days counts both endpoints, reports calendar/weekend/weekday
+  totals, removes weekday holidays inside the range, ignores weekend holidays,
+  and can shift forward or backward by a whole number of working days while
+  skipping the same holiday list.
+- **Tests:** `date-tools.test.ts` has **33** cases. They cover the exact six
+  slugs/names/categories/empty `alsoIn`, every lock and visible field, all six
+  default answers with injected `now`, countdown future/past/offset targets and a
+  23-hour spring-forward boundary, mixed duration formats and all output forms,
+  zero and multi-day durations, invalid/negative/clock/month/oversized
+  durations, ISO UTC/local/week/ordinal/RFC/Unix/locale values, explicit offsets,
+  leap days, a New York spring-forward gap and ambiguous fall-back hour, invalid
+  dates/times/offsets, relative past/future/now/second cases and a German locale,
+  ISO week-year boundaries (2020-W53, 2025-W01) and leap day, inclusive weekday
+  and weekend ranges, reversed ranges, weekday versus weekend holidays, forward
+  and backward holiday-aware shifts, and invalid holidays/fractional shifts.
+- **E2E:** `e2e/compute.spec.ts` adds one representative run:
+  `/tools/countdown-timer` prerenders only the skeleton, mounts to a
+  **Time remaining** answer, shows working days, then accepts
+  `2999-01-01T00:00` and reports the new target without a pipeline activation.
+  `e2e/pages.spec.ts` now covers all **273** generated pages, including the six
+  new date pages. `apps/web/src/Catalog.test.ts` moved its exact generated tool
+  count from 254 to 260; no other assertion changed.
+- **Catalog progression:** `pnpm run catalog` printed **273 pages · 260 tools
+  · 153 implementations · 0 legacy · 13 recipes**; coverage moved to
+  **259 live · 304 uncovered**. `pnpm run catalog:check` printed the same,
+  `pnpm test:catalog` passed 37 cases, and the coverage ledger balances at
+  `563 = 259 + 304` and `273 = 260 tools + 13 recipes`.
+- **Catalog compaction:** the generated index now stores `keywords` as one
+  pipe-separated string, omits `io` when the ports follow from `kind`, `accepts`
+  and the default text output, and encodes the remaining ports as short
+  `n`/`t:`/`f:`/`u>` strings. `@liteutils/tools-catalog` restores arrays and
+  ports at import time. The change keeps the eager catalog inside its existing
+  45 KiB budget while adding the six pages. No recipe or route metadata changed.
+- **Budgets:** the e2e build reports eager **44.6 KiB gzip (budget 45 KiB)**,
+  largest tool page **58.2 KB (budget 60 KB)**, entry **18.7 KB gzip (budget 20)**, home **63.2 KB (budget 120)**, and **953 JS chunks / 590 HTML pages**
+  audited.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/date-tools
+  # 1 file, 33 tests passed
+
+  pnpm e2e e2e/compute.spec.ts -g "countdown"
+  # 1 passed; eager 44.6 KiB, largest tool 58.2 KB, static audit passed
+
+  pnpm build
+  # eager 44.6 KiB gzip, largest tool 58.2 KB, static audit passed
+
+  pnpm catalog:check
+  # pages 273 · implementations 153 · legacy 0 · recipes 13
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 259 live · 304 uncovered
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  pnpm check
+  # 20/20 tasks passed; toolkit 85, recipes 3, flow 35, machines 22,
+  # tools 1,332, web 187, catalog 37 = 1,701 passed.
+  ```
+
+- **Deferred:** the remaining Batch 2 groups, the recipe and the Batch 2
+  sign-off. The working tree was clean before this group and is committed after
+  it.

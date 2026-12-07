@@ -8,6 +8,7 @@ import type {
   ToolStreamEvent,
 } from "@liteutils/domain"
 import { CATEGORIES } from "@liteutils/domain"
+import type { AcceptToken, Io, Port, TextFormat } from "@liteutils/toolkit"
 import type { IndexEntry, IndexKind } from "./types.ts"
 import rawIndex from "./generated/index.json"
 import rawLegacyCompat from "./generated/legacy-compat.json"
@@ -44,12 +45,79 @@ export const CATEGORY_BY_ID: ReadonlyMap<CategoryId, Category> = new Map(
  * kilobyte in the eager startup chunk.
  */
 interface RawIndexEntry
-  extends Omit<IndexEntry, "alsoIn" | "accepts" | "featured" | "impl" | "icon"> {
+  extends Omit<
+    IndexEntry,
+    "alsoIn" | "accepts" | "featured" | "impl" | "icon" | "io" | "keywords"
+  > {
   readonly alsoIn?: IndexEntry["alsoIn"]
   readonly accepts?: IndexEntry["accepts"]
   readonly featured?: IndexEntry["featured"]
   readonly impl?: IndexEntry["impl"]
   readonly icon?: IndexEntry["icon"]
+  readonly io?: IndexEntry["io"] | string
+  readonly keywords: ReadonlyArray<string> | string
+}
+
+const DEFAULT_COMPUTE_IO: Io = {
+  in: { type: "none" },
+  out: { type: "text", formats: ["text"] },
+}
+
+const TEXT_FORMAT_BY_TOKEN: Readonly<Record<AcceptToken, TextFormat | null>> = {
+  image: null,
+  pdf: null,
+  video: null,
+  audio: null,
+  zip: null,
+  font: null,
+  svg: "svg",
+  csv: "csv",
+  json: "json",
+  text: "text",
+  markdown: "markdown",
+  any: null,
+}
+
+const decodePort = (value: string): Port => {
+  if (value === "n") return { type: "none" }
+  if (value === "u") return { type: "unknown" }
+  if (value.startsWith("t:")) {
+    return {
+      type: "text",
+      formats: value.slice(2).length === 0 ? [] : (value.slice(2).split(",") as Array<TextFormat>),
+    }
+  }
+  if (value.startsWith("f:")) {
+    const [, tokens = "", arity = "one"] = value.split(":")
+    return {
+      type: "files",
+      tokens: tokens.length === 0 ? [] : (tokens.split(",") as Array<AcceptToken>),
+      arity: arity === "many" ? "many" : "one",
+    }
+  }
+  return { type: "unknown" }
+}
+
+const decodeIo = (value: string): Io | null => {
+  const [input, output, extra] = value.split(">")
+  if (input === undefined || output === undefined || extra !== undefined) return null
+  return { in: decodePort(input), out: decodePort(output) }
+}
+
+const ioFor = (entry: RawIndexEntry): Io | null => {
+  if (typeof entry.io === "string") return decodeIo(entry.io)
+  if (entry.io !== undefined) return entry.io
+  if (entry.kind !== "compute") return null
+  const accepts = entry.accepts ?? []
+  if (accepts.length === 0) return DEFAULT_COMPUTE_IO
+  const formats = [
+    ...new Set(
+      accepts
+        .map((token) => TEXT_FORMAT_BY_TOKEN[token])
+        .filter((format): format is TextFormat => format !== null),
+    ),
+  ]
+  return { in: { type: "text", formats }, out: { type: "text", formats: ["text"] } }
 }
 
 /**
@@ -69,6 +137,8 @@ export const CATALOG_INDEX: ReadonlyArray<IndexEntry> = (
     entry.icon ??
     (CATEGORY_BY_ID.get(entry.category)?.icon as IndexEntry["icon"] | undefined) ??
     "grid",
+  keywords: typeof entry.keywords === "string" ? entry.keywords.split("|") : entry.keywords,
+  io: ioFor(entry),
 }))
 export const RECIPE_INDEX: ReadonlyArray<IndexEntry> = CATALOG_INDEX.filter(
   (entry) => entry.kind === "recipe",

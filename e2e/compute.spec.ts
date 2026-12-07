@@ -1857,3 +1857,28 @@ test("document results save only their text summary to the Desk", async ({ page 
     await expect(page.locator(".desk-card", { hasText: fileName })).toBeVisible()
   }
 })
+
+test("countdown uses the current clock and recomputes for a new target", async ({
+  page,
+  request,
+}) => {
+  // Countdown reads ctx.now, so its answer must stay out of the prerender.
+  const response = await request.get("/tools/countdown-timer")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("data-compute-skeleton")
+  expect(html).not.toContain("data-compute-result")
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/tools/countdown-timer")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("Countdown")
+  const result = page.locator("[data-compute-result]")
+  await expect(result).toContainText("Time remaining")
+  await expect(result).toContainText("Working days")
+
+  await page.getByRole("textbox", { name: "Target date and time" }).fill("2999-01-01T00:00")
+  await expect(result).toContainText("2999-01-01")
+  await expect(result).toContainText("Time remaining")
+  expect(await pipelineActivations(page)).toBe(0)
+})

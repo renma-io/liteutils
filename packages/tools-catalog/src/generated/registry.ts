@@ -117,6 +117,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/date-difference/meta"),
     load: () => import("@liteutils/tools/date-difference"),
   },
+  "date-tools": {
+    meta: () => import("@liteutils/tools/date-tools/meta"),
+    load: () => import("@liteutils/tools/date-tools"),
+  },
   "decrypt-file": {
     meta: () => import("@liteutils/tools/decrypt-file/meta"),
     load: () => import("@liteutils/tools/decrypt-file"),
