@@ -9784,3 +9784,69 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
   | `771a4eb` | `1cadd14` | `style(catalog): format the new search and password files` |
   | `dc1a8b6` | `771a4eb` | `test(e2e): check the Batch 2 sign-off pages` |
   | `411c38b` | `dc1a8b6` | `fix(e2e): skip aria-hidden number fallbacks in the label check` |
+
+## Phase 8.2 Batch 3: screenshot-studio frames (first group)
+
+- **Date:** 2026-12-08. **Starting point:** clean HEAD `19eb99b`
+  (`docs(plan): correct the old eager catalog projection`), catalog at
+  **314 pages · 300 tools · 158 implementations · 0 legacy · 14 recipes** and
+  coverage at **299 live · 264 uncovered**.
+- **Implementation:** `packages/tools/src/screenshot-studio` stays one
+  `workspace` with a main-thread `batch` (canvas). A new `frame` choice field
+  defaults to `none`, so the original preset, its defaults, `legacyOptions` and
+  every saved value produce exactly the old unframed PNG. The frame adds chrome
+  around the screenshot without rescaling it: browser, laptop, phone, macOS
+  window and Windows window are drawn on the canvas and approximated in the
+  live preview. The caption follows the frame.
+- **Presets:** the exact five inventory slugs, names and locked frames:
+
+  | Slug                   | Name                 | Category | Locked frame |
+  | ---------------------- | -------------------- | -------- | ------------ |
+  | `browser-mockup`       | Browser Mockup       | `images` | `browser`    |
+  | `laptop-mockup`        | Laptop Mockup        | `images` | `laptop`     |
+  | `macos-window-frame`   | macOS Window Frame   | `images` | `macos`      |
+  | `phone-mockup`         | Phone Mockup         | `images` | `phone`      |
+  | `windows-window-frame` | Windows Window Frame | `images` | `windows`    |
+
+  Every preset declares `alsoIn: []`, a clean caption, its own background and
+  a 32-48px padding. The inventory proposed these five rows as `job`; they ship
+  as presets of the existing workspace host, so kind drift moves from 9 to 14.
+  This is recorded as the group's reclassification.
+- **Host fix:** `entry-client.ts` preloaded every workspace page through the
+  frozen legacy loader, so a new preset on a native workspace failed with
+  `No tool loader is registered for browser-mockup`. Native jobs already
+  skipped that path; native workspaces now do too. The original
+  `screenshot-studio` slug is still in the legacy compatibility slice and was
+  unaffected before the fix.
+- **Tests:** `screenshot-studio.test.ts` has **8** cases. They cover the exact
+  six presets and locks, frame labels, unframed metrics and receipts unchanged,
+  browser/laptop/phone chrome dimensions, the legacy option mapping with
+  `frame: "none"`, and the missing/non-image batch rejections. The e2e adds a
+  representative `/tools/browser-mockup` sample → export → download run.
+- **Catalog progression:** `pnpm run catalog` printed **319 pages · 305 tools
+  · 158 implementations · 0 legacy · 14 recipes**. Coverage moved to **304 live
+  · 259 uncovered**, kind drift **14**, and the ledger balances at
+  `563 = 304 + 259` and `319 = 305 tools + 14 recipes`.
+- **Budgets:** the production build reports eager **19.3 KiB gzip (projected
+  33.6 KiB at 578 pages and 40.3 KiB at 700; budget 45)**, lazy search
+  **9.6 KiB**, largest tool page **58.8 KB (budget 60)**, entry **17.9 KiB**,
+  home **63.4 KB** and **338** nested routes finalized.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/screenshot-studio
+  # 1 file, 8 tests passed
+  pnpm e2e e2e/workspace.spec.ts -g "browser mockup"
+  # 1 passed; sample → export → framed PNG download
+  pnpm check
+  # 20/20 tasks passed
+  pnpm catalog:check
+  # pages 319 · implementations 158 · legacy 0 · recipes 14
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 304 live · 259 uncovered
+  pnpm build
+  # eager 19.3 KiB gzip, largest tool 58.8 KB, static audit passed
+  ```
+
+- **Deferred:** the remaining Batch 3 groups and the recipe. The working tree
+  was clean before this group and is committed after it.

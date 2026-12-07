@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { decodeValues } from "@liteutils/toolkit"
 import definition from "./index.ts"
 import { meta } from "./meta.ts"
-import { frameMetrics, frameReceipt } from "./frame.ts"
+import { FRAME_KINDS, frameLabel, frameMetrics, frameReceipt } from "./frame.ts"
 import { context, textFile } from "../_shared/pdfFixtures.ts"
 
 const values = (overrides: Record<string, unknown> = {}) => {
@@ -39,7 +39,79 @@ describe("screenshot-studio", () => {
     expect(meta.fields.padding).toMatchObject({ default: 24, min: 0, max: 160 })
     expect(meta.fields.caption).toMatchObject({ default: "Made with Liteutils" })
     expect(meta.fields.shadow).toMatchObject({ type: "toggle", default: true })
+    expect(meta.fields.frame).toMatchObject({ type: "choice", default: "none" })
+    expect(FRAME_KINDS).toEqual(["none", "browser", "laptop", "phone", "macos", "windows"])
     expect(definition.batch).toMatchObject({ runsIn: "main" })
+  })
+
+  it("ships the five inventory mockups as frame presets", () => {
+    const expected = [
+      ["browser-mockup", "Browser Mockup", "browser"],
+      ["laptop-mockup", "Laptop Mockup", "laptop"],
+      ["macos-window-frame", "macOS Window Frame", "macos"],
+      ["phone-mockup", "Phone Mockup", "phone"],
+      ["windows-window-frame", "Windows Window Frame", "windows"],
+    ] as const
+    for (const [slug, name, frame] of expected) {
+      const preset = meta.presets.find((candidate) => candidate.slug === slug)
+      expect(preset, slug).toBeDefined()
+      expect(preset).toMatchObject({
+        name,
+        category: "images",
+        locked: { frame },
+      })
+      expect((preset as { alsoIn?: unknown } | undefined)?.alsoIn ?? []).toEqual([])
+      expect(preset?.copy.faq.length).toBeGreaterThanOrEqual(1)
+      expect(preset?.copy.howTo?.length ?? 0).toBeGreaterThanOrEqual(2)
+      expect(preset?.description.length ?? 0).toBeGreaterThanOrEqual(20)
+      expect(preset?.description.length ?? 0).toBeLessThanOrEqual(120)
+      expect(preset?.keywords.length ?? 0).toBeGreaterThanOrEqual(3)
+    }
+    expect(meta.presets).toHaveLength(6)
+  })
+
+  it("grows the frame around the screenshot without changing the unframed layout", () => {
+    expect(frameMetrics(640, 420, values({ caption: "Hello" }))).toMatchObject({
+      width: 688,
+      height: 543,
+      padding: 24,
+      radius: 12,
+      fontSize: 26,
+      captionHeight: 75,
+      caption: "Hello",
+      frame: "none",
+      chrome: { top: 0, side: 0, bottom: 0, radius: 0 },
+    })
+    const browser = frameMetrics(900, 600, values({ frame: "browser", caption: "" }))
+    expect(browser).toMatchObject({
+      width: 950,
+      height: 691,
+      frame: "browser",
+      chrome: { top: 42, side: 1, bottom: 1 },
+    })
+    const laptop = frameMetrics(900, 600, values({ frame: "laptop", caption: "" }))
+    expect(laptop.width).toBe(988)
+    expect(laptop.height).toBe(724)
+    const phone = frameMetrics(900, 600, values({ frame: "phone", caption: "" }))
+    expect(phone.width).toBe(980)
+    expect(phone.height).toBe(716)
+    for (const frame of FRAME_KINDS) {
+      expect(frameLabel(frame).length).toBeGreaterThan(0)
+    }
+  })
+
+  it("names the frame in the receipt only when one is used", () => {
+    const file = new File(["x"], "app.png", { type: "image/png" })
+    expect(frameReceipt(file, frameMetrics(640, 420, values({ caption: "" })), true)).toBe(
+      "Framed app.png at 688×468 with 24px padding and a soft shadow.",
+    )
+    expect(
+      frameReceipt(
+        file,
+        frameMetrics(900, 600, values({ frame: "macos", caption: "", padding: 32 })),
+        false,
+      ),
+    ).toBe("Framed app.png at 966×699 with 32px padding in a macOS window frame.")
   })
 
   it("computes the frozen frame size and caption strip", () => {
@@ -96,6 +168,7 @@ describe("screenshot-studio", () => {
       caption: " Hello ",
       shadow: false,
       radius: 21,
+      frame: "none",
     })
     expect(
       legacy(
@@ -113,6 +186,7 @@ describe("screenshot-studio", () => {
       caption: "Made with Liteutils",
       shadow: true,
       radius: 64,
+      frame: "none",
     })
   })
 

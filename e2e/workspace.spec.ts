@@ -162,6 +162,22 @@ test("the screenshot studio frames an image with a caption", async ({ page }) =>
   expect((await download).suggestedFilename()).toBe("sample-framed.png")
 })
 
+test("the browser mockup exports a framed screenshot", async ({ page }) => {
+  await page.goto("/tools/browser-mockup")
+  await expect(page.getByTestId("workspace-empty")).toBeVisible()
+  await page.getByTestId("workspace-sample").click()
+
+  await expect(page.getByTestId("workspace-frame-preview")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("workspace-action-export")).toBeEnabled()
+  await page.getByTestId("workspace-action-export").click()
+  const result = page.getByTestId("workspace-result")
+  await expect(result).toContainText("in a browser frame", { timeout: 60_000 })
+  await expect(result).toContainText("sample-framed.png")
+  const download = page.waitForEvent("download")
+  await result.getByRole("link", { name: "Download" }).click()
+  expect((await download).suggestedFilename()).toBe("sample-framed.png")
+})
+
 test("the PDF signer places a typed signature on a page", async ({ page }) => {
   await page.goto("/tools/pdf-sign")
   await expect(page.getByTestId("workspace-empty")).toBeVisible()

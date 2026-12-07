@@ -9,7 +9,7 @@ import {
   type WorkspaceStatusTone,
 } from "@liteutils/toolkit"
 import { decodeImage } from "../_shared/image.ts"
-import { frameImageFile, frameMetrics } from "./frame.ts"
+import { FRAME_KINDS, frameLabel, frameImageFile, frameMetrics, type FrameKind } from "./frame.ts"
 
 const Props = Schema.Struct({
   presetSlug: Schema.String,
@@ -38,6 +38,7 @@ const Model = Schema.Struct({
   caption: Schema.String,
   shadow: Schema.Boolean,
   radius: Schema.Finite,
+  frame: Schema.Literals(["none", "browser", "laptop", "phone", "macos", "windows"]),
   width: Schema.Finite,
   height: Schema.Finite,
   previewUrl: Schema.NullOr(Schema.String),
@@ -56,6 +57,9 @@ const Message = UiSchema.TaggedEnum({
   CaptionChanged: { value: Schema.String },
   ShadowChanged: { value: Schema.Boolean },
   RadiusChanged: { value: Schema.Finite },
+  FrameChanged: {
+    value: Schema.Literals(["none", "browser", "laptop", "phone", "macos", "windows"]),
+  },
   Invoked: { action: Schema.String, nonce: Schema.Finite },
   Framed: { result: Schema.Unknown },
   FrameFailed: { message: Schema.String },
@@ -118,6 +122,7 @@ const FrameImage = Command.make(
         caption: Schema.String,
         shadow: Schema.Boolean,
         radius: Schema.Finite,
+        frame: Schema.Literals(["none", "browser", "laptop", "phone", "macos", "windows"]),
       }),
     },
   },
@@ -151,6 +156,13 @@ const initialNumber = (values: Props["values"], key: string, fallback: number): 
 const initialBoolean = (values: Props["values"], key: string, fallback: boolean): boolean => {
   const value = values[key]
   return typeof value === "boolean" ? value : fallback
+}
+
+const initialFrame = (values: Props["values"]): FrameKind => {
+  const value = values["frame"]
+  return typeof value === "string" && (FRAME_KINDS as ReadonlyArray<string>).includes(value)
+    ? (value as FrameKind)
+    : "none"
 }
 
 const actionsFor = (model: Model): ReadonlyArray<WorkspaceAction> => {
@@ -212,6 +224,7 @@ export default Html.component({
       caption: initialString($.props.values, "caption", "Made with Liteutils"),
       shadow: initialBoolean($.props.values, "shadow", true),
       radius: initialNumber($.props.values, "radius", 12),
+      frame: initialFrame($.props.values),
       width: 0,
       height: 0,
       previewUrl,
@@ -262,6 +275,13 @@ export default Html.component({
         return $.set({ ...$.model, shadow: message.value })
       case "RadiusChanged":
         return $.set({ ...$.model, radius: message.value })
+      case "FrameChanged":
+        return $.set({
+          ...$.model,
+          frame: (FRAME_KINDS as ReadonlyArray<string>).includes(message.value)
+            ? (message.value as FrameKind)
+            : "none",
+        })
       case "Invoked": {
         const base = { ...$.model, lastInvoke: message.nonce }
         if (message.action !== "export") return $.set(base)
@@ -282,6 +302,7 @@ export default Html.component({
                 caption: exporting.caption,
                 shadow: exporting.shadow,
                 radius: exporting.radius,
+                frame: exporting.frame,
               },
             }),
           ),
@@ -353,6 +374,64 @@ export default Html.component({
             .attr("data-testid", "workspace-error")
             .children(model.error)
 
+    const previewImage = h.img
+      .class("block h-auto w-full")
+      .style({
+        borderRadius: `${Math.min(64, model.frame === "none" ? model.radius : 6)}px`,
+        boxShadow:
+          model.shadow && model.frame === "none" ? "0 18px 40px rgba(33, 29, 23, 0.28)" : undefined,
+      })
+      .attr("src", model.previewUrl ?? "")
+      .attr("alt", file === undefined ? "Staged screenshot" : `Preview of ${file.name}`)
+
+    const dots = ["#E06C5A", "#E2B34C", "#6FB27F"].map((color) =>
+      h.span.key(color).class("h-2 w-2 rounded-full").style({ background: color }),
+    )
+
+    const framedImage = (() => {
+      if (model.frame === "phone") {
+        return h.div
+          .class("mx-auto max-w-[420px] overflow-hidden rounded-[28px] bg-[#1E1C19] p-3")
+          .style({ boxShadow: model.shadow ? "0 18px 40px rgba(33, 29, 23, 0.28)" : undefined })
+          .children(
+            h.div
+              .class("mb-2 flex justify-center")
+              .children(h.div.class("h-1.5 w-16 rounded-full bg-[#3A3732]")),
+            h.div.class("overflow-hidden rounded-[18px]").children(previewImage),
+            h.div
+              .class("mt-2 flex justify-center")
+              .children(h.div.class("h-1 w-14 rounded-full bg-[#5A554D]")),
+          )
+      }
+      if (model.frame === "laptop") {
+        return h.div
+          .class("mx-auto overflow-hidden rounded-[14px] bg-[#2B2926] p-2")
+          .style({ boxShadow: model.shadow ? "0 18px 40px rgba(33, 29, 23, 0.28)" : undefined })
+          .children(
+            h.div.class("overflow-hidden rounded-[8px]").children(previewImage),
+            h.div.class("mt-2 h-2 rounded-full bg-[#C9C2B6]"),
+            h.div.class("mx-auto mt-1 h-1 w-1/3 rounded-full bg-[#8D8578]"),
+          )
+      }
+      if (model.frame === "none") return previewImage
+      return h.div
+        .class("overflow-hidden rounded-[10px] border border-black/10 bg-[#FBF8F2]")
+        .style({ boxShadow: model.shadow ? "0 18px 40px rgba(33, 29, 23, 0.28)" : undefined })
+        .children(
+          h.div
+            .class("flex h-8 items-center gap-1.5 border-b border-black/10 bg-[#EDE7DB] px-3")
+            .children(
+              ...dots,
+              model.frame === "browser"
+                ? h.div.class("ml-2 h-4 flex-1 rounded-full border border-black/10 bg-white")
+                : h.span
+                    .class("ml-2 text-[10px] font-medium text-[#5C554A]")
+                    .children(model.frame === "windows" ? "Window" : ""),
+            ),
+          previewImage,
+        )
+    })()
+
     const preview =
       model.previewUrl === null
         ? h.p
@@ -369,17 +448,7 @@ export default Html.component({
                 .class("mx-auto max-w-[680px]")
                 .style({ padding: `${Math.min(64, model.padding)}px` })
                 .children(
-                  h.img
-                    .class("block h-auto w-full")
-                    .style({
-                      borderRadius: `${Math.min(64, model.radius)}px`,
-                      boxShadow: model.shadow ? "0 18px 40px rgba(33, 29, 23, 0.28)" : undefined,
-                    })
-                    .attr("src", model.previewUrl)
-                    .attr(
-                      "alt",
-                      file === undefined ? "Staged screenshot" : `Preview of ${file.name}`,
-                    ),
+                  framedImage,
                   model.caption.trim().length === 0
                     ? null
                     : h.p
@@ -449,6 +518,31 @@ export default Html.component({
                 h.span.children("Drop shadow"),
               ),
               numberField("Corner radius", model.radius, "workspace-radius", 0, 64),
+              h.label.class("flex flex-col gap-1 text-xs font-medium text-ink-3").children(
+                h.span.children("Frame"),
+                h.select
+                  .class(
+                    "h-9 rounded-[var(--radius-field)] border border-hairline bg-card px-2 text-sm text-ink outline-none focus:border-accent",
+                  )
+                  .attr("data-testid", "workspace-frame")
+                  .value(model.frame)
+                  .on("change", ({ value }) =>
+                    Message.FrameChanged({
+                      value: (FRAME_KINDS as ReadonlyArray<string>).includes(value)
+                        ? (value as FrameKind)
+                        : "none",
+                    }),
+                  )
+                  .children(
+                    ...FRAME_KINDS.map((frame) =>
+                      h.option
+                        .key(frame)
+                        .attr("value", frame)
+                        .selected(frame === model.frame)
+                        .children(frameLabel(frame)),
+                    ),
+                  ),
+              ),
               h.p
                 .class("m-0 text-xs leading-relaxed text-ink-3")
                 .children(

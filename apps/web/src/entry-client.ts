@@ -224,7 +224,7 @@ if (toolMatch?.[1] !== undefined) {
   const tool = getTool(slug)
   if (tool?.kind === "compute") {
     await preloadRoute(AppRoute.Tool({ params: { slug } }))
-  } else if (tool?.kind === "job" && tool.impl !== "legacy") {
+  } else if ((tool?.kind === "job" || tool?.kind === "workspace") && tool.impl !== "legacy") {
     await preloadRoute(AppRoute.Tool({ params: { slug } }))
   } else {
     const { preloadToolModule } = await import("@liteutils/tools-catalog/loaders")
