@@ -3,19 +3,14 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 
 /**
- * The last frozen no-input row is the voice-recorder workspace; its kind-
- * specific suite replaces this file in Phase 8. Every text/no-input job and
- * compute page now has a new host, so only legacy workspaces remain here.
+ * Phase 7.2 finished the workspace ports, so no frozen page is still served by
+ * the legacy workbench. Every old catalog tool now resolves to a native page or
+ * one of the explicit renames in `_redirects`. Phase 9 deletes this file with
+ * the legacy catalog.
  */
 
 interface Manifest {
   slug: string
-  name: string
-  primaryCategory: string
-  inputMode: string
-  sample?: string
-  fields: Array<{ id: string; type: string; defaultValue?: string }>
-  exampleInput: Record<string, unknown>
 }
 
 interface IndexEntry {
@@ -45,21 +40,11 @@ const redirectedToolSlugs = new Set(
 
 test.use({ serviceWorkers: "block" })
 
-const textTools = catalog.tools.filter(
-  (tool) =>
-    (tool.inputMode === "text" || tool.inputMode === "none") &&
-    !newHostSlugs.has(tool.slug) &&
-    !redirectedToolSlugs.has(tool.slug),
-)
-
-for (const tool of textTools) {
-  test(`${tool.primaryCategory} / ${tool.slug} runs its example`, async ({ page }) => {
-    await page.goto(`/tools/${tool.slug}`)
-    await page.getByTestId("use-example").click()
-    await page.getByTestId("run-tool").click()
-    const result = page.getByTestId("tool-result")
-    await expect(result).toBeVisible({ timeout: 25_000 })
-    const text = await result.innerText()
-    expect(text.trim().length, `${tool.slug} returned an empty receipt`).toBeGreaterThan(2)
-  })
-}
+test("every frozen page has a native host or an explicit redirect", () => {
+  const missing = catalog.tools.filter(
+    (tool) => !newHostSlugs.has(tool.slug) && !redirectedToolSlugs.has(tool.slug),
+  )
+  expect(missing.map((tool) => tool.slug)).toEqual([])
+  expect(catalog.tools).toHaveLength(144)
+  expect(index.filter((entry) => entry.kind === "legacy")).toEqual([])
+})
