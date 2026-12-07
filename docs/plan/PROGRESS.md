@@ -6889,3 +6889,146 @@ description, run-ready markup, how-to and FAQ and found **0 failures**.
   are separate, and this record is committed after them. The implementation
   commit is `eacd0c4` (`feat(tools): port pdf-organizer as the reference
 workspace`); this record cannot embed its own hash.
+
+## Phase 7.2: The remaining frozen workspaces
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `104b62d`
+  (`docs(plan): record Phase 7.1`), with the workspace host and reference
+  organizer from `2503e7b` and `eacd0c4`. This batch ports the seven remaining
+  frozen workspace slugs, one implementation commit each:
+  `954a212` image-crop, `58660b8` voice-recorder, `93bd5b2` video-trim,
+  `e400b2e` audio-trimmer, `3245f03` screenshot-studio, `15f236d` pdf-sign and
+  `92bc9b6` pdf-redact. No Phase 8 inventory implementation is added.
+- **Catalog progression:** the generator reported **157 pages · 134
+  implementations · 6 legacy · 12 recipes** after image-crop, then 135/5,
+  136/4, 137/3, 138/2, 139/1 and finally **157 pages · 140 implementations ·
+  0 legacy · 12 recipes** after pdf-redact. Every port kept its old slug as
+  the preset slug and moved that slug from `legacy` to `workspace`.
+- **Shared contract:** every port is a `defineWorkspace(meta, { component,
+batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
+  that calls the same exported helper as the editor. Canvas, Web Audio and
+  pdf.js work stays on the main thread; pdf-sign's pure pdf-lib stamping uses
+  the worker pool. The host still owns staged bytes, actions, status, object
+  URLs, `OutputsReady` and Download/Save to Desk; no new host was created.
+- **image-crop:** the ratio choices (`1:1`, `4:3`, `3:2`, `16:9`, `9:16`,
+  `4:5`, `3:4`, `2:3`), `offsetX`/`offsetY` ids, 0–100 range and 50% defaults
+  are unchanged. The editor previews the crop box and the export uses the
+  frozen receipt and `-crop-<ratio>.png` name. `runsIn: "main"`. The e2e
+  selects 16:9, sets the horizontal offset to 0 and downloads
+  `sample-crop-16x9.png` after checking the 640×420 → 640×360 receipt.
+- **voice-recorder:** the duration and quality ids keep their defaults, but
+  the definition deliberately has no `accepts`, `sample`, `produces` or
+  `batch`: the microphone is the source, so it cannot be a recipe step, stack
+  input or file drop. `WorkspaceHost` now mounts a no-input component instead
+  of the empty choose-files state. A unit test in `apps/web` asserts
+  `asRunnableDefinition` rejects it, and the e2e records one second from the
+  fake microphone, checks `Recorded 1.0 s from the microphone.` and downloads
+  the `memo.webm|m4a|ogg` take.
+- **video-trim:** start, end, quality and frame-rate ids stay live; the
+  editor loads metadata, previews the clip and draws a timeline. `runsIn:
+"main"` and the batch uses the shared `recordClip` path, with end `0`
+  meaning the end of the file. The e2e sets the end to one second, exports
+  `sample-trim.webm` and checks `Kept 0:00.0 → 0:01.0 (1.0 s).` plus the
+  download name.
+- **audio-trimmer:** the waveform editor keeps `start`/`end` (0.1-second
+  steps, end 0 keeps the rest) and writes the selected PCM as a 16-bit WAV at
+  the source sample rate. `runsIn: "main"`. The transitional
+  `LEGACY_RECIPE_TOOL_TARGETS["audio-trimmer"]` retarget to `extract-audio`
+  was removed; saved audio-trimmer recipe steps now normalize to the native
+  workspace, and `packages/flow/src/recipe.test.ts` covers that retarget. The
+  e2e trims 0.5–1.5 s and downloads `sample-trim.wav`.
+- **screenshot-studio:** padding, background, caption, shadow and radius keep
+  their ids, defaults and ranges. The new live frame preview shares
+  `frameMetrics` with the exporter, which still writes a PNG with the frozen
+  receipt and `-framed.png` name. `runsIn: "main"`. The e2e adds the caption
+  “Hello”, checks the exact 688×543 framed receipt and downloads
+  `sample-framed.png`.
+- **pdf-sign:** signature, page, position, size, style, signature line, date,
+  ink colour and output name are unchanged, including negative page numbers
+  (-1 is the last page). The editor renders the selected page and overlays the
+  typed signature; the batch is `runsIn: "worker"` and uses pdf-lib standard
+  fonts only. Unit tests reopen the export and prove the signature text is on
+  page 2 and not on pages 1 or 3; the e2e signs page 2 at bottom-left and
+  downloads `signed.pdf`.
+- **pdf-redact:** search, match case, whole words, pages, DPI, padding and
+  output name keep their ids and defaults. The preview burns the black boxes
+  into the first matched page; Export repeats the search on every selected
+  page, rasterises matched pages at the chosen DPI and copies the rest, so the
+  removed words are no longer selectable text. `runsIn: "main"`. The shared
+  `_shared/pdfRender.ts` now exports `pageTextItems`, `pdfTextBoxOf`,
+  `findPdfTextBoxes` and `pdfCanvasBoxOf`, copied from the frozen job. The
+  `allowLegacy` flag was removed from the `redact-and-flatten` recipe and
+  `packages/recipes/test/builtins.test.ts` now expects no legacy steps; a
+  pdf-redact unit test decodes the saved string values
+  (`matchCase: "false"`, `dpi: "150"`, …) through the native fields, so old
+  recipes still open. The e2e searches the sample, finds one match on page 1,
+  exports `redacted.pdf` and checks the flattening receipt.
+- **Host and catalog tests:** `apps/web/src/App.test.ts` now smoke-tests a
+  ported workspace page instead of the deleted legacy workbench case;
+  `apps/web/src/Catalog.test.ts` asserts the frozen manifest is still readable
+  behind the native entry, loads pdf-redact as a workspace, and asserts no
+  generated entry has `kind: "legacy"`. `e2e/legacy-tools.spec.ts` was reduced
+  to one integrity test: all 144 frozen manifests resolve to a native host or
+  an explicit redirect, and the generated index has zero legacy entries.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  TURBO_FORCE=true pnpm check
+  # 20/20 tasks, 0 cached. Tests: toolkit 85, recipes 2, flow 35, machines 22,
+  # tools 929, web 183, catalog 23 = 1,279 passed.
+
+  pnpm catalog:check
+  # pages 157 · implementations 140 · legacy 0 · recipes 12
+  pnpm test:catalog
+  # 23 passed
+
+  TURBO_FORCE=true pnpm build
+  # 180 prerender paths (145 tools, 12 recipes, 14 categories);
+  # 175 nested routes, 880 JS chunks, 356 HTML pages audited;
+  # entry assets/index-BVCi6QF7.js 18.7 KB gzip (budget 20 KB);
+  # home index.html 77.2 KB (budget 120 KB);
+  # largest chunk vendor-effect at 175.2 KB gzip;
+  # static export audit passed.
+  pnpm audit:build
+  # same audit: 880 chunks, 356 pages, local-only static export passed.
+
+  pnpm e2e
+  # 589 passed (9.7m), one worker, no retries. The seven new workspace cases
+  # and the legacy-tools integrity case are in that run.
+
+  pnpm --filter @liteutils/tools exec vitest run src/image-crop \
+    src/voice-recorder src/video-trim src/audio-trimmer src/screenshot-studio \
+    src/pdf-sign src/pdf-redact
+  # 7 files, 37 tests passed.
+  pnpm --filter @liteutils/flow exec vitest run src/recipe.test.ts
+  # 9 passed.
+  pnpm --filter @liteutils/web exec vitest run src/flow/workspaceBatches.test.ts
+  # 7 passed.
+  pnpm --filter @liteutils/recipes exec vitest run
+  # 2 passed.
+  ```
+
+- **Legacy evidence:** a generated-index probe printed `legacy entries: 0` and
+  `kind=workspace impl=<slug>` for all seven slugs
+  (`image-crop`, `voice-recorder`, `video-trim`, `audio-trimmer`,
+  `screenshot-studio`, `pdf-sign`, `pdf-redact`). A grep across
+  `apps/web/src/hosts`, `apps/web/src/flow`, `packages/flow/src`,
+  `packages/tools-catalog/src/loaders.ts` and the generated registry found no
+  remaining per-slug legacy branch; the only hits are the generated native
+  imports. The frozen compatibility maps
+  (`toolIcons.ts`, `toolUi.ts`, `scripts/catalog-data/`,
+  `packages/tools-catalog/src/impl/`) remain until Phase 9 by design.
+- **Deferred gaps:** the Phase 8 inventory implementations that were never
+  live pages (`photo-editor`, `video-editor`, `recorder`, `meme-generator`, a
+  combined `pdf-editor`/studio, and the rest of the ~420 proposed pages) are
+  not part of this batch; their presets land in Phase 8. The generic legacy
+  branch, old `catalog.json` and frozen compatibility maps are still present
+  because Phase 9 removes them after this zero-legacy checkpoint. The
+  UI_SPEC §6 axe/Lighthouse baseline remains the pre-existing Phase 3.2 gap
+  recorded in Phase 6/7.1; the keyboard-first workspace checks and the full
+  e2e suite pass.
+- **Outcome:** Phase 7.2 holds. Every frozen workspace slug now has a native
+  lazy workspace, all seven exports are covered end to end, and the generated
+  catalog is **157 pages · 140 implementations · 0 legacy · 12 recipes**. The
+  repository was clean before and after the runs; only this record and the
+  reduced `e2e/legacy-tools.spec.ts` change in the sign-off commit.
