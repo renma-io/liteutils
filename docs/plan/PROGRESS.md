@@ -10300,3 +10300,79 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 
 - **Budgets:** the batch-level build audit is recorded after the code-format
   group. **Deferred:** the code-format group and the recipe.
+
+## Phase 8.2 Batch 3: code-format (ninth group)
+
+- **Date:** 2026-12-08. **Starting point:** the random-generator commit with
+  catalog at **349 pages · 335 tools · 165 implementations · 0 legacy · 14
+  recipes** and coverage at **334 live · 229 uncovered**. This commit adds one
+  compute implementation and the four inventory code-format presets.
+- **Implementation:** `packages/tools/src/code-format` is one `compute` with
+  `layout: "split-text"`, `output: "text"` and `accepts: ["text"]`. `css.ts`
+  and `html.ts` are dependency-free tokenizers:
+  - **CSS:** strings, comments and a whole `url(...)` value (including
+    unquoted data URLs) are atomic tokens. The formatter rebuilds rule,
+    declaration and selector whitespace and adds a missing semicolon before a
+    closing brace. The minifier drops ordinary comments, keeps `/*!` licence
+    comments, collapses runs and removes spaces around `{ } : ; ,`; it never
+    touches string internals, url contents or the required spaces around
+    `calc()` operators.
+  - **HTML:** comments, doctype, tags, text and raw `pre`/`textarea`/`script`/
+    `style` elements are tokenized separately. The minifier removes ordinary
+    comments (conditional comments are kept), drops block-boundary whitespace
+    and keeps one space between inline elements. The formatter indents block
+    tags while leaving inline text in flow and copying raw element contents
+    byte for byte.
+- **Presets:** the exact four inventory slugs, names and locks:
+
+  | Slug             | Name           | Category    | Also in | Locked fields |
+  | ---------------- | -------------- | ----------- | ------- | ------------- |
+  | `css-formatter`  | CSS Formatter  | `developer` | `design`| CSS, format |
+  | `css-minifier`   | CSS Minifier   | `developer` | —       | CSS, minify |
+  | `html-formatter` | HTML Formatter | `developer` | —       | HTML, format |
+  | `html-minifier`  | HTML Minifier  | `developer` | —       | HTML, minify |
+
+  The inventory lists `design` as an extra category only for `css-formatter`,
+  so it is kept in `alsoIn`; the other three declare `alsoIn: []`. Indentation
+  is visible only while formatting.
+- **Tests:** `code-format.test.ts` has **6** cases. They cover the exact four
+  slugs/names/categories/cross-listings/locks, every preset default, CSS
+  strings/url()/calc preservation through both operations, licence-comment
+  retention, ordinary-comment removal, pseudo-selector colons, missing
+  semicolons, raw `pre`/`textarea`/`script`/`style` preservation through both
+  HTML operations, inline span spacing, block-boundary whitespace removal,
+  conditional comments, indented block formatting, empty input notices and the
+  minified stats block.
+- **E2E:** `e2e/compute.spec.ts` adds `/tools/html-minifier`: a new fragment
+  keeps the space between two spans and the exact script contents, with no
+  pipeline activation.
+- **Catalog progression:** `pnpm run catalog` printed **353 pages · 339 tools
+  · 166 implementations · 0 legacy · 14 recipes**. Coverage moved to **338 live
+  · 225 uncovered**, status `preset 334 · compatibility 4 · host 30 · new 195 ·
+  missing 0`, and the ledger balances at `563 = 338 + 225` and
+  `353 = 339 tools + 14 recipes`.
+- **Build and budgets:** `pnpm build` passed the static audit: **371 nested
+  routes**, **1,024 JS chunks / 748 HTML pages**, eager catalog **21.2 KiB
+  gzip (projected 33.5 KiB at 578 pages and 40.2 KiB at 700; budget 45)**,
+  lazy search **10.4 KiB (projected 20.7 KiB at 700)**, largest tool page
+  **58.8 KB (budget 60)**, largest chunk **175.2 KiB gzip**, entry **17.9 KiB
+  (budget 20)** and home **63.4 KB (budget 120)**.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/code-format
+  # 1 file, 6 tests passed
+  pnpm e2e e2e/compute.spec.ts -g "HTML Minifier"
+  # 1 passed
+  pnpm check
+  # 20/20 tasks passed
+  pnpm catalog:check
+  # pages 353 · implementations 166 · legacy 0 · recipes 14
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 338 live · 225 uncovered
+  pnpm build
+  # eager 21.2 KiB gzip, largest tool 58.8 KB, static audit passed
+  ```
+
+- **Deferred:** the built-in recipe and the Batch 3 sign-off. The working tree
+  was clean before this group and is committed after it.

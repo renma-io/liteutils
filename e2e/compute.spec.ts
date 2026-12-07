@@ -2086,3 +2086,27 @@ test("Dice Roller uses crypto randomness and updates without a pipeline", async 
   await expect(result).toContainText("6d20")
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("HTML Minifier collapses block whitespace and keeps raw script content", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/html-minifier")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("data-compute-result")
+  expect(html).not.toContain("data-compute-skeleton")
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/tools/html-minifier")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("HTML Minifier")
+  const result = page.locator('[data-compute-result] [data-block-kind="code"]')
+
+  await page
+    .getByRole("textbox", { name: "Source", exact: true })
+    .fill('<div>  <span>one</span> <span>two</span>  </div>\n<script>const x = "a  b";</script>')
+  await expect(result).toContainText("<span>one</span> <span>two</span>")
+  await expect(result).toContainText('<script>const x = "a  b";</script>')
+  expect(await pipelineActivations(page)).toBe(0)
+})
