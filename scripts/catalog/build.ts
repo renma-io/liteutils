@@ -1391,11 +1391,24 @@ const renderRegistry = async (implementations: ReadonlyArray<string>): Promise<s
   })
 }
 
+const compactIndexEntry = (entry: IndexEntry): Readonly<Record<string, unknown>> => {
+  const raw: Record<string, unknown> = { ...entry }
+  // Defaults are reconstructed by @liteutils/tools-catalog at import time.
+  // Leaving them out keeps the eager catalog inside its 45 KiB gzip budget.
+  if (entry.alsoIn.length === 0) delete raw["alsoIn"]
+  if (entry.accepts.length === 0) delete raw["accepts"]
+  if (entry.featured === false) delete raw["featured"]
+  if (entry.acceptsMin === 1) delete raw["acceptsMin"]
+  if (entry.impl === entry.slug) delete raw["impl"]
+  if (entry.icon === iconForCategory(entry.category)) delete raw["icon"]
+  return raw
+}
+
 const renderIndex = async (entries: ReadonlyArray<IndexEntry>): Promise<string> =>
-  formatWithPrettier(`${JSON.stringify(entries, null, 2)}\n`, {
-    parser: "json",
-    printWidth: 100,
-  })
+  // One compact entry per line keeps the eager catalog small without making
+  // a catalog change rewrite the whole 248-entry file. The raw defaults that
+  // are safe to omit are reconstructed in @liteutils/tools-catalog.
+  `[\n${entries.map((entry) => JSON.stringify(compactIndexEntry(entry))).join(",\n")}\n]\n`
 
 const renderLegacyCompat = async (legacyCompat: LegacyCompat): Promise<string> =>
   formatWithPrettier(`${JSON.stringify(legacyCompat, null, 2)}\n`, {

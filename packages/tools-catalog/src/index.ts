@@ -38,11 +38,38 @@ export const CATEGORY_BY_ID: ReadonlyMap<CategoryId, Category> = new Map(
 )
 
 /**
+ * The raw generated index omits fields whose value is the runtime default
+ * (`alsoIn: []`, `accepts: []`, `featured: false`, `acceptsMin: 1`). Expanding
+ * them here keeps every public row a complete IndexEntry while saving about a
+ * kilobyte in the eager startup chunk.
+ */
+interface RawIndexEntry
+  extends Omit<IndexEntry, "alsoIn" | "accepts" | "featured" | "impl" | "icon"> {
+  readonly alsoIn?: IndexEntry["alsoIn"]
+  readonly accepts?: IndexEntry["accepts"]
+  readonly featured?: IndexEntry["featured"]
+  readonly impl?: IndexEntry["impl"]
+  readonly icon?: IndexEntry["icon"]
+}
+
+/**
  * The generated eager index (CONTRACTS §7). It is the single source of truth
  * for slugs, names, categories, search and the planner. Recipes share the file
  * but never enter tool lookup, counts, ranking or the planner.
  */
-export const CATALOG_INDEX: ReadonlyArray<IndexEntry> = rawIndex as ReadonlyArray<IndexEntry>
+export const CATALOG_INDEX: ReadonlyArray<IndexEntry> = (
+  rawIndex as ReadonlyArray<RawIndexEntry>
+).map((entry) => ({
+  ...entry,
+  alsoIn: entry.alsoIn ?? [],
+  accepts: entry.accepts ?? [],
+  featured: entry.featured ?? false,
+  impl: entry.impl ?? entry.slug,
+  icon:
+    entry.icon ??
+    (CATEGORY_BY_ID.get(entry.category)?.icon as IndexEntry["icon"] | undefined) ??
+    "grid",
+}))
 export const RECIPE_INDEX: ReadonlyArray<IndexEntry> = CATALOG_INDEX.filter(
   (entry) => entry.kind === "recipe",
 )

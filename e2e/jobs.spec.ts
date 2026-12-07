@@ -892,6 +892,31 @@ test("audio converter writes a WAV from the sample", async ({ page }) => {
   expect(bytes.readUInt16LE(20)).toBe(1)
 })
 
+test("pitch shifter raises the sample pitch and downloads a WAV", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/audio-pitch")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.wav")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Shifted pitch in sample.wav")
+  await expect(page.getByTestId("job-result")).toContainText("Pitch: +7 semitones")
+  await expect(page.getByTestId("job-result")).toContainText("duration kept")
+  expect(await workerStarts(page), "audio processing stays on the main thread").toBe(0)
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-pitch.wav"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 4).toString()).toBe("RIFF")
+  expect(bytes.subarray(8, 12).toString()).toBe("WAVE")
+  expect(bytes.readUInt16LE(22)).toBe(1)
+  const sampleRate = bytes.readUInt32LE(24)
+  const duration = bytes.readUInt32LE(40) / (sampleRate * 2)
+  expect(duration).toBeCloseTo(2, 1)
+})
+
 test("audio normalizer raises the sample peak and downloads a WAV", async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto("/tools/normalize-audio")
@@ -1169,10 +1194,7 @@ test("pdf font inspector reads the sample in a worker", async ({ page }) => {
   await expect(page.getByTestId("job-result")).toContainText("PDF Font Inspector · sample.pdf")
   await expect(page.getByTestId("job-result")).toContainText("Helvetica")
   await expect(page.getByTestId("job-result")).toContainText("not embedded")
-  expect(
-    await workerStarts(page),
-    "pdf inspection runs in a pooled worker",
-  ).toBeGreaterThan(0)
+  expect(await workerStarts(page), "pdf inspection runs in a pooled worker").toBeGreaterThan(0)
 })
 
 test("pdf attachment extractor downloads a ZIP of the embedded files", async ({ page }) => {
@@ -1187,10 +1209,9 @@ test("pdf attachment extractor downloads a ZIP of the embedded files", async ({ 
     "PDF Attachment Extractor · bundle.pdf",
   )
   await expect(page.getByTestId("job-result")).toContainText("Extracted 2 of 2 attachments.")
-  expect(
-    await workerStarts(page),
-    "attachment extraction runs in a pooled worker",
-  ).toBeGreaterThan(0)
+  expect(await workerStarts(page), "attachment extraction runs in a pooled worker").toBeGreaterThan(
+    0,
+  )
 
   const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
   await expect(block).toContainText("bundle-attachments.zip")

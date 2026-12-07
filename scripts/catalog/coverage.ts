@@ -369,7 +369,11 @@ export const parseGeneratedIndex = (value: unknown): ReadonlyArray<IndexEntry> =
     )
     if (!INDEX_KINDS.has(kind)) fail(`${where}.kind "${kind}" is not an index kind.`)
     const impl =
-      typeof raw["impl"] === "string" ? raw["impl"] : fail(`${where}.impl must be a string.`)
+      typeof raw["impl"] === "string"
+        ? raw["impl"]
+        : kind === "recipe"
+          ? fail(`${where}.impl must be a string.`)
+          : slug
     if (kind === "recipe" && impl.length > 0) {
       fail(`${where}.impl must be empty for a recipe.`)
     }
@@ -390,7 +394,7 @@ export const parseGeneratedIndex = (value: unknown): ReadonlyArray<IndexEntry> =
         )
       }
     }
-    entries.push(raw as unknown as IndexEntry)
+    entries.push({ ...raw, impl } as unknown as IndexEntry)
   }
   return entries
 }

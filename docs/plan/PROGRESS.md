@@ -8492,3 +8492,104 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
   guard.
 - **Working tree:** clean after the docs-only commit; `git status
 --short` reports no changes.
+
+## Phase 8.2 Batch 2: Audio tools (first group)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `87990ba`
+  (`docs(progress): sign off the §8.3 checkpoint repair`), catalog at
+  **255 pages · 242 tools · 150 implementations · 0 legacy · 13 recipes** and
+  coverage at **241 live · 322 uncovered**. This commit adds one main-thread
+  audio job and the six inventory audio presets. No text-analyzer work, later
+  group, recipe or Batch 2 sign-off is included.
+- **Implementation:** `packages/tools/src/audio-tools` is one `job` with
+  `runsIn: "main"`, one audio/video input and no new dependency. It reuses
+  `_shared/audio.ts` (`decodePcm`, `audioFile`) and `_shared/media.ts`
+  (MIME guard, WAV naming, timecode and channel labels), so decoding stays on
+  the browser's local Web Audio path and every result is a 16-bit WAV.
+- **DSP quality and caps:** `dsp.ts` is pure PCM code. Pitch and tempo use
+  2,048-sample Hann grains every 512 output samples (four-times overlap),
+  linear interpolation inside each analysis grain and a final grain anchored
+  to the source tail. Tempo reads the analysis timeline at the tempo factor
+  and keeps the pitch; pitch reads each grain at `2 ** (semitones / 12)`
+  without changing the timeline. Speed is linear resampling, so duration and
+  pitch move together like a tape. The explicit caps are **±12 semitones**,
+  **50–200% tempo**, **25–400% speed**, **five minutes of input** and a
+  **ten-minute / 28,800,000-frame output guard**. Pitch/tempo are preview
+  quality rather than mastering quality; dense polyphonic material can smear,
+  and the preset FAQs say so.
+- **Presets:** the exact six inventory slugs, names and locked operation:
+
+  | Slug             | Name                      | Locked `op` | Defaults                            |
+  | ---------------- | ------------------------- | ----------- | ----------------------------------- |
+  | `audio-pitch`    | Pitch Shifter             | `pitch`     | `semitones: 7`                      |
+  | `audio-speed`    | Change Audio Speed        | `speed`     | `speed: 150`                        |
+  | `audio-tempo`    | Change Tempo (Keep Pitch) | `tempo`     | `tempo: 150`                        |
+  | `remove-silence` | Remove Silence            | `silence`   | `threshold: -45`, `minSilence: 0.5` |
+  | `reverse-audio`  | Reverse Audio             | `reverse`   | none                                |
+  | `stereo-to-mono` | Stereo ↔ Mono            | `channels`  | `channelMode: "mono"`               |
+
+  Every preset keeps the inventory `media` category and uses `alsoIn: []`; no
+  seventh page was invented and no existing audio page changed. The shared
+  controls hide themselves with `visibleWhen`, so each narrow page shows only
+  its own operation settings.
+
+- **Silence, channels and reverse:** silence is detected per frame across
+  every channel below the dB threshold, and a run is removed only when it is
+  at least the minimum length. Leading, interior and trailing runs all qualify;
+  a fully silent file returns a notice instead of an empty WAV. Mono is an
+  equal average of every input channel (with the usual out-of-phase caveat);
+  stereo duplicates a mono source. Reverse keeps each channel's frames aligned.
+- **Tests:** `audio-tools.test.ts` has **20** cases. They cover the exact job
+  contract and six presets, names, categories, empty `alsoIn`, every lock and
+  default, field visibility, all six operation branches, 16-bit WAV naming,
+  speed resampling, ±12-semitone pitch, 0.5×/2× tempo, clamped ranges, stereo
+  timing, exact reversal, mono average and stereo duplication, leading/interior/
+  trailing silence, short gaps, all-silent rejection, the input and output
+  caps, and the empty/non-media job boundary.
+- **E2E:** `e2e/jobs.spec.ts` adds one representative run:
+  `/tools/audio-pitch` stages the two-second sample, processes `+7` semitones,
+  reports `Shifted pitch in sample.wav` and `duration kept`, proves the run
+  starts no pooled worker, and downloads `sample-pitch.wav` with a RIFF/WAVE
+  header, mono channel count and a two-second data chunk.
+  `e2e/pages.spec.ts` now covers all **261** generated pages, including the six
+  new tool pages. `apps/web/src/Catalog.test.ts` moved its exact generated tool
+  count from 242 to 248; no other assertion changed.
+- **Catalog progression:** `pnpm run catalog` printed **261 pages · 248 tools
+  · 151 implementations · 0 legacy · 13 recipes**; coverage moved to
+  **247 live · 316 uncovered**. `pnpm run catalog:check` printed the same and
+  `pnpm test:catalog` passed 37 cases.
+- **Budget headroom:** the eager index now omits runtime defaults
+  (`alsoIn: []`, `accepts: []`, `featured: false`, `acceptsMin: 1`, `impl`
+  when it equals the slug, and the category icon). `@liteutils/tools-catalog`
+  reconstructs them at import, and the generated JSON uses one compact entry
+  per line so a catalog change remains diffable. The e2e build reports eager
+  **44.1 KiB gzip (budget 45)**, the largest tool page at **58.2 KB (budget 60)**, and **943 JS chunks / 566 HTML pages** audited.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/audio-tools
+  # 1 file, 20 tests passed
+
+  pnpm e2e e2e/jobs.spec.ts -g "pitch shifter"
+  # 1 passed; eager 44.1 KiB, largest tool 58.2 KB, static audit passed
+
+  pnpm e2e e2e/pages.spec.ts
+  # 261 passed
+
+  pnpm catalog:check
+  # pages 261 · implementations 151 · legacy 0 · recipes 13
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 247 live · 316 uncovered
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  pnpm check
+  # 20/20 tasks passed; toolkit 85, recipes 3, flow 35, machines 22,
+  # tools 1,284, web 187, catalog 37 = 1,653 passed.
+  ```
+
+- **Deferred:** text-analyzer, the remaining Batch 2 groups, the recipe and
+  the Batch 2 sign-off. The working tree was clean before this group and is
+  committed after it.

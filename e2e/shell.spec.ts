@@ -8,8 +8,8 @@ interface IndexEntry {
   name: string
   kind: string
   category: string
-  alsoIn: string[]
-  featured: boolean
+  alsoIn?: string[]
+  featured?: boolean
 }
 
 const index: IndexEntry[] = JSON.parse(
@@ -18,7 +18,8 @@ const index: IndexEntry[] = JSON.parse(
 
 const tools = index.filter((entry) => entry.kind !== "recipe")
 const countFor = (category: string): number =>
-  tools.filter((entry) => entry.category === category || entry.alsoIn.includes(category)).length
+  tools.filter((entry) => entry.category === category || (entry.alsoIn ?? []).includes(category))
+    .length
 
 const TOOL_PAGES = ["json-formatter", "pdf-merge", "pdf-organizer", "word-count"] as const
 
@@ -53,8 +54,10 @@ test("the sidebar lists every category with its live count", async ({ page }) =>
   // Scope to the category nav: the same tool may also appear in the personal
   // Recent list after the earlier visits in this test.
   const categories = sidebar.getByRole("navigation", { name: "Categories" })
-  const pdfTools = tools.filter((entry) => entry.category === "pdf" || entry.alsoIn.includes("pdf"))
-  const expanded = pdfTools.filter((entry) => entry.featured).slice(0, 4)
+  const pdfTools = tools.filter(
+    (entry) => entry.category === "pdf" || (entry.alsoIn ?? []).includes("pdf"),
+  )
+  const expanded = pdfTools.filter((entry) => entry.featured === true).slice(0, 4)
   for (const tool of expanded.length > 0 ? expanded.slice(0, 2) : pdfTools.slice(0, 3)) {
     await page.goto(`/tools/${tool.slug}`)
     await expect(sidebar.locator(`[data-category="pdf"]`)).toHaveAttribute("aria-current", "page")
