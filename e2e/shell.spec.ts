@@ -216,6 +216,28 @@ test("Batch 2 sign-off pages keep the shell proof, names and phone result", asyn
         }).length,
     )
     expect(unnamed, slug).toBe(0)
+    await expect(page.locator("h1")).toHaveCount(1)
+
+    const unlabelled = await page.locator("input, select, textarea").evaluateAll((controls) =>
+      controls.filter((control) => {
+        if (!(control instanceof HTMLElement)) return false
+        if (control.offsetParent === null) return false
+        if (control.getAttribute("aria-hidden") === "true") return false
+        if (control.tabIndex < 0) return false
+        if (control instanceof HTMLInputElement && control.type === "hidden") return false
+        if ((control.getAttribute("aria-label") ?? "").trim().length > 0) return false
+        if ((control.getAttribute("aria-labelledby") ?? "").trim().length > 0) return false
+        if (control.closest("label") !== null) return false
+        if (control instanceof HTMLInputElement && control.labels !== null) {
+          return control.labels.length === 0
+        }
+        if (control instanceof HTMLSelectElement && control.labels !== null) {
+          return control.labels.length === 0
+        }
+        return control.id.length === 0
+      }),
+    )
+    expect(unlabelled.length, slug).toBe(0)
   }
 
   await page.setViewportSize({ width: 1440, height: 900 })
