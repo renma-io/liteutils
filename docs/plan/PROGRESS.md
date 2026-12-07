@@ -8114,3 +8114,312 @@ inventory-only 156`, kind drift 5.
   sign-off and the bundle audit after all new pages are untouched, as
   requested. The working tree was clean before this group and is clean after
   the commit.
+
+## Phase 8.2: PDF structure inspectors (tenth group)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `0ba07df`
+  (`feat(tools): add image transform presets for Phase 8.2`), catalog at
+  **247 pages · 235 tools · 148 implementations · 0 legacy · 12 recipes** and
+  coverage at **234 live · 329 uncovered**. This commit adds one worker
+  implementation and the six PDF-inspection inventory presets. No attachment
+  extractor, recipe, remaining group or batch sign-off is included.
+- **Implementation:** `packages/tools/src/pdf-structure` is one `job` with
+  `runsIn: "worker"`, one PDF input (`application/pdf`), `output: "text"` and
+  no new dependency. The commit does not change `package.json`; the scanner
+  reuses the existing read-only `pdf-lib` path. `_shared/pdfAnalysis.ts` walks
+  the document once and `report.ts`/`colors.ts` turn that scan into six
+  deterministic text reports. The job is read-only and never rewrites the PDF.
+- **Presets:** the exact six inventory slugs, names and locked report:
+
+  | Slug                  | Name                        | Locked view |
+  | --------------------- | --------------------------- | ----------- |
+  | `pdf-color-space`     | PDF Color Space Inspector   | `colors`    |
+  | `pdf-fonts`           | PDF Font Inspector          | `fonts`     |
+  | `pdf-page-counter`    | PDF Page Counter            | `overview`  |
+  | `pdf-page-dimensions` | PDF Page Size & Orientation | `pages`     |
+  | `pdf-structure`       | PDF Structure Inspector     | `structure` |
+  | `pdf-version`         | PDF Version Checker         | `version`   |
+
+  Every preset keeps the inventory `pdf` category and uses `alsoIn: []`; no
+  seventh page was invented and no existing PDF page changed.
+
+- **Reports:** the overview counts pages and reports version, file size and
+  page boxes; page dimensions adds orientation, rotation and paper names;
+  fonts lists Type1/TrueType/Type0 fonts, encodings, embedding and Unicode
+  maps; colour spaces lists image XObjects and explicit fill/stroke operators;
+  structure summarises metadata, attachments, forms, outlines, tagging and
+  PDF/A; version compares the header and catalog override and flags a mismatch.
+  A zero-page PDF, unknown page dimensions, incomplete font dictionaries, a
+  missing font resource, a non-PDF and an encrypted PDF all return a notice
+  instead of throwing.
+- **Tests:** `pdf-structure.test.ts` has **15** cases. They cover the exact
+  worker job and six presets, page/version/size summaries, fonts, colour
+  spaces, metadata and structure, version overrides, zero-page and unknown
+  dimensions, malformed font dictionaries, missing resources, non-PDF,
+  encrypted and empty input.
+- **E2E:** `e2e/pages.spec.ts` now covers all **253** generated pages,
+  including the six new tool pages. `e2e/jobs.spec.ts` adds one representative
+  run: `/tools/pdf-fonts` reads the three-page sample, reports
+  `PDF Font Inspector · sample.pdf`, finds `Helvetica` `not embedded`, and
+  proves the inspection starts a pooled worker.
+- **Catalog progression:** `pnpm run catalog` printed **253 pages · 241 tools
+  · 149 implementations · 0 legacy · 12 recipes**; coverage moved to
+  **240 live · 323 uncovered**. `apps/web/src/Catalog.test.ts` moved its exact
+  generated tool count from 235 to 241; no other assertion changed.
+- **Deferred:** the attachment extractor, the web-ready recipe, the remaining
+  Phase 8.2 groups, full batch sign-off and the §8.3 budget pass are untouched.
+
+## Phase 8.2: PDF attachment extractor (eleventh group, output split)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `9a6dfde`
+  (`feat(tools): add PDF structure inspectors for Phase 8.2`), catalog at
+  **253 pages · 241 tools · 149 implementations · 0 legacy · 12 recipes** and
+  coverage at **240 live · 323 uncovered**. This commit adds the single
+  `pdf-attachments` inventory preset and reassigns that inventory row from
+  `pdf-structure` to `pdf-attachments`. No recipe or batch sign-off is included.
+- **Why a separate implementation:** `pdf-structure` produces text, while the
+  extractor produces files. Keeping them together would make the output port
+  dishonest and would force the text host to carry a ZIP branch. The inventory
+  row now names `pdf-attachments` as its proposed implementation.
+- **Implementation:** `packages/tools/src/pdf-attachments` is one `job` with
+  `runsIn: "worker"` and no fields. It accepts exactly one PDF, reads the
+  EmbeddedFiles name tree and the file-specification streams through the shared
+  low-level analysis, and declares
+  `produces: { type: "files", tokens: ["any", "zip"], arity: "one" }`. One
+  attachment is returned directly under a safe original name; two or more are
+  collected in one ZIP so the job always returns exactly one artifact. Entry
+  names keep relative folders, MIME types are preserved, and unsafe path
+  segments are removed.
+- **Preset:** `pdf-attachments` (PDF Attachment Extractor), category `pdf`,
+  `alsoIn: []`, primary action `Extract`, sample `pdf`. The page explains that
+  the extractor reads embedded files, not page text or hidden layers, and why a
+  multi-file result is a ZIP.
+- **Tests:** `pdf-attachments.test.ts` has **17** cases. They cover the exact
+  job contract and one preset, one/many/no attachments, safe names, relative
+  folders, MIME types, malformed name trees, encrypted and non-PDF inputs,
+  empty drops and the ZIP/direct-file branch.
+- **E2E:** `e2e/pages.spec.ts` now covers all **254** generated pages.
+  `e2e/jobs.spec.ts` adds one representative run: a sample PDF with two
+  embedded files reports `Extracted 2 of 2 attachments.`, downloads
+  `bundle-attachments.zip` (PK header) containing `data/people.csv` and
+  `notes/readme.txt`, and proves extraction starts a pooled worker.
+- **Catalog progression:** `pnpm run catalog` printed **254 pages · 242 tools
+  · 150 implementations · 0 legacy · 12 recipes**; coverage moved to
+  **241 live · 322 uncovered**. `apps/web/src/Catalog.test.ts` moved its exact
+  generated tool count from 241 to 242; no other assertion changed.
+- **Deferred:** the web-ready recipe, the remaining Phase 8.2 groups, full
+  batch sign-off and the §8.3 budget pass are untouched.
+
+## Phase 8.2: Web-ready image recipe (thirteenth built-in recipe)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `9f32ede`
+  (`feat(tools): add PDF attachment extractor for Phase 8.2`), catalog at
+  **254 pages · 242 tools · 150 implementations · 0 legacy · 12 recipes** and
+  coverage at **241 live · 322 uncovered**. This commit adds the thirteenth
+  public built-in recipe; no tool page or implementation changes.
+- **Recipe:** `packages/recipes/src/web-ready-image.ts` defines the singular
+  `web-ready-image` slug (distinct from the older plural `web-ready-images`
+  recipe). It has two version-one native steps: `image-effects` with
+  `effect: "sharpen"` and `amount: 45`, then `image-convert` with
+  `mode: "all"`, `format: "webp"` and `quality: 82`. The output naming pattern
+  is `{name}.webp`; the recipe has no legacy opt-in.
+- **Page and copy:** `/recipes/web-ready-image` is category `images`, searchable
+  by the web-ready keywords, and carries the H1, canonical URL, how-to, FAQ,
+  run-ready markup and the sharpen-then-WebP explanation. The FAQ is explicit
+  that the recipe handles one photo per run because the converter takes one
+  image, and why WebP is chosen over PNG for photos.
+- **Tests:** `packages/recipes/test/builtins.test.ts` adds **3** cases and
+  `apps/web/src/recipes/builtins.test.ts` adds **3** cases for the definition,
+  v2 normalization/planning, the recipe index entry and the version-one step
+  values. `e2e/pages.spec.ts` covers all **255** generated pages (including the
+  recipe), all **13** built-in recipe pages pass their contract, and
+  `e2e/recipes.spec.ts` adds one case that finds the recipe through search,
+  opens the prerendered page, checks the sitemap/canonical/FAQ, runs the chain
+  on a sample PNG and downloads `sample-sharpen.webp` with a `WEBP` result.
+- **Catalog progression:** `pnpm run catalog` printed **255 pages · 242 tools
+  · 150 implementations · 0 legacy · 13 recipes**. Coverage is unchanged at
+  **241 live · 322 uncovered**, and the ledger is
+  `563 = 241 live + 322 uncovered`, `255 = 242 tools + 13 recipes`.
+- **Deferred:** the Batch 1 sign-off and the §8.3 budget pass were not part of
+  this commit.
+
+## Phase 8.2 Batch 1 sign-off and first §8.3 checkpoint
+
+- **Date:** 2026-12-07. **Scope:** the first Phase 8.2 batch, from the clean
+  Phase 8.1 baseline `2a434eb` through the implementation head `ad9290d`, plus
+  the separate e2e gate fix `92394d6`. **No Batch 2 implementation was
+  started.**
+- **Batch contents:** 11 tool groups plus one built-in recipe. The batch adds
+  **97 tool pages**, **10 new implementation ids**, **10 new presets on the
+  existing `image-convert` host**, and **1 recipe page**, for **98 new catalog
+  pages**. The ten new implementation ids are `image-effects`,
+  `encoding-converter`, `social-image-maker`, `fancy-text`, `csv-studio`,
+  `json-transform`, `css-generator`, `image-transform`, `pdf-structure` and
+  `pdf-attachments`. `pdf-attachments` is a deliberate output split from
+  `pdf-structure` because its output port is files (`any`/`zip`), not text;
+  `image-transform` declares both `image` and `zip` output tokens for its
+  one-image and multi-image branches.
+
+  | Implementation       | New tool pages | Kind    | Scoped tests |
+  | -------------------- | -------------- | ------- | ------------ |
+  | `image-effects`      | 20             | job     | 48           |
+  | `encoding-converter` | 11             | compute | 30           |
+  | `image-convert`      | 10             | job     | 12           |
+  | `social-image-maker` | 10             | job     | 15           |
+  | `fancy-text`         | 9              | compute | 23           |
+  | `csv-studio`         | 8              | compute | 40           |
+  | `json-transform`     | 8              | compute | 63           |
+  | `css-generator`      | 7              | compute | 37           |
+  | `image-transform`    | 7              | job     | 39           |
+  | `pdf-structure`      | 6              | job     | 15           |
+  | `pdf-attachments`    | 1              | job     | 17           |
+  | **Total**            | **97**         |         | **339**      |
+
+- **Catalog accounting:** before the batch, `2a434eb` had
+  **157 pages · 145 tools · 140 implementations · 12 recipes**, with
+  **144 live · 419 uncovered**. The final implementation head `ad9290d` has
+  **255 pages · 242 tools · 150 implementations · 0 legacy · 13 recipes**,
+  with **241 live · 322 uncovered**. The deltas are exactly **+98 pages
+  (+97 tools, +1 recipe)**, **+10 implementations**, **+97 live**, **−97
+  uncovered**; the 563-row inventory ledger is unchanged. The generated index
+  has 255 unique entries, 242 unique tool slugs and 150 unique implementation
+  ids: **132 compute · 102 job · 8 workspace** tools, plus 13 recipes.
+- **Inventory mapping:** all 97 new tool pages map one-to-one to the 97
+  inventory rows, grouped exactly as the table above. The only documented
+  drift is intentional: `json-transform` rows use
+  `alsoIn: ["developer"]` rather than duplicating Data, and `csv-studio` was
+  reclassified from workspace to compute based on its actual host. The
+  coverage check reports `missing 0`, `563 = 241 live + 322 uncovered`,
+  `255 = 242 tools + 13 recipes`, status
+  `preset 237 · compatibility 4 · host 45 · new 277 · missing 0`, and
+  implementation drift `shared 110 · catalog-only 40 · inventory-only 153`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  TURBO_FORCE=true pnpm check
+  # 15/15 typecheck tasks, 0 cached; lint and both guards passed with
+  # warnings only; 20/20 test tasks, 0 cached:
+  # toolkit 85, recipes 3, flow 35, machines 22, tools 1,264, web 184,
+  # catalog 37 = 1,630 passed.
+
+  pnpm --filter @liteutils/tools exec vitest run \
+    src/image-effects src/encoding-converter src/image-convert \
+    src/social-image-maker src/fancy-text src/csv-studio src/json-transform \
+    src/css-generator src/image-transform src/pdf-structure src/pdf-attachments
+  # 15 files, 339 tests passed; per group: 48, 30, 12, 15, 23, 40, 63, 37,
+  # 39, 15, 17.
+
+  pnpm catalog:check
+  # pages 255 · implementations 150 · legacy 0 · recipes 13
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 241 live · 322 uncovered
+  pnpm test:catalog
+  # 2 files, 37 passed
+
+  TURBO_FORCE=true pnpm build
+  # 278 prerender paths (242 tools, 13 recipes, 14 categories);
+  # 273 nested routes finalized; 933 JS chunks and 552 HTML pages audited;
+  # entry 18.7 KB gzip (budget 20 KB); home 78.2 KB (budget 120 KB);
+  # static export audit passed.
+  pnpm audit:build
+  # static export audit passed; largest chunk vendor-effect 175.2 KB gzip.
+
+  pnpm e2e
+  # 796 passed (13.5m), including all 255 page contracts, all 13 recipe
+  # pages, the offline shell/recipe runs and the 20-image long-task check.
+
+  pnpm e2e e2e/pages.spec.ts e2e/shell.spec.ts e2e/recipes.spec.ts
+  # 272 passed (51.0s)
+  pnpm e2e e2e/jobs.spec.ts e2e/compute.spec.ts -g \
+    "pdf font inspector|pdf attachment extractor|batch crop|instagram post|PNG to JPG|ROT13|Bold Text Generator|CSV Charts|JSONPath|CSS Button Generator"
+  # 10 passed (36.6s)
+  ```
+
+- **Local-only and static checks:** all **552** built HTML files carry a CSP
+  with `connect-src 'none'` and contain no external script, stylesheet, image,
+  frame, media or form resource; the build audit passed. The sitemap has **278**
+  URLs exactly (242 tools + 13 recipes + 14 categories). Every one of the 97
+  new tool pages contains `nothing uploaded` exactly once, none contains
+  `LOCAL · 0 REQUESTS` or `Press Run`, and each has one H1 and the correct
+  canonical. All **43** new compute pages contain a prerendered result block
+  (`data-result-blocks data-block-count` 2–4; 104 blocks total); no new page is
+  marked nondeterministic. The web-ready recipe page is **43,005 B** and all 13
+  recipe pages stay at or below **43,294 B**.
+- **Saved links:** a direct load of
+  `/tools/loan-calculator?principal=5000&annualRate=8&years=10` hydrates to
+  5,000 / 8 / 10, changing the rate to 7 rewrites the URL to
+  `?principal=5000&annualRate=7&years=10`, and a reload preserves those
+  values. The header copy-link control is present, and
+  `computeUrl.test.ts` covers the safe-type/ignored-text/locked-field subset
+  (6 cases). The full e2e suite also passes the saved-recipe and installed-shell
+  offline runs.
+- **Budgets and UI_SPEC §6:** the §8.3 checkpoint numbers against the §7
+  limits are:
+
+  | Check                           | Result                                         | Limit                 | Status           |
+  | ------------------------------- | ---------------------------------------------- | --------------------- | ---------------- |
+  | Entry chunk                     | 18.7 KB gzip                                   | 20 KB                 | pass             |
+  | Home `index.html`               | 78.2 KB                                        | 120 KB                | pass             |
+  | Generated index                 | 25.5 KiB gzip (26,079 B)                       | 45 KB                 | pass alone       |
+  | Eager catalog chunk             | 71.4 KiB gzip (73,158 B)                       | 45 KB                 | **fail**         |
+  | Any tool `index.html`           | 133/242 over (53/97 new)                       | 60 KB each            | **fail**         |
+  | Implementation chunk            | 7.27 KiB max, 0/150 over                       | 60 KB                 | pass             |
+  | Flow engine eager               | 5.58 KiB                                       | 8 KB                  | pass             |
+  | Stack tray                      | 2.66 KiB lazy                                  | —                     | pass             |
+  | Compute first block in HTML     | 43/43 new pages                                | present               | pass             |
+  | Compute first block at 390 px   | form metric pass; split-text output below fold | fully visible         | **fail**         |
+  | 20-image main-thread long tasks | 2.4 s final run                                | < 200 ms              | pass (one flake) |
+  | Accessibility baseline          | 0.96–0.97                                      | Phase 0 baseline 1.00 | **fail**         |
+
+  The per-tool HTML failure is the main budget regression: the largest page is
+  `unit-converter` at **146,514 B (143.1 KiB)** and the largest new page is
+  `glassmorphism-generator` at **98,246 B (95.9 KiB)**. `scripts/audit-build.mjs`
+  still enforces only entry, home and local-resource checks; the 60 KB page
+  limit was explicitly deferred to this §8.3 pass in the Phase 4 and Phase 6
+  records, so the deferred enforcement is now due. The eager chunk failure is
+  also pre-existing: the generated index alone is 25.5 KiB, but the eager
+  `assets/src-1brVqytw.js` also carries the frozen legacy
+  `catalog.json` (39,613 B gzip, 38.7 KiB), which pushes the chunk to 71.4 KiB.
+
+- **UI_SPEC §6 gaps:** the first workspace control is the fourth Tab after the
+  H1 on `/tools/loan-calculator` (Favorite, Copy link, Related, then Reset), so
+  it is not within three Tabs. At 390×844 the split-text output is not fully
+  visible: `/tools/csv-chart` starts its result at y=1286, `/tools/json-path` at
+  952, existing `/tools/base64` at 944 and existing `/tools/url-encoder` at 843
+  (block bottom 971). The four new split-text implementations
+  (`encoding-converter`, `fancy-text`, `csv-studio`, `json-transform`) account
+  for 36 of the 97 new pages. Lighthouse mobile accessibility is **0.96** on
+  home and `/tools/css-button-generator` and **0.97** on
+  `/tools/json-formatter`; the only failing audit is `color-contrast`
+  (representative failures: 4.13:1 for the header breadcrumb, 2.16:1 for an
+  input hint, 3.95:1 for the quiet Copy result button), so the Phase 0 1.00
+  baseline is not met. These are pre-existing shell/layout behaviors, but the
+  batch adds 36 split-text pages and 53 over-budget HTML pages, and §8.3
+  requires the §6 checks and all budgets to hold before the next batch.
+- **E2E gate fix:** the first full run after the catalog growth was **794
+  passed, 2 failed**, both in `e2e/stacks.spec.ts` because the expanded
+  image-capable catalog changed the first Desk suggestion and the home drop
+  suggestion. Commit `92394d6` updates only that spec: the Desk test now uses
+  `desk-run-tool-avif-to-jpg` and expects `AVIF to JPG · 2 files`, and the home
+  drop test uses `[data-home-suggestion="image-convert"]` and expects
+  `Image Converter · 2 files`. The final full suite is **796 passed**. This
+  fix commit is separate from the implementation commits and from this
+  docs-only record.
+- **Long-task note:** the 20-image long-task test passed in both full e2e
+  runs (2.4 s in the final run), but one focused stacks rerun measured **293 ms**
+  and failed before passing alone at 2.9 s. That is recorded as an e2e flake,
+  not a stable budget regression; the final full-suite result is the gate
+  evidence.
+- **Outcome:** Batch 1's **per-batch Phase 8.2 Done-when holds** — all of its
+  slugs are live, `pnpm check`, `pnpm build` and the kind e2e suites pass, and
+  this record lists the batch. The first **§8.3 checkpoint does not pass**, so
+  the batch is not a clean sign-off and **Batch 2 is not safe yet**. Before the
+  next batch, a dedicated gate-fix branch should (1) reduce or strip oversized
+  prerendered tool markup and enforce the 60 KB page limit in
+  `scripts/audit-build.mjs`, (2) make the frozen legacy catalog lazy or remove
+  it so the eager search/catalog chunk is under 45 KB, (3) raise the
+  color-contrast tokens to the Phase 0 baseline, and (4) fix the header focus
+  order and split-text mobile order so the §6 checks pass. None of that work
+  was started here.
+- **Working tree:** clean before and after this docs-only commit; no Batch 2
+  implementation was started.
