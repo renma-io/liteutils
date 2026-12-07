@@ -361,6 +361,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/password-generator/meta"),
     load: () => import("@liteutils/tools/password-generator"),
   },
+  "pattern-generator": {
+    meta: () => import("@liteutils/tools/pattern-generator/meta"),
+    load: () => import("@liteutils/tools/pattern-generator"),
+  },
   "pdf-attachments": {
     meta: () => import("@liteutils/tools/pdf-attachments/meta"),
     load: () => import("@liteutils/tools/pdf-attachments"),

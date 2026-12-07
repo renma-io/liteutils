@@ -10178,3 +10178,62 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 - **Budgets:** the batch-level build audit is recorded after the code-format
   group. **Deferred:** the pattern, random and code-format groups and the
   recipe.
+
+## Phase 8.2 Batch 3: pattern-generator (seventh group)
+
+- **Date:** 2026-12-08. **Starting point:** the markdown-tools commit with
+  catalog at **341 pages · 327 tools · 163 implementations · 0 legacy · 14
+  recipes** and coverage at **326 live · 237 uncovered**. This commit adds one
+  main-thread job and the four inventory texture presets.
+- **Implementation:** `packages/tools/src/pattern-generator` is one `job` with
+  `runsIn: "main"`, no file input (`tokens: []`, `min: 0`, `max: 0`) and one
+  PNG output. `texture.ts` is a pure deterministic RGBA generator:
+  - **Background:** an angled three-color gradient with seeded paper grain.
+  - **Mesh:** four seeded soft color blobs blended by inverse distance.
+  - **Noise:** four octaves of value noise with a third-color highlight.
+  - **Pattern:** dots, stripes or a grid at a scale-controlled cell size.
+  `index.ts` only paints the buffer with `createImageData` and encodes the PNG.
+  The existing `css-pattern-generator` compute page is untouched.
+- **Presets:** the exact four inventory slugs, names and locks:
+
+  | Slug                      | Name                    | Locked style |
+  | ------------------------- | ----------------------- | ------------ |
+  | `background-generator`    | Background Generator    | `background` |
+  | `mesh-gradient-generator` | Mesh Gradient Generator | `mesh`       |
+  | `noise-texture-generator` | Noise Texture Generator | `noise`      |
+  | `pattern-generator`       | Pattern Generator       | `pattern`, `dots` |
+
+  Every preset keeps the inventory `images` category and declares
+  `alsoIn: []`; the inventory's `images` extra category is the primary one and
+  is not repeated. Seed, colors, size, scale and angle are shared fields; the
+  dot/stripe/grid shape is visible only for the pattern style.
+- **Tests:** `pattern-generator.test.ts` has **5** cases. They cover the exact
+  four slugs/names/categories/locks, the zero-file job contract, copy and
+  keyword rules, hex/failed color parsing and color mixing, deterministic
+  opaque RGBA output for all four styles, seed changes, shape/scale changes,
+  angle changes, and byte-range safety at extreme fields.
+- **E2E:** `e2e/jobs.spec.ts` adds `/tools/pattern-generator`: no staged file,
+  a generated `1200 × 800` dot pattern at seed 7, and a downloaded PNG with the
+  PNG signature.
+- **Catalog progression:** `pnpm run catalog` printed **345 pages · 331 tools
+  · 164 implementations · 0 legacy · 14 recipes**. Coverage moved to **330 live
+  · 233 uncovered**, status `preset 326 · compatibility 4 · host 30 · new 203 ·
+  missing 0`, and the ledger balances at `563 = 330 + 233` and
+  `345 = 331 tools + 14 recipes`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/pattern-generator
+  # 1 file, 5 tests passed
+  pnpm e2e e2e/jobs.spec.ts -g "pattern generator"
+  # 1 passed
+  pnpm check
+  # 20/20 tasks passed
+  pnpm catalog:check
+  # pages 345 · implementations 164 · legacy 0 · recipes 14
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 330 live · 233 uncovered
+  ```
+
+- **Budgets:** the batch-level build audit is recorded after the code-format
+  group. **Deferred:** the random and code-format groups and the recipe.

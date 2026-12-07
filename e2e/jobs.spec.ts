@@ -1407,3 +1407,22 @@ test("video editor crops the sample to a numeric box", async ({ page }) => {
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
 })
+
+test("pattern generator paints a deterministic PNG with no input file", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/pattern-generator")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Generated a 1200 × 800 geometric pattern at seed 7",
+  )
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="pattern.png"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8)).toEqual(
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  )
+})
