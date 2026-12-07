@@ -107,6 +107,33 @@ describe("recipe normalization", () => {
     })
   })
 
+  it("retargets an audio-trimmer recipe step without claiming its tool page", async () => {
+    const recipe = await normalizeRecipe(
+      {
+        id: "r-audio",
+        name: "Podcast",
+        steps: [step("s1", "audio-trimmer", { start: "2", end: "8" })],
+      },
+      catalog({
+        entries: [entry("extract-audio", { impl: "extract-audio", kind: "job" })],
+        metas: {
+          "extract-audio": {
+            presets: [{ slug: "extract-audio", defaults: { start: 0, end: 0 } }],
+            legacyOptions: (options) => ({
+              start: Number(options["start"]),
+              end: Number(options["end"]),
+            }),
+          },
+        },
+      }),
+    )
+    expect(recipe.steps[0]).toMatchObject({
+      tool: "extract-audio",
+      impl: "extract-audio",
+      values: { start: 2, end: 8 },
+    })
+  })
+
   it("rule 4: migrates values saved with an older implementation version", async () => {
     const current: Recipe = {
       schema: 2,

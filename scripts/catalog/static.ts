@@ -60,19 +60,24 @@ export const toolRedirects = (
     .map(([from, to]) => ({ from: `/tools/${from}`, to: `/tools/${to}` }))
 }
 
-export const sitemapPaths = (entries: ReadonlyArray<IndexEntry>): ReadonlyArray<string> => [
-  "/",
-  "/tools",
-  "/favorites",
-  "/recent",
-  "/privacy",
-  "/desk",
-  "/stacks",
-  "/recipes",
-  ...CATEGORIES.map((category) => `/category/${category.id}`),
-  ...entries.map((entry) => `/tools/${entry.slug}`),
-  "/404",
-]
+export const sitemapPaths = (entries: ReadonlyArray<IndexEntry>): ReadonlyArray<string> => {
+  const tools = entries.filter((entry) => entry.kind !== "recipe")
+  const recipes = entries.filter((entry) => entry.kind === "recipe")
+  return [
+    "/",
+    "/tools",
+    "/favorites",
+    "/recent",
+    "/privacy",
+    "/desk",
+    "/stacks",
+    "/recipes",
+    ...CATEGORIES.map((category) => `/category/${category.id}`),
+    ...tools.map((entry) => `/tools/${entry.slug}`),
+    ...recipes.map((entry) => `/recipes/${entry.slug}`),
+    "/404",
+  ]
+}
 
 export const renderSitemap = (entries: ReadonlyArray<IndexEntry>): string => {
   const urls = sitemapPaths(entries)

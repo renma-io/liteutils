@@ -56,3 +56,13 @@ export const LEGACY_TRANSFORM_TARGETS: Readonly<Record<string, LegacyTransformTa
 
 export const legacyTransformTarget = (operation: string): LegacyTransformTarget | undefined =>
   LEGACY_TRANSFORM_TARGETS[operation]
+
+/**
+ * Legacy tool slugs that a recipe step may follow to a new implementation
+ * while the old page stays live. This is deliberately not a `legacySlugs`
+ * entry on the target preset: that would take over `/tools/audio-trimmer`
+ * before its workspace is ported. Only saved recipe steps are retargeted.
+ */
+export const LEGACY_RECIPE_TOOL_TARGETS: Readonly<Record<string, string>> = {
+  "audio-trimmer": "extract-audio",
+}

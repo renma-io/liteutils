@@ -336,3 +336,145 @@ describe("legacy accepts", () => {
     ).toEqual(["text"])
   })
 })
+
+describe("built-in recipe validation", () => {
+  const recipe = (patch: Readonly<Record<string, unknown>> = {}) =>
+    ({
+      slug: "demo-recipe",
+      name: "Demo Recipe",
+      description: "A small public recipe that proves the generator rules.",
+      category: "utilities",
+      keywords: ["demo recipe", "catalog proof", "built-in chain"],
+      steps: [{ tool: "demo" }],
+      copy: {
+        howTo: ["Paste a value", "Download the result"],
+        faq: [{ q: "Does it run locally?", a: "Yes, every step stays in this browser." }],
+      },
+      ...patch,
+    }) as unknown as NonNullable<BuildInput["recipes"]>[number]
+
+  const recipeBuild = (patch: Readonly<Record<string, unknown>> = {}) =>
+    buildEntries({
+      implementations: [implementation()],
+      legacyCatalog: { tools: [] },
+      legacyNames: {},
+      recipes: [recipe(patch)],
+    })
+
+  it("adds one index entry with no implementation id and the planned ports", () => {
+    const result = recipeBuild()
+    expect(result.summary).toEqual({ pages: 2, implementations: 1, legacy: 0 })
+    expect(result.entries.find((entry) => entry.slug === "demo-recipe")).toMatchObject({
+      slug: "demo-recipe",
+      kind: "recipe",
+      impl: "",
+      steps: ["demo"],
+      io: {
+        in: { type: "none" },
+        out: { type: "none" },
+      },
+    })
+  })
+
+  it("rejects unknown tools, values, output modes and unplanned links", () => {
+    expect(() => recipeBuild({ steps: [{ tool: "missing" }] })).toThrow(/unknown tool/)
+    expect(() => recipeBuild({ steps: [{ tool: "demo", values: { nope: 1 } }] })).toThrow(
+      /not a field/,
+    )
+    expect(() => recipeBuild({ output: { deliver: "ftp" } })).toThrow(/delivery mode/)
+    expect(() => recipeBuild({ output: { naming: "{name}.{unknown}" } })).toThrow(
+      /unknown placeholder/,
+    )
+
+    const jobMeta = {
+      ...baseMeta,
+      id: "pdf-job",
+      kind: "job",
+      fields: {},
+      primaryAction: "Merge",
+      presets: [{ ...basePreset, slug: "pdf-demo", name: "PDF Demo" }],
+      accepts: {
+        tokens: ["pdf"],
+        mimes: ["application/pdf"],
+        extensions: [".pdf"],
+        multiple: true,
+      },
+      produces: { type: "files", tokens: ["pdf"], arity: "one" },
+    }
+    expect(() =>
+      buildEntries({
+        implementations: [implementation(), { directory: "pdf-job", meta: asMeta(jobMeta) }],
+        legacyCatalog: { tools: [] },
+        legacyNames: {},
+        recipes: [recipe({ steps: [{ tool: "demo" }, { tool: "pdf-demo" }] })],
+      }),
+    ).toThrow(/does not plan/)
+  })
+
+  it("rejects a value that does not decode", () => {
+    const meta = {
+      ...baseMeta,
+      fields: { ...baseMeta.fields, amount: { type: "number", label: "Amount", default: 1 } },
+    }
+    expect(() =>
+      buildEntries({
+        implementations: [implementation(meta)],
+        legacyCatalog: { tools: [] },
+        legacyNames: {},
+        recipes: [recipe({ steps: [{ tool: "demo", values: { amount: "many" } }] })],
+      }),
+    ).toThrow(/do not decode/)
+  })
+
+  it("rejects copy that breaks the public page rules", () => {
+    expect(() => recipeBuild({ description: "Too short." })).toThrow(/between 20 and 120/)
+    expect(() => recipeBuild({ keywords: ["one", "two"] })).toThrow(/at least 3/)
+    expect(() => recipeBuild({ copy: { howTo: ["One"], faq: [] } })).toThrow(/between 2 and 5/)
+    expect(() => recipeBuild({ copy: { howTo: ["One", "Two"], faq: [] } })).toThrow(
+      /at least one entry/,
+    )
+  })
+
+  it("requires an explicit legacy opt-in and validates the frozen manifest", () => {
+    const legacy = legacyTool({
+      fields: [
+        { id: "search", type: "text", label: "Search", defaultValue: "old" },
+        { id: "dpi", type: "number", label: "DPI", defaultValue: "150", min: 72, max: 400 },
+      ],
+    })
+    const base = {
+      implementations: [implementation()],
+      legacyCatalog: { tools: [legacy] },
+      legacyNames: { old: "Old Tool" },
+    }
+    expect(() =>
+      buildEntries({
+        ...base,
+        recipes: [recipe({ steps: [{ tool: "old", values: { search: "x", dpi: "150" } }] })],
+      }),
+    ).toThrow(/allowLegacy/)
+
+    expect(() =>
+      buildEntries({
+        ...base,
+        recipes: [
+          recipe({
+            steps: [{ tool: "old", allowLegacy: true, values: { search: "x", dpi: "900" } }],
+          }),
+        ],
+      }),
+    ).toThrow(/above the legacy maximum/)
+
+    expect(() =>
+      buildEntries({
+        ...base,
+        recipes: [recipe({ steps: [{ tool: "demo", allowLegacy: true }] })],
+      }),
+    ).toThrow(/only valid for a frozen legacy tool/)
+  })
+
+  it("rejects a recipe slug that collides with a tool page", () => {
+    expect(() => recipeBuild({ slug: "demo" })).toThrow(/collides/)
+    expect(() => recipeBuild({ slug: "new" })).toThrow(/reserved/)
+  })
+})

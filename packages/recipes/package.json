@@ -1,0 +1,21 @@
+{
+  "name": "@liteutils/recipes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@liteutils/toolkit": "workspace:*"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

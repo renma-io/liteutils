@@ -368,6 +368,30 @@
     }
   },
   {
+    "slug": "clean-dataset",
+    "name": "Clean Up a Dataset",
+    "description": "Trim, deduplicate and normalize a messy CSV, then hand it on as tidy JSON.",
+    "category": "data",
+    "alsoIn": [],
+    "keywords": ["clean csv online", "dedupe csv rows", "csv to json"],
+    "icon": "sparkles",
+    "kind": "recipe",
+    "impl": "",
+    "accepts": ["csv", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["csv", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["json"]
+      }
+    },
+    "steps": ["csv-cleaner", "csv-to-json", "json-formatter"]
+  },
+  {
     "slug": "coffee-ratio",
     "name": "Coffee Ratio Calculator",
     "description": "Find the water or coffee weight for a brew ratio, with an optional water target and a cup-size guide.",
@@ -1602,6 +1626,30 @@
     }
   },
   {
+    "slug": "json-handoff",
+    "name": "JSON Handoff",
+    "description": "Pretty-print JSON, turn it into a CSV table and trim the rows for a spreadsheet.",
+    "category": "data",
+    "alsoIn": [],
+    "keywords": ["json to csv recipe", "format json then export", "clean csv export"],
+    "icon": "code",
+    "kind": "recipe",
+    "impl": "",
+    "accepts": ["json", "text", "csv"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["json", "text", "csv"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["csv"]
+      }
+    },
+    "steps": ["json-formatter", "json-to-csv", "csv-cleaner"]
+  },
+  {
     "slug": "json-to-csv",
     "name": "JSON to CSV",
     "description": "Flatten a JSON array into CSV rows, turning nested objects and arrays into dot-path columns.",
@@ -2269,6 +2317,32 @@
     }
   },
   {
+    "slug": "pdf-to-social-images",
+    "name": "PDF Pages to Shareable Images",
+    "description": "Render each PDF page as an image, resize it for social posts and convert it to JPEG.",
+    "category": "pdf",
+    "alsoIn": [],
+    "keywords": ["pdf to jpeg pages", "pdf to social images", "export pdf pages"],
+    "icon": "image",
+    "kind": "recipe",
+    "impl": "",
+    "accepts": ["pdf"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    },
+    "steps": ["pdf-to-images", "image-resize", "image-convert"]
+  },
+  {
     "slug": "pdf-watermark",
     "name": "Add Watermark",
     "description": "Stamp text across every page at the angle, size and opacity you choose.",
@@ -2356,6 +2430,32 @@
     }
   },
   {
+    "slug": "photo-album-pdf",
+    "name": "Photo Album PDF",
+    "description": "Turn a set of images into one PDF and add page numbers for a printable album.",
+    "category": "pdf",
+    "alsoIn": [],
+    "keywords": ["images to pdf album", "photo book pdf", "add page numbers pdf"],
+    "icon": "image",
+    "kind": "recipe",
+    "impl": "",
+    "accepts": ["image", "svg"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
+      }
+    },
+    "steps": ["images-to-pdf", "pdf-page-numbers"]
+  },
+  {
     "slug": "pizza-dough",
     "name": "Pizza Dough Calculator",
     "description": "Scale pizza dough by ball count and weight, with flour, water, salt and instant yeast for any hydration.",
@@ -2382,6 +2482,32 @@
         "formats": ["text"]
       }
     }
+  },
+  {
+    "slug": "podcast-episode",
+    "name": "Podcast Episode Prep",
+    "description": "Trim a recording to the useful section, then level it to a steady peak for publishing.",
+    "category": "media",
+    "alsoIn": [],
+    "keywords": ["trim podcast audio", "normalize podcast", "prepare audio episode"],
+    "icon": "waveform",
+    "kind": "recipe",
+    "impl": "",
+    "accepts": ["video", "audio"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["video", "audio"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["audio"],
+        "arity": "one"
+      }
+    },
+    "steps": ["extract-audio", "normalize-audio"]
   },
   {
     "slug": "pregnancy-due-date",
@@ -2412,6 +2538,32 @@
     }
   },
   {
+    "slug": "private-photo-pack",
+    "name": "Private Photo Pack",
+    "description": "Strip EXIF metadata from a photo, then recompress it as a lighter WebP before sharing.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["remove photo metadata", "strip exif", "compress photo for sharing"],
+    "icon": "shield",
+    "kind": "recipe",
+    "impl": "",
+    "accepts": ["image"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    },
+    "steps": ["exif-remover", "image-compress"]
+  },
+  {
     "slug": "profit-margin",
     "name": "Profit Margin Calculator",
     "description": "Find profit, margin and markup from a cost and selling price, including the zero-cost markup case.",
@@ -2438,6 +2590,32 @@
         "formats": ["text"]
       }
     }
+  },
+  {
+    "slug": "publish-ready-screenshot",
+    "name": "Publish-Ready Screenshot",
+    "description": "Resize a screenshot, convert it to WebP and squeeze it down for a lighter upload.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["optimize screenshot", "screenshot to webp", "compress screenshot"],
+    "icon": "resize",
+    "kind": "recipe",
+    "impl": "",
+    "accepts": ["image", "svg"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    },
+    "steps": ["image-resize", "image-convert", "image-compress"]
   },
   {
     "slug": "px-to-rem",
@@ -2639,6 +2817,56 @@
         "formats": ["text"]
       }
     }
+  },
+  {
+    "slug": "redact-and-flatten",
+    "name": "Redact and Flatten a PDF",
+    "description": "Find text in a PDF, burn it out for good, then flatten the pages so the words are gone.",
+    "category": "pdf",
+    "alsoIn": [],
+    "keywords": ["redact pdf locally", "flatten pdf after redaction", "remove pdf text"],
+    "icon": "folder",
+    "kind": "recipe",
+    "impl": "",
+    "accepts": ["pdf"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
+      }
+    },
+    "steps": ["pdf-redact", "pdf-flatten"]
+  },
+  {
+    "slug": "redact-and-tidy",
+    "name": "Redact and Tidy Text",
+    "description": "Mask emails, phone numbers, card numbers and names, then clean up the spacing.",
+    "category": "security",
+    "alsoIn": [],
+    "keywords": ["redact text", "remove personal data", "clean pasted text"],
+    "icon": "eye-off",
+    "kind": "recipe",
+    "impl": "",
+    "accepts": ["text", "markdown"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text", "markdown"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    },
+    "steps": ["text-redactor", "text-cleaner"]
   },
   {
     "slug": "regex-tester",
@@ -3286,6 +3514,30 @@
     }
   },
   {
+    "slug": "title-workshop",
+    "name": "Title Workshop",
+    "description": "Turn a rough phrase into a title-case heading, a URL slug and a quick word count.",
+    "category": "text",
+    "alsoIn": [],
+    "keywords": ["title case and slug", "make a headline", "url slug generator"],
+    "icon": "type",
+    "kind": "recipe",
+    "impl": "",
+    "accepts": ["text", "markdown"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text", "markdown"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    },
+    "steps": ["case-converter", "slug-generator", "word-count"]
+  },
+  {
     "slug": "totp-generator",
     "name": "2FA Code Generator (TOTP)",
     "description": "Generate the current and next six-digit TOTP code from a Base32 secret or an otpauth link.",
@@ -3701,6 +3953,58 @@
         "formats": ["text"]
       }
     }
+  },
+  {
+    "slug": "watermarked-pdf",
+    "name": "Watermarked Share Copy",
+    "description": "Stamp a draft watermark on a PDF, then compress it into a lighter file for sending.",
+    "category": "pdf",
+    "alsoIn": [],
+    "keywords": ["watermark pdf", "compress watermarked pdf", "draft pdf"],
+    "icon": "stamp",
+    "kind": "recipe",
+    "impl": "",
+    "accepts": ["pdf"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
+      }
+    },
+    "steps": ["pdf-watermark", "pdf-compress"]
+  },
+  {
+    "slug": "web-ready-images",
+    "name": "Make Images Web-Ready",
+    "description": "Resize photos to a sensible width and convert them to WebP for a faster page load.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["optimize images for web", "resize and convert webp", "batch webp images"],
+    "icon": "resize",
+    "kind": "recipe",
+    "impl": "",
+    "accepts": ["image", "svg"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "many"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    },
+    "steps": ["image-resize", "image-convert"]
   },
   {
     "slug": "word-count",

@@ -18,6 +18,7 @@
     "paths": {
       "@liteutils/domain": ["./packages/domain/src/index.ts"],
       "@liteutils/flow": ["./packages/flow/src/index.ts"],
+      "@liteutils/recipes": ["./packages/recipes/src/index.ts"],
       "@liteutils/tools-catalog": ["./packages/tools-catalog/src/index.ts"],
       "@liteutils/services": ["./packages/services/src/index.ts"],
       "@liteutils/services/*": ["./packages/services/src/*"],

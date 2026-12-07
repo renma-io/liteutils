@@ -203,3 +203,55 @@ export const defineWorkspace = <F extends Fields>(
   meta: WorkspaceMeta<F>,
   impl: Omit<WorkspaceDefinition<F>, "meta">,
 ): WorkspaceDefinition<F> => ({ meta, ...impl })
+
+/** How a built-in recipe hands its final items to the visitor. */
+export type RecipeDeliver = "auto" | "zip" | "files" | "desk" | "folder"
+
+export interface RecipeOutputDefinition {
+  /** Keep the four placeholders the delivery engine understands. */
+  readonly naming?: string
+  readonly deliver?: RecipeDeliver
+}
+
+export interface RecipeStepDefinition {
+  /** A preset slug, never another recipe. */
+  readonly tool: string
+  readonly values?: Readonly<Record<string, unknown>>
+  readonly mode?: "each" | "all"
+  /** Field ids shown before every run. */
+  readonly ask?: ReadonlyArray<string>
+  /**
+   * Built-in recipes only: run one frozen legacy page as a step until its
+   * replacement is ported. The generator checks the frozen manifest and every
+   * option; ordinary presets cannot opt in.
+   */
+  readonly allowLegacy?: true
+}
+
+export interface RecipeCopy extends PresetCopy {
+  /** Two to five short steps, required on a public recipe page. */
+  readonly howTo: ReadonlyArray<string>
+}
+
+/** One public, read-only recipe, authored in `packages/recipes`. */
+export interface BuiltinRecipeDefinition {
+  readonly slug: string
+  /** Plain and searchable: "Make Images Web-Ready". */
+  readonly name: string
+  /** At most 120 characters, original. */
+  readonly description: string
+  readonly category: CategoryId
+  /** What people type; synonyms welcome. */
+  readonly keywords: ReadonlyArray<string>
+  /** One or more steps, in order. */
+  readonly steps: ReadonlyArray<RecipeStepDefinition>
+  readonly output?: RecipeOutputDefinition
+  readonly copy: RecipeCopy
+  readonly featured?: boolean
+}
+
+/**
+ * Marks a public built-in recipe. Loading and validation belong to the
+ * catalog generator, so this stays a small, UI-free identity helper.
+ */
+export const defineRecipe = <const R extends BuiltinRecipeDefinition>(recipe: R): R => recipe

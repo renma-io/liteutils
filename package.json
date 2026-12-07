@@ -32,6 +32,8 @@
     "@effect/tsgo": "0.74.4",
     "@effect/vitest": "4.2.0",
     "@liteutils/domain": "workspace:*",
+    "@liteutils/flow": "workspace:*",
+    "@liteutils/recipes": "workspace:*",
     "@liteutils/toolkit": "workspace:*",
     "@liteutils/tools": "workspace:*",
     "@oxlint/plugins": "1.96.0",

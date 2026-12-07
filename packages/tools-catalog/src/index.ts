@@ -55,9 +55,19 @@ export const CATEGORY_BY_ID: ReadonlyMap<CategoryId, Category> = new Map(
 
 /**
  * The generated eager index (CONTRACTS §7). It is the single source of truth
- * for slugs, names, categories, search and the future planner.
+ * for slugs, names, categories, search and the planner. Recipes share the file
+ * but never enter tool lookup, counts, ranking or the planner.
  */
-export const TOOL_INDEX: ReadonlyArray<IndexEntry> = rawIndex as ReadonlyArray<IndexEntry>
+export const CATALOG_INDEX: ReadonlyArray<IndexEntry> = rawIndex as ReadonlyArray<IndexEntry>
+export const RECIPE_INDEX: ReadonlyArray<IndexEntry> = CATALOG_INDEX.filter(
+  (entry) => entry.kind === "recipe",
+)
+export const TOOL_INDEX: ReadonlyArray<IndexEntry> = CATALOG_INDEX.filter(
+  (entry) => entry.kind !== "recipe",
+)
+const RECIPE_BY_SLUG: ReadonlyMap<string, IndexEntry> = new Map(
+  RECIPE_INDEX.map((entry) => [entry.slug, entry]),
+)
 
 /**
  * Old slug -> current slug for every implementation that declares a rename.
@@ -172,15 +182,20 @@ export const ALL_CATEGORY_SLUGS: ReadonlyArray<CategoryId> = CATEGORIES.map(
   (category) => category.id,
 )
 export const ALL_TOOL_SLUGS: ReadonlyArray<string> = TOOL_INDEX.map((entry) => entry.slug)
+export const ALL_RECIPE_SLUGS: ReadonlyArray<string> = RECIPE_INDEX.map((entry) => entry.slug)
 
 export const categoryHref = (category: CategoryId): string => `/category/${category}`
 export const toolHref = (slug: string): string => `/tools/${slug}`
+export const recipeHref = (slug: string): string => `/recipes/${slug}`
 
 export const getCategory = (id: CategoryId): Category | undefined => CATEGORY_BY_ID.get(id)
 
 export const getTool = (slug: string): CatalogTool | undefined =>
   TOOL_BY_SLUG.get(slug) ?? TOOL_BY_LEGACY_SLUG.get(slug)
 export const getToolBySlug = getTool
+
+/** A public built-in recipe from the eager index; never a tool lookup. */
+export const getRecipe = (slug: string): IndexEntry | undefined => RECIPE_BY_SLUG.get(slug)
 
 /** The frozen fields, input mode, example and sample for a legacy page. */
 export const getLegacyManifest = (slug: string): ToolManifest | undefined =>

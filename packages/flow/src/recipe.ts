@@ -1,7 +1,7 @@
 import { Schema } from "effect"
 import type { FlowEntry } from "./types.ts"
 import { LEGACY_TRANSFORM_IMPL, LEGACY_TRANSFORM_TOOL } from "./types.ts"
-import { LEGACY_TRANSFORM_TARGETS } from "./legacyTransforms.ts"
+import { LEGACY_RECIPE_TOOL_TARGETS, LEGACY_TRANSFORM_TARGETS } from "./legacyTransforms.ts"
 
 export const RecipeStepMode = Schema.Literals(["each", "all"])
 export const RecipeDeliver = Schema.Literals(["auto", "zip", "files", "desk", "folder"])
@@ -198,6 +198,13 @@ const portedTarget = async (
 ): Promise<
   { readonly slug: string; readonly impl: string; readonly oldSlug: string } | undefined
 > => {
+  const retarget = LEGACY_RECIPE_TOOL_TARGETS[step.tool]
+  if (retarget !== undefined) {
+    const entry = catalog.entry(retarget)
+    if (entry !== undefined && entry.kind !== "legacy" && entry.impl !== "legacy") {
+      return { slug: retarget, impl: entry.impl, oldSlug: step.tool }
+    }
+  }
   const byLegacySlug = await catalog.legacyTarget(step.tool)
   if (byLegacySlug !== undefined) {
     const entry = catalog.entry(byLegacySlug.slug)

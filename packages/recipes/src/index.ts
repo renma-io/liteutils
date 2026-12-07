@@ -1,0 +1,43 @@
+import type { BuiltinRecipeDefinition } from "@liteutils/toolkit"
+import cleanDataset from "./clean-dataset.ts"
+import jsonHandoff from "./json-handoff.ts"
+import pdfToSocialImages from "./pdf-to-social-images.ts"
+import photoAlbumPdf from "./photo-album-pdf.ts"
+import podcastEpisode from "./podcast-episode.ts"
+import privatePhotoPack from "./private-photo-pack.ts"
+import publishReadyScreenshot from "./publish-ready-screenshot.ts"
+import redactAndFlatten from "./redact-and-flatten.ts"
+import redactAndTidy from "./redact-and-tidy.ts"
+import titleWorkshop from "./title-workshop.ts"
+import watermarkedPdf from "./watermarked-pdf.ts"
+import webReadyImages from "./web-ready-images.ts"
+
+/**
+ * The public built-in recipes, in library order. One file per recipe; the
+ * catalog generator validates every field, port, copy rule and legacy opt-in.
+ */
+export const BUILTIN_RECIPES: ReadonlyArray<BuiltinRecipeDefinition> = [
+  cleanDataset,
+  redactAndTidy,
+  titleWorkshop,
+  jsonHandoff,
+  publishReadyScreenshot,
+  redactAndFlatten,
+  podcastEpisode,
+  webReadyImages,
+  pdfToSocialImages,
+  privatePhotoPack,
+  photoAlbumPdf,
+  watermarkedPdf,
+]
+
+const BY_SLUG = new Map(BUILTIN_RECIPES.map((recipe) => [recipe.slug, recipe]))
+
+export const getBuiltinRecipe = (slug: string): BuiltinRecipeDefinition | undefined =>
+  BY_SLUG.get(slug)
+
+export const BUILTIN_RECIPE_SLUGS: ReadonlyArray<string> = BUILTIN_RECIPES.map(
+  (recipe) => recipe.slug,
+)
+
+export type { BuiltinRecipeDefinition } from "@liteutils/toolkit"

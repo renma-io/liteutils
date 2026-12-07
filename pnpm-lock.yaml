@@ -279,6 +279,12 @@ importers:
       '@liteutils/domain':
         specifier: workspace:*
         version: link:packages/domain
+      '@liteutils/flow':
+        specifier: workspace:*
+        version: link:packages/flow
+      '@liteutils/recipes':
+        specifier: workspace:*
+        version: link:packages/recipes
       '@liteutils/toolkit':
         specifier: workspace:*
         version: link:packages/toolkit
@@ -348,6 +354,9 @@ importers:
       '@liteutils/machines':
         specifier: workspace:*
         version: link:../../packages/machines
+      '@liteutils/recipes':
+        specifier: workspace:*
+        version: link:../../packages/recipes
       '@liteutils/services':
         specifier: workspace:*
         version: link:../../packages/services
@@ -567,6 +576,22 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.0(effect@4.2.0)(vitest@5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)))
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4))
+
+  packages/recipes:
+    dependencies:
+      '@liteutils/toolkit':
+        specifier: workspace:*
+        version: link:../toolkit
+    devDependencies:
+      '@effect/tsgo':
+        specifier: 'catalog:'
+        version: 0.74.4
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

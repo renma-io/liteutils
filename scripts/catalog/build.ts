@@ -46,6 +46,8 @@ import {
   type Preset,
   type TextFormat,
 } from "@liteutils/toolkit"
+import { plan, type FlowInput, type RecipeStep as FlowRecipeStep } from "@liteutils/flow"
+import { BUILTIN_RECIPES, type BuiltinRecipeDefinition } from "@liteutils/recipes"
 import { LEGACY_NAMES } from "./legacy-names.ts"
 import { LEGACY_TOOL_ALIASES, staticFilesFor as renderStaticFiles } from "./static.ts"
 import type { IndexEntry } from "../../packages/tools-catalog/src/types.ts"
@@ -107,6 +109,8 @@ export interface BuildInput {
   readonly implementations: ReadonlyArray<LoadedImplementation>
   readonly legacyCatalog: LegacyCatalog
   readonly legacyNames: Readonly<Record<string, string>>
+  /** Public built-in recipes; omitted by unit fixtures that only test tools. */
+  readonly recipes?: ReadonlyArray<BuiltinRecipeDefinition>
 }
 
 export interface BuildResult {
@@ -777,6 +781,318 @@ const legacyEntry = (tool: ToolManifest, name: string, category: CategoryId): In
   }
 }
 
+const RECIPE_DELIVER_VALUES: ReadonlySet<string> = new Set([
+  "auto",
+  "zip",
+  "files",
+  "desk",
+  "folder",
+])
+const RECIPE_NAMING_PLACEHOLDERS: ReadonlySet<string> = new Set(["name", "ext", "index", "date"])
+const RESERVED_RECIPE_SLUGS: ReadonlySet<string> = new Set(["new", "edit", "mine"])
+
+const requireRecipeOutput = (
+  recipe: BuiltinRecipeDefinition,
+  where: string,
+): { readonly naming: string; readonly deliver: "auto" | "zip" | "files" | "desk" | "folder" } => {
+  const raw = recipe.output
+  if (raw === undefined) return { naming: "{name}.{ext}", deliver: "auto" }
+  requireRecord(raw, `${where}.output`)
+  const naming =
+    raw.naming === undefined ? "{name}.{ext}" : requireString(raw.naming, `${where}.output.naming`)
+  for (const match of naming.matchAll(/\{([^}]+)\}/gu)) {
+    const placeholder = match[1] ?? ""
+    if (!RECIPE_NAMING_PLACEHOLDERS.has(placeholder)) {
+      fail(`${where}.output.naming has unknown placeholder "{${placeholder}}".`)
+    }
+  }
+  const deliver =
+    raw.deliver === undefined ? "auto" : requireString(raw.deliver, `${where}.output.deliver`)
+  if (!RECIPE_DELIVER_VALUES.has(deliver)) {
+    fail(`${where}.output.deliver "${deliver}" is not a recipe delivery mode.`)
+  }
+  return {
+    naming,
+    deliver: deliver as "auto" | "zip" | "files" | "desk" | "folder",
+  }
+}
+
+const validateRecipeCopy = (recipe: BuiltinRecipeDefinition, where: string): void => {
+  if (!isRecord(recipe.copy)) fail(`${where}.copy must be an object.`)
+  const howTo = recipe.copy.howTo
+  if (!Array.isArray(howTo) || howTo.length < 2 || howTo.length > 5) {
+    fail(`${where}.copy.howTo must have between 2 and 5 steps.`)
+  }
+  howTo.forEach((step, index) => requireString(step, `${where}.copy.howTo[${index}]`))
+  if (!Array.isArray(recipe.copy.faq) || recipe.copy.faq.length < 1) {
+    fail(`${where}.copy.faq must have at least one entry.`)
+  }
+  for (const [index, faq] of recipe.copy.faq.entries()) {
+    requireString(faq.q, `${where}.copy.faq[${index}].q`)
+    requireString(faq.a, `${where}.copy.faq[${index}].a`)
+  }
+  if (recipe.copy.example !== undefined) {
+    requireString(recipe.copy.example, `${where}.copy.example`)
+  }
+  const copy = [
+    recipe.name,
+    recipe.description,
+    ...recipe.keywords,
+    ...howTo,
+    ...(recipe.copy.example === undefined ? [] : [recipe.copy.example]),
+    ...recipe.copy.faq.flatMap((entry) => [entry.q, entry.a]),
+  ]
+  for (const text of copy) {
+    if (PLACEHOLDER_PATTERN.test(text)) {
+      fail(`${where} contains placeholder copy: "${text}".`)
+    }
+  }
+}
+
+const validateAsk = (
+  ask: unknown,
+  fields: Fields,
+  locked: ReadonlySet<string>,
+  where: string,
+): void => {
+  if (ask === undefined) return
+  if (!Array.isArray(ask)) fail(`${where}.ask must be an array of field ids.`)
+  const seen = new Set<string>()
+  for (const [index, raw] of ask.entries()) {
+    const key = requireString(raw, `${where}.ask[${index}]`)
+    if (seen.has(key)) fail(`${where}.ask repeats "${key}".`)
+    seen.add(key)
+    const field = fields[key]
+    if (field === undefined) fail(`${where}.ask names "${key}", which is not a field of the step.`)
+    if (locked.has(key)) fail(`${where}.ask names "${key}", which the preset locks.`)
+    if (field.type === "text" && field.primary === true) {
+      fail(`${where}.ask names the primary text field "${key}"; that value comes from the flow.`)
+    }
+  }
+}
+
+const validateNativeRecipeStep = (
+  step: BuiltinRecipeDefinition["steps"][number],
+  entry: IndexEntry,
+  implementation: LoadedImplementation,
+  preset: Preset<Record<string, unknown>>,
+  where: string,
+): void => {
+  if (step.allowLegacy !== undefined) {
+    fail(`${where}.allowLegacy is only valid for a frozen legacy tool.`)
+  }
+  if (entry.io === null) fail(`${where} uses “${step.tool}”, which is not chainable.`)
+  const values = step.values ?? {}
+  requireRecord(values, `${where}.values`)
+  const fields = implementation.meta.fields
+  const locked = new Set(Object.keys(preset.locked ?? {}))
+  for (const key of Object.keys(values)) {
+    if (!Object.hasOwn(fields, key)) {
+      fail(`${where}.values names "${key}", which is not a field of "${step.tool}".`)
+    }
+    if (locked.has(key)) fail(`${where}.values names locked field "${key}".`)
+  }
+  const raw: Record<string, unknown> = {}
+  for (const [key, field] of Object.entries(fields)) raw[key] = field.default
+  Object.assign(raw, preset.defaults ?? {}, values, preset.locked ?? {})
+  const { issues } = decodeValues(fields, raw)
+  if (issues.length > 0) {
+    const detail = issues.map((issue) => `${issue.field}: ${issue.message}`).join("; ")
+    fail(`${where}.values do not decode: ${detail}.`)
+  }
+  if (step.mode !== undefined && step.mode !== "each" && step.mode !== "all") {
+    fail(`${where}.mode must be "each" or "all".`)
+  }
+  validateAsk(step.ask, fields, locked, where)
+}
+
+const validateLegacyRecipeStep = (
+  step: BuiltinRecipeDefinition["steps"][number],
+  manifest: ToolManifest | undefined,
+  where: string,
+): void => {
+  if (step.allowLegacy !== true) {
+    fail(
+      `${where} uses legacy tool “${step.tool}”; only a built-in recipe with allowLegacy: true may do that.`,
+    )
+  }
+  if (manifest === undefined) fail(`${where} has no frozen legacy manifest for “${step.tool}”.`)
+  const values = step.values
+  if (!isRecord(values)) fail(`${where}.values must be a complete string record for a legacy step.`)
+  const fields = manifest.fields
+  const fieldIds = new Set(fields.map((field) => field.id))
+  for (const key of Object.keys(values)) {
+    if (!fieldIds.has(key)) {
+      fail(`${where}.values names "${key}", which is not a field of frozen tool “${step.tool}”.`)
+    }
+  }
+  const locked = new Set<string>()
+  for (const field of fields) {
+    if (!Object.hasOwn(values, field.id)) {
+      fail(`${where}.values must set every legacy field, including "${field.id}".`)
+    }
+    const value = values[field.id]
+    if (typeof value !== "string") {
+      fail(`${where}.values["${field.id}"] must be a string for a legacy step.`)
+    }
+    switch (field.type) {
+      case "checkbox":
+        if (value !== "true" && value !== "false") {
+          fail(`${where}.values["${field.id}"] must be "true" or "false".`)
+        }
+        break
+      case "number":
+      case "range": {
+        const number = Number.parseFloat(value)
+        if (!Number.isFinite(number)) {
+          fail(`${where}.values["${field.id}"] must be a number for a legacy step.`)
+        }
+        if (field.min !== undefined && number < field.min) {
+          fail(`${where}.values["${field.id}"] is below the legacy minimum ${field.min}.`)
+        }
+        if (field.max !== undefined && number > field.max) {
+          fail(`${where}.values["${field.id}"] is above the legacy maximum ${field.max}.`)
+        }
+        break
+      }
+      case "select":
+        if (!(field.options ?? []).some((option) => option.value === value)) {
+          fail(`${where}.values["${field.id}"] is not one of the legacy choices.`)
+        }
+        break
+      case "color":
+        if (!/^#[0-9a-f]{3,8}$/iu.test(value)) {
+          fail(`${where}.values["${field.id}"] must be a CSS hex colour.`)
+        }
+        break
+      default:
+        break
+    }
+  }
+  const fieldsByName = Object.fromEntries(
+    fields.map((field) => [
+      field.id,
+      { type: field.type === "textarea" ? "text" : field.type, label: field.label } as const,
+    ]),
+  ) as unknown as Fields
+  validateAsk(step.ask, fieldsByName, locked, where)
+  if (step.mode !== undefined && step.mode !== "each" && step.mode !== "all") {
+    fail(`${where}.mode must be "each" or "all".`)
+  }
+}
+
+const recipeInput = (port: Port, entry: IndexEntry): FlowInput => {
+  switch (port.type) {
+    case "none":
+      return { type: "none" }
+    case "text":
+      return { type: "text" }
+    case "files":
+      return {
+        type: "files",
+        tokens: [...port.tokens],
+        count: Math.max(1, entry.acceptsMin ?? 1),
+      }
+    default:
+      return { type: "none" }
+  }
+}
+
+const recipeEntry = (
+  recipe: BuiltinRecipeDefinition,
+  {
+    entryBySlug,
+    implementationBySlug,
+    presetBySlug,
+    manifestBySlug,
+  }: {
+    readonly entryBySlug: ReadonlyMap<string, IndexEntry>
+    readonly implementationBySlug: ReadonlyMap<string, LoadedImplementation>
+    readonly presetBySlug: ReadonlyMap<string, Preset<Record<string, unknown>>>
+    readonly manifestBySlug: ReadonlyMap<string, ToolManifest>
+  },
+): IndexEntry => {
+  const where = `recipe "${recipe.slug}"`
+  requireSlug(recipe.slug, `${where}.slug`)
+  if (RESERVED_RECIPE_SLUGS.has(recipe.slug)) {
+    fail(`${where}.slug "${recipe.slug}" is reserved by a recipe route.`)
+  }
+  requireString(recipe.name, `${where}.name`)
+  requireDescription(recipe.description, `${where}.description`)
+  const category = requireCategory(recipe.category, `${where}.category`)
+  requireStringArray(recipe.keywords, `${where}.keywords`, 3)
+  if (recipe.featured !== undefined) requireBoolean(recipe.featured, `${where}.featured`)
+  validateRecipeCopy(recipe, where)
+  requireRecipeOutput(recipe, where)
+  if (!Array.isArray(recipe.steps) || recipe.steps.length < 1) {
+    fail(`${where}.steps must have at least one step.`)
+  }
+
+  const first = recipe.steps[0]
+  if (first === undefined) fail(`${where}.steps must have at least one step.`)
+  const firstEntry = entryBySlug.get(first.tool)
+  if (firstEntry === undefined) fail(`${where}.steps[0] names unknown tool “${first.tool}”.`)
+  if (firstEntry.io === null)
+    fail(`${where}.steps[0] uses “${first.tool}”, which is not chainable.`)
+
+  for (const [index, step] of recipe.steps.entries()) {
+    const stepWhere = `${where}.steps[${index}]`
+    const entry = entryBySlug.get(step.tool)
+    if (entry === undefined) fail(`${stepWhere} names unknown tool “${step.tool}”.`)
+    if (entry.kind === "recipe") fail(`${stepWhere} cannot use another recipe.`)
+    if (entry.kind === "legacy") {
+      validateLegacyRecipeStep(step, manifestBySlug.get(step.tool), stepWhere)
+      continue
+    }
+    const implementation = implementationBySlug.get(entry.impl)
+    const preset = presetBySlug.get(entry.slug)
+    if (implementation === undefined || preset === undefined) {
+      fail(`${stepWhere} points at a preset the generator did not load.`)
+    }
+    validateNativeRecipeStep(step, entry, implementation, preset, stepWhere)
+  }
+
+  const flowSteps: ReadonlyArray<FlowRecipeStep> = recipe.steps.map((step, index) => {
+    const entry = entryBySlug.get(step.tool)
+    return {
+      id: `${recipe.slug}-${index + 1}`,
+      tool: step.tool,
+      impl: entry?.kind === "legacy" ? "legacy" : (entry?.impl ?? step.tool),
+      v: 1,
+      values: { ...step.values },
+      ...(step.mode === undefined ? {} : { mode: step.mode }),
+      ...(step.ask === undefined ? {} : { ask: [...step.ask] }),
+    }
+  })
+  const planned = plan(
+    flowSteps,
+    (slug) => entryBySlug.get(slug),
+    recipeInput(firstEntry.io.in, firstEntry),
+  )
+  if (planned.issues.length > 0) {
+    const detail = planned.issues
+      .map((issue) => `${issue.stepId}: ${issue.code}: ${issue.message}`)
+      .join("; ")
+    fail(`${where} does not plan: ${detail}.`)
+  }
+
+  return {
+    slug: recipe.slug,
+    name: recipe.name,
+    description: recipe.description,
+    category,
+    alsoIn: [],
+    keywords: [...recipe.keywords],
+    icon: firstEntry.icon,
+    kind: "recipe",
+    impl: "",
+    accepts: [...firstEntry.accepts],
+    featured: recipe.featured ?? false,
+    io: { in: firstEntry.io.in, out: planned.output },
+    steps: recipe.steps.map((step) => step.tool),
+  }
+}
+
 /**
  * Validate and combine one entry per new preset plus every legacy page that no
  * new preset replaces. Pure: the CLI supplies the loaded metas, the frozen
@@ -786,6 +1102,7 @@ export const buildEntries = ({
   implementations,
   legacyCatalog,
   legacyNames,
+  recipes = [],
 }: BuildInput): BuildResult => {
   const sortedImplementations = [...implementations].toSorted((left, right) =>
     left.directory < right.directory ? -1 : left.directory > right.directory ? 1 : 0,
@@ -879,6 +1196,7 @@ export const buildEntries = ({
   }))
 
   const legacyTools = validateLegacyCatalog(legacyCatalog, legacyNames)
+  const manifestBySlug = new Map(legacyTools.map((tool) => [tool.slug, tool]))
   let legacyCount = 0
   for (const tool of legacyTools) {
     if (claims.has(tool.slug)) continue
@@ -892,6 +1210,29 @@ export const buildEntries = ({
     const category = categoryForLegacyDrawer(tool.primaryCategory, tool.slug)
     entries.push(legacyEntry(tool, name, category))
     legacyCount += 1
+  }
+
+  const entryBySlug = new Map(entries.map((entry) => [entry.slug, entry]))
+  const implementationBySlug = new Map(
+    sortedImplementations.map((implementation) => [implementation.directory, implementation]),
+  )
+  const presetBySlug = new Map(presets.map(({ preset }) => [preset.slug, preset] as const))
+  const recipeNames = new Set<string>()
+  for (const recipe of recipes) {
+    requireSlug(recipe.slug, `recipe "${recipe.slug}".slug`)
+    if (claims.has(recipe.slug) || entryBySlug.has(recipe.slug)) {
+      fail(`recipe "${recipe.slug}" collides with a catalog page.`)
+    }
+    if (recipeNames.has(recipe.name)) fail(`recipe name "${recipe.name}" is used twice.`)
+    recipeNames.add(recipe.name)
+    const entry = recipeEntry(recipe, {
+      entryBySlug,
+      implementationBySlug,
+      presetBySlug,
+      manifestBySlug,
+    })
+    entries.push(entry)
+    entryBySlug.set(entry.slug, entry)
   }
 
   entries.sort((left, right) => (left.slug < right.slug ? -1 : left.slug > right.slug ? 1 : 0))
@@ -964,7 +1305,12 @@ const readLegacyCatalog = async (): Promise<LegacyCatalog> => {
 export const buildCatalog = async (): Promise<BuildResult> => {
   const implementations = await readImplementations()
   const legacyCatalog = await readLegacyCatalog()
-  const result = buildEntries({ implementations, legacyCatalog, legacyNames: LEGACY_NAMES })
+  const result = buildEntries({
+    implementations,
+    legacyCatalog,
+    legacyNames: LEGACY_NAMES,
+    recipes: BUILTIN_RECIPES,
+  })
   const slugs = new Set(result.entries.map((entry) => entry.slug))
   for (const [alias, target] of Object.entries(LEGACY_TOOL_ALIASES)) {
     if (!slugs.has(target)) {
@@ -1089,8 +1435,8 @@ const checkStatic = async (files: ReadonlyMap<string, string>): Promise<void> =>
   }
 }
 
-const summaryLine = (summary: CatalogSummary): string =>
-  `pages ${summary.pages} · implementations ${summary.implementations} · legacy ${summary.legacy}`
+const summaryLine = (summary: CatalogSummary, recipes: number): string =>
+  `pages ${summary.pages} · implementations ${summary.implementations} · legacy ${summary.legacy} · recipes ${recipes}`
 
 const main = async (): Promise<void> => {
   const check = process.argv.includes("--check")
@@ -1104,7 +1450,9 @@ const main = async (): Promise<void> => {
     await writeGenerated(generatedDir, files)
     await writeStatic(staticFiles)
   }
-  console.log(summaryLine(result.summary))
+  console.log(
+    summaryLine(result.summary, result.entries.filter((entry) => entry.kind === "recipe").length),
+  )
 }
 
 const isMain =

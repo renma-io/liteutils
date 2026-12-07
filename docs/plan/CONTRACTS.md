@@ -579,7 +579,7 @@ load: () => import("@liteutils/tools/<impl>") }`. The recipe editor and the
      and written into `index.json` as `kind: "recipe"` entries.
    - `apps/web/public/sitemap.xml` and `apps/web/public/_redirects` (category
      legacy ids, `legacySlugs`, and the existing tool redirects).
-5. Print a coverage line: `pages N · implementations M · legacy L`.
+5. Print a coverage line: `pages N · implementations M · legacy L · recipes R`.
 
 ```ts
 export interface IndexEntry {
@@ -1098,6 +1098,11 @@ through the registry), in order, per step:
    editor offers Remove or Replace.
 
 Normalizing is idempotent, and the result is written back on the next save.
+One mapping is recipe-only: `LEGACY_RECIPE_TOOL_TARGETS` in
+`packages/flow/src/legacyTransforms.ts` retargets `audio-trimmer` steps to
+`extract-audio` and applies its `legacyOptions`. It is not a `legacySlugs`
+entry, so `/tools/audio-trimmer` still belongs to the frozen page until its
+workspace is ported.
 
 **Share links**: `#recipe=r2.<base64url(gzip(JSON))>`. The JSON omits `id`,
 timestamps and `origin`. By default, values of `text` and `list` fields are
@@ -1107,6 +1112,11 @@ decoding forever and go through the normalization above.
 
 ### 11.6 Built-in recipes
 
+Built-in recipes live in `packages/recipes/src/<slug>.ts`, one
+`defineRecipe` file each. `defineRecipe` lives in `@liteutils/toolkit` and is
+UI-free. `@liteutils/recipes` imports only the toolkit; the catalog generator
+loads `BUILTIN_RECIPES` and writes one index entry per recipe.
+
 ```ts
 // packages/recipes/src/web-ready-images.ts
 import { defineRecipe } from "@liteutils/toolkit"
@@ -1114,34 +1124,102 @@ import { defineRecipe } from "@liteutils/toolkit"
 export default defineRecipe({
   slug: "web-ready-images",
   name: "Make Images Web-Ready",
-  description:
-    "Resize photos to a sensible width, convert them to WebP and keep the folder layout.",
+  description: "Resize photos to a sensible width and convert them to WebP for a faster page load.",
   category: "images",
-  keywords: ["optimize images for web", "resize and compress", "batch webp"],
+  keywords: ["optimize images for web", "resize and convert webp", "batch webp images"],
   steps: [
-    { tool: "image-resize", values: { width: 1600, fit: "inside" }, ask: ["width"] },
-    { tool: "image-convert", values: { format: "image/webp", quality: 80 } },
+    {
+      tool: "image-resize",
+      values: { mode: "pixels", width: 1600, height: 900, lockAspect: true },
+      ask: ["width"],
+    },
+    { tool: "image-convert", values: { format: "webp", quality: 82 } },
   ],
-  output: { naming: "{name}.{ext}" },
+  output: { naming: "{name}.webp" },
   copy: {
-    howTo: ["Drop a folder or some photos", "Pick a width", "Run, then download the ZIP"],
-    faq: [
-      /* … */
+    howTo: [
+      "Drop one photo or a folder",
+      "Pick the long-edge width",
+      "Run, then download the WebP files",
     ],
+    faq: [{ q: "Will it keep the folder layout?", a: "Yes, folder picks keep relative paths." }],
   },
 })
 ```
 
-The generator loads every built-in recipe and fails the build when:
+The values are the current fields of the live presets. The example in earlier
+drafts used `fit: "inside"`, which is not a field of `image-resize`; the
+current fields are `mode`, `width`, `height`, `percent` and `lockAspect`, and
+`image-convert` takes `format` and `quality`. The generator rejects stale field
+ids rather than letting a public page ship a value nothing reads.
 
-- a step's slug is not a preset
-- a value key is not a field of that step, or a value does not decode
-- `plan(steps, lookup, firstStepInput)` has any issue
-- the copy rules of §7 fail (description length, keywords, FAQ)
-- the slug collides with a tool page
+**The transitional legacy step.** A recipe step may set `allowLegacy: true`
+only when its `tool` is still a frozen legacy page, and only the generator
+accepts this contract. The one current case is `pdf-redact`; `pdf-flatten` is
+already a ported job. The recipe step looks like this:
 
-It writes one `IndexEntry` per recipe (`kind: "recipe"`, `steps`, `io` = first
-step's `in` and the plan's output) and prerenders `/recipes/<slug>`.
+```ts
+{
+  tool: "pdf-redact",
+  allowLegacy: true,
+  ask: ["search"],
+  values: {
+    search: "Account number",
+    matchCase: "false",
+    wholeWord: "false",
+    pages: "all",
+    dpi: "150",
+    padding: "2",
+    outputName: "redacted.pdf",
+  },
+}
+```
+
+Rules for that narrow exception:
+
+- The slug must be `kind: "legacy"` in the generated index and have a frozen
+  manifest in `catalog.json`. A new preset cannot opt into the legacy path.
+- `allowLegacy` on a non-legacy step is a build error. Ordinary saved recipes
+  and tool pages cannot use it at all.
+- The values are a complete string record of the frozen manifest's fields. The
+  generator rejects unknown keys, missing fields, non-string values, a checkbox
+  other than `"true"`/`"false"`, a number outside the manifest range, and a
+  value outside a select's choices.
+- The generator derives the step's ports from the frozen manifest (via the
+  legacy entry's `io`) and runs `plan` against those ports. Runtime keeps
+  `impl: "legacy"` and the existing legacy `StepRunner`; Phase 7 replaces the
+  page and removes the opt-in. No `pdf-redact` port is part of this phase.
+
+`audio-trimmer` is different: its recipe steps move to the live
+`extract-audio` preset through `LEGACY_RECIPE_TOOL_TARGETS` in
+`packages/flow/src/legacyTransforms.ts`, so a saved v1/v2 step keeps working.
+It is deliberately not a `legacySlugs` entry, because that would redirect
+`/tools/audio-trimmer` while the old page is still the live tool.
+
+The generator fails the build when:
+
+- a recipe slug is not kebab-case, is reserved (`new`, `edit`, `mine`), or
+  collides with a tool or `legacySlugs` alias
+- a step's slug is not a preset, or `allowLegacy` is missing for a legacy page
+- a value key is not a field of that step, a lock overrides it, or a value does
+  not decode
+- an `ask` id is unknown, locked, repeated or the primary text field
+- `plan(steps, lookup, firstStepInput)` has any issue, including an unknown
+  tool, a first-only or non-chainable step, `too-few`, or a link the ports do
+  not allow
+- the output naming has an unknown placeholder, or `deliver` is not
+  `auto`, `zip`, `files`, `desk` or `folder`
+- the copy rules of §7 fail (description length, three keywords, two to five
+  how-to steps, at least one FAQ, no placeholder copy)
+
+For every accepted recipe it writes one `IndexEntry` (`kind: "recipe"`,
+`impl: ""`, `steps` = the step slugs, `io` = the first step's `in` and the
+plan's `output`) and prerenders `/recipes/<slug>` with the authored how-to and
+FAQ. Recipe entries are kept out of `TOOL_INDEX`, tool lookup, counts, ranking
+and the planner. `RECIPE_INDEX`, `getRecipe` and `recipeHref` are the public
+recipe API. Built-ins are not copied into `localStorage`; **Customize** saves a
+user copy, and the v1 starters are no longer seeded (an exact v2 starter copy
+already saved on a device stays there).
 
 ### 11.7 Stacks
 
