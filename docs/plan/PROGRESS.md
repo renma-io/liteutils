@@ -10442,3 +10442,90 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 
 - **Deferred:** the Batch 3 sign-off. The working tree was clean before this
   group and is committed after it.
+
+## Phase 8.2 Batch 3: sign-off
+
+- **Date:** 2026-12-08. **Final head:** `2a8aa3d`. Batch 3 started at
+  `19eb99b` with **314 pages · 300 tools · 158 implementations · 0 legacy ·
+  14 recipes** and finished at **354 pages · 339 tools · 166 implementations ·
+  0 legacy · 15 recipes**. The batch added exactly **39 tool pages** and **one
+  built-in recipe**; `pdf-password` was excluded as instructed.
+- **Expected vs actual:** the target was the nine Batch 3 groups plus the
+  docs-to-json recipe. The actual catalog is **353 tool pages + 15 recipe pages
+  = 354 pages**, with **339 tools, 166 implementations, 0 legacy and 15
+  recipes**. Coverage reports **338 live · 225 uncovered**, `missing 0`, and
+  the ledger balances at `354 = 339 tools + 15 recipes` and
+  `563 = 338 live + 225 uncovered`. No slug or recipe is unresolved.
+- **Reclassifications:** the five screenshot rows (`browser-mockup`,
+  `laptop-mockup`, `macos-window-frame`, `phone-mockup`,
+  `windows-window-frame`) ship as presets of the existing workspace host
+  rather than jobs; `video-crop` ships as a numeric-box main-thread job rather
+  than a workspace. Kind drift moves from **9 to 15** (+5 workspace presets,
+  +1 job preset). Implementation drift is `shared 126 · catalog-only 40 ·
+  inventory-only 137`; category drift is 26.
+- **Uncached check:** `TURBO_FORCE=true pnpm check` rebuilt every task with
+  **0 cached**: 15/15 typecheck tasks, lint and both guards passed, 20/20 test
+  tasks and **1,866 tests** (toolkit 85, recipes 5, flow 35, machines 22, tools
+  1,491, web 191, catalog 37).
+- **Catalog:** `pnpm catalog:check` printed **pages 354 · implementations 166 ·
+  legacy 0 · recipes 15**. `pnpm catalog:coverage --check` printed the balanced
+  ledger and `missing 0`; status is `preset 334 · compatibility 4 · host 30 ·
+  new 195 · missing 0`, and kind drift is 15.
+- **Build and audit:** `TURBO_FORCE=true pnpm build` passed the static audit:
+  **372 nested routes finalized, 1,024 JS chunks and 750 HTML pages audited**,
+  largest chunk **175.2 KiB gzip** (`vendor-effect`), entry **17.9 KiB**,
+  home **63.4 KB**, largest tool page **58.8 KB** (`quote-generator`).
+- **§8.3 budgets against §7 limits:**
+
+  | Check                            | Result                         | Limit   | Status |
+  | -------------------------------- | ------------------------------ | ------- | ------ |
+  | Entry chunk                      | 17.9 KiB gzip                  | 20 KiB  | pass   |
+  | Eager catalog chunk              | 21.2 KiB gzip                  | 45 KiB  | pass   |
+  | Eager catalog, projected 578     | 33.6 KiB                       | 45 KiB  | pass   |
+  | Eager catalog, projected 700     | 40.3 KiB                       | 45 KiB  | pass   |
+  | Lazy search index, projected 700 | 20.7 KiB                       | 45 KiB  | pass   |
+  | Home `index.html`                | 63.4 KB                        | 120 KB  | pass   |
+  | Any tool `index.html`            | 58.8 KB max                    | 60 KB   | pass   |
+  | Implementation chunk             | 7.26 KiB max overall (`pdf-structure`); 3.15 KiB max in Batch 3 (`markdown-tools`) | 60 KiB  | pass   |
+  | Flow engine eager                | 5.58 KiB                       | 8 KiB   | pass   |
+  | Stack tray                       | 2.66 KiB lazy                  | —       | pass   |
+  | Compute first block in HTML      | every deterministic page       | present | pass   |
+  | 20-image main-thread long tasks  | under 200 ms (e2e)             | <200 ms | pass   |
+
+  The eager-catalog and search projections are printed and enforced by
+  `scripts/audit-build.mjs`; no budget was raised or redefined.
+- **Full e2e:** `pnpm e2e` passed **1,018 tests in 13.5 minutes** on a fresh
+  e2e-mode build. The run rebuilt and served :4173 itself, and covered all
+  **354 page contracts**, the new and existing compute/jobs/workspace suites,
+  recipes, stacks, shell, offline, PWA and the dev renderer galleries. The
+  representative Batch 3 runs are browser-mockup, csv-delimiter-converter,
+  ip-converter, video-crop, json-schema, markdown-toc, pattern-generator,
+  dice-roller, html-minifier and docs-to-json.
+- **UI_SPEC §6 and accessibility:** the shell suite passes the sidebar count,
+  1440 px workspace top, 390 px first-result visibility, one local-only proof,
+  zero unnamed visible buttons and the keyboard Tab/⌘K checks. The full suite
+  includes `e2e/pages.spec.ts` for every generated H1, canonical URL and
+  description meta. The Lighthouse baseline was not rerun because the
+  Lighthouse CLI is not a repository dependency and no network is used; that
+  limitation is unchanged from earlier phases.
+- **Sitemap and redirects:** the generated sitemap contains
+  `https://liteutils.site/recipes/docs-to-json` and every new tool page; the
+  batch did not change any redirect. Saved links, recipes, stacks, the Desk and
+  the offline shell all pass inside the 1,018-test run.
+- **Other-session commits:** none arrived after `19eb99b` during this batch;
+  every commit below has the previous local commit as its parent. The working
+  tree was clean before the sign-off and is clean after the runs.
+- **Commits in this batch, with parents:**
+
+  | Commit    | Parent    | Subject |
+  | --------- | --------- | ------- |
+  | `bef5cdc` | `19eb99b` | `feat(tools): add screenshot frame mockups` |
+  | `45e2b24` | `bef5cdc` | `feat(tools): add CSV converter presets` |
+  | `947dc61` | `45e2b24` | `feat(tools): add network address presets` |
+  | `8f138a0` | `947dc61` | `feat(tools): add video editor presets` |
+  | `7bfaffa` | `8f138a0` | `feat(tools): add JSON studio presets` |
+  | `7118047` | `7bfaffa` | `feat(tools): add Markdown tool presets` |
+  | `6308bd4` | `7118047` | `feat(tools): add procedural texture presets` |
+  | `63616ae` | `6308bd4` | `feat(tools): add random generator presets` |
+  | `474bd61` | `63616ae` | `feat(tools): add CSS and HTML format presets` |
+  | `2a8aa3d` | `474bd61` | `feat(recipes): add docs to JSON built-in` |
