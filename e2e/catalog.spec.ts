@@ -35,7 +35,7 @@ const recipeIndex = index.filter((entry) => entry.kind === "recipe")
 test("home presents the desk and every ADR 0005 category", async ({ page }) => {
   const response = await page.goto("/")
   expect(response?.status()).toBe(200)
-  await expect(page.locator("h1")).toContainText("chain a recipe")
+  await expect(page.locator("h1")).toContainText("chain tools into a recipe")
   await expect(page.locator(".drawer-card")).toHaveCount(CATEGORIES.length)
   await expect(page.locator(".privacy-stamp").first()).toContainText("0 REQUESTS")
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute(
@@ -55,7 +55,7 @@ test("in-app navigation updates the URL, page, and title", async ({ page }) => {
 
   await page.goBack()
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.locator("h1")).toContainText("chain a recipe")
+  await expect(page.locator("h1")).toContainText("chain tools into a recipe")
 })
 
 test("every category page lists exactly the tools in the generated index", async ({ page }) => {

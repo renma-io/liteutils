@@ -244,10 +244,14 @@ export const HomePage = <Msg>(h: Html.H<Msg>, props: HomePageProps<Msg>) =>
                 .children("Pick a ", h.span.class("hero-mark").children("tool"), ","),
               h.span
                 .class("hero-line")
-                .children("chain a ", h.span.class("hero-mark").children("recipe"), ","),
+                .children("chain tools into a ", h.span.class("hero-mark").children("recipe"), ","),
               h.span
                 .class("hero-line")
-                .children("or ", h.span.class("hero-mark").children("stack"), " a batch."),
+                .children(
+                  "work with a single file or a ",
+                  h.span.class("hero-mark").children("stack"),
+                  ".",
+                ),
             ),
           h.p
             .class("hero-stamp")
