@@ -459,19 +459,7 @@ const buildWorkspaceHost = (
 
       const empty =
         meta.accepts === undefined
-          ? h.section
-              .class(
-                "flex flex-col items-center gap-3 rounded-[var(--radius-card)] border border-dashed border-hairline-2 bg-card-2 px-6 py-10 text-center shadow-card",
-              )
-              .attr("data-testid", "workspace-empty")
-              .children(
-                h.h2
-                  .class("m-0 text-xl font-semibold tracking-tight text-ink")
-                  .children(preset.name),
-                h.p
-                  .class("m-0 text-sm text-ink-3")
-                  .children("This workspace does not need a file to start."),
-              )
+          ? null
           : h.section
               .class(
                 "flex flex-col items-center gap-4 rounded-[var(--radius-card)] border border-dashed border-hairline-2 bg-card-2 px-6 py-10 text-center shadow-card",
@@ -530,10 +518,11 @@ const buildWorkspaceHost = (
         : null
 
       const child =
-        model.files.length === 0
+        meta.accepts !== undefined && model.files.length === 0
           ? null
           : WorkspaceChildView(h, {
-              key: model.files.map((file) => file.id).join(","),
+              key:
+                model.files.length === 0 ? "static" : model.files.map((file) => file.id).join(","),
               props: {
                 presetSlug,
                 values,

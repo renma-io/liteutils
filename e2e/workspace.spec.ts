@@ -71,6 +71,28 @@ test("the image cropper changes ratio and exports a cropped PNG", async ({ page 
   expect((await download).suggestedFilename()).toBe("sample-crop-16x9.png")
 })
 
+test("the voice recorder captures a take and downloads it", async ({ page }) => {
+  await page.goto("/tools/voice-recorder")
+  await expect(page.getByTestId("workspace-voice-recorder")).toBeVisible()
+  await expect(page.getByTestId("workspace-empty")).toHaveCount(0)
+  await expect(page.getByTestId("workspace-action-record")).toBeEnabled()
+
+  await page.getByTestId("workspace-duration").fill("1")
+  await page.getByTestId("workspace-record").click()
+
+  const result = page.getByTestId("workspace-result")
+  await expect(result).toContainText("Recorded 1.0 s from the microphone.", { timeout: 60_000 })
+  await expect(result).toContainText("memo.")
+  await expect(result).toContainText("Nothing was uploaded.")
+  await expect(result.getByRole("button", { name: "Save to Desk" })).toBeVisible()
+  await expect(page.getByTestId("status-line")).toContainText("Recorded 1.0 s · memo.")
+  await expect(page.getByTestId("workspace-recording-preview")).toBeVisible()
+
+  const download = page.waitForEvent("download")
+  await result.getByRole("link", { name: "Download" }).click()
+  expect((await download).suggestedFilename()).toMatch(/^memo\.(webm|m4a|ogg)$/)
+})
+
 test("the Desk keeps a file across a reload and clears locally", async ({ page }) => {
   await page.goto("/desk")
   await page.getByTestId("desk-file-input").setInputFiles({

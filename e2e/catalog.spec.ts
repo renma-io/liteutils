@@ -11,6 +11,8 @@ interface IndexEntry {
   alsoIn: string[]
   kind: string
   impl: string
+  accepts: string[]
+  acceptsMin?: number
 }
 
 interface Manifest {
@@ -104,8 +106,15 @@ for (const entry of toolIndex) {
       await expect(page.locator(".tool-workbench")).toHaveCount(0)
     } else if (entry.kind === "workspace" && entry.impl !== "legacy") {
       // Phase 7.1 replaced the frozen workbench for ported workspaces.
-      await expect(page.getByTestId("workspace-empty")).toBeVisible()
-      await expect(page.getByTestId("workspace-choose-files")).toBeVisible()
+      await expect(page.locator(`[data-workspace-host="${entry.slug}"]`)).toBeVisible()
+      if (entry.accepts.length === 0) {
+        // A no-input workspace mounts its editor directly; there is no dropzone.
+        await expect(page.getByTestId("workspace-empty")).toHaveCount(0)
+        await expect(page.getByTestId("workspace-choose-files")).toHaveCount(0)
+      } else {
+        await expect(page.getByTestId("workspace-empty")).toBeVisible()
+        await expect(page.getByTestId("workspace-choose-files")).toBeVisible()
+      }
       await expect(page.locator(".tool-workbench")).toHaveCount(0)
     } else {
       await expect(page.locator(".tool-workbench")).toBeVisible()

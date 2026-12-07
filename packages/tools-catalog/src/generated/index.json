@@ -3895,20 +3895,13 @@
     "description": "Record from your microphone and save the audio.",
     "category": "media",
     "alsoIn": [],
-    "keywords": ["voice", "note", "recorder", "motion"],
-    "icon": "waveform",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": ["voice recorder", "record audio", "microphone memo", "voice note", "record voice"],
+    "icon": "mic",
+    "kind": "workspace",
+    "impl": "voice-recorder",
     "accepts": [],
     "featured": false,
-    "io": {
-      "in": {
-        "type": "none"
-      },
-      "out": {
-        "type": "unknown"
-      }
-    }
+    "io": null
   },
   {
     "slug": "waist-to-height",

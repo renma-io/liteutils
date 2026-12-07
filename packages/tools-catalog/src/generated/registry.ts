@@ -517,6 +517,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/video-to-gif/meta"),
     load: () => import("@liteutils/tools/video-to-gif"),
   },
+  "voice-recorder": {
+    meta: () => import("@liteutils/tools/voice-recorder/meta"),
+    load: () => import("@liteutils/tools/voice-recorder"),
+  },
   "waist-to-height": {
     meta: () => import("@liteutils/tools/waist-to-height/meta"),
     load: () => import("@liteutils/tools/waist-to-height"),
