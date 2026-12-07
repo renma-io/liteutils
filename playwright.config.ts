@@ -69,9 +69,11 @@ export default defineConfig({
   webServer: [
     {
       command:
-        "pnpm --filter @liteutils/web build --mode e2e && pnpm --filter @liteutils/web exec vite preview --port 4173 --host 127.0.0.1",
+        "pnpm --filter @liteutils/web build --mode e2e && pnpm --filter @liteutils/web exec vite preview --port 4173 --host 127.0.0.1 --strictPort",
       url: "http://127.0.0.1:4173",
-      reuseExistingServer: true,
+      // Always build and serve this run's e2e-mode output. Reusing a preview
+      // left by an earlier production build hides stale-HTML regressions.
+      reuseExistingServer: false,
       timeout: 300_000,
       stdout: "pipe",
       stderr: "pipe",
