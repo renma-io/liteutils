@@ -19,7 +19,7 @@ import { StageFiles } from "../commands/StageFiles.ts"
 import { StageSample } from "../commands/StageSample.ts"
 import { LoadWorkspaceFiles } from "../commands/WorkspaceFiles.ts"
 import { rawValues } from "../fields/model.ts"
-import { acceptLabel, fileTypeLabel, matchesJobFile } from "../hosts/jobHostModel.ts"
+import { acceptLabel, fileTypeLabel, matchesJobFile } from "./jobHostModel.ts"
 import { Icon } from "../Icon.ts"
 import { StatusLine } from "../shell/StatusLine.ts"
 import { ToolHeader } from "../shell/ToolHeader.ts"
@@ -142,13 +142,16 @@ const toneFor = (tone: WorkspaceStatusTone): "idle" | "run" | "done" | "warn" =>
 const acceptProps = (accepts: WorkspaceDefinition<Fields>["meta"]["accepts"]) => {
   if (accepts === undefined) return undefined
   const accept = [...accepts.mimes, ...accepts.extensions]
-  return { ...(accept.length === 0 ? {} : { accept }), multiple: false }
+  const multiple = (accepts.max ?? (accepts.multiple ? 2 : 1)) > 1
+  return { ...(accept.length === 0 ? {} : { accept }), multiple }
 }
 
 const idFor = (staged: Props["staged"]): string[] => staged.map((file) => file.id)
 
 const maxFiles = (accepts: WorkspaceDefinition<Fields>["meta"]["accepts"]): number =>
-  accepts === undefined ? 0 : Math.max(1, accepts.max ?? 1)
+  accepts === undefined
+    ? 0
+    : Math.max(1, accepts.max ?? (accepts.multiple ? Number.POSITIVE_INFINITY : 1))
 
 const buildWorkspaceHost = (
   definition: WorkspaceDefinition<Fields>,
@@ -183,7 +186,12 @@ const buildWorkspaceHost = (
       stagedKey: "",
       actions: [],
       status: {
-        text: $.props.staged.length === 0 ? "Add a PDF to start" : "Reading PDF",
+        text:
+          $.props.staged.length > 0
+            ? "Reading file"
+            : meta.accepts === undefined
+              ? "Ready"
+              : `Add ${acceptLabel(meta.accepts)} to start`,
         tone: "idle" as const,
       },
       outputs: [],
@@ -205,19 +213,37 @@ const buildWorkspaceHost = (
       const load = (model: Model, ids: ReadonlyArray<string>, key?: string) => {
         const take = ids.slice(0, maxFiles(meta.accepts))
         if (take.length === 0) {
+          disposeOutputUrls(model.outputUrls)
           return $.set({
             ...model,
+            files: [],
             loading: false,
+            actions: [],
+            status: {
+              text:
+                meta.accepts === undefined ? "Ready" : `Add ${acceptLabel(meta.accepts)} to start`,
+              tone: "idle" as const,
+            },
+            outputs: [],
+            outputUrls: {},
+            invoke: null,
             notice:
               meta.accepts === undefined ? "This workspace does not take files." : model.notice,
+            ...(key === undefined ? {} : { stagedKey: key }),
           })
         }
+        disposeOutputUrls(model.outputUrls)
         return $.set({
           ...model,
           loading: true,
+          actions: [],
+          status: { text: "Reading file", tone: "busy" as const },
+          outputs: [],
+          outputUrls: {},
+          invoke: null,
           notice:
             ids.length > take.length
-              ? `This workspace takes one file at a time. Using ${take.length}.`
+              ? `This workspace takes ${take.length === 1 ? "one file" : `at most ${take.length} files`} at a time. Using ${take.length}.`
               : null,
           ...(key === undefined ? {} : { stagedKey: key }),
         }).run(
@@ -255,14 +281,22 @@ const buildWorkspaceHost = (
           return load($.model, message.ids)
         case "FilesLoaded": {
           disposeOutputUrls($.model.outputUrls)
+          const empty = message.files.length === 0
           return {
             ...$.model,
             files: [...message.files],
             loading: false,
-            notice:
-              message.files.length === 0
-                ? "That file is no longer available. Choose it again."
-                : $.model.notice,
+            actions: empty ? [] : $.model.actions,
+            status: empty
+              ? {
+                  text:
+                    meta.accepts === undefined
+                      ? "Ready"
+                      : `Add ${acceptLabel(meta.accepts)} to start`,
+                  tone: "idle" as const,
+                }
+              : $.model.status,
+            notice: empty ? "That file is no longer available. Choose it again." : $.model.notice,
             outputs: [],
             outputUrls: {},
             invoke: null,
@@ -443,6 +477,7 @@ const buildWorkspaceHost = (
                 "flex flex-col items-center gap-4 rounded-[var(--radius-card)] border border-dashed border-hairline-2 bg-card-2 px-6 py-10 text-center shadow-card",
               )
               .attr("data-testid", "workspace-empty")
+              .attr("tabindex", "0")
               .on("paste", ({ files }) =>
                 files.length > 0 ? Message.FilesPicked({ files: [...files] }) : undefined,
               )
@@ -457,7 +492,7 @@ const buildWorkspaceHost = (
                   .children(
                     h.h2
                       .class("m-0 text-xl font-semibold tracking-tight text-ink")
-                      .children(`Drop ${acceptLabel(meta.accepts)} to organize`),
+                      .children(`Drop ${acceptLabel(meta.accepts)} to start`),
                     h.p.class("m-0 text-sm text-ink-3").children(fileTypeLabel(meta.accepts)),
                   ),
                 h.div.class("flex flex-wrap items-center justify-center gap-2").children(
@@ -490,7 +525,7 @@ const buildWorkspaceHost = (
                   "size-4 animate-spin rounded-full border-2 border-hairline-2 border-t-accent",
                 )
                 .attr("aria-hidden", "true"),
-              h.p.class("m-0 text-sm text-ink-2").children("Reading the PDF in this tab…"),
+              h.p.class("m-0 text-sm text-ink-2").children("Reading the file in this tab…"),
             )
         : null
 
@@ -511,7 +546,7 @@ const buildWorkspaceHost = (
                 OutputsReady: ({ blocks }) => Message.OutputsReady({ blocks: [...blocks] }),
               },
               fallback: () =>
-                h.p.class("m-0 text-sm text-ink-3").children("Opening the page organizer…"),
+                h.p.class("m-0 text-sm text-ink-3").children(`Opening ${preset.name}…`),
             })
 
       const result =
@@ -521,7 +556,7 @@ const buildWorkspaceHost = (
               .class("flex flex-col gap-3")
               .attr("data-testid", "workspace-result")
               .children(
-                h.h2.class("m-0 text-base font-semibold text-ink").children("Exported file"),
+                h.h2.class("m-0 text-base font-semibold text-ink").children("Output"),
                 ResultBlocks(
                   h,
                   { blocks: model.outputs as ReadonlyArray<Block> },

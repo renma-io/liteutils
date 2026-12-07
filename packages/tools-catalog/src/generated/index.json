@@ -2172,20 +2172,29 @@
     "description": "Drag pages into a new order, delete extras, and export.",
     "category": "pdf",
     "alsoIn": [],
-    "keywords": ["page", "order", "pdf", "organizer", "paperwork"],
-    "icon": "folder",
-    "kind": "legacy",
-    "impl": "legacy",
+    "keywords": [
+      "reorder pdf pages",
+      "organize pdf",
+      "delete pdf pages",
+      "page order",
+      "rearrange pdf"
+    ],
+    "icon": "list",
+    "kind": "workspace",
+    "impl": "pdf-organizer",
     "accepts": ["pdf"],
+    "acceptsMin": 1,
     "featured": false,
     "io": {
       "in": {
         "type": "files",
         "tokens": ["pdf"],
-        "arity": "many"
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
       }
     }
   },

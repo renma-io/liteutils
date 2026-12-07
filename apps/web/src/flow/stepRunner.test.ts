@@ -2,8 +2,17 @@ import { describe, expect, it } from "vitest"
 import { Effect, Stream } from "effect"
 import { ToolExecutionError } from "@liteutils/domain"
 import { fileItem, textItem, type Item, type PlannedStep } from "@liteutils/flow"
-import { F, defineJob, type Fields, type JobDefinition, type JobMeta } from "@liteutils/toolkit"
+import {
+  F,
+  defineJob,
+  defineWorkspace,
+  type Fields,
+  type JobDefinition,
+  type JobMeta,
+  type WorkspaceMeta,
+} from "@liteutils/toolkit"
 import type { JobPoolApi } from "../workers/JobPool.ts"
+import { asRunnableDefinition } from "../workers/jobValues.ts"
 import { makeStepRunner, type JobStepOptions } from "./stepRunner.ts"
 
 const fields = {
@@ -232,6 +241,54 @@ describe("job StepRunner", () => {
       ),
     )
     expect(failure.message).toMatch(/worker pool is not available/)
+  })
+
+  it("routes a workspace batch through the worker pool like a job", async () => {
+    const workspaceMeta: WorkspaceMeta<Fields> = {
+      ...meta,
+      kind: "workspace",
+      accepts: meta.accepts,
+      produces: { type: "text", format: "text" },
+    }
+    const workspace = defineWorkspace(workspaceMeta, {
+      component: async () => ({ default: {} }),
+      batch: {
+        runsIn: "worker",
+        run: async () => {
+          throw new Error("the worker batch must not run in this process")
+        },
+      },
+    })
+    const runnable = asRunnableDefinition(workspace)
+    const requests: Array<Parameters<JobPoolApi["run"]>[0]> = []
+    const pool: Pick<JobPoolApi, "run"> = {
+      run: (request) => {
+        requests.push(request)
+        return Stream.make({
+          type: "result" as const,
+          result: { blocks: [], primaryText: "organized 1" },
+        })
+      },
+    }
+    const value = await Effect.runPromise(
+      makeStepRunner(failingExecutor, {
+        pool,
+        loadDefinition: async () => runnable,
+      }).run(
+        { ...step("workspace"), mode: "each" },
+        {},
+        [
+          fileItem({
+            file: new File(["pdf"], "report.pdf", { type: "application/pdf" }),
+            source: "stack-1",
+            path: "report.pdf",
+          }),
+        ],
+        { signal: new AbortController().signal, progress: () => undefined },
+      ),
+    )
+    expect(requests[0]?.implId).toBe("fake-job")
+    expect(value.result.primaryText).toBe("organized 1")
   })
 
   it("leaves a legacy step on the frozen executor", async () => {

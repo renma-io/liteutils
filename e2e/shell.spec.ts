@@ -20,7 +20,7 @@ const tools = index.filter((entry) => entry.kind !== "recipe")
 const countFor = (category: string): number =>
   tools.filter((entry) => entry.category === category || entry.alsoIn.includes(category)).length
 
-const TOOL_PAGES = ["json-formatter", "pdf-merge", "word-count"] as const
+const TOOL_PAGES = ["json-formatter", "pdf-merge", "pdf-organizer", "word-count"] as const
 
 test.use({ serviceWorkers: "block" })
 
@@ -115,6 +115,12 @@ test("at 390 px the file picker and the text pane are visible without scrolling"
   await expect(choose).toBeVisible()
   const chooseBox = await choose.boundingBox()
   expect(chooseBox?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(844)
+
+  await page.goto("/tools/pdf-organizer")
+  const workspaceChoose = page.getByTestId("workspace-choose-files")
+  await expect(workspaceChoose).toBeVisible()
+  const workspaceChooseBox = await workspaceChoose.boundingBox()
+  expect(workspaceChooseBox?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(844)
 
   await page.goto("/tools/json-formatter")
   const textarea = page.getByRole("textbox", { name: "JSON" })

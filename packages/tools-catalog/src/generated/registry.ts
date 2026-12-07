@@ -309,6 +309,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-merge/meta"),
     load: () => import("@liteutils/tools/pdf-merge"),
   },
+  "pdf-organizer": {
+    meta: () => import("@liteutils/tools/pdf-organizer/meta"),
+    load: () => import("@liteutils/tools/pdf-organizer"),
+  },
   "pdf-page-numbers": {
     meta: () => import("@liteutils/tools/pdf-page-numbers/meta"),
     load: () => import("@liteutils/tools/pdf-page-numbers"),

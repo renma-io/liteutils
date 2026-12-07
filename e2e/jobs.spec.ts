@@ -1149,6 +1149,7 @@ test("qr scanner reads a generated test payload", async ({ page }) => {
 test("svg to png rasterizes the default sample and downloads a PNG", async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto("/tools/svg-to-png")
+  await expect(jobTextField(page, "text")).toHaveValue(/<svg[\s>]/u)
   await page.getByTestId("job-header-run").click()
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
   await expect(page.getByTestId("job-result")).toContainText(

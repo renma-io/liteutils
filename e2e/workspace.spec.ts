@@ -5,6 +5,41 @@ const png = (color: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><rect width="120" height="80" fill="${color}"/></svg>`,
   )
 
+test("the page organizer reorders pages, deletes one and exports a PDF", async ({ page }) => {
+  await page.goto("/tools/pdf-organizer")
+  await expect(page.getByTestId("workspace-empty")).toBeVisible()
+  await page.getByTestId("workspace-sample").click()
+
+  const pages = page.getByTestId("workspace-page")
+  await expect(pages).toHaveCount(3, { timeout: 60_000 })
+  await expect(page.getByTestId("workspace-action-export")).toBeEnabled()
+  await expect(pages.nth(0)).toHaveAttribute("data-page-number", "1")
+
+  const handle = page.getByRole("button", { name: "Reorder page 2" })
+  await handle.focus()
+  await page.keyboard.press("Enter")
+  await page.keyboard.press("ArrowUp")
+  await page.keyboard.press("Enter")
+  await expect(pages.nth(0)).toHaveAttribute("data-page-number", "2")
+  await expect(pages.nth(1)).toHaveAttribute("data-page-number", "1")
+
+  await page.getByRole("button", { name: "Remove page 3" }).click()
+  await expect(pages).toHaveCount(2)
+
+  await page.getByTestId("workspace-action-export").click()
+  const result = page.getByTestId("workspace-result")
+  await expect(result).toContainText("Reordered 3 pages into 2 pages: 2, 1.", {
+    timeout: 60_000,
+  })
+  await expect(result).toContainText("organized.pdf")
+  await expect(result.getByRole("button", { name: "Save to Desk" })).toBeVisible()
+  await expect(page.getByTestId("status-line")).toContainText("Exported 2 pages to organized.pdf")
+
+  const download = page.waitForEvent("download")
+  await result.getByRole("link", { name: "Download" }).click()
+  expect((await download).suggestedFilename()).toBe("organized.pdf")
+})
+
 test("the Desk keeps a file across a reload and clears locally", async ({ page }) => {
   await page.goto("/desk")
   await page.getByTestId("desk-file-input").setInputFiles({
