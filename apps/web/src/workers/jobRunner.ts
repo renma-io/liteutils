@@ -3,13 +3,28 @@ import { ToolExecutionError } from "@liteutils/domain"
 import type { JobWorkerEvent, JobWorkerRequest } from "@liteutils/services"
 import type { Fields, JobDefinition, Result } from "@liteutils/toolkit"
 import { loadRegistered } from "@liteutils/tools-catalog/registry"
-import { asJobDefinition, decodeJobValues, isResult, messageOf } from "./jobValues.ts"
+import {
+  asJobDefinition,
+  asRunnableDefinition,
+  decodeJobValues,
+  isResult,
+  messageOf,
+  type RunnableDefinition,
+} from "./jobValues.ts"
 
-export { asJobDefinition }
+export { asJobDefinition, asRunnableDefinition }
 
 export const loadJobDefinition = async (implId: string): Promise<JobDefinition<Fields>> => {
   const module = await loadRegistered(implId)
   return asJobDefinition(module.default)
+}
+
+/** Load a job, or a workspace's batch run, through the generated registry. */
+export const loadRunnableDefinition = async (
+  implId: string,
+): Promise<RunnableDefinition<Fields>> => {
+  const module = await loadRegistered(implId)
+  return asRunnableDefinition(module.default)
 }
 
 const failure = (request: JobWorkerRequest, cause: unknown): ToolExecutionError =>
@@ -25,7 +40,7 @@ const failure = (request: JobWorkerRequest, cause: unknown): ToolExecutionError 
  */
 export const runJobOnMain = <F extends Fields>(
   request: JobWorkerRequest,
-  definition: JobDefinition<F>,
+  definition: RunnableDefinition<F>,
 ): Stream.Stream<JobWorkerEvent, ToolExecutionError> =>
   Stream.unwrap(
     Effect.gen(function* () {

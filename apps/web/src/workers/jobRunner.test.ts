@@ -1,9 +1,17 @@
 // oxlint-disable effecttsgo/strict-effect-provide -- each test is an application entry point
 import { assert, describe, it } from "@effect/vitest"
 import { Effect, Fiber, Stream } from "effect"
-import { defineJob, F, type JobDefinition, type JobMeta } from "@liteutils/toolkit"
+import {
+  defineJob,
+  defineWorkspace,
+  F,
+  type JobDefinition,
+  type JobMeta,
+  type WorkspaceMeta,
+} from "@liteutils/toolkit"
 import type { JobWorkerRequest } from "@liteutils/services"
 import { runJobOnMain } from "./jobRunner.ts"
+import { asRunnableDefinition } from "./jobValues.ts"
 
 const fields = {
   name: F.text("Name", "default"),
@@ -85,6 +93,35 @@ describe("runJobOnMain", () => {
       )
       assert.strictEqual(failure._tag, "ToolExecutionError")
       assert.match(failure.message, /encrypted/)
+    }),
+  )
+
+  it.effect("runs a workspace batch through the same main-thread route", () =>
+    Effect.gen(function* () {
+      const workspaceMeta: WorkspaceMeta<typeof fields> = {
+        ...meta,
+        kind: "workspace",
+        accepts: meta.accepts,
+        produces: meta.produces,
+      }
+      const workspace = defineWorkspace(workspaceMeta, {
+        component: async () => ({ default: {} }),
+        batch: {
+          runsIn: "main",
+          run: async (input, ctx) => {
+            ctx.progress(50, "Organizing")
+            return { blocks: [], primaryText: input.values.name }
+          },
+        },
+      })
+      const runnable = asRunnableDefinition(workspace)
+      const events = yield* runJobOnMain(request(), runnable).pipe(Stream.runCollect)
+
+      assert.strictEqual(runnable.runsIn, "main")
+      assert.deepStrictEqual(events, [
+        { type: "progress", pct: 50, stage: "Organizing" },
+        { type: "result", result: { blocks: [], primaryText: "typed" } },
+      ])
     }),
   )
 

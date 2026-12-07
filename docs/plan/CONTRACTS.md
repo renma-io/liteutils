@@ -514,13 +514,18 @@ export interface JobDefinition<F extends Fields> {
   ) => Promise<ReadonlyArray<{ readonly label: string; readonly value: string }>> // main thread, per staged file: "12 pages", "1920 × 1080"
 }
 
+export interface WorkspaceBatch<F extends Fields> {
+  readonly runsIn: "worker" | "main" // the same lanes as a job
+  readonly run: JobDefinition<F>["run"]
+}
+
 export interface WorkspaceDefinition<F extends Fields> {
   readonly meta: WorkspaceMeta<F>
   readonly component: () => Promise<{ readonly default: WorkspaceComponent }>
   // Optional non-interactive run with the same signature as a job's run. Only
   // workspaces with `batch` can be recipe steps or stacked (ADR 0010), e.g.
   // Redact PDF by search terms, or Trim Audio by start and end times.
-  readonly batch?: JobDefinition<F>["run"]
+  readonly batch?: WorkspaceBatch<F>
 }
 ```
 
@@ -536,18 +541,33 @@ and the shell handles it with `onEmit`. See the doc comments in
 `effect/src/ui/Component.ts`.
 
 ```ts
-// Props the shell passes in
+// A workspace is an editor, so it gets the bytes, not only file metadata.
+interface StagedFile {
+  id: string
+  name: string
+  size: number
+  mime: string
+  file: File
+}
+
+// Props the shell passes in. `@liteutils/toolkit` exports these as
+// `WorkspaceComponentProps`; the component declares the matching Schema.
 {
   presetSlug: string
   values: Record<string, unknown>      // preset defaults merged with locked values
   staged: ReadonlyArray<StagedFile>    // files staged through the shell's dropzone or the Desk
   invoke: { readonly action: string; readonly nonce: number } | null  // a header action was clicked
 }
-// Events the component emits
+// Events the component emits (`WorkspaceComponentEvent`)
 ActionsChanged({ actions: ReadonlyArray<{ id: string; label: string; primary?: boolean; disabledReason?: string }> })
 StatusChanged({ text: string; tone: "idle" | "busy" | "done" | "error" })
 OutputsReady({ blocks: ReadonlyArray<Block> })   // the shell offers Save to Desk / Download
 ```
+
+`packages/tools` may import `effect` and `effect/ui` in `Workspace.ts` (CONTRACTS
+§1). `@liteutils/toolkit` exports the plain props/event types, so the host can
+consume the lazily loaded component without `packages/tools` importing
+`apps/web` and without the toolkit importing `effect/ui`.
 
 ## 7. Catalog generation
 

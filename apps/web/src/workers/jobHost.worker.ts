@@ -3,7 +3,7 @@ import type { JobWorkerEvent, JobWorkerRequest, WorkerJobRequest } from "@liteut
 import type { Result } from "@liteutils/toolkit"
 import { loadRegistered } from "@liteutils/tools-catalog/registry"
 import type { JobHostRequest, JobHostResponse } from "./protocol.ts"
-import { asJobDefinition, decodeJobValues, isResult, messageOf } from "./jobValues.ts"
+import { asRunnableDefinition, decodeJobValues, isResult, messageOf } from "./jobValues.ts"
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a dedicated worker’s global is the worker scope
 const scope = self as unknown as DedicatedWorkerGlobalScope
@@ -33,7 +33,7 @@ const runCatalogJob = async (
   controller: AbortController,
 ): Promise<Result> => {
   const module = await loadRegistered(request.implId)
-  const definition = asJobDefinition(module.default)
+  const definition = asRunnableDefinition(module.default)
   const values = decodeJobValues(definition, request.values, request.presetSlug)
   const result = await definition.run(
     {

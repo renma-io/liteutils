@@ -24,15 +24,15 @@ import { artifactFile } from "@liteutils/tools-catalog/artifacts"
 import { ToolExecutor, type ToolExecutorApi } from "@liteutils/services"
 import type { JobWorkerEvent, WorkerJobRequest } from "@liteutils/services"
 import type { JobLane, JobPoolApi } from "../workers/JobPool.ts"
-import { loadJobDefinition, runJobOnMain } from "../workers/jobRunner.ts"
-import { isResult } from "../workers/jobValues.ts"
+import { loadRunnableDefinition, runJobOnMain } from "../workers/jobRunner.ts"
+import { isResult, type RunnableDefinition } from "../workers/jobValues.ts"
 
 export interface JobStepOptions {
   /** The pool from `WebLive`; absent during prerender and in unit fixtures. */
   readonly pool?: Pick<JobPoolApi, "run">
   /** Foreground keeps slot 0 for the page; background uses the stack lanes. */
   readonly lane?: JobLane
-  readonly loadDefinition?: (implId: string) => Promise<JobDefinition<Fields>>
+  readonly loadDefinition?: (implId: string) => Promise<RunnableDefinition<Fields>>
   readonly nextJobId?: () => string
 }
 
@@ -165,7 +165,7 @@ const nextJobId = (): string => {
 const itemsOfJobResult = (
   result: Result,
   items: ReadonlyArray<Item>,
-  definition: JobDefinition<Fields>,
+  definition: RunnableDefinition<Fields>,
 ): ReadonlyArray<Item> => {
   const source = items[0]?.source ?? ""
   const firstText = items.find((item) => item.type === "text")
@@ -174,7 +174,7 @@ const itemsOfJobResult = (
   const format =
     firstText?.type === "text"
       ? firstText.format
-      : produces.type === "text"
+      : produces?.type === "text"
         ? produces.format
         : "text"
   const path =
@@ -214,7 +214,7 @@ const runJob = (
 ): Effect.Effect<{ readonly result: Result; readonly items: ReadonlyArray<Item> }, StepFailure> =>
   Effect.gen(function* () {
     if (signal.aborted) return yield* new StepFailure({ message: "The step was cancelled." })
-    const load = options.loadDefinition ?? loadJobDefinition
+    const load = options.loadDefinition ?? loadRunnableDefinition
     const definition = yield* Effect.tryPromise({
       try: () => load(step.impl),
       catch: (cause) =>
@@ -321,7 +321,7 @@ export const makeStepRunner = (
                 }),
         })
       }
-      if (step.kind === "job") {
+      if (step.kind === "job" || step.kind === "workspace") {
         return runJob(step, values, items, ctx.signal, ctx.progress, jobOptions)
       }
       return runLegacy(executor, step, values, items, ctx.text ?? "")

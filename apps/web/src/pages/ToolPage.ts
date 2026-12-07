@@ -12,6 +12,7 @@ import {
 import { LegacyHost, preloadLegacyHost } from "../hosts/LegacyHost.ts"
 import { computeHostFor } from "../hosts/ComputeHostLoader.ts"
 import { jobHostFor } from "../hosts/JobHostLoader.ts"
+import { workspaceHostFor } from "../hosts/WorkspaceHostLoader.ts"
 import { Icon } from "../Icon.ts"
 import type { RecipeSearchEntry } from "../recipes/types.ts"
 import { StatusLine } from "../shell/StatusLine.ts"
@@ -58,9 +59,8 @@ const hostFor = <Msg>(h: Html.H<Msg>, tool: CatalogTool, staged: ToolPageProps<M
       })
     case "legacy":
     case "job":
-    case "workspace":
-      // Phase 3.2 added one host: the frozen workbench through LegacyHost. The
-      // switch stays explicit so Phase 4/5/7 can replace one branch at a time.
+      // The legacy workbench stays behind LegacyHost; job and workspace pages
+      // are handled before this switch.
       return LegacyHost(h, {
         slug: tool.slug,
         engineId: tool.engineId,
@@ -235,6 +235,7 @@ export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
   const related = relatedTools(tool.slug)
   const compute = tool.kind === "compute"
   const job = tool.kind === "job" && tool.impl !== "legacy"
+  const workspace = tool.kind === "workspace" && tool.impl !== "legacy"
 
   if (job) {
     return h.div.class("tool-page").children(
@@ -245,6 +246,21 @@ export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
           favorite: props.favorite,
           staged: props.staged,
           chain: props.chain === undefined ? [] : [...props.chain],
+        },
+        fallback: () => hostFallback(h),
+      }),
+      belowFold(h, tool, category, related, props.recipes ?? []),
+    )
+  }
+
+  if (workspace) {
+    return h.div.class("tool-page").children(
+      workspaceHostFor(tool.slug)(h, {
+        key: tool.slug,
+        props: {
+          slug: tool.slug,
+          favorite: props.favorite,
+          staged: props.staged,
         },
         fallback: () => hostFallback(h),
       }),

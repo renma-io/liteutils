@@ -179,6 +179,16 @@ export interface JobDefinition<F extends Fields> {
 /** An `effect/ui` workspace component; opaque here so the toolkit stays UI-free. */
 export type WorkspaceComponent = unknown
 
+/**
+ * The non-interactive run of a workspace (CONTRACTS §6). It has a job's
+ * signature plus where it runs, because a batch is a recipe step and a stack
+ * item like any job.
+ */
+export interface WorkspaceBatch<F extends Fields> {
+  readonly runsIn: "worker" | "main"
+  readonly run: JobDefinition<F>["run"]
+}
+
 export interface WorkspaceDefinition<F extends Fields> {
   readonly meta: WorkspaceMeta<F>
   readonly component: () => Promise<{ readonly default: WorkspaceComponent }>
@@ -186,7 +196,7 @@ export interface WorkspaceDefinition<F extends Fields> {
    * Optional non-interactive run with the same signature as a job's `run`.
    * Only workspaces with `batch` can be recipe steps or stacked.
    */
-  readonly batch?: JobDefinition<F>["run"]
+  readonly batch?: WorkspaceBatch<F>
 }
 
 export const defineCompute = <F extends Fields>(
