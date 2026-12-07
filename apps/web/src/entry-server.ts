@@ -2,7 +2,7 @@ import { Layer } from "effect"
 import { layerHttp } from "effect/ui/html/HtmlServerHttp"
 import { document } from "virtual:effect/ui/document"
 import { PrerenderStatic } from "@liteutils/services/layers/PrerenderStatic"
-import { App, preloadRoute } from "./App.ts"
+import { App, preloadRoute, preloadToolDetails } from "./App.ts"
 import { StageFiles } from "./commands/StageFiles.ts"
 import { StageSample } from "./commands/StageSample.ts"
 import { CopyText } from "./commands/CopyText.ts"
@@ -43,6 +43,7 @@ await Promise.all([
   preloadRoute(AppRoute.Recent()),
   preloadRoute(AppRoute.Privacy()),
   preloadRoute(AppRoute.Recipes()),
+  preloadToolDetails(),
   ...ALL_RECIPE_SLUGS.map((slug) => preloadRoute(AppRoute.RecipeBuiltin({ params: { slug } }))),
   ...(import.meta.env.MODE === "e2e" ? [preloadRoute(AppRoute.DevStacks())] : []),
 ])

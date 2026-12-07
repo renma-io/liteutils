@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { createToolSearch, rankCategories, rankTools, type SearchEntry } from "./ranking.ts"
+import { rankTools } from "./data.ts"
+import { createToolSearch, rankCategories, type SearchEntry } from "./ranking.ts"
 
 const tool = (values: Partial<SearchEntry> & Pick<SearchEntry, "slug" | "name">): SearchEntry => ({
   category: "files",

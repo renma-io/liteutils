@@ -1,14 +1,7 @@
-import type { View } from "effect/ui"
 import { Component } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { TOOL_TIMEOUT_MS, inputModeUsesFiles, inputModeUsesText } from "@liteutils/domain"
-import {
-  getCategory,
-  getTool,
-  relatedTools,
-  toolHref,
-  type CatalogTool,
-} from "@liteutils/tools-catalog"
+import { getCategory, getTool, type CatalogTool } from "@liteutils/tools-catalog"
 import { LegacyHost, preloadLegacyHost } from "../hosts/LegacyHost.ts"
 import { computeHostFor } from "../hosts/ComputeHostLoader.ts"
 import { jobHostFor } from "../hosts/JobHostLoader.ts"
@@ -21,6 +14,9 @@ import { NotFoundPage } from "./NotFoundPage.ts"
 
 const ToolRecipesLazy = Component.lazy("ToolRecipes", () =>
   import("./ToolRecipes.ts").then((module) => module.ToolRecipes),
+)
+const ToolDetailsLazy = Component.lazy("ToolDetails", () =>
+  import("./ToolDetails.ts").then((module) => module.ToolDetails),
 )
 
 export interface ToolPageProps<Msg> {
@@ -37,7 +33,6 @@ export interface ToolPageProps<Msg> {
     readonly tool: string
     readonly name: string
   }>
-  readonly actions?: View.Input<Msg> | undefined
 }
 
 const hostFallback = <Msg>(h: Html.H<Msg>) =>
@@ -114,7 +109,6 @@ const belowFold = <Msg>(
   h: Html.H<Msg>,
   tool: CatalogTool,
   category: ReturnType<typeof getCategory>,
-  related: ReadonlyArray<CatalogTool>,
   recipes: ReadonlyArray<RecipeSearchEntry>,
 ) => {
   return h.div.class("tool-notes").children(
@@ -139,41 +133,10 @@ const belowFold = <Msg>(
           .class("how-to-list")
           .children(...howTo(tool).map((step, index) => h.li.key(String(index)).children(step))),
       ),
-    h.section
-      .attr("aria-labelledby", "questions")
-      .children(
-        h.h2.id("questions").class("tool-section-title").children("A question people ask"),
-        h.details
-          .class("faq-item")
-          .children(
-            h.summary.class("faq-summary").children(tool.faq.question),
-            h.p.class("faq-answer").children(tool.faq.answer),
-          ),
-      ),
-    h.section
-      .attr("aria-labelledby", "related-tools")
-      .children(
-        h.h2.id("related-tools").class("tool-section-title").children("Related tools"),
-        related.length === 0
-          ? h.p.class("tool-copy-muted").children("No related tools yet.")
-          : h.ul
-              .class("related-list")
-              .children(
-                ...related.map((candidate) =>
-                  h.li
-                    .key(candidate.slug)
-                    .children(
-                      h.a
-                        .class("related-link")
-                        .attr("href", toolHref(candidate.slug))
-                        .children(
-                          h.span.class("min-w-0 truncate").children(candidate.name),
-                          h.span.class("shrink-0 text-ink-4").children("→"),
-                        ),
-                    ),
-                ),
-              ),
-      ),
+    ToolDetailsLazy(h, {
+      props: { slug: tool.slug },
+      fallback: () => h.span.class("hidden"),
+    }),
     recipes.length === 0
       ? h.span.class("hidden")
       : ToolRecipesLazy(h, {
@@ -208,7 +171,6 @@ export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
 
   const status = statusFor(tool, props.staged)
   const category = getCategory(tool.category)
-  const related = relatedTools(tool.slug)
   const compute = tool.kind === "compute"
   const job = tool.kind === "job" && tool.impl !== "legacy"
   const workspace = tool.kind === "workspace" && tool.impl !== "legacy"
@@ -225,7 +187,7 @@ export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
         },
         fallback: () => hostFallback(h),
       }),
-      belowFold(h, tool, category, related, props.recipes ?? []),
+      belowFold(h, tool, category, props.recipes ?? []),
     )
   }
 
@@ -240,7 +202,7 @@ export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
         },
         fallback: () => hostFallback(h),
       }),
-      belowFold(h, tool, category, related, props.recipes ?? []),
+      belowFold(h, tool, category, props.recipes ?? []),
     )
   }
 
@@ -249,7 +211,6 @@ export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
       tool,
       favorite: props.favorite,
       statusLabel: status.label,
-      actions: props.actions,
       chain: props.chain,
     }),
     compute
@@ -259,7 +220,7 @@ export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
           .attr("data-testid", "tool-workspace")
           .children(hostFor(h, tool, props.staged)),
     compute ? null : StatusLine(h, { label: status.label, tone: status.tone }),
-    belowFold(h, tool, category, related, props.recipes ?? []),
+    belowFold(h, tool, category, props.recipes ?? []),
   )
 }
 

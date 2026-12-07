@@ -3,7 +3,6 @@ import "./styles.css"
 import { Effect, Layer } from "effect"
 import { Router, type Renderer } from "effect/ui"
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html"
-import { preloadToolModule } from "@liteutils/tools-catalog/loaders"
 import { getTool } from "@liteutils/tools-catalog"
 import { registerSW } from "virtual:pwa-register"
 import { App, preloadRecipeSearch, preloadRoute, preloadSearchPalette } from "./App.ts"
@@ -228,6 +227,7 @@ if (toolMatch?.[1] !== undefined) {
   } else if (tool?.kind === "job" && tool.impl !== "legacy") {
     await preloadRoute(AppRoute.Tool({ params: { slug } }))
   } else {
+    const { preloadToolModule } = await import("@liteutils/tools-catalog/loaders")
     await Promise.all([preloadToolModule(slug), preloadRoute(AppRoute.Tool({ params: { slug } }))])
   }
 } else if (path === "/" || path === "/index.html") {

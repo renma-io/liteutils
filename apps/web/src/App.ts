@@ -1,8 +1,7 @@
-import { ByteSize, Effect, Schema, Stream } from "effect"
+import { ByteSize, Effect, Option, Schema, Stream } from "effect"
 import { Command, Component, Head, Router, Subscription, UiSchema } from "effect/ui"
 import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html"
 import { FileDrop } from "effect/ui/kit"
-import { inputModeUsesFiles } from "@liteutils/domain"
 import {
   CATEGORIES,
   TOOL_MANIFESTS,
@@ -19,7 +18,6 @@ import { preloadLegacyHost } from "./hosts/LegacyHost.ts"
 import { preloadComputeHost } from "./hosts/ComputeHostLoader.ts"
 import { preloadJobHost } from "./hosts/JobHostLoader.ts"
 import { JOB_FILES_EVENT, type JobFilesEventDetail } from "./hosts/jobEvents.ts"
-import { Icon } from "./Icon.ts"
 import { PwaLifecycle } from "./layers/PwaLifecycleActor.ts"
 import { AllToolsPage } from "./pages/AllToolsPage.ts"
 import { CategoryPage } from "./pages/CategoryPage.ts"
@@ -34,12 +32,15 @@ import {
   PALETTE_CLOSE_EVENT,
   PALETTE_QUERY_EVENT,
   PALETTE_SUBMIT_EVENT,
+  PaletteTarget,
 } from "./search/paletteEvents.ts"
-import { rankCategories, rankRecipes, rankTools } from "./search/ranking.ts"
 import { MobileNav } from "./shell/MobileNav.ts"
 import { Sidebar } from "./shell/Sidebar.ts"
-import { Button, buttonClassName } from "./ui/index.ts"
+import { Button } from "./ui/index.ts"
 
+const ToolDetailsLazy = Component.lazy("ToolDetails", () =>
+  import("./pages/ToolDetails.ts").then((module) => module.ToolDetails),
+)
 const DeskPageLazy = Component.lazy("DeskPage", () =>
   import("./pages/DeskPage.ts").then((module) => module.DeskPage),
 )
@@ -149,6 +150,9 @@ const jobSlugFor = (route: typeof AppRoute.Type): string | undefined => {
 /** Load the ⌘K chunk before it is first opened (tests and idle warm-up). */
 export const preloadSearchPalette = (): Promise<void> => SearchPaletteLazy.preload()
 
+/** Warm the tool page's lazy FAQ/related copy for the prerenderer. */
+export const preloadToolDetails = (): Promise<void> => ToolDetailsLazy.preload()
+
 /**
  * Recipe rows come from localStorage, so they are not in the SSR payload. Warm
  * their chunk at startup; the App's recipe-search subscription consumes the
@@ -168,11 +172,13 @@ export const preloadRoute = (route: typeof AppRoute.Type): Promise<void> => {
       return preloadHomeDrop()
     case "Tool": {
       const tool = getTool(route.params.slug)
-      return tool?.kind === "compute"
-        ? preloadComputeHost(tool.slug)
-        : tool?.kind === "job" && tool.impl !== "legacy"
-          ? preloadJobHost(tool.slug)
-          : preloadLegacyHost()
+      const host =
+        tool?.kind === "compute"
+          ? preloadComputeHost(tool.slug)
+          : tool?.kind === "job" && tool.impl !== "legacy"
+            ? preloadJobHost(tool.slug)
+            : preloadLegacyHost()
+      return Promise.all([ToolDetailsLazy.preload(), host]).then(() => undefined)
     }
     case "Desk":
       return DeskPageLazy.preload()
@@ -297,7 +303,7 @@ const Message = UiSchema.TaggedEnum({
   ToggledPalette: {},
   ClosedPalette: {},
   PaletteQueryChanged: { query: Schema.String },
-  PaletteSubmitted: {},
+  PaletteSubmitted: { target: PaletteTarget },
   OpenedMobileNav: {},
   ClosedMobileNav: {},
   PwaChanged: {
@@ -521,22 +527,17 @@ const commandPalette = (h: Html.H<Message>, model: Model) =>
       })
     : null
 
-const paletteRoute = (
-  query: string,
-  recipes: ReadonlyArray<RecipeSearchEntry>,
-): typeof AppRoute.Type | undefined => {
-  const tool = rankTools(query, 1)[0]
-  if (tool !== undefined) return AppRoute.Tool({ params: { slug: tool.slug } })
-  const recipe = rankRecipes(query, recipes, 1)[0]
-  if (recipe !== undefined) {
-    return recipe.builtin
-      ? AppRoute.RecipeBuiltin({ params: { slug: recipe.id } })
-      : AppRoute.RecipeMine({ params: { id: recipe.id } })
+const routeForPaletteTarget = (target: PaletteTarget): typeof AppRoute.Type => {
+  switch (target.kind) {
+    case "tool":
+      return AppRoute.Tool({ params: { slug: target.slug } })
+    case "recipe":
+      return target.builtin
+        ? AppRoute.RecipeBuiltin({ params: { slug: target.id } })
+        : AppRoute.RecipeMine({ params: { id: target.id } })
+    case "category":
+      return AppRoute.Category({ params: { category: target.id } })
   }
-  const category = rankCategories(query, 1)[0]
-  return category === undefined
-    ? undefined
-    : AppRoute.Category({ params: { category: category.id } })
 }
 
 /**
@@ -588,8 +589,7 @@ export const App = Html.component({
       case "PaletteQueryChanged":
         return { ...model, paletteQuery: message.query }
       case "PaletteSubmitted": {
-        const route = paletteRoute(model.paletteQuery, model.recipes)
-        if (route === undefined) return model
+        const route = routeForPaletteTarget(message.target)
         return $.set({
           ...model,
           paletteOpen: false,
@@ -710,7 +710,10 @@ export const App = Html.component({
         : undefined,
     ),
     HtmlSubscription.onCustomEvent(PALETTE_CLOSE_EVENT, () => Message.ClosedPalette()),
-    HtmlSubscription.onCustomEvent(PALETTE_SUBMIT_EVENT, () => Message.PaletteSubmitted()),
+    HtmlSubscription.onCustomEvent(PALETTE_SUBMIT_EVENT, (payload) => {
+      const target = Schema.decodeUnknownOption(PaletteTarget)(payload.detail)
+      return Option.isSome(target) ? Message.PaletteSubmitted({ target: target.value }) : undefined
+    }),
     HtmlSubscription.onCustomEvent(CHAIN_CHANGED_EVENT, () =>
       Message.ChainChanged({ steps: [...chainSummary()] }),
     ),
@@ -771,7 +774,6 @@ export const App = Html.component({
         Rejected: ({ reason }) => Message.FilesRejected({ reason }),
       },
       view: (drop) => {
-        const tool = route._tag === "Tool" ? getTool(route.params.slug) : undefined
         const page =
           route._tag === "Home"
             ? HomePage(h, {
@@ -805,24 +807,6 @@ export const App = Html.component({
                             chain: model.chain,
                             recipes: model.recipes,
                             favorite: model.favorites.includes(route.params.slug),
-                            actions:
-                              tool !== undefined && inputModeUsesFiles(tool.inputMode)
-                                ? drop
-                                    .trigger(h.button)
-                                    .class(
-                                      buttonClassName({
-                                        variant: "secondary",
-                                        size: "lg",
-                                        shape: "compact",
-                                      }),
-                                    )
-                                    .attr("aria-label", "Choose files")
-                                    .attr("title", "Choose files")
-                                    .children(
-                                      Icon(h, "folder", "size-4"),
-                                      h.span.children("Choose files"),
-                                    )
-                                : undefined,
                           })
                         : route._tag === "Desk"
                           ? DeskPageLazy(h, { fallback: () => pageFallback(h) })

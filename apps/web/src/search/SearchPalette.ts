@@ -3,10 +3,35 @@ import { Command, UiSchema } from "effect/ui"
 import { Html, HtmlKeyboard } from "effect/ui/html"
 import { categoryHref, getCategory, toolHref } from "@liteutils/tools-catalog"
 import { RecipeSearchEntry } from "../recipes/types.ts"
-import { PALETTE_CLOSE_EVENT, PALETTE_QUERY_EVENT, PALETTE_SUBMIT_EVENT } from "./paletteEvents.ts"
-import { rankCategories, rankRecipes, rankTools } from "./ranking.ts"
+import { rankTools } from "./data.ts"
+import {
+  PALETTE_CLOSE_EVENT,
+  PALETTE_QUERY_EVENT,
+  PALETTE_SUBMIT_EVENT,
+  type PaletteTarget,
+} from "./paletteEvents.ts"
+import { rankCategories, rankRecipes } from "./ranking.ts"
 
 const RecipeRows = Schema.Array(RecipeSearchEntry)
+
+/**
+ * The Enter target. The palette owns the lazy keyword index, so it picks the
+ * first ranked result here and the shell only turns the descriptor into a
+ * route. Recipe rows arrive from the App model.
+ */
+const targetOf = (
+  query: string,
+  recipes: ReadonlyArray<RecipeSearchEntry>,
+): PaletteTarget | undefined => {
+  const tool = rankTools(query, 1)[0]
+  if (tool !== undefined) return { kind: "tool", slug: tool.slug }
+  const recipe = rankRecipes(query, recipes, 1)[0]
+  if (recipe !== undefined) {
+    return { kind: "recipe", id: recipe.id, builtin: recipe.builtin }
+  }
+  const category = rankCategories(query, 1)[0]
+  return category === undefined ? undefined : { kind: "category", id: category.id }
+}
 
 const Message = UiSchema.TaggedEnum({
   Query: { value: Schema.String },
@@ -49,8 +74,12 @@ const SearchPaletteView = Html.component({
         return $.run(Dispatch.make({ event: PALETTE_QUERY_EVENT, detail: message.value }))
       case "Close":
         return $.run(Dispatch.make({ event: PALETTE_CLOSE_EVENT, detail: null }))
-      case "Submit":
-        return $.run(Dispatch.make({ event: PALETTE_SUBMIT_EVENT, detail: null }))
+      case "Submit": {
+        const target = targetOf($.props.query, $.props.recipes)
+        return target === undefined
+          ? $.model
+          : $.run(Dispatch.make({ event: PALETTE_SUBMIT_EVENT, detail: target }))
+      }
       case "Done":
         return $.model
       default:

@@ -1359,7 +1359,7 @@ export const buildCatalog = async (): Promise<BuildResult> => {
   return result
 }
 
-const GENERATED_FILES = ["index.json", "legacy-compat.json", "registry.ts"] as const
+const GENERATED_FILES = ["index.json", "search.json", "legacy-compat.json", "registry.ts"] as const
 
 const renderRegistry = async (implementations: ReadonlyArray<string>): Promise<string> => {
   const source = [
@@ -1481,7 +1481,9 @@ const compactIndexRow = (entry: IndexEntry): ReadonlyArray<unknown> => {
     entry.name,
     entry.description,
     entry.category,
-    entry.keywords.join("|"),
+    // Keywords live in the lazy search index. Keeping the column empty keeps
+    // the positional row schema stable for the frozen decoders.
+    "",
     kindCode(entry),
     entry.icon === iconForCategory(entry.category) ? "" : entry.icon,
     entry.impl === entry.slug ? "" : entry.impl,
@@ -1507,9 +1509,22 @@ const renderIndex = async (entries: ReadonlyArray<IndexEntry>): Promise<string> 
 const renderLegacyCompat = async (legacyCompat: LegacyCompat): Promise<string> =>
   `[\n${legacyCompat.tools.map((row) => JSON.stringify(row)).join(",\n")}\n]\n`
 
+/**
+ * The lazy search index. One `[slug, keywords]` row per catalog page, keyed by
+ * slug rather than array position so a generator change cannot silently pair
+ * the wrong keywords with a page. The eager index keeps the empty keyword
+ * column for compatibility with the positional row schema.
+ */
+const renderSearch = async (entries: ReadonlyArray<IndexEntry>): Promise<string> =>
+  `[\n${entries
+    .filter((entry) => entry.keywords.length > 0)
+    .map((entry) => JSON.stringify([entry.slug, entry.keywords.join("|")]))
+    .join(",\n")}\n]\n`
+
 const filesFor = async (result: BuildResult): Promise<ReadonlyMap<string, string>> =>
   new Map([
     ["index.json", await renderIndex(result.entries)],
+    ["search.json", await renderSearch(result.entries)],
     ["legacy-compat.json", await renderLegacyCompat(result.legacyCompat)],
     ["registry.ts", await renderRegistry(result.registry)],
   ])

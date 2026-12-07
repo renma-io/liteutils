@@ -11,40 +11,13 @@ import { CATEGORIES } from "@liteutils/domain"
 import type { AcceptToken, Io, Port, TextFormat } from "@liteutils/toolkit"
 import type { IndexEntry, IndexKind } from "./types.ts"
 import rawIndex from "./generated/index.json"
-import rawLegacyCompat from "./generated/legacy-compat.json"
-import { TOOL_REGISTRY } from "./generated/registry.ts"
-import type { ImplementationId } from "./generated/registry.ts"
-
-interface LegacyCompatTool {
-  readonly faq: ToolManifest["faq"]
-  readonly relatedSlugs: ReadonlyArray<string>
-  readonly fields: ReadonlyArray<readonly [string, ToolManifest["fields"][number]["type"]]>
-}
 
 /**
- * The compact frozen-manifest rows generated from `catalog.json`. The full
- * source is behind `@liteutils/tools-catalog/legacy`; this record keeps the
- * exact FAQ, related copy, field types and drawer in the eager shell while the
- * raw file stays out of the startup chunk.
+ * The eager catalog is deliberately copy-only for the shell: names,
+ * descriptions, categories and ports. Keywords moved to the lazy search index
+ * (`@liteutils/tools-catalog/search`), the frozen FAQ slice and the
+ * implementation registry are behind `./details.ts` and `./registry.ts`.
  */
-const LEGACY_COMPAT_TOOLS = new Map<string, LegacyCompatTool>()
-for (const row of rawLegacyCompat as unknown as ReadonlyArray<
-  readonly [string, string, string, string, string, LegacyDrawerId]
->) {
-  const [slug, question, answer, related, fieldText] = row
-  const fields =
-    fieldText.length === 0
-      ? []
-      : fieldText.split("|").map((field) => {
-          const colon = field.indexOf(":")
-          return [field.slice(0, colon), field.slice(colon + 1)] as const
-        })
-  LEGACY_COMPAT_TOOLS.set(slug, {
-    faq: { question, answer },
-    relatedSlugs: related.length === 0 ? [] : related.split(","),
-    fields: fields as ReadonlyArray<readonly [string, ToolManifest["fields"][number]["type"]]>,
-  })
-}
 
 /** The ADR 0005 category list, in display order. */
 export { CATEGORIES }
@@ -197,17 +170,6 @@ const RECIPE_BY_SLUG: ReadonlyMap<string, IndexEntry> = new Map(
 )
 
 /**
- * Old slug -> current slug for every implementation that declares a rename.
- * Legacy manifests can still mention an old slug in their related list, so the
- * compatibility rows below resolve those references instead of dropping them.
- */
-const LEGACY_SLUG_TARGETS: ReadonlyMap<string, string> = new Map(
-  TOOL_INDEX.flatMap((entry) =>
-    (entry.legacySlugs ?? []).map((legacySlug) => [legacySlug, entry.slug] as const),
-  ),
-)
-
-/**
  * A catalog row that keeps the legacy manifest fields beside the generated
  * index fields while both hosts coexist (ADR 0009). New entries that have no
  * frozen manifest get a small compatibility shell so the old pages and recipe
@@ -272,34 +234,10 @@ const compatibilityManifest = (entry: IndexEntry): ToolManifest => {
   }
 }
 
-const legacyCompatFor = (entry: IndexEntry): LegacyCompatTool | undefined => {
-  const direct = LEGACY_COMPAT_TOOLS.get(entry.slug)
-  if (direct !== undefined) return direct
-  const renamed = (entry.legacySlugs ?? []).find(
-    (legacySlug) => LEGACY_COMPAT_TOOLS.get(legacySlug) !== undefined,
-  )
-  return renamed === undefined ? undefined : LEGACY_COMPAT_TOOLS.get(renamed)
-}
-
 const toCatalogTool = (entry: IndexEntry): CatalogTool => {
-  const compat = legacyCompatFor(entry)
-  const manifest = compatibilityManifest(entry)
-  if (compat === undefined) return { ...manifest, ...entry }
-
-  // The compact record carries the copy and field types the live pages use.
-  // Keep the compatibility shell for the remaining manifest fields until
-  // Phase 9 deletes the legacy path; no legacy-kind page is live.
-  const fields = compat.fields.map(([id, type]) => ({ id, type, label: id }))
-  const relatedSlugs = compat.relatedSlugs.map(
-    (related) => LEGACY_SLUG_TARGETS.get(related) ?? related,
-  )
-  return {
-    ...manifest,
-    ...entry,
-    faq: compat.faq,
-    relatedSlugs,
-    fields,
-  }
+  // The frozen FAQ, related copy and field types load with the page copy in
+  // `./details.ts`; the eager shell keeps only the generated defaults.
+  return { ...compatibilityManifest(entry), ...entry }
 }
 
 /** Index-backed catalog rows. The name is kept for the existing web app. */
@@ -388,25 +326,27 @@ export const searchTools = (query: string, limit = 20): ReadonlyArray<CatalogToo
     .slice(0, limit)
 }
 
-const isImplementationId = (value: string): value is ImplementationId => value in TOOL_REGISTRY
-
-/** Load a generated implementation through `generated/registry.ts`. */
-export const loadImplementation = async (implementation: ImplementationId): Promise<unknown> => {
-  const module = await TOOL_REGISTRY[implementation].load()
+/**
+ * Load a generated implementation through `generated/registry.ts`. The
+ * registry is a separate chunk: nothing in the eager shell needs the dynamic
+ * import table, and keeping it out leaves room for the catalog to grow.
+ */
+export const loadImplementation = async (implementation: string): Promise<unknown> => {
+  const { TOOL_REGISTRY } = await import("./registry.ts")
+  if (!(implementation in TOOL_REGISTRY)) return undefined
+  const module = await TOOL_REGISTRY[implementation as keyof typeof TOOL_REGISTRY].load()
   return module.default
 }
 
 /** Load a non-legacy entry's implementation, or `undefined` for legacy tools. */
 export const loadToolDefinition = async (slug: string): Promise<unknown> => {
   const entry = getTool(slug)
-  if (entry === undefined || entry.kind === "legacy" || !isImplementationId(entry.impl)) {
-    return undefined
-  }
+  if (entry === undefined || entry.kind === "legacy") return undefined
   return loadImplementation(entry.impl)
 }
 
-export { TOOL_REGISTRY }
-export type { ImplementationId, IndexEntry, IndexKind }
+export type { IndexEntry, IndexKind } from "./types.ts"
+export type { ImplementationId } from "./generated/registry.ts"
 
 export type {
   Category,

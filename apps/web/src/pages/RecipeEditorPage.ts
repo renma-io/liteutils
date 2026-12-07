@@ -20,7 +20,8 @@ import {
   type Port,
   type Result,
 } from "@liteutils/toolkit"
-import { getTool, TOOL_INDEX, toolHref, type IndexEntry } from "@liteutils/tools-catalog"
+import { getTool, toolHref, type IndexEntry } from "@liteutils/tools-catalog"
+import { TOOL_SEARCH } from "@liteutils/tools-catalog/search"
 import { ResultBlocks } from "../blocks/ResultBlocks.ts"
 import { CopyText } from "../commands/CopyText.ts"
 import {
@@ -431,10 +432,10 @@ const paletteCandidates = (model: Model): ReadonlyArray<IndexEntry> => {
     before.length === 0
       ? []
       : chainSuggestions(out, current?.tool ?? "", 8, getTool(before[0]?.tool ?? "")?.category)
-  const chainable = TOOL_INDEX.filter(
+  const chainable = TOOL_SEARCH.filter(
     (entry) => entry.kind !== "recipe" && entry.io !== null && chainFits(out, entry),
   )
-  const all = TOOL_INDEX.filter((entry) => entry.kind !== "recipe" && entry.io !== null)
+  const all = TOOL_SEARCH.filter((entry) => entry.kind !== "recipe" && entry.io !== null)
   const query = model.paletteQuery.trim().toLowerCase()
   const matches = (entry: IndexEntry): boolean => {
     if (query.length === 0) return true

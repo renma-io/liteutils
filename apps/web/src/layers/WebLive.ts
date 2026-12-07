@@ -21,7 +21,6 @@ import {
 } from "@liteutils/flow"
 import { getTool, TOOL_MANIFESTS, type ToolModule } from "@liteutils/tools-catalog"
 import { artifactOf } from "@liteutils/tools-catalog/core"
-import { loadToolModule } from "@liteutils/tools-catalog/loaders"
 import { toText, type Result } from "@liteutils/toolkit"
 import { makeJobStepRunner } from "../flow/stepRunner.ts"
 import { StageFiles } from "../commands/StageFiles.ts"
@@ -116,6 +115,9 @@ const runLegacyMain = (
 ): Stream.Stream<ToolStreamEvent, ToolError> =>
   Stream.unwrap(
     Effect.gen(function* () {
+      const { loadToolModule } = yield* Effect.promise(() =>
+        import("@liteutils/tools-catalog/loaders"),
+      )
       const loaded: ToolModule | undefined = yield* Effect.promise(() =>
         loadToolModule(input.toolSlug),
       )

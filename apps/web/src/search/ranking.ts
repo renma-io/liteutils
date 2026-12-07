@@ -1,5 +1,5 @@
 import type { Category, CategoryId } from "@liteutils/domain"
-import { CATEGORIES, TOOL_INDEX, type IndexEntry } from "@liteutils/tools-catalog"
+import { CATEGORIES, type IndexEntry } from "@liteutils/tools-catalog"
 import type { RecipeSearchEntry } from "../recipes/types.ts"
 
 /**
@@ -213,8 +213,6 @@ export const createToolSearch = <Tool extends SearchEntry>(
   }
 }
 
-/** The live catalog ranker used by the ⌘K palette and App search routing. */
-export const rankTools = createToolSearch(TOOL_INDEX)
 
 const scoreCategory = (category: Category, tokens: ReadonlyArray<string>): number => {
   const name = category.name.toLowerCase()

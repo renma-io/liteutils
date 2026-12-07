@@ -16,7 +16,6 @@ import {
   RECIPE_INDEX,
   TOOL_INDEX,
   TOOL_MANIFESTS,
-  TOOL_REGISTRY,
   getRecipe,
   getTool,
   loadToolDefinition,
@@ -29,7 +28,10 @@ import {
   LEGACY_MANIFESTS,
   getLegacyManifest,
 } from "@liteutils/tools-catalog/legacy"
+import { getToolDetail } from "@liteutils/tools-catalog/details"
 import { TOOL_LOADERS } from "@liteutils/tools-catalog/loaders"
+import { TOOL_REGISTRY } from "@liteutils/tools-catalog/registry"
+import { TOOL_SEARCH, searchIndexIssues } from "@liteutils/tools-catalog/search"
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null
@@ -169,6 +171,23 @@ describe("catalog integrity", () => {
     }),
   )
 
+  it.effect("keeps keywords in the lazy search index, not the eager rows", () =>
+    Effect.sync(() => {
+      assert.deepEqual(searchIndexIssues(), [])
+      const searchBySlug = new Map(TOOL_SEARCH.map((entry) => [entry.slug, entry]))
+      for (const entry of TOOL_INDEX) {
+        const search = searchBySlug.get(entry.slug)
+        assert.isDefined(search, `${entry.slug} has no search row`)
+        if (search === undefined) continue
+        assert.isTrue(search.keywords.length > 0, `${entry.slug} has no search keywords`)
+        // The eager row keeps the positional keyword column empty.
+        assert.deepEqual(entry.keywords, [], `${entry.slug} leaked keywords into the shell`)
+        assert.equal(search.description, entry.description, `${entry.slug} copy diverged`)
+        assert.equal(search.io, entry.io, `${entry.slug} ports diverged`)
+      }
+    }),
+  )
+
   it.effect("points every implementation-backed entry at the registry", () =>
     Effect.sync(() => {
       const implementations = new Set<string>(Object.keys(TOOL_REGISTRY))
@@ -275,11 +294,18 @@ describe("catalog integrity", () => {
 
   it.effect("gives every page complete, non-stub metadata", () =>
     Effect.sync(() => {
-      for (const tool of TOOL_MANIFESTS) {
+      const searchBySlug = new Map(TOOL_SEARCH.map((entry) => [entry.slug, entry]))
+      for (const summary of TOOL_MANIFESTS) {
+        const tool = getToolDetail(summary.slug)
+        const search = searchBySlug.get(summary.slug)
+        assert.isDefined(tool, `${summary.slug} has no page-copy view`)
+        assert.isDefined(search, `${summary.slug} has no search row`)
+        if (tool === undefined || search === undefined) continue
+
         assert.isTrue(tool.description.trim().length > 0, `${tool.slug} has no description`)
         assert.isTrue(tool.faq.question.trim().length > 0, `${tool.slug} has no FAQ question`)
         assert.isTrue(tool.faq.answer.trim().length > 0, `${tool.slug} has no FAQ answer`)
-        assert.isTrue(tool.keywords.length > 0, `${tool.slug} has no keywords`)
+        assert.isTrue(search.keywords.length > 0, `${tool.slug} has no keywords`)
         assert.include(tool.capabilities, "local-only", `${tool.slug} is not marked local-only`)
 
         // The full frozen manifest is still the source for the old copy.

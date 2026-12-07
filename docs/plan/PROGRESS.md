@@ -9402,3 +9402,87 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
   Batch 2 sign-off. The tone-generator and URL-tools commits are the only
   feature commits in this slice; the working tree carries no other-session
   edits.
+
+## Phase 8.2/8.3: catalog scaling (ninth group)
+
+- **Date:** 2026-12-08. **Starting point:** `da0e908`, catalog at **303 pages ·
+  290 tools · 158 implementations · 0 legacy · 13 recipes**, coverage at **289
+  live · 274 uncovered**, eager catalog **44.8 KiB gzip**. No feature preset,
+  recipe or sign-off is included.
+- **Measured per-page cost.** The old eager chunk carried three growing tables:
+  the positional index (24.4 KiB gzip at 303 rows), the frozen
+  `legacy-compat` FAQ slice (7.6 KiB, fixed for 144 pages) and the generated
+  registry/mapDeps table (about 7.7 KiB), plus the decoder code. The index row
+  grew at about 81 bytes gzip per page, so 564 tool pages plus recipes would
+  have projected to roughly **66 KiB** in one eager chunk before code. Row
+  compaction could no longer recover the 45 KiB budget.
+- **Structural change.** The eager index keeps only what the shell renders on
+  every route: slug, name, description, category, cross-listings, icon, kind,
+  implementation id, legacy slugs, featured flag and ports (`io`, accepts,
+  primary action, steps). Two generated tables moved behind lazy chunks:
+  `generated/search.json` holds `[slug, keywords]` and is loaded only by the
+  ⌘K palette and the recipe editor's step picker; `legacy-compat.json` and the
+  generated registry now load with the tool page copy (`details.ts`,
+  `ToolDetails`) and with implementation loading. The registry uses its
+  existing `@liteutils/tools-catalog/registry` module; `index.ts` loads it with
+  a dynamic import, so the 158-entry `mapDeps` table no longer sits in the
+  startup path. The eager positional row keeps the empty keyword column so
+  every frozen decoder still reads the same shape.
+- **Search is unchanged.** The palette still ranks on name, slug, description,
+  category, cross-listings and keywords with the same tiers and synonyms. It
+  now merges the lazy keyword rows into the eager descriptions before building
+  the ranker, and it names the first result for Enter; the App turns that
+  descriptor into the same route. The shell e2e keyboard test and the recipe
+  search tests pass.
+- **SSR/prerender is unchanged.** The prerenderer preloads `ToolDetails` once
+  and the page still renders the exact frozen FAQ, related links and tool copy
+  in the static HTML. `ToolDetails` is the only page-copy consumer of the
+  frozen slice; the tool page itself stays in the entry graph.
+- **Projection evidence.** The build now prints the projection from the real
+  generated rows and the fixed code overhead:
+
+  | Measure | Now (303 pages) | Final 578 pages | 700 entries |
+  | --- | ---: | ---: | ---: |
+  | Eager catalog chunk | 18.5 KiB | **33.7 KiB** | **40.4 KiB** |
+  | Lazy search index data | 9.2 KiB | — | **21.3 KiB** |
+  | Budget | 45 KiB | 45 KiB | 45 KiB |
+
+  `scripts/audit-build.mjs` fails the build if the actual eager chunk exceeds
+  45 KiB or if either projection exceeds 45 KiB, so the next batch cannot
+  silently cross the line. No budget was raised or redefined.
+- **Largest tool HTML.** `tools/quote-generator` is still the largest page:
+  **58.8 KB / 60,163 bytes** (it was 60,205 bytes before this change). The HTML
+  contains 7 `/tools/` links (itself plus 6 related) and a 6,980-byte hydration
+  state; it contains no catalog index, search rows, FAQ slice or registry
+  table. The page's size is its own form markup and prerendered result, and the
+  related list is capped, so it does not grow with the catalog. The audit keeps
+  enforcing 60 KB per tool page.
+- **Catalog progression:** `pnpm run catalog` printed **303 pages · 290 tools
+  · 158 implementations · 0 legacy · 13 recipes**; coverage is unchanged at
+  **289 live · 274 uncovered**.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm check
+  # 20/20 tasks passed; web 188 tests, catalog 37 tests
+
+  pnpm catalog:check
+  # pages 303 · implementations 158 · legacy 0 · recipes 13
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 289 live · 274 uncovered
+
+  TURBO_FORCE=true pnpm build
+  # eager 18.5 KiB gzip (projected 33.7 KiB at 578, 40.4 KiB at 700)
+  # lazy search index 9.2 KiB gzip (projected 21.3 KiB at 700)
+  # largest tool page 58.8 KB, entry 17.9 KiB, home 63.4 KB, audit passed
+
+  pnpm e2e e2e/pages.spec.ts e2e/shell.spec.ts e2e/catalog.spec.ts \
+    e2e/recipes.spec.ts e2e/stacks.spec.ts e2e/offline-phase1.spec.ts
+  # 627 passed; 7 workspace contract checks fail on a pre-existing e2e fixture
+  # gap: e2e/generatedIndex.ts does not derive `accepts` from `io`, so it
+  # expects no dropzone on file workspaces. Left for the Batch 2 sign-off fix.
+  ```
+
+- **Deferred:** the workspace fixture fix (separate commit), the recipe,
+  `password-generator`, `unit-converter` and the Batch 2 sign-off. The working
+  tree was clean before this group and is committed after it.

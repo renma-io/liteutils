@@ -1,6 +1,7 @@
 import type { RecipeCatalog, RecipeMetaSource, RecipeStep } from "@liteutils/flow"
 import { setPlannerEntries } from "@liteutils/flow"
-import { TOOL_INDEX, TOOL_REGISTRY, getTool, type ImplementationId } from "@liteutils/tools-catalog"
+import { TOOL_INDEX, getTool } from "@liteutils/tools-catalog"
+import { TOOL_REGISTRY, type ImplementationId } from "@liteutils/tools-catalog/registry"
 
 interface MetaModule {
   readonly meta?: RecipeMetaSource

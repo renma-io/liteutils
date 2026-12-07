@@ -6,10 +6,10 @@ import { CATEGORIES } from "../packages/domain/src/categories.ts"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const indexPath = path.join(root, "packages/tools-catalog/src/generated/index.json")
+const searchPath = path.join(root, "packages/tools-catalog/src/generated/search.json")
 const dist = path.join(root, "apps/web/dist")
-const rawIndex = JSON.parse(
-  await readFile(path.join(root, "packages/tools-catalog/src/generated/index.json"), "utf8"),
-)
+const rawIndex = JSON.parse(await readFile(indexPath, "utf8"))
+const rawSearch = JSON.parse(await readFile(searchPath, "utf8"))
 const KIND_BY_CODE = { "": "compute", j: "job", w: "workspace", l: "legacy", r: "recipe" }
 const index = rawIndex.map((row) =>
   Array.isArray(row) ? { slug: row[0], kind: KIND_BY_CODE[row[5]] } : row,
@@ -88,14 +88,47 @@ if (catalogChunks.length !== 1) {
   process.exitCode = 1
 } else {
   const [catalog] = catalogChunks
+  const indexGzip = gzipSync(await readFile(indexPath)).byteLength
+  const searchGzip = gzipSync(await readFile(searchPath)).byteLength
+  const entries = rawIndex.length
+  const searchRows = rawSearch.length
+
+  // The catalog still has to fit at the end of the inventory. Measure the
+  // fixed code overhead from this build and grow only the generated data by
+  // the row count. The §7 budget is 45 KiB at 700 entries; the final target is
+  // 564 tool pages plus 14 built-in recipes.
+  const fixedOverhead = Math.max(0, catalog.gzip - indexGzip)
+  const project = (gzip, rows, target) =>
+    rows === 0 ? gzip : Math.ceil((gzip / rows) * target) + fixedOverhead
+  const finalEntries = 564 + 14
+  const projectedFinal = project(indexGzip, entries, finalEntries)
+  const projected700 = project(indexGzip, entries, 700)
+  const searchGzip700 = searchRows === 0 ? searchGzip : Math.ceil((searchGzip / searchRows) * 700)
+
   if (catalog.gzip > 45 * 1024) {
     console.error(
       `[liteutils] eager catalog gzip budget exceeded: ${catalog.file} at ${(catalog.gzip / 1024).toFixed(1)} KiB > 45 KiB`,
     )
     process.exitCode = 1
+  } else if (projected700 > 45 * 1024) {
+    console.error(
+      `[liteutils] eager catalog projected budget exceeded: ${(projected700 / 1024).toFixed(1)} KiB at 700 entries > 45 KiB`,
+    )
+    process.exitCode = 1
   } else {
     console.log(
-      `[liteutils] eager catalog ${catalog.file} at ${(catalog.gzip / 1024).toFixed(1)} KiB gzip (budget 45 KiB)`,
+      `[liteutils] eager catalog ${catalog.file} at ${(catalog.gzip / 1024).toFixed(1)} KiB gzip (budget 45 KiB; projected ${(projectedFinal / 1024).toFixed(1)} KiB at ${finalEntries} pages, ${(projected700 / 1024).toFixed(1)} KiB at 700)`,
+    )
+  }
+
+  if (searchGzip700 > 45 * 1024) {
+    console.error(
+      `[liteutils] search index projected budget exceeded: ${(searchGzip700 / 1024).toFixed(1)} KiB at 700 entries > 45 KiB`,
+    )
+    process.exitCode = 1
+  } else {
+    console.log(
+      `[liteutils] lazy search index ${(searchGzip / 1024).toFixed(1)} KiB gzip for ${searchRows} pages (projected ${(searchGzip700 / 1024).toFixed(1)} KiB at 700; budget 45 KiB)`,
     )
   }
 }
