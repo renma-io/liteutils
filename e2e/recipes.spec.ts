@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
+import { readFileSync } from "node:fs"
+import path from "node:path"
 
 const png = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -121,6 +123,52 @@ test("a built-in recipe page renders its copy and Customize saves an editable co
   await expect(page.locator('[data-recipe-editor-ready="true"]')).toBeVisible()
   await expect(page.getByTestId("recipe-name")).toHaveValue("Clean Up a Dataset")
   await expect(page.getByTestId("recipe-step-0")).toContainText("CSV Cleaner")
+})
+
+test("the web-ready image recipe is prerendered, searchable and converts a photo", async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  const sitemap = readFileSync(path.resolve("apps/web/public/sitemap.xml"), "utf8")
+  expect(sitemap).toContain("<loc>https://liteutils.site/recipes/web-ready-image</loc>")
+
+  await page.goto("/")
+  const dialog = page.getByRole("dialog")
+  await expect
+    .poll(async () => {
+      await page.keyboard.press("Control+k")
+      return dialog.count()
+    })
+    .toBe(1)
+  const search = page.getByRole("searchbox")
+  await expect(search).toBeFocused()
+  await search.fill("web-ready image")
+  const result = dialog.locator('a[href="/recipes/web-ready-image"]')
+  await expect(result).toBeVisible()
+  await result.click()
+  await expect(page).toHaveURL(/\/recipes\/web-ready-image\/?$/)
+
+  await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
+  await expect(page.locator("h1")).toHaveText("Web-Ready Image")
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://liteutils.site/recipes/web-ready-image",
+  )
+  await expect(page.getByTestId("recipe-run-description")).toContainText("Sharpen one photo")
+  await expect(page.locator("h2", { hasText: "How to use it" })).toBeVisible()
+  await expect(page.getByTestId("recipe-faq")).toContainText(
+    "Will sharpening make the photo look harsh?",
+  )
+
+  await page.getByTestId("recipe-run-file-input").setInputFiles(pngFile("sample.png"))
+  await page.getByTestId("recipe-run-button").click()
+  await expect(page.getByTestId("recipe-run-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("recipe-run-progress")).toContainText("Done", {
+    timeout: 60_000,
+  })
+  const block = page.getByTestId("recipe-run-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("sample-sharpen.webp")
+  await expect(page.getByTestId("recipe-run-result")).toContainText("WEBP")
 })
 
 test("several files on a one-at-a-time recipe start a background stack", async ({ page }) => {

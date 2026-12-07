@@ -49,4 +49,34 @@ describe("built-in recipe plans", () => {
       }
     }
   })
+
+  it("keeps the web-ready image recipe on version-one native image steps", async () => {
+    const definition = BUILTIN_RECIPES.find((recipe) => recipe.slug === "web-ready-image")
+    expect(definition).toBeDefined()
+    if (definition === undefined) return
+
+    const recipe = builtinToRecipe(definition)
+    expect(recipe.schema).toBe(2)
+    expect(recipe.steps.map((step) => ({ tool: step.tool, impl: step.impl, v: step.v }))).toEqual([
+      { tool: "image-effects", impl: "image-effects", v: 1 },
+      { tool: "image-convert", impl: "image-convert", v: 1 },
+    ])
+
+    const normalized = await normalizeRecipe(recipe, recipeCatalog)
+    expect(normalized.steps.map((step) => [step.tool, step.impl, step.v])).toEqual([
+      ["image-effects", "image-effects", 1],
+      ["image-convert", "image-convert", 1],
+    ])
+    expect(normalized.steps.every((step) => step.impl !== "legacy")).toBe(true)
+
+    const first = getTool("image-effects")
+    expect(first?.io).not.toBeNull()
+    if (first === undefined || first.io === null) return
+    const planned = plan(normalized.steps, getTool, inputFor(first.io.in))
+    expect(planned.issues).toEqual([])
+    expect(planned.output).toEqual({ type: "files", tokens: ["image"], arity: "one" })
+    const entry = RECIPE_INDEX.find((candidate) => candidate.slug === "web-ready-image")
+    expect(entry?.steps).toEqual(["image-effects", "image-convert"])
+    expect(entry?.io?.out).toEqual(planned.output)
+  })
 })

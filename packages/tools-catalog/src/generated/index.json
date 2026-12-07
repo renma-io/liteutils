@@ -6609,6 +6609,38 @@
     "steps": ["pdf-watermark", "pdf-compress"]
   },
   {
+    "slug": "web-ready-image",
+    "name": "Web-Ready Image",
+    "description": "Sharpen one photo with a light unsharp mask, then convert it to a compact WebP for a faster page.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "sharpen image for web",
+      "web-ready photo",
+      "sharpen then webp",
+      "optimize photo for website",
+      "crisp web image"
+    ],
+    "icon": "sparkles",
+    "kind": "recipe",
+    "impl": "",
+    "accepts": ["image", "svg"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    },
+    "steps": ["image-effects", "image-convert"]
+  },
+  {
     "slug": "web-ready-images",
     "name": "Make Images Web-Ready",
     "description": "Resize photos to a sensible width and convert them to WebP for a faster page load.",

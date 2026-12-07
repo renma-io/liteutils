@@ -10,6 +10,7 @@ import redactAndFlatten from "./redact-and-flatten.ts"
 import redactAndTidy from "./redact-and-tidy.ts"
 import titleWorkshop from "./title-workshop.ts"
 import watermarkedPdf from "./watermarked-pdf.ts"
+import webReadyImage from "./web-ready-image.ts"
 import webReadyImages from "./web-ready-images.ts"
 
 /**
@@ -24,6 +25,7 @@ export const BUILTIN_RECIPES: ReadonlyArray<BuiltinRecipeDefinition> = [
   publishReadyScreenshot,
   redactAndFlatten,
   podcastEpisode,
+  webReadyImage,
   webReadyImages,
   pdfToSocialImages,
   privatePhotoPack,
