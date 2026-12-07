@@ -75,6 +75,7 @@
 ["decrypt-file","Decrypt File","Unlock a File Lock .enc container with its passphrase and restore the original file.","security","","j","key","","files","","f:any:one>f:any:one","Unlock","","",1],
 ["decrypt-text","Decrypt Text","Unlock an enc1 message with its passphrase and read the original text in this tab.","security","","","","encryptor","text","","t:text>t:text"],
 ["dice-roller","Dice Roller & Coin Flip","Roll d4, d6, d8, d10, d12, d20 or d100 dice, or flip coins, with a secure local random source.","utilities","","","dice","random-generator"],
+["docs-to-json","Docs to JSON","Normalize a delimited export, remove duplicate rows and finish with sorted, indented JSON.","data","","r","","","","csv,text","t:csv,text>t:json","","","","","csv-delimiter-converter,csv-studio,csv-to-json,json-sort-keys"],
 ["dtmf-generator","DTMF Tone Generator","Generate standard DTMF dial tones for digits, star, hash and A–D with adjustable tone and gap lengths.","media","","j","","tone-generator","","","f:any:one>f:audio:one","Generate audio",0],
 ["duotone-generator","Duotone Effect","Map dark and light tones onto two colours for a bold duotone poster or cover.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["duplicate-files","Duplicate File Finder","Find files with identical content and see how much space the extra copies use.","files","","j","copy","","","","f:any:many>t:text","Find duplicates"],

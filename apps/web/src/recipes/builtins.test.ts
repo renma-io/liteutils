@@ -111,4 +111,43 @@ describe("built-in recipe plans", () => {
     expect(entry?.steps).toEqual(["image-effects", "image-convert"])
     expect(entry?.io?.out).toEqual(planned.output)
   })
+
+  it("chains docs to JSON through the CSV converter, studio and JSON bridge", async () => {
+    const definition = BUILTIN_RECIPES.find((recipe) => recipe.slug === "docs-to-json")
+    expect(definition).toBeDefined()
+    if (definition === undefined) return
+
+    const recipe = builtinToRecipe(definition)
+    expect(recipe.schema).toBe(2)
+    expect(recipe.steps.map((step) => ({ tool: step.tool, impl: step.impl, v: step.v }))).toEqual([
+      { tool: "csv-delimiter-converter", impl: "csv-convert", v: 1 },
+      { tool: "csv-studio", impl: "csv-studio", v: 1 },
+      { tool: "csv-to-json", impl: "csv-to-json", v: 1 },
+      { tool: "json-sort-keys", impl: "json-transform", v: 1 },
+    ])
+
+    const normalized = await normalizeRecipe(recipe, recipeCatalog)
+    expect(normalized.steps.map((step) => [step.tool, step.impl, step.v])).toEqual([
+      ["csv-delimiter-converter", "csv-convert", 1],
+      ["csv-studio", "csv-studio", 1],
+      ["csv-to-json", "csv-to-json", 1],
+      ["json-sort-keys", "json-transform", 1],
+    ])
+    expect(normalized.steps.every((step) => step.impl !== "legacy")).toBe(true)
+
+    const first = getTool("csv-delimiter-converter")
+    expect(first?.io).not.toBeNull()
+    if (first === undefined || first.io === null) return
+    const planned = plan(normalized.steps, getTool, inputFor(first.io.in))
+    expect(planned.issues).toEqual([])
+    expect(planned.output).toEqual({ type: "text", formats: ["json"] })
+    const entry = RECIPE_INDEX.find((candidate) => candidate.slug === "docs-to-json")
+    expect(entry?.steps).toEqual([
+      "csv-delimiter-converter",
+      "csv-studio",
+      "csv-to-json",
+      "json-sort-keys",
+    ])
+    expect(entry?.io?.out).toEqual(planned.output)
+  })
 })

@@ -432,3 +432,41 @@ test("builds a two-step recipe with the keyboard", async ({ page }) => {
   await expect(page.getByTestId("recipe-step-1")).toContainText("JSON to CSV")
   await expect(page.locator("[data-plan-issue]")).toHaveCount(0)
 })
+
+test("the docs to JSON recipe is prerendered, in the sitemap and runs its four steps", async ({
+  page,
+}) => {
+  const sitemap = readFileSync(path.resolve("apps/web/public/sitemap.xml"), "utf8")
+  expect(sitemap).toContain("<loc>https://liteutils.site/recipes/docs-to-json</loc>")
+
+  await page.goto("/recipes/docs-to-json")
+  await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
+  await expect(page.locator("h1")).toHaveText("Docs to JSON")
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://liteutils.site/recipes/docs-to-json",
+  )
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    "Normalize a delimited export, remove duplicate rows and finish with sorted, indented JSON.",
+  )
+  const steps = page.locator("section[aria-labelledby='recipe-steps'] li")
+  await expect(steps).toHaveCount(4)
+  await expect(steps.nth(0)).toContainText("CSV Delimiter Converter")
+  await expect(steps.nth(1)).toContainText("CSV Studio")
+  await expect(steps.nth(2)).toContainText("CSV to JSON")
+  await expect(steps.nth(3)).toContainText("JSON Sort Keys")
+
+  await page
+    .getByTestId("recipe-run-text")
+    .fill("name,role\nAda,Engineer\nAda,Engineer\nGrace,Admiral")
+  await page.getByTestId("recipe-run-button").click()
+  const result = page.getByTestId("recipe-run-result")
+  await expect(result).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("recipe-run-progress")).toContainText("Done", {
+    timeout: 60_000,
+  })
+  await expect(result).toContainText('"name": "Ada"')
+  await expect(result).toContainText('"role": "Admiral"')
+  expect(((await result.innerText()).match(/Ada/g) ?? []).length).toBe(1)
+})

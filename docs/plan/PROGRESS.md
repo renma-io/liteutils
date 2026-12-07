@@ -10376,3 +10376,69 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 
 - **Deferred:** the built-in recipe and the Batch 3 sign-off. The working tree
   was clean before this group and is committed after it.
+
+## Phase 8.2/8.3: built-in recipe docs-to-json (tenth group)
+
+- **Date:** 2026-12-08. **Starting point:** the code-format commit with catalog
+  at **353 pages · 339 tools · 166 implementations · 0 legacy · 14 recipes**
+  and coverage at **338 live · 225 uncovered**. This commit adds one public
+  built-in recipe and no tool preset.
+- **Recipe:** `packages/recipes/src/docs-to-json.ts` adds the public
+  `docs-to-json` page named **Docs to JSON**, category `data`, output naming
+  `{name}.json`, and four native steps in this order:
+
+  | Step | Preset                  | Implementation  | Values |
+  | ---- | ----------------------- | --------------- | ------ |
+  | 1    | `csv-delimiter-converter` | `csv-convert` | `from: "auto"`, `to: "comma"`, `quote: "minimal"`, `lineEnding: "lf"` |
+  | 2    | `csv-studio`            | `csv-studio`    | `operation: "dedupe"`, `trim: true`, first occurrence |
+  | 3    | `csv-to-json`           | `csv-to-json`   | `delimiter: ","`, `inferTypes: true` |
+  | 4    | `json-sort-keys`        | `json-transform`| `indent: "2"` |
+
+  The plan's shorthand named the implementations `csv-convert → csv-studio →
+  json-transform`; a recipe step is a preset slug, so the first and last use
+  `csv-delimiter-converter` and `json-sort-keys`. CSV Studio returns CSV and
+  JSON Sort Keys expects JSON, so the existing `csv-to-json` page is the
+  necessary bridge between them rather than a guessed format conversion.
+- **Chain check:** `csv-delimiter-converter` takes text/csv and gives csv;
+  `csv-studio` takes text/csv and gives csv; `csv-to-json` takes csv/json/text
+  and gives json; `json-sort-keys` takes json/text and gives json. The planner
+  reports no issues and the recipe index output is
+  `{ type: "text", formats: ["json"] }`.
+- **Copy:** original description, four how-to steps, three FAQs (the CSV
+  bridge, exact duplicate removal and TSV input) and four keywords. The
+  generator validates the description length, keywords, copy, every step field
+  and the plan.
+- **Tests:** `packages/recipes/test/builtins.test.ts` moves to **15** recipes
+  and checks the exact docs-to-json steps, native implementations, output and
+  copy. `apps/web/src/recipes/builtins.test.ts` normalizes the recipe through
+  the live catalog, asserts the four native `(tool, impl, v)` rows, plans it
+  with no issues and checks the recipe index ports/output.
+- **E2E and sitemap:** `e2e/recipes.spec.ts` opens `/recipes/docs-to-json`,
+  checks the prerendered H1, canonical URL, description meta, four step names,
+  runs a two-row CSV with one duplicate, and asserts the sorted JSON has one
+  `Ada` record. The sitemap contains
+  `https://liteutils.site/recipes/docs-to-json`; `e2e/pages.spec.ts` covers all
+  **354** generated pages.
+- **Catalog progression:** `pnpm run catalog` printed **354 pages · 339 tools
+  · 166 implementations · 0 legacy · 15 recipes**. Coverage is **338 live ·
+  225 uncovered**; the ledger balances at `563 = 338 + 225` and
+  `354 = 339 tools + 15 recipes`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/recipes test
+  # 1 file, 5 tests passed
+  pnpm --filter @liteutils/web exec vitest run src/recipes/builtins.test.ts
+  # 1 file, 5 tests passed
+  pnpm e2e e2e/recipes.spec.ts -g "docs to JSON"
+  # 1 passed; four-step chain, duplicate removal, JSON output
+  pnpm check
+  # 20/20 tasks passed
+  pnpm catalog:check
+  # pages 354 · implementations 166 · legacy 0 · recipes 15
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 338 live · 225 uncovered
+  ```
+
+- **Deferred:** the Batch 3 sign-off. The working tree was clean before this
+  group and is committed after it.

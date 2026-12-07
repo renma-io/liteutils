@@ -3,7 +3,7 @@ import { BUILTIN_RECIPES, BUILTIN_RECIPE_SLUGS, getBuiltinRecipe } from "../src/
 
 describe("built-in recipes", () => {
   it("has one uniquely addressable definition per public recipe", () => {
-    expect(BUILTIN_RECIPES).toHaveLength(14)
+    expect(BUILTIN_RECIPES).toHaveLength(15)
     expect(new Set(BUILTIN_RECIPE_SLUGS).size).toBe(BUILTIN_RECIPES.length)
     for (const recipe of BUILTIN_RECIPES) {
       expect(getBuiltinRecipe(recipe.slug)).toBe(recipe)
@@ -49,5 +49,35 @@ describe("built-in recipes", () => {
       recipe.steps.filter((step) => step.allowLegacy === true).map((step) => step.tool),
     )
     expect(legacySteps).toEqual([])
+  })
+
+  it("chains the docs to JSON recipe through the native CSV and JSON steps", () => {
+    const recipe = getBuiltinRecipe("docs-to-json")
+    expect(recipe).toBeDefined()
+    expect(recipe?.name).toBe("Docs to JSON")
+    expect(recipe?.category).toBe("data")
+    expect(recipe?.steps).toEqual([
+      {
+        tool: "csv-delimiter-converter",
+        values: { from: "auto", to: "comma", quote: "minimal", lineEnding: "lf" },
+      },
+      {
+        tool: "csv-studio",
+        values: {
+          delimiter: ",",
+          operation: "dedupe",
+          trim: true,
+          keyColumns: "",
+          keepRow: "first",
+          matchCase: true,
+        },
+      },
+      { tool: "csv-to-json", values: { delimiter: ",", inferTypes: true } },
+      { tool: "json-sort-keys", values: { indent: "2" } },
+    ])
+    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
+    expect(recipe?.output).toEqual({ naming: "{name}.json" })
+    expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
+    expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
   })
 })

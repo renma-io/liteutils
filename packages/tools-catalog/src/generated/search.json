@@ -75,6 +75,7 @@
 ["decrypt-file","decrypt file|unlock file|open enc file|remove password from file|file lock"],
 ["decrypt-text","decrypt text|text unlock|enc1|aes gcm|passphrase"],
 ["dice-roller","dice roller|coin flip|d20|roll dice|random dice"],
+["docs-to-json","csv to json recipe|clean csv json|tsv to json|documents to json"],
 ["dtmf-generator","dtmf generator|touch tone|dial tone|phone tones|dtmf frequencies"],
 ["duotone-generator","duotone effect|two colour image|duotone poster|spot colour photo"],
 ["duplicate-files","duplicate files|find duplicates|duplicate finder|same file"],
