@@ -7490,3 +7490,99 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
 - **Deferred:** the remaining Phase 8.2 groups, full batch sign-off, the bundle
   audit after all new pages, `fancy-text` and any new chain recipe are untouched.
   The working tree was clean before this group and is clean after the commit.
+
+## Phase 8.2: Fancy text (fifth group)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `98155de`
+  (`feat(tools): add social image maker presets for Phase 8.2`), catalog at
+  **208 pages · 196 tools · 143 implementations · 0 legacy · 12 recipes**.
+  This commit adds one native implementation and the fifth group of nine
+  inventory presets. No other group, recipe or batch sign-off is included.
+- **Implementation:** `packages/tools/src/fancy-text` is one `compute` with
+  `layout: "split-text"`, `output: "text"`, `accepts: ["text"]` and no new
+  dependency. `styles.ts` holds deterministic local Unicode maps; the page
+  never requests a font, uploads text or starts a job.
+- **Presets:** the exact nine inventory slugs and names, in order:
+  `bold-text-generator` (Bold Text Generator), `bubble-text` (Bubble Text),
+  `cursive-text-generator` (Cursive Text Generator), `fancy-text-generator`
+  (Fancy Text Generator), `fancy-to-plain-text` (Fancy Text to Plain Text),
+  `italic-text-generator` (Italic Text Generator), `small-caps-text`
+  (Small Caps Text), `strikethrough-text` (Strikethrough Text) and
+  `upside-down-text` (Upside Down Text). Every preset is in Text; the eight
+  inventory rows with a Social extra carry `alsoIn: ["social"]`, and the plain
+  cleanup page has no extra category.
+- **Fields and locks:** one shared text pane, a `style` selector and a
+  `dir` selector (`fancy` / `plain`); the style selector is hidden in plain
+  direction. The seven narrow style pages lock exactly one style: `bold`,
+  `circled`, `script`, `italic`, `small-caps`, `strikethrough` and
+  `upside-down`. Fancy Text to Plain Text locks only `dir: "plain"`.
+  Fancy Text Generator locks nothing, so style and direction both stay
+  editable.
+- **Maps:** Unicode mathematical bold, italic, bold italic, script and bold
+  script alphabets, including the standard letterlike holes (script
+  `B E F H I L M R`, script `e g o` and italic `h`); circled letters and
+  digits; a small-caps table that maps both cases to the same glyph; and the
+  usual mirrored upside-down alphabet. Strikethrough appends U+0336 to each
+  grapheme, leaving line breaks alone. Upside-down flips each line separately,
+  so a paragraph keeps its reading order. Punctuation, emoji, astral letters
+  and other scripts pass through unchanged.
+- **Plain mode:** one reverse walk over every map, removal of U+0336, and an
+  upside-down detector that only reverses when a mirrored non-ASCII marker is
+  present. It intentionally has no repeat-until-stable loop: mirrored pairs
+  such as p/d, b/q and n/u would cycle. Plain mode is idempotent, converts
+  mixed styles in one pass, and leaves ordinary text alone.
+- **Tests:** `fancy-text.test.ts` has **23** cases: exact metadata, fields,
+  names, categories, `alsoIn`, defaults and locks; the copy contract; every
+  alphabet including the script and italic holes, circled digits and small
+  caps; per-grapheme strikethrough; line-by-line upside-down flips; round
+  trips for all nine presets; mixed-style cleanup; upside-down detection and
+  idempotence; emoji, astral letters and lone surrogates; empty-input
+  notices; deterministic repeat runs; and both compute directions.
+- **E2E:** `e2e/pages.spec.ts` now covers all **217** generated pages,
+  including the nine new tool pages. `e2e/compute.spec.ts` adds one
+  representative run: `/tools/bold-text-generator` prerenders
+  `𝐇𝐞𝐥𝐥𝐨, 𝐰𝐨𝐫𝐥𝐝!`, updates to `𝐇𝐢` from the text pane, then restores
+  `Hi` after choosing Plain, with no pipeline activation.
+  `apps/web/src/Catalog.test.ts` moves its exact generated tool count from
+  196 to 205; no other assertion changed.
+- **Catalog progression:** `pnpm run catalog` printed **217 pages · 205 tools
+  · 144 implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check`
+  printed the same. `pnpm run catalog:coverage --check` now reports
+  `204 live · 359 uncovered`, status `preset 200 · compatibility 4 · host 45
+  · new 314 · missing 0`, ledger `563 = 204 + 359` and `217 = 205 tools + 12
+  recipes`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/fancy-text
+  # 1 file, 23 tests passed
+
+  pnpm e2e e2e/pages.spec.ts
+  # 217 passed (29.6s)
+
+  pnpm e2e e2e/compute.spec.ts -g "Bold Text Generator"
+  # 1 passed (25.4s)
+
+  pnpm run catalog:check
+  # pages 217 · implementations 144 · legacy 0 · recipes 12
+  pnpm run catalog:coverage --check
+  # 204 live · 359 uncovered; ledger balanced
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  # The e2e build audited 240 prerender paths (205 tools, 12 recipes,
+  # 14 categories), 901 JS chunks and 478 HTML pages; entry 18.9 KB gzip
+  # (budget 20 KB); home 78.2 KB (budget 120 KB); fancy-text chunk 0.90 kB
+  # raw / 0.55 kB gzip (budget 60 KB); static export audit passed.
+
+  pnpm check
+  # 15/15 typecheck tasks passed; lint and both guards passed with warnings
+  # only; 20/20 test tasks: toolkit 85, recipes 2, flow 35, machines 22,
+  # tools 1,053, web 183, catalog 37 = 1,417 passed.
+  ```
+
+- **Deferred:** the remaining Phase 8.2 groups, full batch sign-off, the bundle
+  audit after all new pages and any new chain recipe are untouched. The working
+  tree was clean before this group and is clean after the commit.

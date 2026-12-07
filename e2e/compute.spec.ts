@@ -548,6 +548,29 @@ test("ROT13 prerenders its answer and updates from the text pane", async ({ page
   expect(await pipelineActivations(page)).toBe(0)
 })
 
+test("Bold Text Generator styles and restores text without a job", async ({ page, request }) => {
+  const response = await request.get("/tools/bold-text-generator")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("𝐇𝐞𝐥𝐥𝐨, 𝐰𝐨𝐫𝐥𝐝!")
+  expect(html).toContain("data-compute-result")
+  expect(html).not.toContain("data-compute-skeleton")
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/tools/bold-text-generator")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("Bold Text Generator")
+  const result = page.locator("[data-compute-result]")
+  await expect(result.locator('[data-block-kind="code"] code')).toHaveText(["𝐇𝐞𝐥𝐥𝐨, 𝐰𝐨𝐫𝐥𝐝!"])
+
+  await page.getByRole("textbox", { name: "Text" }).fill("Hi")
+  await expect(result.locator('[data-block-kind="code"] code')).toHaveText(["𝐇𝐢"])
+
+  await page.getByRole("button", { name: "Plain" }).click()
+  await expect(result.locator('[data-block-kind="code"] code')).toHaveText(["Hi"])
+  expect(await pipelineActivations(page)).toBe(0)
+})
+
 /**
  * Batch 3 ports: same first-preset check as earlier batches. Every page is
  * deterministic, so the default answer must also be present in the prerender.

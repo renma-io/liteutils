@@ -476,6 +476,35 @@
     }
   },
   {
+    "slug": "bold-text-generator",
+    "name": "Bold Text Generator",
+    "description": "Turn plain text into bold Unicode letters and digits that stay bold when pasted anywhere.",
+    "category": "text",
+    "alsoIn": ["social"],
+    "keywords": [
+      "bold text",
+      "bold font generator",
+      "bold letters",
+      "unicode bold",
+      "copy bold text"
+    ],
+    "icon": "type",
+    "kind": "compute",
+    "impl": "fancy-text",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
     "slug": "border-radius",
     "name": "Border Radius",
     "description": "Set each corner of a border-radius, switch between pixels and percent, and copy a CSS-ready shape.",
@@ -518,6 +547,29 @@
     "io": {
       "in": {
         "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "bubble-text",
+    "name": "Bubble Text",
+    "description": "Wrap letters and numbers in circled bubbles for playful bios, captions and usernames.",
+    "category": "text",
+    "alsoIn": ["social"],
+    "keywords": ["bubble text", "circled letters", "bubble letters", "fancy text", "social bio"],
+    "icon": "type",
+    "kind": "compute",
+    "impl": "fancy-text",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
       },
       "out": {
         "type": "text",
@@ -913,6 +965,35 @@
     }
   },
   {
+    "slug": "cursive-text-generator",
+    "name": "Cursive Text Generator",
+    "description": "Write text in elegant Unicode script letters for invitations, captions and social profiles.",
+    "category": "text",
+    "alsoIn": ["social"],
+    "keywords": [
+      "cursive text",
+      "script font",
+      "fancy cursive",
+      "cursive generator",
+      "unicode script"
+    ],
+    "icon": "type",
+    "kind": "compute",
+    "impl": "fancy-text",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
     "slug": "date-difference",
     "name": "Date Difference",
     "description": "Count days, weeks and business days between two dates, including reversed ranges and leap years.",
@@ -1242,6 +1323,64 @@
         "type": "files",
         "tokens": ["audio"],
         "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "fancy-text-generator",
+    "name": "Fancy Text Generator",
+    "description": "Preview bold, italic, script, bubble, small caps and flipped styles, then copy the one you like.",
+    "category": "text",
+    "alsoIn": ["social"],
+    "keywords": [
+      "fancy text",
+      "fancy text generator",
+      "stylish text",
+      "cool fonts",
+      "unicode text"
+    ],
+    "icon": "type",
+    "kind": "compute",
+    "impl": "fancy-text",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "fancy-to-plain-text",
+    "name": "Fancy Text to Plain Text",
+    "description": "Turn fancy Unicode letters, bubble text, small caps and strikethrough back into plain text.",
+    "category": "text",
+    "alsoIn": [],
+    "keywords": [
+      "fancy text to plain",
+      "remove fancy text",
+      "unicode to text",
+      "plain text converter",
+      "strip formatting"
+    ],
+    "icon": "type",
+    "kind": "compute",
+    "impl": "fancy-text",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
@@ -2302,6 +2441,29 @@
     "io": {
       "in": {
         "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "italic-text-generator",
+    "name": "Italic Text Generator",
+    "description": "Slant plain text with Unicode italic letters for emphasis in posts, notes and messages.",
+    "category": "text",
+    "alsoIn": ["social"],
+    "keywords": ["italic text", "italic font", "slanted text", "unicode italic", "emphasis text"],
+    "icon": "type",
+    "kind": "compute",
+    "impl": "fancy-text",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
       },
       "out": {
         "type": "text",
@@ -4354,6 +4516,35 @@
     }
   },
   {
+    "slug": "small-caps-text",
+    "name": "Small Caps Text",
+    "description": "Render text in small capital letters that look understated in headings and captions.",
+    "category": "text",
+    "alsoIn": ["social"],
+    "keywords": [
+      "small caps",
+      "small capital letters",
+      "tiny caps text",
+      "fancy text",
+      "small caps generator"
+    ],
+    "icon": "type",
+    "kind": "compute",
+    "impl": "fancy-text",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
     "slug": "social-image-maker",
     "name": "Social Image Maker",
     "description": "Build a social image at any size with wrapped text, a gradient or solid background and an optional photo.",
@@ -4520,6 +4711,35 @@
     "io": {
       "in": {
         "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "strikethrough-text",
+    "name": "Strikethrough Text",
+    "description": "Cross out words with combining strikethrough marks that survive copy and paste.",
+    "category": "text",
+    "alsoIn": ["social"],
+    "keywords": [
+      "strikethrough text",
+      "strike through",
+      "crossed out text",
+      "strikethrough generator",
+      "unicode"
+    ],
+    "icon": "type",
+    "kind": "compute",
+    "impl": "fancy-text",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
       },
       "out": {
         "type": "text",
@@ -5012,6 +5232,29 @@
     "io": {
       "in": {
         "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "upside-down-text",
+    "name": "Upside Down Text",
+    "description": "Flip text upside down with mirrored Unicode characters and reversed letter order.",
+    "category": "text",
+    "alsoIn": ["social"],
+    "keywords": ["upside down text", "flip text", "mirror text", "reverse text", "funny text"],
+    "icon": "type",
+    "kind": "compute",
+    "impl": "fancy-text",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
       },
       "out": {
         "type": "text",

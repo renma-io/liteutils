@@ -141,6 +141,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/extract-audio/meta"),
     load: () => import("@liteutils/tools/extract-audio"),
   },
+  "fancy-text": {
+    meta: () => import("@liteutils/tools/fancy-text/meta"),
+    load: () => import("@liteutils/tools/fancy-text"),
+  },
   "favicon-generator": {
     meta: () => import("@liteutils/tools/favicon-generator/meta"),
     load: () => import("@liteutils/tools/favicon-generator"),
