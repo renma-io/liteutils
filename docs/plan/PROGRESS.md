@@ -8423,3 +8423,72 @@ inventory-only 156`, kind drift 5.
   was started here.
 - **Working tree:** clean before and after this docs-only commit; no Batch 2
   implementation was started.
+
+## §8.3 checkpoint repair (Batch 1 gate fix)
+
+- **Scope:** repaired the four §8.3 gates from the clean `96cdc7a` baseline
+  without starting Batch 2, touching `pdf-password`, changing the CSP, or
+  editing generated files by hand. Gate commits are `165c8dd` (eager
+  catalog), `1b256f2` (page budget) and `159401d` (§6/a11y).
+- **Gate 1 — eager catalog:** the generated compact
+  `legacy-compat.json` now supplies the exact FAQ, related-slug and
+  `[id,type]` fields; the full frozen catalog lives behind the lazy
+  `@liteutils/tools-catalog/legacy` module. The eager chunk is
+  `assets/src-CXsdl1xV.js` at **44.5 KiB gzip** (was 71.4 KiB; budget
+  45 KiB), and `scripts/audit-build.mjs` fails if the marker matches more
+  or fewer than one chunk.
+- **Gate 2 — tool HTML:** the "More…" chain menu and closed select options
+  render only when opened; shared component styling moved to semantic
+  classes in `styles.css`; icon stroke attributes moved to `.icon`; field
+  ids now derive from the field path instead of the effect/ui component
+  path; chart tooltips no longer duplicate the group `aria-label`; SVG
+  coordinates are rounded. The largest tool page is now
+  `tools/quote-generator/index.html` at **59,609 B (58.2 KiB)**; **0/242**
+  tool pages exceed 60 KB (was 133/242, largest `unit-converter` at
+  146,514 B). `scripts/audit-build.mjs` enforces the limit, and
+  `App.test.ts` renders the four heaviest tools and asserts the markup
+  budget.
+- **Gate 3 — UI_SPEC §6:** muted light tokens are now `ink-3 #5f5f5f` and
+  `ink-4 #686868`, dark tokens `#a0a0a0`/`#949494`; `ok`, `warn`, `bad`,
+  `brand` and the dark accent were raised to AA. The reported failures now
+  measure 5.81:1 (header breadcrumb), 5.10:1 (input hint) and 6.07:1
+  (quiet Copy). Native quiet/link/segment buttons no longer show the
+  browser's light-grey button face in dark mode. Lighthouse mobile
+  accessibility is **1.00** on `/`, `/tools/json-formatter`,
+  `/tools/css-button-generator`, `/tools/loan-calculator` and
+  `/tools/pdf-merge` (was 0.96–0.97), with no failed audits.
+  `styles.contrast.test.ts` checks 15 foreground/background pairs in both
+  themes, so a token change cannot silently fall below 4.5:1.
+- **Focus and mobile order:** the header actions precede the H1 in the DOM
+  and keep their visual position with flex order; the H1 has
+  `tabindex="-1"`. The first Tab after the H1 on `/tools/loan-calculator`
+  is now `Reset inputs` in the workspace (was the fourth Tab). Split-text
+  layouts render the output before the input on mobile and keep the
+  desktop order; all **66/66** split-text pages have their first result
+  block fully inside 390×844 (previously `csv-chart` started at y=1286,
+  `json-path` at 952, `base64` at 944 and `url-encoder` at 843). A scan
+  of all **123** compute pages found the same result. `e2e/shell.spec.ts`
+  now checks every split-text page and the H1 → workspace tab order.
+- **Full verification:** `TURBO_FORCE=true pnpm check` passed **20/20**
+  tasks with **187 web tests** and **37 catalog tests**; `pnpm
+catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
+  13 recipes**; coverage is **241 live / 322 uncovered** (171 uncovered
+  implementations). `TURBO_FORCE=true pnpm build` + `pnpm audit:build`
+  passed: entry **18.5 KB gzip** (20), home **63.2 KB** (120), largest
+  tool **58.2 KB** (60), implementation chunk **7.27 KiB** (60), flow
+  engine eager chunks **5.6 KiB** total with StackTray **2.68 KiB** lazy
+  (8), **937 JS chunks / 552 HTML pages**, 273 nested routes finalized.
+  The full Playwright suite is **798 passed** in 11.8 minutes. The first
+  full run (788 passed, 10 failed) reused a manually started
+  production-mode preview, so `/dev/stacks` was absent; after stopping
+  that stale server the clean e2e webServer rebuilt in `--mode e2e` and
+  the rerun passed every test. Lighthouse evidence came from
+  `npx lighthouse@12 --only-categories=accessibility` on the built
+  preview, default mobile emulation.
+- **Outcome:** all four §8.3 gates and the surrounding budgets now pass.
+  Batch 1 is a clean sign-off and **Batch 2 may start**; no Batch 2 work
+  was done here. Lighthouse remains an external CLI check (it is not a
+  repo dependency); the contrast unit test is the committed regression
+  guard.
+- **Working tree:** clean after the docs-only commit; `git status
+--short` reports no changes.
