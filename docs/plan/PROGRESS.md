@@ -9974,3 +9974,72 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 - **Budgets:** the batch-level build audit is recorded after the code-format
   group. **Deferred:** the video, JSON, Markdown, pattern, random and
   code-format groups and the recipe.
+
+## Phase 8.2 Batch 3: video-editor (fourth group)
+
+- **Date:** 2026-12-08. **Starting point:** the network-tools commit with
+  catalog at **329 pages · 315 tools · 160 implementations · 0 legacy · 14
+  recipes** and coverage at **314 live · 249 uncovered**. This commit adds one
+  main-thread job and the four inventory video edit presets.
+- **Implementation:** `packages/tools/src/video-editor` is one `job` with
+  `runsIn: "main"`, `sample: "video"` and one video output. `_shared/video.ts`
+  gains optional `crop`, `scale`, `rotation`, `flip` and `playbackRate` fields
+  on `RecordClipOptions`; with none of them set the recorder draws the same
+  full frame as before. A new `resolveCropBox` clamps a numeric box to the
+  source, treats a zero width or height as "to the edge", and always leaves at
+  least 2 × 2 pixels. `waitForPlayback` accounts for the playback rate, and
+  `RecordedClip.duration` is the output length rather than the source length.
+- **Reclassification:** the inventory proposed `video-crop` as a workspace.
+  Its accepted implementation is a numeric X/Y/width/height box, so it ships
+  as a `job` preset of this implementation rather than a canvas workspace. Kind
+  drift moves from 14 to 15; `video-compress`, `video-rotate` and `video-speed`
+  keep the inventory kind.
+- **Presets:** the exact four inventory slugs, names and locked modes:
+
+  | Slug            | Name                | Locked mode | Defaults |
+  | --------------- | ------------------- | ----------- | -------- |
+  | `video-compress`| Compress Video      | `compress`  | 75%, medium quality |
+  | `video-crop`    | Crop Video          | `crop`      | 80, 45, 160 × 90 px |
+  | `video-rotate`  | Rotate / Flip Video | `rotate`    | 90° clockwise, no flip |
+  | `video-speed`   | Change Video Speed  | `speed`     | 2× |
+
+  Every preset keeps the inventory `media` category and declares `alsoIn: []`.
+  Mode-specific fields are hidden elsewhere, and the frame rate is an advanced
+  field shared by all four modes.
+- **Existing hosts:** `video-converter`, `video-resize`, `video-trim` and
+  `mute-video` were not edited; their recorder calls use the new optional
+  fields not at all. Their e2e tests pass unchanged, which proves the default
+  draw path still produces the same result.
+- **Tests:** `video-editor.test.ts` has **4** cases. They cover the exact four
+  slugs/names/categories/locks, the job accepts/produces contract, copy and
+  keyword rules, mode-specific field visibility, crop clamping (negative,
+  oversized, zero-size and sub-pixel boxes), and the crop/speed field bounds.
+  `_shared/video.test.ts` still has its five cases, including the unchanged
+  even-dimension and bitrate rules.
+- **E2E:** `e2e/jobs.spec.ts` adds `/tools/video-crop`: stage the sample, run
+  the numeric box, assert `output is 160 × 90 px`, and download a WebM whose
+  first bytes are the EBML header. The existing video muter, converter and
+  resizer tests also pass with the new recorder options.
+- **Catalog progression:** `pnpm run catalog` printed **333 pages · 319 tools
+  · 161 implementations · 0 legacy · 14 recipes**. Coverage moved to **318 live
+  · 245 uncovered**, status `preset 314 · compatibility 4 · host 30 · new 215 ·
+  missing 0`, kind drift **15**, and the ledger balances at `563 = 318 + 245`
+  and `333 = 319 tools + 14 recipes`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/video-editor src/_shared/video.test.ts
+  # 2 files, 9 tests passed
+  pnpm e2e e2e/jobs.spec.ts -g "video editor crops|video converter|video resizer|video muter"
+  # 4 passed; crop plus the unchanged hosts
+  pnpm check
+  # 20/20 tasks passed
+  pnpm catalog:check
+  # pages 333 · implementations 161 · legacy 0 · recipes 14
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 318 live · 245 uncovered
+  ```
+
+- **Budgets:** the batch-level build audit is recorded after the code-format
+  group. **Deferred:** the JSON, Markdown, pattern, random and code-format
+  groups and the recipe.

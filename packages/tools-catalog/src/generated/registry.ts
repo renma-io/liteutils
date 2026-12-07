@@ -605,6 +605,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/video-converter/meta"),
     load: () => import("@liteutils/tools/video-converter"),
   },
+  "video-editor": {
+    meta: () => import("@liteutils/tools/video-editor/meta"),
+    load: () => import("@liteutils/tools/video-editor"),
+  },
   "video-resize": {
     meta: () => import("@liteutils/tools/video-resize/meta"),
     load: () => import("@liteutils/tools/video-resize"),

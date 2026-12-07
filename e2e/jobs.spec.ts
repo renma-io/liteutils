@@ -1389,3 +1389,21 @@ test("folder inspector maps two dropped folder paths on the main thread", async 
   await expect(page.getByTestId("job-result")).toContainText("2 files · 2 folders")
   expect(await workerStarts(page), "folder paths need the main thread").toBe(0)
 })
+
+test("video editor crops the sample to a numeric box", async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto("/tools/video-crop")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("sample.webm")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Cropped sample.webm")
+  await expect(page.getByTestId("job-result")).toContainText("output is 160 × 90 px")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-cropped.webm"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
+})

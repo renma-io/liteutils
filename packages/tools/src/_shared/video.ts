@@ -404,11 +404,14 @@ const waitForPlayback = (
   end: number,
   signal: AbortSignal,
   onTick?: (fraction: number) => void,
+  rate = 1,
 ): Promise<void> =>
   new Promise((resolve, reject) => {
     const startedAt = video.currentTime
     const span = Math.max(0.001, end - startedAt)
-    const deadline = performance.now() + Math.max(15, (end - video.currentTime) * 2 + 10) * 1_000
+    const deadline =
+      performance.now() +
+      Math.max(15, ((end - video.currentTime) / Math.max(0.25, rate)) * 2 + 10) * 1_000
     let settled = false
     let timer = 0
     const cleanup = (): void => {
@@ -497,6 +500,89 @@ export interface RecordClipOptions {
   readonly suffix: string
   readonly signal: AbortSignal
   readonly progress: (pct: number, stage: string) => void
+  /** Optional source crop in video pixels. */
+  readonly crop?: CropBox
+  /** Optional output scale when width and height are 0. */
+  readonly scale?: number
+  readonly rotation?: VideoRotation
+  readonly flip?: VideoFlip
+  /** Source playback rate; 1 records at normal speed. */
+  readonly playbackRate?: number
+}
+
+export interface CropBox {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+export type VideoRotation = 0 | 90 | 180 | 270
+export type VideoFlip = "none" | "horizontal" | "vertical"
+
+export interface ResolvedCrop {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+/**
+ * Clamp a numeric crop box to a source frame. A width or height of 0 (or less)
+ * means "to the remaining edge", and the box never starts past the last two
+ * pixels so a crop always leaves an encodable frame.
+ */
+export const resolveCropBox = (
+  sourceWidth: number,
+  sourceHeight: number,
+  box?: CropBox,
+): ResolvedCrop => {
+  const safeWidth = Math.max(2, Math.round(sourceWidth))
+  const safeHeight = Math.max(2, Math.round(sourceHeight))
+  if (box === undefined) {
+    return { x: 0, y: 0, width: safeWidth, height: safeHeight }
+  }
+  const x = Math.min(Math.max(0, Math.round(box.x)), safeWidth - 2)
+  const y = Math.min(Math.max(0, Math.round(box.y)), safeHeight - 2)
+  const remainingWidth = safeWidth - x
+  const remainingHeight = safeHeight - y
+  const width =
+    box.width <= 0 ? remainingWidth : Math.min(remainingWidth, Math.max(2, Math.round(box.width)))
+  const height =
+    box.height <= 0
+      ? remainingHeight
+      : Math.min(remainingHeight, Math.max(2, Math.round(box.height)))
+  return { x, y, width, height }
+}
+
+const drawRecordFrame = (
+  context: CanvasRenderingContext2D,
+  video: HTMLVideoElement,
+  crop: ResolvedCrop,
+  width: number,
+  height: number,
+  rotation: VideoRotation,
+  flip: VideoFlip,
+): void => {
+  if (video.readyState < 2) return
+  context.save()
+  context.translate(width / 2, height / 2)
+  context.rotate((rotation * Math.PI) / 180)
+  context.scale(flip === "horizontal" ? -1 : 1, flip === "vertical" ? -1 : 1)
+  const frameWidth = rotation % 180 === 0 ? width : height
+  const frameHeight = rotation % 180 === 0 ? height : width
+  context.drawImage(
+    video,
+    crop.x,
+    crop.y,
+    crop.width,
+    crop.height,
+    -frameWidth / 2,
+    -frameHeight / 2,
+    frameWidth,
+    frameHeight,
+  )
+  context.restore()
 }
 
 export const recordClip = async (
@@ -514,15 +600,23 @@ export const recordClip = async (
   try {
     const range = resolveVideoRange(loaded.duration, options.start, options.end)
     const span = range.end - range.start
+    const rate = clamp(options.playbackRate ?? 1, 0.25, 4)
     if (span > MAX_VIDEO_SECONDS) {
       mediaInputError(
         `That section is ${timecode(span)}. Browser video encoding runs in real time, so keep clips under ${MAX_VIDEO_SECONDS} seconds.`,
       )
     }
-    const width = evenDimension(options.width > 0 ? options.width : loaded.width)
-    const height = evenDimension(options.height > 0 ? options.height : loaded.height)
+    const crop = resolveCropBox(loaded.width, loaded.height, options.crop)
+    const rotation = options.rotation ?? 0
+    const flip = options.flip ?? "none"
+    const scale = clamp(options.scale ?? 1, 0.1, 1)
+    const baseWidth = options.width > 0 ? options.width : crop.width * scale
+    const baseHeight = options.height > 0 ? options.height : crop.height * scale
+    const width = evenDimension(rotation % 180 === 0 ? baseWidth : baseHeight)
+    const height = evenDimension(rotation % 180 === 0 ? baseHeight : baseWidth)
     guardVideoSize(width, height)
     loaded.video.muted = !options.audio
+    loaded.video.playbackRate = rate
     const fps = clamp(Math.round(options.fps), 1, 60)
     const mime = chooseVideoMime(options.format)
     const profile = qualityProfile(options.quality)
@@ -538,7 +632,7 @@ export const recordClip = async (
 
     progress(5, "Seeking the clip")
     await seekVideo(loaded.video, range.start, signal)
-    drawVideoFrame(context, loaded.video, width, height)
+    drawRecordFrame(context, loaded.video, crop, width, height, rotation, flip)
 
     const canvasStream = canvas.captureStream(fps)
     stream = new MediaStream(canvasStream.getVideoTracks())
@@ -599,14 +693,20 @@ export const recordClip = async (
     }
 
     const draw = () => {
-      drawVideoFrame(context, loaded.video, width, height)
+      drawRecordFrame(context, loaded.video, crop, width, height, rotation, flip)
       raf = window.requestAnimationFrame(draw)
     }
     draw()
 
-    await waitForPlayback(loaded.video, range.end, signal, (fraction) => {
-      progress(10 + Math.round(fraction * 80), "Recording")
-    })
+    await waitForPlayback(
+      loaded.video,
+      range.end,
+      signal,
+      (fraction) => {
+        progress(10 + Math.round(fraction * 80), "Recording")
+      },
+      rate,
+    )
 
     progress(92, "Finishing the recording")
     window.cancelAnimationFrame(raf)
@@ -628,7 +728,7 @@ export const recordClip = async (
       file,
       width,
       height,
-      duration: span,
+      duration: span / rate,
       start: range.start,
       end: range.end,
     }
