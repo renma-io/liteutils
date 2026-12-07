@@ -852,7 +852,7 @@ export const DeskPageView = Html.component({
                       ...model.history.files.map((file) =>
                         h.li
                           .class(
-                            "history-item flex items-baseline justify-between gap-3 border-b border-dotted border-hairline py-1.5 last:border-b-0",
+                            "history-item flex items-baseline justify-between gap-3 py-1.5",
                           )
                           .key(file.id)
                           .children(
@@ -890,7 +890,7 @@ export const DeskPageView = Html.component({
                       ...model.history.tools.map((tool) =>
                         h.li
                           .class(
-                            "history-item flex items-baseline justify-between gap-3 border-b border-dotted border-hairline py-1.5 last:border-b-0",
+                            "history-item flex items-baseline justify-between gap-3 py-1.5",
                           )
                           .key(tool.slug)
                           .children(
