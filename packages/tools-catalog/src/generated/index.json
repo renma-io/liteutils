@@ -3868,6 +3868,32 @@
     }
   },
   {
+    "slug": "pdf-color-space",
+    "name": "PDF Color Space Inspector",
+    "description": "List every image and explicit colour operator in a PDF, with the color space each page actually uses.",
+    "category": "pdf",
+    "alsoIn": [],
+    "keywords": ["pdf color space", "pdf colors", "pdf cmyk", "pdf rgb", "pdf image colors"],
+    "icon": "layers",
+    "kind": "job",
+    "impl": "pdf-structure",
+    "primaryAction": "Inspect",
+    "accepts": ["pdf"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
     "slug": "pdf-compare",
     "name": "Compare PDFs",
     "description": "Compare two PDFs by their text layer, with an optional side-by-side or difference report.",
@@ -3955,6 +3981,38 @@
     }
   },
   {
+    "slug": "pdf-fonts",
+    "name": "PDF Font Inspector",
+    "description": "Show every font a PDF uses, whether it is embedded, its encoding and the pages it appears on.",
+    "category": "pdf",
+    "alsoIn": [],
+    "keywords": [
+      "pdf fonts",
+      "pdf font inspector",
+      "embedded fonts",
+      "pdf font list",
+      "pdf unicode"
+    ],
+    "icon": "layers",
+    "kind": "job",
+    "impl": "pdf-structure",
+    "primaryAction": "Inspect",
+    "accepts": ["pdf"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
     "slug": "pdf-merge",
     "name": "Merge PDF",
     "description": "Combine two or more PDFs into one document, in the order you stage them.",
@@ -4010,6 +4068,70 @@
         "type": "files",
         "tokens": ["pdf"],
         "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "pdf-page-counter",
+    "name": "PDF Page Counter",
+    "description": "Count the pages in a PDF and see its version, file size and page sizes at a glance.",
+    "category": "pdf",
+    "alsoIn": [],
+    "keywords": [
+      "pdf page count",
+      "count pdf pages",
+      "pdf page counter",
+      "how many pages",
+      "pdf size"
+    ],
+    "icon": "layers",
+    "kind": "job",
+    "impl": "pdf-structure",
+    "primaryAction": "Inspect",
+    "accepts": ["pdf"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "pdf-page-dimensions",
+    "name": "PDF Page Size & Orientation",
+    "description": "Read every page's size, orientation, rotation and standard paper name in points, inches and millimetres.",
+    "category": "pdf",
+    "alsoIn": [],
+    "keywords": [
+      "pdf page size",
+      "pdf dimensions",
+      "pdf orientation",
+      "pdf paper size",
+      "pdf media box"
+    ],
+    "icon": "layers",
+    "kind": "job",
+    "impl": "pdf-structure",
+    "primaryAction": "Inspect",
+    "accepts": ["pdf"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
@@ -4126,6 +4248,32 @@
     }
   },
   {
+    "slug": "pdf-structure",
+    "name": "PDF Structure Inspector",
+    "description": "Inspect a PDF's pages, metadata, fonts, images, attachments, forms and document features in one report.",
+    "category": "pdf",
+    "alsoIn": [],
+    "keywords": ["pdf structure", "pdf inspector", "pdf metadata", "pdf objects", "pdf catalog"],
+    "icon": "layers",
+    "kind": "job",
+    "impl": "pdf-structure",
+    "primaryAction": "Inspect",
+    "accepts": ["pdf"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
     "slug": "pdf-to-images",
     "name": "PDF to Images",
     "description": "Render PDF pages to PNG or JPEG at any DPI, with a page range and file prefix.",
@@ -4177,6 +4325,32 @@
       }
     },
     "steps": ["pdf-to-images", "image-resize", "image-convert"]
+  },
+  {
+    "slug": "pdf-version",
+    "name": "PDF Version Checker",
+    "description": "Read a PDF's header and catalog version, spot version overrides and see whether the file is linearized.",
+    "category": "pdf",
+    "alsoIn": [],
+    "keywords": ["pdf version", "pdf version checker", "pdf 1.7", "pdf linearized", "pdf header"],
+    "icon": "layers",
+    "kind": "job",
+    "impl": "pdf-structure",
+    "primaryAction": "Inspect",
+    "accepts": ["pdf"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
   },
   {
     "slug": "pdf-watermark",

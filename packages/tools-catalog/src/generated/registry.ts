@@ -365,6 +365,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-split/meta"),
     load: () => import("@liteutils/tools/pdf-split"),
   },
+  "pdf-structure": {
+    meta: () => import("@liteutils/tools/pdf-structure/meta"),
+    load: () => import("@liteutils/tools/pdf-structure"),
+  },
   "pdf-to-images": {
     meta: () => import("@liteutils/tools/pdf-to-images/meta"),
     load: () => import("@liteutils/tools/pdf-to-images"),

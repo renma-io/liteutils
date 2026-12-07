@@ -1152,6 +1152,23 @@ test("pdf word counter counts the sample text layer on the main thread", async (
   expect(await workerStarts(page), "pdf text extraction stays on the main thread").toBe(0)
 })
 
+test("pdf font inspector reads the sample in a worker", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/pdf-fonts")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("Pages: 3")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("PDF Font Inspector · sample.pdf")
+  await expect(page.getByTestId("job-result")).toContainText("Helvetica")
+  await expect(page.getByTestId("job-result")).toContainText("not embedded")
+  expect(
+    await workerStarts(page),
+    "pdf inspection runs in a pooled worker",
+  ).toBeGreaterThan(0)
+})
+
 test("hash generator hashes text in a pooled worker", async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto("/tools/hash-generate")
