@@ -2,6 +2,7 @@
 ["age-calculator","age calculator|birthday calculator|age in days|date of birth|next birthday"],
 ["area-converter","area converter|square metres to feet|acres to hectares|area calculator"],
 ["ascii-converter","ascii converter|text to ascii|ascii codes|ascii decoder|decimal codes"],
+["audio-cleanup","clean up audio|remove silence|normalize audio|trim recording|podcast"],
 ["audio-converter","convert audio to wav|mp3 to wav|m4a to wav|audio converter"],
 ["audio-pitch","pitch shifter|change pitch|semitones|shift key|audio pitch"],
 ["audio-speed","change audio speed|speed up audio|slow down audio|playback rate"],

@@ -50,6 +50,38 @@ describe("built-in recipe plans", () => {
     }
   })
 
+  it("plans the audio cleanup recipe through native audio steps", async () => {
+    const definition = BUILTIN_RECIPES.find((recipe) => recipe.slug === "audio-cleanup")
+    expect(definition).toBeDefined()
+    if (definition === undefined) return
+
+    const recipe = builtinToRecipe(definition)
+    expect(recipe.steps.map((step) => ({ tool: step.tool, impl: step.impl, v: step.v }))).toEqual([
+      { tool: "remove-silence", impl: "audio-tools", v: 1 },
+      { tool: "normalize-audio", impl: "normalize-audio", v: 1 },
+      { tool: "audio-trimmer", impl: "audio-trimmer", v: 1 },
+    ])
+    expect(recipe.steps.every((step) => step.impl !== "legacy")).toBe(true)
+
+    const normalized = await normalizeRecipe(recipe, recipeCatalog)
+    expect(normalized.steps.map((step) => [step.tool, step.impl, step.v])).toEqual([
+      ["remove-silence", "audio-tools", 1],
+      ["normalize-audio", "normalize-audio", 1],
+      ["audio-trimmer", "audio-trimmer", 1],
+    ])
+    expect(normalized.steps.every((step) => step.impl !== "legacy")).toBe(true)
+
+    const first = getTool("remove-silence")
+    expect(first?.io).not.toBeNull()
+    if (first === undefined || first.io === null) return
+    const planned = plan(normalized.steps, getTool, inputFor(first.io.in))
+    expect(planned.issues).toEqual([])
+    expect(planned.output).toEqual({ type: "files", tokens: ["audio"], arity: "one" })
+    const entry = RECIPE_INDEX.find((candidate) => candidate.slug === "audio-cleanup")
+    expect(entry?.steps).toEqual(["remove-silence", "normalize-audio", "audio-trimmer"])
+    expect(entry?.io?.out).toEqual(planned.output)
+  })
+
   it("keeps the web-ready image recipe on version-one native image steps", async () => {
     const definition = BUILTIN_RECIPES.find((recipe) => recipe.slug === "web-ready-image")
     expect(definition).toBeDefined()

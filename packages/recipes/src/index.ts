@@ -1,4 +1,5 @@
 import type { BuiltinRecipeDefinition } from "@liteutils/toolkit"
+import audioCleanup from "./audio-cleanup.ts"
 import cleanDataset from "./clean-dataset.ts"
 import jsonHandoff from "./json-handoff.ts"
 import pdfToSocialImages from "./pdf-to-social-images.ts"
@@ -18,6 +19,7 @@ import webReadyImages from "./web-ready-images.ts"
  * catalog generator validates every field, port, copy rule and legacy opt-in.
  */
 export const BUILTIN_RECIPES: ReadonlyArray<BuiltinRecipeDefinition> = [
+  audioCleanup,
   cleanDataset,
   redactAndTidy,
   titleWorkshop,

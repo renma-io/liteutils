@@ -9627,3 +9627,72 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
   ```
 
 - **Deferred:** the recipe and the Batch 2 sign-off.
+
+## Phase 8.2/8.3: built-in recipe audio-cleanup (twelfth group)
+
+- **Date:** 2026-12-08. **Starting point:** `45ec2b7` (unit presets), with
+  catalog at **313 pages · 300 tools · 158 implementations · 0 legacy · 13
+  recipes** and coverage at **299 live · 264 uncovered**.
+- **Recipe:** `packages/recipes/src/audio-cleanup.ts` adds the public
+  `audio-cleanup` page, named **Audio Cleanup**, category `media`, output
+  naming `{name}.wav`, and three native steps in this order:
+
+  | Step | Tool            | Values                              | Kind      |
+  | ---- | --------------- | ----------------------------------- | --------- |
+  | 1    | `remove-silence`| `threshold: -45`, `minSilence: 0.5` | job       |
+  | 2    | `normalize-audio` | `targetPeak: -1`                  | job       |
+  | 3    | `audio-trimmer` | `start: 0`, `end: 0`                | workspace |
+
+  No step sets `allowLegacy`; each resolves to a native implementation
+  (`audio-tools`, `normalize-audio`, `audio-trimmer`). The values are unlocked
+  fields on the live presets and decode against the current schemas in the
+  generator.
+- **Chain check:** the ports fit without an adapter: `remove-silence` takes
+  `video,audio` one and produces `audio` one; `normalize-audio` takes the same
+  input and produces `audio` one; `audio-trimmer` accepts `audio,video` one and
+  produces `audio` one through its `batch` run. The planner reports no issues
+  and the recipe index output is `{ type: "files", tokens: ["audio"], arity:
+  "one" }`.
+- **Copy:** original description, three how-to steps, two FAQs (background
+  noise is out of scope; normalization precedes the final trim) and three or
+  more keywords. The generator validates the description length, keywords,
+  copy, step fields, output naming and the plan.
+- **Tests:** `packages/recipes/test/builtins.test.ts` moves to **14** recipes
+  and checks the exact audio-cleanup steps, native implementations, output and
+  copy. `apps/web/src/recipes/builtins.test.ts` normalizes the recipe through
+  the live catalog, asserts the three native `(tool, impl, v)` rows, plans it
+  with no issues and checks the recipe index ports/output.
+- **E2E and sitemap:** `e2e/recipes.spec.ts` opens `/recipes/audio-cleanup`,
+  checks the prerendered H1, canonical URL, description meta, three step names,
+  FAQ and file input, and asserts the sitemap contains
+  `https://liteutils.site/recipes/audio-cleanup`. `e2e/pages.spec.ts` covers all
+  **314** generated pages.
+- **Catalog progression:** `pnpm run catalog` printed **314 pages · 300 tools
+  · 158 implementations · 0 legacy · 14 recipes**. Coverage is unchanged at
+  **299 live · 264 uncovered**; the ledger balances at `563 = 299 + 264` and
+  `314 = 300 tools + 14 recipes`.
+- **Budgets:** the production build reports eager **19.1 KiB gzip (projected
+  33.6 KiB at 578 pages and 40.3 KiB at 700; budget 45)**, lazy search
+  **9.5 KiB (projected 21.2 KiB at 700)**, largest tool page **58.8 KB (budget
+  60)**, entry **17.9 KiB (budget 20)**, home **63.4 KB (budget 120)** and
+  **332 nested routes finalized**.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/recipes test
+  # 1 file, 4 tests passed
+  pnpm --filter @liteutils/web exec vitest run src/recipes/builtins.test.ts
+  # 1 file, 4 tests passed
+  pnpm e2e e2e/recipes.spec.ts -g "audio cleanup"
+  # 1 passed
+  pnpm check
+  # 20/20 tasks passed
+  pnpm catalog:check
+  # pages 314 · implementations 158 · legacy 0 · recipes 14
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 299 live · 264 uncovered
+  TURBO_FORCE=true pnpm build
+  # eager 19.1 KiB gzip, largest tool 58.8 KB, static audit passed
+  ```
+
+- **Deferred:** the Batch 2 sign-off.

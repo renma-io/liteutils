@@ -125,6 +125,33 @@ test("a built-in recipe page renders its copy and Customize saves an editable co
   await expect(page.getByTestId("recipe-step-0")).toContainText("CSV Cleaner")
 })
 
+test("the audio cleanup recipe is prerendered, in the sitemap and chains native steps", async ({
+  page,
+}) => {
+  const sitemap = readFileSync(path.resolve("apps/web/public/sitemap.xml"), "utf8")
+  expect(sitemap).toContain("<loc>https://liteutils.site/recipes/audio-cleanup</loc>")
+
+  await page.goto("/recipes/audio-cleanup")
+  await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
+  await expect(page.locator("h1")).toHaveText("Audio Cleanup")
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://liteutils.site/recipes/audio-cleanup",
+  )
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    "Remove long silent gaps, level the peak, then trim the recording to the section you want.",
+  )
+  await expect(page.getByTestId("recipe-run-description")).toBeVisible()
+  const steps = page.locator("section[aria-labelledby='recipe-steps'] li")
+  await expect(steps).toHaveCount(3)
+  await expect(steps.nth(0)).toContainText("Remove Silence")
+  await expect(steps.nth(1)).toContainText("Audio Normalizer")
+  await expect(steps.nth(2)).toContainText("Audio Trimmer")
+  await expect(page.getByTestId("recipe-faq")).toContainText("Does this remove background noise?")
+  await expect(page.getByTestId("recipe-run-file-input")).toBeVisible()
+})
+
 test("the web-ready image recipe is prerendered, searchable and converts a photo", async ({
   page,
 }) => {

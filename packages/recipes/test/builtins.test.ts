@@ -3,7 +3,7 @@ import { BUILTIN_RECIPES, BUILTIN_RECIPE_SLUGS, getBuiltinRecipe } from "../src/
 
 describe("built-in recipes", () => {
   it("has one uniquely addressable definition per public recipe", () => {
-    expect(BUILTIN_RECIPES).toHaveLength(13)
+    expect(BUILTIN_RECIPES).toHaveLength(14)
     expect(new Set(BUILTIN_RECIPE_SLUGS).size).toBe(BUILTIN_RECIPES.length)
     for (const recipe of BUILTIN_RECIPES) {
       expect(getBuiltinRecipe(recipe.slug)).toBe(recipe)
@@ -11,6 +11,22 @@ describe("built-in recipes", () => {
       expect(recipe.copy.howTo.length).toBeGreaterThanOrEqual(2)
       expect(recipe.copy.faq.length).toBeGreaterThanOrEqual(1)
     }
+  })
+
+  it("chains the audio cleanup recipe through native audio steps", () => {
+    const recipe = getBuiltinRecipe("audio-cleanup")
+    expect(recipe).toBeDefined()
+    expect(recipe?.name).toBe("Audio Cleanup")
+    expect(recipe?.category).toBe("media")
+    expect(recipe?.steps).toEqual([
+      { tool: "remove-silence", values: { threshold: -45, minSilence: 0.5 } },
+      { tool: "normalize-audio", values: { targetPeak: -1 } },
+      { tool: "audio-trimmer", values: { start: 0, end: 0 } },
+    ])
+    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
+    expect(recipe?.output).toEqual({ naming: "{name}.wav" })
+    expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
+    expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
   })
 
   it("chains the web-ready image recipe through native image steps", () => {
