@@ -319,7 +319,7 @@ describe("catalog integrity", () => {
         [],
         "every frozen workspace page now has a native implementation",
       )
-      assert.equal(TOOL_INDEX.length, 241)
+      assert.equal(TOOL_INDEX.length, 242)
     }),
   )
 

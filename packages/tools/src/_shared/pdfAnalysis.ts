@@ -46,26 +46,39 @@ export const stringTextOf = (value: PDFObject | undefined): string | undefined =
 export const streamOf = (value: PDFObject | undefined): PDFStream | undefined =>
   value instanceof PDFStream ? value : undefined
 
+/**
+ * `lookupMaybe` still throws `UnexpectedObjectTypeError` when a key exists with
+ * the wrong type. Read-only analysis treats that exactly like a missing key so
+ * one malformed entry cannot hide the rest of the document.
+ */
+const maybe = <T>(read: () => T | undefined): T | undefined => {
+  try {
+    return read()
+  } catch {
+    return undefined
+  }
+}
+
 export const lookupDict = (dict: PDFDict, key: string): PDFDict | undefined =>
-  dict.lookupMaybe(PDFName.of(key), PDFDict)
+  maybe(() => dict.lookupMaybe(PDFName.of(key), PDFDict))
 
 export const lookupArray = (dict: PDFDict, key: string): PDFArray | undefined =>
-  dict.lookupMaybe(PDFName.of(key), PDFArray)
+  maybe(() => dict.lookupMaybe(PDFName.of(key), PDFArray))
 
 export const lookupStream = (dict: PDFDict, key: string): PDFStream | undefined =>
-  dict.lookupMaybe(PDFName.of(key), PDFStream)
+  maybe(() => dict.lookupMaybe(PDFName.of(key), PDFStream))
 
 export const lookupName = (dict: PDFDict, key: string): string | undefined =>
-  nameTextOf(dict.lookupMaybe(PDFName.of(key), PDFName))
+  nameTextOf(maybe(() => dict.lookupMaybe(PDFName.of(key), PDFName)))
 
 export const lookupNumber = (dict: PDFDict, key: string): number | undefined =>
-  numberOf(dict.lookupMaybe(PDFName.of(key), PDFNumber))
+  numberOf(maybe(() => dict.lookupMaybe(PDFName.of(key), PDFNumber)))
 
 export const lookupBoolean = (dict: PDFDict, key: string): boolean | undefined =>
-  booleanOf(dict.lookupMaybe(PDFName.of(key), PDFBool))
+  booleanOf(maybe(() => dict.lookupMaybe(PDFName.of(key), PDFBool)))
 
 export const lookupString = (dict: PDFDict, key: string): string | undefined =>
-  stringTextOf(dict.lookupMaybe(PDFName.of(key), PDFString, PDFHexString))
+  stringTextOf(maybe(() => dict.lookupMaybe(PDFName.of(key), PDFString, PDFHexString)))
 
 /**
  * Decode every supported filter chain. `PDFRawStream` is what the parser
@@ -155,7 +168,7 @@ export const pdfNameTreeEntries = (root: PDFDict): ReadonlyArray<PdfNameTreeEntr
         if (seen.has(id)) continue
         seen.add(id)
       }
-      const kid = kids.lookupMaybe(index, PDFDict)
+      const kid = maybe(() => kids.lookupMaybe(index, PDFDict))
       if (kid !== undefined) walk(kid, depth + 1)
     }
   }
@@ -178,8 +191,6 @@ export interface PdfEmbeddedFileScan {
   readonly issues: ReadonlyArray<string>
 }
 
-const EMBEDDED_NAME = PDFName.of("EmbeddedFiles")
-const EF_NAME = PDFName.of("EF")
 const UF_NAME = PDFName.of("UF")
 const F_NAME = PDFName.of("F")
 
@@ -207,7 +218,7 @@ export const pdfEmbeddedFiles = (document: PDFDocument): PdfEmbeddedFileScan => 
   const issues: Array<string> = []
   const names = lookupDict(document.catalog, "Names")
   if (names === undefined) return { files, issues }
-  const embedded = names.lookupMaybe(EMBEDDED_NAME, PDFDict)
+  const embedded = lookupDict(names, "EmbeddedFiles")
   if (embedded === undefined) return { files, issues }
 
   for (const entry of pdfNameTreeEntries(embedded)) {
@@ -218,9 +229,9 @@ export const pdfEmbeddedFiles = (document: PDFDocument): PdfEmbeddedFileScan => 
       )
       continue
     }
-    const ef = spec.lookupMaybe(EF_NAME, PDFDict)
+    const ef = lookupDict(spec, "EF")
     const stream =
-      ef?.lookupMaybe(UF_NAME, PDFStream) ?? ef?.lookupMaybe(F_NAME, PDFStream) ?? undefined
+      ef === undefined ? undefined : (lookupStream(ef, "UF") ?? lookupStream(ef, "F"))
     if (stream === undefined) {
       const label = stringTextOf(spec.get(UF_NAME)) ?? stringTextOf(spec.get(F_NAME)) ?? entry.key
       issues.push(`“${label ?? "attachment"}” has no embedded file stream and was skipped.`)

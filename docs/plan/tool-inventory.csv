@@ -297,7 +297,7 @@ password-generator,Password Generator,security,,bb+jk,compute,password-generator
 pattern-generator,Pattern Generator,images,images,bb+jk,job,pattern-generator,"{ kind: ""dots"" }",,,,new
 pdf-add-date,Add Date to PDF,pdf,,bb+jk,job,pdf-stamp,"{ mode: ""date"" }",pdf,,,new
 pdf-annotate,PDF Annotator,pdf,,bb,workspace,pdf-annotate,,,,,new
-pdf-attachments,PDF Attachment Extractor,pdf,,bb+jk,job,pdf-structure,"{ tab: ""attachments"" }",pdf,,,new
+pdf-attachments,PDF Attachment Extractor,pdf,,bb+jk,job,pdf-attachments,"{ tab: ""attachments"" }",pdf,,,new
 pdf-bates,Bates Numbering,pdf,,bb+jk,job,pdf-stamp,"{ mode: ""bates"" }",pdf,,,new
 pdf-booklet,PDF Booklet Maker,pdf,,bb+jk,job,pdf-layout,"{ mode: ""booklet"" }",pdf,,,new
 pdf-change-password,Change PDF Password,pdf,security,bb+jk,job,pdf-password,"{ mode: ""change"" }",pdf,,,new

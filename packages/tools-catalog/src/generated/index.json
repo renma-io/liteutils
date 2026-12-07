@@ -3868,6 +3868,39 @@
     }
   },
   {
+    "slug": "pdf-attachments",
+    "name": "PDF Attachment Extractor",
+    "description": "Extract files embedded in a PDF, keep safe original names and MIME types, and collect several files in one ZIP.",
+    "category": "pdf",
+    "alsoIn": [],
+    "keywords": [
+      "pdf attachments",
+      "extract pdf attachments",
+      "embedded files",
+      "pdf portfolio",
+      "pdf attachments zip"
+    ],
+    "icon": "archive",
+    "kind": "job",
+    "impl": "pdf-attachments",
+    "primaryAction": "Extract",
+    "accepts": ["pdf"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["pdf"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["any", "zip"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "pdf-color-space",
     "name": "PDF Color Space Inspector",
     "description": "List every image and explicit colour operator in a PDF, with the color space each page actually uses.",

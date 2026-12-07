@@ -49,6 +49,12 @@ const SECOND_PDF = Buffer.from(
   "base64",
 )
 
+/** A tiny one-page PDF with two embedded files for the attachment extractor. */
+const ATTACHMENT_PDF = Buffer.from(
+  "JVBERi0xLjcKJYGBgYEKCjcgMCBvYmoKPDwKL1R5cGUgL0VtYmVkZGVkRmlsZQovU3VidHlwZSAvdGV4dCMyRnBsYWluCi9QYXJhbXMgPDwKL1NpemUgMTUKPj4KL0ZpbHRlciAvRmxhdGVEZWNvZGUKL0xlbmd0aCAyMwo+PgpzdHJlYW0KeJwLSk1MUchNVUjLLCou0eMCACk3BO8KZW5kc3RyZWFtCmVuZG9iagoKOCAwIG9iago8PAovVHlwZSAvRW1iZWRkZWRGaWxlCi9TdWJ0eXBlIC90ZXh0IzJGY3N2Ci9QYXJhbXMgPDwKL1NpemUgMjMKPj4KL0ZpbHRlciAvRmxhdGVEZWNvZGUKL0xlbmd0aCAzMQo+PgpzdHJlYW0KeJzLS8xN1SnKz0nlckxJ1HHNS8/MS00t4gIAYd0H8wplbmRzdHJlYW0KZW5kb2JqCgo5IDAgb2JqCjw8Ci9GaWx0ZXIgL0ZsYXRlRGVjb2RlCi9UeXBlIC9PYmpTdG0KL04gNgovRmlyc3QgMzMKL0xlbmd0aCA0MTcKPj4Kc3RyZWFtCnic1ZNRT8IwEMff9ynuEV9o15V2M4QEYX0xGmL0ReLDpA0hAUq2YfTbe7cbAR+MifHFbM3R9Xr3+5d/U5CgQGvIQBUZaLDawghypcBAYSSMx4l4/DgEEItqHZpE3G58A0vMlPAAL4mYxeO+hTSZTJJz7qxqq21cJ7wJUkpOxH21wwlllbvX4H3wbrPtv/DaEsaudE5KU+LAaDXGEcZMSkVzxXOT4qC1Oc9Vybk2pzhBCYR3KqZ5g+1jV0j2hU6/Z+dCJuOG1kzwFFgnysNXTB0ycvGLFRKwqKM/rkJ9atoVpYYGi877BgUOVICvVEhq8p5acz41zaYMSMNY3tOBU+6o399DEjydAOXq/EKM7nuVXEP9xFOgtLvo51UbYDC/VlKZVEmbZlmh8+cr/JfrULXx/4rr+Ddx/63CL/Yl15J360DWZvM+hCYe6xXblaxwF/ymuonvaAiJDxIDEpwNwaU6hx/CKhEOBvvYhkYgit+FYfve4sE+uT+yPF4q190kB7YjZsd+Q+LxgopDiIdtGK6at68gv78uFxD5BcQnTUb/MQplbmRzdHJlYW0KZW5kb2JqCgoxMCAwIG9iago8PAovU2l6ZSAxMQovUm9vdCAyIDAgUgovSW5mbyAzIDAgUgovRmlsdGVyIC9GbGF0ZURlY29kZQovVHlwZSAvWFJlZgovTGVuZ3RoIDQ0Ci9XIFsgMSAyIDIgXQovSW5kZXggWyAwIDExIF0KPj4Kc3RyZWFtCnicFcSxAQAgCASxe9DCzvHsnNEJkU8RoCpY4OTCpRtuig3idTpdXvh/7wPQCmVuZHN0cmVhbQplbmRvYmoKCnN0YXJ0eHJlZgo4NjMKJSVFT0Y=",
+  "base64",
+)
+
 const dropSecondPdf = async (page: Page): Promise<void> => {
   await page.locator('[data-testid="tool-workspace"]').evaluate((target, bytes) => {
     const binary = atob(bytes)
@@ -1167,6 +1173,32 @@ test("pdf font inspector reads the sample in a worker", async ({ page }) => {
     await workerStarts(page),
     "pdf inspection runs in a pooled worker",
   ).toBeGreaterThan(0)
+})
+
+test("pdf attachment extractor downloads a ZIP of the embedded files", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/pdf-attachments")
+  await dropBytes(page, "bundle.pdf", ATTACHMENT_PDF, "application/pdf")
+  await expect(page.getByTestId("job-file")).toContainText("Pages: 1")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "PDF Attachment Extractor · bundle.pdf",
+  )
+  await expect(page.getByTestId("job-result")).toContainText("Extracted 2 of 2 attachments.")
+  expect(
+    await workerStarts(page),
+    "attachment extraction runs in a pooled worker",
+  ).toBeGreaterThan(0)
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("bundle-attachments.zip")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="bundle-attachments.zip"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 2).toString()).toBe("PK")
+  expect([...zipEntryNames(bytes)].sort()).toEqual(["data/people.csv", "notes/readme.txt"])
 })
 
 test("hash generator hashes text in a pooled worker", async ({ page }) => {
