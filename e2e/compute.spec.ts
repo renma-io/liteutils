@@ -2010,3 +2010,28 @@ test("IP Address Converter prerenders address forms and converts locally", async
   await expect(result).toContainText("0x0a000001")
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("JSON Schema Generator prerenders a schema and infers a new one locally", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/json-schema")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("https://json-schema.org/draft/2020-12/schema")
+  expect(html).toContain("data-compute-result")
+  expect(html).not.toContain("data-compute-skeleton")
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/tools/json-schema")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("JSON Schema Generator")
+  const result = page.locator('[data-compute-result] [data-block-kind="code"]')
+  await expect(result).toContainText("https://json-schema.org/draft/2020-12/schema")
+
+  await page.getByRole("textbox", { name: "JSON", exact: true }).fill('{"name":"Ada","age":36}')
+  await expect(result).toContainText('"name"')
+  await expect(result).toContainText('"integer"')
+  await expect(result).toContainText('"required"')
+  expect(await pipelineActivations(page)).toBe(0)
+})

@@ -289,6 +289,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/json-formatter/meta"),
     load: () => import("@liteutils/tools/json-formatter"),
   },
+  "json-studio": {
+    meta: () => import("@liteutils/tools/json-studio/meta"),
+    load: () => import("@liteutils/tools/json-studio"),
+  },
   "json-to-csv": {
     meta: () => import("@liteutils/tools/json-to-csv/meta"),
     load: () => import("@liteutils/tools/json-to-csv"),

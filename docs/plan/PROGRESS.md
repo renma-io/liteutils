@@ -10043,3 +10043,68 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 - **Budgets:** the batch-level build audit is recorded after the code-format
   group. **Deferred:** the JSON, Markdown, pattern, random and code-format
   groups and the recipe.
+
+## Phase 8.2 Batch 3: json-studio (fifth group)
+
+- **Date:** 2026-12-08. **Starting point:** the video-editor commit with
+  catalog at **333 pages · 319 tools · 161 implementations · 0 legacy · 14
+  recipes** and coverage at **318 live · 245 uncovered**. This commit adds one
+  compute implementation and the four inventory JSON presets.
+- **Implementation:** `packages/tools/src/json-studio` is one `compute` with
+  `layout: "split-text"`, `output: "json"` and `accepts: ["json", "text"]`.
+  `schema.ts` holds pure inspection helpers: node/depth counts, a 300-row path
+  tree, and a draft 2020-12 schema inference that merges object and array item
+  shapes, uses `anyOf` only for genuinely mixed values, and optionally marks
+  every property required. Formatting reuses the shared line/column JSON
+  parser; sorting applies to object keys at every level and never reorders
+  arrays.
+- **Presets:** the exact four inventory slugs, names, categories and locks:
+
+  | Slug             | Name                 | Locked view | Category | Also in |
+  | ---------------- | -------------------- | ----------- | -------- | ------- |
+  | `json-schema`    | JSON Schema Generator| `schema`    | `data`   | `developer` |
+  | `json-studio`    | JSON Studio          | `studio`    | `data`   | `developer` |
+  | `json-validator` | JSON Validator       | `validate`  | `data`   | `developer` |
+  | `json-viewer`    | JSON Viewer          | `tree`      | `data`   | `developer` |
+
+  The inventory listed `developer` as an extra category for all four, so it is
+  kept in `alsoIn` and not repeated as the primary category. The proposed
+  `json-studio` row had no Jellykit preset; the accepted page is the default
+  format-and-inspect view.
+- **Views:** Studio returns the formatted JSON and type counts; Viewer returns
+  the parsed tree block, stats and a capped path table; Validator returns an
+  info notice for valid JSON or a line/column error notice; Schema returns the
+  inferred draft 2020-12 schema as JSON. Every bad input path returns a notice,
+  never a throw, and every result's first block is the answer.
+- **Tests:** `json-studio.test.ts` has **7** cases. They cover the exact four
+  slugs/names/categories/cross-listings/locks, every preset default, sorted
+  objects with arrays untouched, 2/4/tab indentation, object/array/mixed schema
+  inference, required toggling, empty arrays and blank titles, exact path rows,
+  node stats, invalid JSON notices with line information, and the 300-row tree
+  cap.
+- **E2E:** `e2e/compute.spec.ts` adds `/tools/json-schema`: prerendered draft
+  URL, then a new object with a string and an integer, with no pipeline
+  activation.
+- **Catalog progression:** `pnpm run catalog` printed **337 pages · 323 tools
+  · 162 implementations · 0 legacy · 14 recipes**. Coverage moved to **322 live
+  · 241 uncovered**, status `preset 318 · compatibility 4 · host 30 · new 211 ·
+  missing 0`, and the ledger balances at `563 = 322 + 241` and
+  `337 = 323 tools + 14 recipes`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/json-studio
+  # 1 file, 7 tests passed
+  pnpm e2e e2e/compute.spec.ts -g "JSON Schema Generator"
+  # 1 passed
+  pnpm check
+  # 20/20 tasks passed
+  pnpm catalog:check
+  # pages 337 · implementations 162 · legacy 0 · recipes 14
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 322 live · 241 uncovered
+  ```
+
+- **Budgets:** the batch-level build audit is recorded after the code-format
+  group. **Deferred:** the Markdown, pattern, random and code-format groups and
+  the recipe.
