@@ -6508,3 +6508,262 @@ pnpm --filter @liteutils/web exec vitest run src/flow/fixtures.test.ts
 - **Commit:** `refactor(web): remove the legacy recipe and stack pages`. This
   record is part of that commit; the final hash is reported in the handoff
   because a commit cannot embed its own hash.
+
+### Phase 6 sign-off
+
+- **Date:** 2026-12-07. **Gate:** the tree was clean at HEAD `5048273`
+  (`refactor(web): remove the legacy recipe and stack pages`); Phase 6.9 was
+  complete and Phase 7 had not started.
+- **Rule applied:** REARCHITECTURE §1.4: `pnpm check` before the commit, plus
+  `pnpm build` (with `scripts/audit-build.mjs`), the catalog check and the full
+  `pnpm e2e` before phase sign-off. Commands ran under Node `v26.14.0`, pnpm
+  `12.26.0`, Vite `8.4.1` and Playwright `1.65.2`. `TURBO_FORCE=true` was used
+  for `check` and `build`, so neither came from the Turbo cache.
+- **Step-record review:** 6.1 and 6.3-6.9 have their own records. **6.2 has no
+  standalone PROGRESS entry** even though commit `a50e006`
+  (`feat(stacks): add the tray, inbox and detail pages`) contains it; its
+  Done-when was verified here from the committed e2e suite. This is a
+  documentation gap, not an implementation gap.
+
+#### Step audit (Done-whens)
+
+- **6.1:** `packages/machines/test/stackQueue.test.ts` has 12 cases with a fake
+  `StepRunner`, an in-memory store and a fake clock: FIFO across stacks, the
+  concurrency cap, the memory guard, one oversize item alone, pause/resume,
+  cancel, per-item retry, blocked fan-in with both choices, skip-failed,
+  restart interruption and seven-day retention. `stackStore.test.ts` has 10
+  cases for persisted input/output, reload, batched saves, pruning, quota,
+  memory-only stacks and the IndexedDB fallback. Lint, the XState guard and the
+  toolkit boundary guard pass.
+- **6.2:** commit `a50e006` added `StackTray`, `/stacks` (`StacksInbox`) and
+  `/stacks/:id` (`StackDetail`) and their routes; only the `/stacks` shell is
+  prerendered. `e2e/stacks.spec.ts` has 15 cases and covers navigation while a
+  stack runs, reload after completion (all six outputs survive), reload during
+  a run (`interrupted` then Retry), corrupt-file isolation and only-that-item
+  retry, Pause/Resume/Cancel, blocked fan-in, and a 20-image long-task run.
+- **6.3:** the five entry-point cases pass: a one-file job fed a folder with
+  relative paths, a multi-file drop on a one-file job, the header overflow
+  picker, Desk multi-select, and the home multi-file drop. Each creates a
+  stack that reaches `done`.
+- **6.4:** `deliver.test.ts` plans and zips **200 synthetic outputs across
+  `alpha/`, `beta/` and `gamma/`** and checks the archive paths, naming tokens,
+  collisions, combined root output and compression choice. The browser case
+  downloads a six-image ZIP, checks every entry, and repeats with folder-picked
+  `photos/day-one` and `photos/day-two` paths.
+- **6.5:** `chainSession.test.ts` (5 cases) covers fit, typed-value staging,
+  reload readback, breadcrumb truncation, save and unique names. The committed
+  e2e case covers JSON Formatter → JSON to CSV and proves the session survives
+  reload but not a new tab. The save-and-rerun half was checked separately
+  below because the committed e2e file no longer contains it.
+- **6.6:** `editor.test.ts` (3 cases) covers a synchronous compute preview, v1
+  normalization and share omission. The four browser cases pass: incompatible
+  Image Resizer → Merge PDF plus the Images to PDF bridge, a v1 recipe opening
+  with its text output, share round-trip with text omitted by default, and a
+  keyboard-only two-step build.
+- **6.7:** nine recipe browser cases pass: library filtering and an inline run
+  with ask-on-run, a built-in page plus Customize, several files on an `each`
+  recipe becoming a background stack, ⌘K search and tool-page recipe links.
+  `workspace.spec.ts` also runs a saved recipe, reloads it and runs it offline.
+- **6.8:** `pnpm test:catalog` has 23 tests, including the broken built-in
+  fixtures. `e2e/pages.spec.ts` generates one contract per index entry (157) and
+  `e2e/catalog.spec.ts` walks every built-in public page. The catalog reports
+  **12 recipes**; all 12 are in the sitemap, have their own page, H1, canonical
+  URL, description, run-ready control, how-to and FAQ. The five later-added
+  recipes and the single legacy `pdf-redact` exception are present as recorded
+  in 6.8.
+- **6.9:** `pnpm check`, `pnpm build` and `pnpm e2e` pass. The old identifiers
+  and modules are gone, the transform fallback is gone and
+  `workspaceOrchestratorMachine` no longer carries a chain (commands below).
+
+#### Uncached check
+
+```sh
+TURBO_FORCE=true pnpm check
+```
+
+Observed (exit 0, **35 s** wall clock):
+
+```text
+typecheck: 15 successful, 15 total; 0 cached; 2.5 s
+lint: 0 errors (the existing warning baseline only); XState/Effect guard passed;
+      toolkit boundary guard passed (9 toolkit files, 132 meta files)
+test: 20 successful, 20 total; 0 cached; 13.4 s
+      toolkit 85 (4 files) + recipes 2 (1 file) + flow 35 (4 files)
+      + machines 22 (4 files) + tools 885 (147 files) + web 172 (30 files)
+      + catalog 23 (1 file) = 1,224 passed, 0 failed or skipped
+```
+
+#### Build and static export audit
+
+```sh
+TURBO_FORCE=true pnpm build
+pnpm audit:build
+```
+
+Observed (build exit 0, **11 s**; audit exit 0, **1 s**):
+
+```text
+[liteutils] wrote 3 static files for 180 prerender paths
+            (145 tools, 12 recipes, 14 categories)
+[liteutils] finalized 175 nested route(s) as index.html
+[liteutils] audited 811 JS chunks and 356 HTML pages for local-only resources
+[liteutils] largest chunk assets/vendor-effect-CrJR_DDD.js at 175.2 KB gzip
+[liteutils] entry assets/index-hxjfwP0I.js at 18.4 KB gzip (budget 20 KB)
+[liteutils] home index.html at 77.1 KB (budget 120 KB)
+[liteutils] static export audit passed
+```
+
+#### Catalog
+
+```sh
+pnpm catalog:check
+# pages 157 · implementations 132 · legacy 8 · recipes 12
+
+pnpm test:catalog
+# 1 file, 23 tests passed (0.6 s)
+```
+
+#### Full end-to-end suite
+
+```sh
+pnpm e2e
+```
+
+Observed (exit 0, **594 s / 9.9 m**, one worker, no retries):
+
+```text
+Running 587 tests using 1 worker
+  587 passed (9.9m)
+```
+
+The suite included both projects. Key per-file counts: compute 159, pages 157,
+catalog 151, jobs 47, stacks 15, recipes 9, file-tools 8, workspace 7, shell 6,
+dev/job 6, desk 6, PWA 3, favorites 3, live-tools 2, home 2, offline-phase1 1,
+legacy-tools 1, fields 1, dev/fields 1, dev/blocks 1, blocks 1.
+
+#### Stack, recipe and page suites
+
+```sh
+pnpm --filter @liteutils/web exec vitest run \
+  src/stacks/stackStore.test.ts src/stacks/entry.test.ts \
+  src/stacks/toolFit.test.ts src/stacks/deliver.test.ts \
+  src/flow/chainSession.test.ts src/flow/editor.test.ts \
+  src/flow/fixtures.test.ts src/recipes/builtins.test.ts \
+  src/recipeStore.test.ts
+# 9 files, 47 tests passed (2.7 s)
+
+pnpm --filter @liteutils/machines exec vitest run test/stackQueue.test.ts
+# 1 file, 12 tests passed (1.0 s)
+
+pnpm exec playwright test e2e/stacks.spec.ts e2e/recipes.spec.ts \
+  e2e/pages.spec.ts --project=chromium
+# 181 passed (1.1 m): 15 stacks + 9 recipes + 157 prerendered pages
+```
+
+#### Chain save-and-rerun proof
+
+The committed chain e2e covers navigation, reload and a new tab, but it does
+not click **Save as recipe** and rerun the saved recipe. A temporary Playwright
+spec did exactly the §8.4 check once and was then deleted:
+
+```sh
+pnpm exec playwright test e2e/zz-signoff-chain.spec.ts --project=chromium
+# 1 passed (22.2 s)
+```
+
+It filled JSON Formatter with `{"name":"Ada","age":36}`, followed **Then → JSON
+to CSV**, clicked **Save as recipe**, saw
+`Saved “JSON Formatter → JSON to CSV” to Recipes.`, opened the saved recipe
+from `/recipes`, pasted the same JSON and ran it to `name,age` / `Ada,36`.
+`e2e/zz-signoff-chain.spec.ts` was removed before the commit; the committed
+suite is unchanged.
+
+#### Grep and fallback checks
+
+```sh
+grep -rn "RecipePage\|StackPage\|applyTransform" apps packages \
+  --exclude-dir=node_modules --exclude-dir=dist --exclude='*.map'
+# no matches (exit 1)
+
+grep -rn "chain" packages/machines/src/workspaceOrchestratorMachine.ts \
+  packages/machines/test/workspaceOrchestrator.test.ts
+# no matches (exit 1)
+
+find apps packages -path '*/node_modules' -prune -o \
+  \( -name recipeTransforms.ts -o -name frozenTransforms.ts \
+     -o -name RecipePage.ts -o -name StackPage.ts \) -print
+# no files
+```
+
+`legacy-transform` still appears only as the transitional flow type, a display
+label and tests; `makeStepRunner` and the editor preview have no branch that
+executes it, and all eight v1 operations retarget in `normalizeRecipe`. No
+`RecipePage`, `StackPage`, `recipeTransforms` or `frozenTransforms` chunk is in
+`apps/web/dist/assets`.
+
+#### Artifacts and budgets
+
+| Measurement                     | Result                                                               |
+| ------------------------------- | -------------------------------------------------------------------- |
+| Entry chunk                     | `assets/index-hxjfwP0I.js`, 18,884 B gzip (18.44 KiB; budget 20 KB)  |
+| Home `index.html`               | 78,986 B raw / 77.1 KB (budget 120 KB)                               |
+| JS chunks / HTML pages          | 811 / 356                                                            |
+| Prerender paths / nested routes | 180 (145 tools, 12 recipes, 14 categories) / 175                     |
+| Catalog                         | 157 pages, 132 implementations, 8 legacy, 12 recipes                 |
+| Recipe pages and sitemap        | 12 public pages + `/recipes/new` shell; 180 sitemap URLs, 12 recipes |
+| Implementation chunks           | 132, **0.43-2.65 KiB gzip**, 0 over 60 KB                            |
+| Largest implementation          | `sql-formatter` 2.65 KiB gzip                                        |
+| Lazy recipe chunks              | `Recipes` 18.71, editor 11.27, `StackDetail` 5.67 KiB gzip           |
+| Eager flow chunk                | 5.59 KiB gzip; `StackTray` is a separate 2.66 KiB lazy chunk         |
+| Largest JS chunk                | existing `vendor-effect` 175.2 KB gzip                               |
+
+The 12 sitemap recipes are `clean-dataset`, `json-handoff`,
+`pdf-to-social-images`, `photo-album-pdf`, `podcast-episode`,
+`private-photo-pack`, `publish-ready-screenshot`, `redact-and-flatten`,
+`redact-and-tidy`, `title-workshop`, `watermarked-pdf` and
+`web-ready-images`. A script checked all 12 pages for H1, canonical,
+description, run-ready markup, how-to and FAQ and found **0 failures**.
+
+#### Known gaps and deferred items
+
+- **6.2 record:** no standalone PROGRESS section exists for the tray/inbox/detail
+  commit `a50e006`. The implementation and its e2e checks are present; the
+  record should be backfilled when the plan is next edited.
+- **6.5 committed coverage:** the save-and-rerun chain check is not in
+  `e2e/recipes.spec.ts`; it passed in the temporary spec above. Add it as a
+  permanent e2e case in a later testing pass.
+- **Per-tool raw HTML budget:** REARCHITECTURE §7 lists a 60 KB raw
+  `index.html` target, but `scripts/audit-build.mjs` enforces only the entry,
+  home and local-resource checks. **88 of 145 tool pages exceed it**, led by
+  `unit-converter` at 143.0 KB raw (recipe pages stay at 42.2 KB or less).
+  This is the same unenforced gap Phase 4 recorded (it had 12 pages over); its
+  enforcement and any markup reduction remain deferred to the §8.3 budget pass.
+- **Eager generated catalog:** `assets/src-Blirgd5D.js` holds the eager catalog
+  at 293,337 B raw / **62,657 B gzip (61.19 KiB)**, above the §7 45 KB
+  eager-search target. It is a shared chunk, not an implementation chunk, and
+  no Phase 6 Done-when depends on it; the Phase 4/5 registry watch continues.
+- **UI_SPEC §6:** the first-control-within-three-Tabs clause and the
+  axe/Lighthouse baseline were not rerun; both are the pre-existing Phase 3.2
+  gaps and were not changed by Phase 6.
+- **Safari OPFS:** the stack store still relies on the spike 0.5 Chromium and
+  Firefox evidence; Safari remains unverified and the IndexedDB/memory
+  fallbacks are the production guard.
+- **6.8 content deferrals:** no scanned-PDF-to-searchable-text recipe (no OCR or
+  PDF-to-text implementation) and the social-image recipe is single-size, as
+  recorded in 6.8.
+- **Phase 7 was not started.** No workspace host, studio page or new dependency
+  was added.
+
+#### Outcome
+
+- **Phase 6 sign-off passed with the gaps above.** All 6.1-6.9 Done-whens hold
+  against the committed implementation; 6.2's missing record and 6.5's missing
+  permanent save-and-rerun case are documentation/coverage gaps, not product
+  failures. No check was weakened and no source, test or config file changed
+  for this sign-off.
+- The tree was clean before and after the runs. Only this record changes in the
+  sign-off commit; the dist output, Playwright reports and test results are
+  ignored build artifacts.
+- **Commit:** `docs(plan): record Phase 6 sign-off`. This record cannot embed its
+  own hash; the final hash is reported in the handoff because a commit cannot
+  embed its own hash.
