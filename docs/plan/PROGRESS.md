@@ -7311,3 +7311,90 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
 - **Deferred:** the remaining Phase 8.2 groups, full batch sign-off, the
   bundle audit after 100 new pages and any new chain recipe are untouched.
   The working tree was clean before this group and is clean after the commit.
+
+## Phase 8.2: Image converter presets (third group)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `f003526`
+  (`feat(tools): add encoding-converter presets for Phase 8.2`), catalog at
+  **188 pages · 176 tools · 142 implementations · 0 legacy · 12 recipes**.
+  This commit extends the existing native `image-convert` host with the ten
+  inventory conversion pages. No new implementation, dependency, recipe or
+  batch sign-off is included.
+- **Presets:** the exact inventory slugs, names, category and empty `alsoIn`:
+  `avif-to-jpg` (AVIF to JPG), `avif-to-png` (AVIF to PNG),
+  `bmp-to-png` (BMP to PNG), `gif-to-png` (GIF to PNG),
+  `jpg-to-png` (JPG to PNG), `jpg-to-webp` (JPG to WebP),
+  `png-to-jpg` (PNG to JPG), `png-to-webp` (PNG to WebP),
+  `webp-to-jpg` (WebP to JPG) and `webp-to-png` (WebP to PNG). Every page is
+  in Images with original keywords, how-to steps and FAQs.
+- **Locks:** only the `format` field is locked, through the existing versioned
+  preset schema: `jpeg` for the AVIF/JPG/PNG/WebP-to-JPG pages, `png` for the
+  AVIF-to-PNG, BMP/GIF/JPG/WebP-to-PNG pages, and `webp` for the
+  JPG/PNG-to-WebP pages. The original `image-convert` preset and the shared
+  `format`/`quality` fields, defaults and `legacyOptions` are unchanged; the
+  host stays `runsIn: "main"` and single-image.
+- **Behavior:** `conversionPlan` fixes the output name, MIME type, quality
+  fraction and background per format. PNG and WebP keep transparency; every
+  JPEG output fills the canvas white first, so a transparent PNG or a GIF
+  frame composites onto white. `bmp` joins the accepted extensions. A GIF
+  conversion uses the first frame only, and its copy says so. AVIF decoding is
+  a browser capability, so a failed AVIF decode returns an explicit notice
+  naming the browser limit instead of a generic unreadable-file error. The
+  CSV `multiple_files` hint is intentionally not adopted: copy on every new
+  page states that one image is converted per run.
+- **Tests:** `image-convert.test.ts` has **12** cases: the legacy fields,
+  defaults, port, quality/naming maths and legacy option mapping; all ten
+  inventory names, categories, locks and default values; conflicting raw
+  format values losing to every lock; copy/description/keyword/FAQ/how-to
+  contracts plus the white, first-frame and browser-support wording; PNG, JPG
+  and WebP plans; and representative PNG-to-JPG, JPG-to-PNG and PNG-to-WebP
+  runs with a fake canvas, including the white fill and encode MIME/quality.
+  A fourth pipeline case stubs a failed AVIF decode and asserts the
+  user-facing notice.
+- **E2E:** `e2e/pages.spec.ts` now covers all **198** generated pages,
+  including the ten new tool pages. `e2e/jobs.spec.ts` adds one representative
+  preset run: `/tools/png-to-jpg` converts the PNG sample, reports
+  `Converted sample.png (19.6 KB) to JPG (12.6 KB).`, downloads `sample.jpg`
+  and the bytes start with `ffd8ff`. `apps/web/src/Catalog.test.ts` moves its
+  exact generated tool count from 176 to 186.
+- **Catalog progression:** `pnpm run catalog` printed **198 pages · 186 tools
+  · 142 implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check`
+  printed the same. `pnpm run catalog:coverage --summary` now reports
+  `185 live · 378 uncovered`, status `preset 181 · compatibility 4 · host 45
+  · new 333 · missing 0`, ledger `563 = 185 + 378` and
+  `198 = 186 tools + 12 recipes`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/image-convert
+  # 1 file, 12 tests passed
+
+  pnpm e2e e2e/pages.spec.ts
+  # 198 passed (24.2s)
+
+  pnpm e2e e2e/jobs.spec.ts -g "PNG to JPG"
+  # 1 passed (22.9s)
+
+  pnpm run catalog:check
+  # pages 198 · implementations 142 · legacy 0 · recipes 12
+  pnpm run catalog:coverage --check
+  # 185 live · 378 uncovered; ledger balanced
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  # The e2e build audited 221 prerender paths (186 tools, 12 recipes,
+  # 14 categories), 891 JS chunks and 440 HTML pages; entry 18.9 KB gzip
+  # (budget 20 KB); home 77.2 KB (budget 120 KB); image-convert chunk
+  # 1.64 kB raw / 0.99 kB gzip (budget 60 KB); static export audit passed.
+
+  pnpm check
+  # 15/15 typecheck tasks passed; lint and both guards passed with warnings
+  # only; 20/20 test tasks: toolkit 85, recipes 2, flow 35, machines 22,
+  # tools 1,015, web 183, catalog 37 = 1,379 passed.
+  ```
+
+- **Deferred:** the remaining Phase 8.2 groups, full batch sign-off, the
+  bundle audit after 100 new pages and any new chain recipe are untouched.
+  The working tree was clean before this group and is clean after the commit.

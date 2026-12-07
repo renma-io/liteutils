@@ -280,6 +280,25 @@ test("image converter converts the sample and downloads WebP", async ({ page }) 
   expect(bytes.subarray(8, 12).toString()).toBe("WEBP")
 })
 
+test("the PNG to JPG preset locks the format and downloads a JPEG", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/png-to-jpg")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("640 × 420")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId("job-result")).toContainText("Converted sample.png")
+  await expect(page.getByTestId("job-result")).toContainText("to JPG")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("sample.jpg")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample.jpg"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 3).toString("hex")).toBe("ffd8ff")
+})
+
 test("image compressor writes a smaller sample and downloads it", async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto("/tools/image-compress")

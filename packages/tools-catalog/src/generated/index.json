@@ -137,6 +137,72 @@
     }
   },
   {
+    "slug": "avif-to-jpg",
+    "name": "AVIF to JPG",
+    "description": "Convert an AVIF photo to JPG, the format almost every app can open, with transparency flattened onto white.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "avif to jpg",
+      "avif to jpeg",
+      "convert avif",
+      "avif converter",
+      "image format converter"
+    ],
+    "icon": "shuffle",
+    "kind": "job",
+    "impl": "image-convert",
+    "primaryAction": "Convert",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "avif-to-png",
+    "name": "AVIF to PNG",
+    "description": "Convert an AVIF photo to lossless PNG with the original dimensions and any transparency preserved.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "avif to png",
+      "convert avif",
+      "avif converter",
+      "avif to png online",
+      "lossless image converter"
+    ],
+    "icon": "shuffle",
+    "kind": "job",
+    "impl": "image-convert",
+    "primaryAction": "Convert",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "baking-pan-converter",
     "name": "Pan Match",
     "description": "Match a round or square baking pan by area and volume and find its closest equivalent size.",
@@ -345,6 +411,39 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "bmp-to-png",
+    "name": "BMP to PNG",
+    "description": "Turn an uncompressed BMP bitmap into a smaller, web-friendly PNG without changing its pixels.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "bmp to png",
+      "bitmap converter",
+      "convert bmp",
+      "bmp image",
+      "lossless image conversion"
+    ],
+    "icon": "shuffle",
+    "kind": "job",
+    "impl": "image-convert",
+    "primaryAction": "Convert",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
@@ -1459,6 +1558,39 @@
     }
   },
   {
+    "slug": "gif-to-png",
+    "name": "GIF to PNG",
+    "description": "Convert the first frame of a GIF into a still PNG with its colours and transparency intact.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "gif to png",
+      "convert gif",
+      "gif frame",
+      "gif to image",
+      "animated gif converter"
+    ],
+    "icon": "shuffle",
+    "kind": "job",
+    "impl": "image-convert",
+    "primaryAction": "Convert",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
     "slug": "gradient-generator",
     "name": "Gradient Generator",
     "description": "Build linear, radial and conic CSS gradients from color stops, with a copy-ready background declaration.",
@@ -2108,6 +2240,66 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "jpg-to-png",
+    "name": "JPG to PNG",
+    "description": "Convert a JPG photo to lossless PNG for editing, without adding another round of quality loss.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "jpg to png",
+      "jpeg to png",
+      "convert jpg",
+      "jpg converter",
+      "lossless image conversion"
+    ],
+    "icon": "shuffle",
+    "kind": "job",
+    "impl": "image-convert",
+    "primaryAction": "Convert",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "jpg-to-webp",
+    "name": "JPG to WebP",
+    "description": "Convert a JPG photo to WebP for a smaller file at the quality you choose.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["jpg to webp", "jpeg to webp", "convert jpg", "webp converter", "compress image"],
+    "icon": "shuffle",
+    "kind": "job",
+    "impl": "image-convert",
+    "primaryAction": "Convert",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
@@ -3129,6 +3321,72 @@
       "out": {
         "type": "text",
         "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "png-to-jpg",
+    "name": "PNG to JPG",
+    "description": "Convert a PNG to JPG and flatten transparent pixels onto a clean white background.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "png to jpg",
+      "png to jpeg",
+      "convert png",
+      "jpg converter",
+      "flatten transparency"
+    ],
+    "icon": "shuffle",
+    "kind": "job",
+    "impl": "image-convert",
+    "primaryAction": "Convert",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "png-to-webp",
+    "name": "PNG to WebP",
+    "description": "Convert a PNG to WebP, keeping transparency while making the file smaller.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "png to webp",
+      "convert png",
+      "webp converter",
+      "compress png",
+      "transparent image"
+    ],
+    "icon": "shuffle",
+    "kind": "job",
+    "impl": "image-convert",
+    "primaryAction": "Convert",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
       }
     }
   },
@@ -4932,6 +5190,66 @@
       }
     },
     "steps": ["image-resize", "image-convert"]
+  },
+  {
+    "slug": "webp-to-jpg",
+    "name": "WebP to JPG",
+    "description": "Convert a WebP image to JPG for older editors, printers and upload forms that need it.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": ["webp to jpg", "webp to jpeg", "convert webp", "webp converter", "jpg export"],
+    "icon": "shuffle",
+    "kind": "job",
+    "impl": "image-convert",
+    "primaryAction": "Convert",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "webp-to-png",
+    "name": "WebP to PNG",
+    "description": "Convert a WebP image to lossless PNG with transparency and every decoded pixel kept.",
+    "category": "images",
+    "alsoIn": [],
+    "keywords": [
+      "webp to png",
+      "convert webp",
+      "webp converter",
+      "lossless image conversion",
+      "transparent image"
+    ],
+    "icon": "shuffle",
+    "kind": "job",
+    "impl": "image-convert",
+    "primaryAction": "Convert",
+    "accepts": ["image", "svg"],
+    "acceptsMin": 1,
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "files",
+        "tokens": ["image", "svg"],
+        "arity": "one"
+      },
+      "out": {
+        "type": "files",
+        "tokens": ["image"],
+        "arity": "one"
+      }
+    }
   },
   {
     "slug": "word-count",
