@@ -69,7 +69,7 @@ existing design tokens from `apps/web/src/styles.css` (`ink`, `ink-2..4`,
 
 **Home `/`**, top to bottom:
 
-1. One-line H1 plus a large search field that opens the palette.
+1. The H1 statement (tool, recipe, stack) with the privacy stamp, plus a large search field that opens the palette.
 2. **Universal drop** card: "Drop any file". It accepts any file, sniffs it
    with `MagicSniffer`, matches it with `ToolMatcher` against the index's
    `accepts`, and shows up to 8 suggested tool pages as buttons. Choosing one

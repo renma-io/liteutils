@@ -230,26 +230,30 @@ export const HomePage = <Msg>(h: Html.H<Msg>, props: HomePageProps<Msg>) =>
         "hero flex flex-col gap-8 border-b border-hairline pb-10 pt-2 sm:pb-12 lg:flex-row lg:items-start lg:justify-between",
       )
       .children(
-        h.div.class("flex max-w-[780px] flex-col gap-5").children(
+        h.div.class("flex max-w-[1040px] flex-col gap-5").children(
           h.p
             .class("m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3")
             .children(
               `A local-first desk · ${TOOL_INDEX.length} tools · recipes · stacks · no uploads`,
             ),
           h.h1
-            .class(
-              "max-w-[16ch] text-4xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-6xl",
-            )
+            .class("hero-statement")
             .children(
-              "Put it on the desk. ",
               h.span
-                .class("hero-accent text-brand underline decoration-2 underline-offset-4")
-                .children("One tool, a recipe, or a stack."),
+                .class("hero-line")
+                .children("Pick a ", h.span.class("hero-mark").children("tool"), ","),
+              h.span
+                .class("hero-line")
+                .children("chain a ", h.span.class("hero-mark").children("recipe"), ","),
+              h.span
+                .class("hero-line")
+                .children("or ", h.span.class("hero-mark").children("stack"), " a batch."),
             ),
           h.p
-            .class("max-w-[62ch] text-base leading-relaxed text-ink-2 sm:text-lg")
+            .class("hero-stamp")
             .children(
-              "Pick a tool for one job, chain tools into a recipe that runs as one, or stack a batch of files and let them run in the background. Every byte stays on your device.",
+              Icon(h, "lock", "size-3.5"),
+              h.span.children("Every byte stays on your device."),
             ),
           h.div.class("flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center").children(
             h.button
