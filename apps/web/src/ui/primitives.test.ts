@@ -114,11 +114,11 @@ describe("UI primitives", () => {
 
       assert.isTrue(html.includes('aria-label="Switch theme"'))
       assert.isTrue(html.includes('title="Switch between light and dark"'))
-      assert.isTrue(html.includes("size-11"))
+      assert.isTrue(html.includes("icon-btn-lg"))
       assert.isTrue(html.includes("disabled"))
       assert.isTrue(html.includes("data-disabled"))
-      assert.isTrue(html.includes("rounded-full"))
-      assert.isTrue(html.includes("bg-ok/10"))
+      assert.isTrue(html.includes("badge-pill"))
+      assert.isTrue(html.includes("badge-success"))
       assert.isTrue(html.includes("<section"))
       assert.isTrue(html.includes("Card body"))
       assert.isTrue(html.includes("Drop files"))
@@ -132,7 +132,7 @@ describe("UI primitives", () => {
 
       scene
         .expect(HtmlLocator.role("button", { name: "Run" }))
-        .toHaveAttribute("class", /bg-accent/)
+        .toHaveAttribute("class", /btn-primary/)
         .click(HtmlLocator.role("button", { name: "Run" }))
         .expect(HtmlLocator.role("status"))
         .toHaveText("presses 1")
@@ -160,16 +160,16 @@ describe("UI primitives", () => {
 
   it("composes variant classes without dropping the shared base", () => {
     const primary = buttonClassName({ variant: "primary", size: "lg" })
-    assert.isTrue(primary.includes("bg-accent"))
-    assert.isTrue(primary.includes("h-11"))
+    assert.isTrue(primary.includes("btn-primary"))
+    assert.isTrue(primary.includes("btn-lg"))
     assert.isFalse(primary.includes("border-hairline"))
 
     const compact = buttonClassName({ shape: "compact", block: true })
-    assert.isTrue(compact.includes("rounded-md"))
+    assert.isTrue(compact.includes("btn-compact"))
     assert.isTrue(compact.includes("w-full"))
-    assert.isTrue(iconButtonClassName({ size: "lg" }).includes("size-11"))
-    assert.isTrue(badgeClassName({ tone: "danger", shape: "pill" }).includes("rounded-full"))
-    assert.isTrue(cardClassName({ variant: "interactive" }).includes("hover:shadow-pop"))
+    assert.isTrue(iconButtonClassName({ size: "lg" }).includes("icon-btn-lg"))
+    assert.isTrue(badgeClassName({ tone: "danger", shape: "pill" }).includes("badge-pill"))
+    assert.isTrue(cardClassName({ variant: "interactive" }).includes("card-interactive"))
   })
 
   it.effect("keeps an unnamed icon button out of the page", () =>

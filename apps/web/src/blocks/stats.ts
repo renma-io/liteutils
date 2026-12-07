@@ -7,19 +7,19 @@ import { monoClass, toneValue } from "./shared.ts"
 export const StatsBlockView = <Msg>(h: Html.H<Msg>, block: StatsBlock, key: string) =>
   h.div
     .key(key)
-    .class("rounded-[var(--radius-field)] border border-hairline bg-card-2 p-4")
+    .class("result-stats")
     .attr("data-block-kind", "stats")
     .children(
-      h.dl.class("grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3").children(
+      h.dl.class("result-stats-grid").children(
         ...block.items.map((item, index) =>
           h.div
             .key(`${key}-${index}`)
-            .class("flex min-w-0 flex-col gap-1 border-b border-hairline pb-2")
+            .class("result-stat")
             .children(
-              h.dt.class("m-0 text-xs text-ink-3").children(item.label),
-              h.dd.class("m-0 flex min-w-0 flex-wrap items-center gap-2").children(
+              h.dt.class("result-stat-label").children(item.label),
+              h.dd.class("result-stat-value").children(
                 h.span
-                  .class(`min-w-0 break-words ${monoClass} ${toneValue(item.tone)}`)
+                  .class(`result-stat-number ${monoClass} ${toneValue(item.tone)}`)
                   .children(item.value),
                 CopyButton(h, {
                   key: `${key}-copy-${index}`,
@@ -32,7 +32,7 @@ export const StatsBlockView = <Msg>(h: Html.H<Msg>, block: StatsBlock, key: stri
               ),
               item.caption === undefined
                 ? null
-                : h.p.class("m-0 text-[11px] text-ink-3").children(item.caption),
+                : h.p.class("result-stat-caption").children(item.caption),
             ),
         ),
       ),

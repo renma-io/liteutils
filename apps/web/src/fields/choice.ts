@@ -6,6 +6,7 @@ import type { ChoiceField } from "@liteutils/toolkit"
 import { issueAt, rawValue } from "./model.ts"
 import {
   errorClass,
+  controlId,
   fieldAttrs,
   fieldShell,
   hintClass,
@@ -94,35 +95,41 @@ const SelectChoice = Html.component({
                 h.props.error === undefined
                   ? null
                   : field.error(h.div.class(errorClass))?.children(h.props.error),
+                // The list can hold a hundred units. Draw it when the popup
+                // opens (always in the browser) instead of in every static
+                // page: the trigger alone is enough to read and operate the
+                // field, and options still keyboard-navigate once mounted.
                 select.positioner(h.div.class("z-50 m-0 border-0 bg-transparent p-0")).children(
-                  select
-                    .popup(
-                      h.div
-                        .class(
-                          "max-h-72 min-w-[var(--anchor-width)] overflow-auto rounded-[var(--radius-field)] border border-hairline bg-card p-1 shadow-[var(--shadow-pop)]",
+                  model.open
+                    ? select
+                        .popup(
+                          h.div
+                            .class(
+                              "max-h-72 min-w-[var(--anchor-width)] overflow-auto rounded-[var(--radius-field)] border border-hairline bg-card p-1 shadow-[var(--shadow-pop)]",
+                            )
+                            .attr("data-field-select", h.props.path),
                         )
-                        .attr("data-field-select", h.props.path),
-                    )
-                    .children(
-                      ...h.props.options.map((option) =>
-                        select
-                          .item({
-                            element: h.div.class(
-                              "flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm text-ink-2 data-[highlighted]:bg-surface data-[selected]:text-ink",
-                            ),
-                            value: option.value,
-                          })
-                          .children(
-                            select.itemText(h.div).children(option.label),
+                        .children(
+                          ...h.props.options.map((option) =>
                             select
-                              .itemIndicator({
-                                element: h.span.class("text-accent"),
+                              .item({
+                                element: h.div.class(
+                                  "flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm text-ink-2 data-[highlighted]:bg-surface data-[selected]:text-ink",
+                                ),
                                 value: option.value,
                               })
-                              ?.children("✓"),
+                              .children(
+                                select.itemText(h.div).children(option.label),
+                                select
+                                  .itemIndicator({
+                                    element: h.span.class("text-accent"),
+                                    value: option.value,
+                                  })
+                                  ?.children("✓"),
+                              ),
                           ),
-                      ),
-                    ),
+                        )
+                    : null,
                 ),
               ),
         }),
@@ -163,7 +170,11 @@ export const ChoiceControl = <Msg>(h: Html.H<Msg>, options: ChoiceOptions<Msg>) 
   const chips = control === "chips"
   return Field(h, {
     key: options.path,
-    props: { described: options.spec.hint !== undefined, invalid: issue !== undefined },
+    props: {
+      id: controlId(options.path),
+      described: options.spec.hint !== undefined,
+      invalid: issue !== undefined,
+    },
     view: (field) =>
       ToggleGroup(h, {
         props: { value: selected, items, disabled: field.disabled },
@@ -176,29 +187,19 @@ export const ChoiceControl = <Msg>(h: Html.H<Msg>, options: ChoiceOptions<Msg>) 
             .root(field.group(h.div.class(fieldShell)).attrs(fieldAttrs("choice", options.path)))
             .children(
               field.legend(h.legend.class(labelClass)).children(options.spec.label),
-              h.div
-                .class(
-                  chips
-                    ? "flex flex-wrap gap-1.5"
-                    : "inline-flex w-fit flex-wrap gap-0.5 rounded-[var(--radius-field)] border border-hairline bg-surface p-0.5",
-                )
-                .children(
-                  ...options.spec.options.map((option) =>
-                    group
-                      .item({
-                        element: field
-                          .member(h.button)
-                          .class(
-                            chips
-                              ? "h-8 rounded-full border border-hairline bg-card px-3 text-xs font-medium text-ink-2 transition-colors hover:border-hairline-2 hover:text-ink aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
-                              : "h-8 rounded-md px-3 text-sm font-medium text-ink-2 transition-colors aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-sm",
-                          )
-                          .attr("type", "button"),
-                        value: option.value,
-                      })
-                      .children(option.label),
-                  ),
+              h.div.class(chips ? "chip-group" : "segment-group").children(
+                ...options.spec.options.map((option) =>
+                  group
+                    .item({
+                      element: field
+                        .member(h.button)
+                        .class(chips ? "chip-btn" : "segment-btn")
+                        .attr("type", "button"),
+                      value: option.value,
+                    })
+                    .children(option.label),
                 ),
+              ),
               options.spec.hint === undefined
                 ? null
                 : field.description(h.p.class(hintClass)).children(options.spec.hint),

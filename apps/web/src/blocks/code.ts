@@ -53,18 +53,17 @@ export const CodeBlockView = Html.component({
   view: (h, model) => {
     const language = h.props.language
     const lines = h.props.code.split(/\r?\n/)
-    const wrapClass = model.wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre"
     return h.div
       .class(surfaceClass)
       .attr("data-block-kind", "code")
       .children(
         h.div.class(headerClass).children(
           h.p
-            .class("m-0 flex items-center gap-2 font-medium text-ink-2")
+            .class("result-code-title")
             .children(
               languageLabel(language),
               h.span
-                .class("font-mono text-[10px] font-normal text-ink-3")
+                .class("result-code-count")
                 .children(`${lines.length} ${lines.length === 1 ? "line" : "lines"}`),
             ),
           h.div.class(actionRowClass).children(
@@ -106,21 +105,19 @@ export const CodeBlockView = Html.component({
                 }),
           ),
         ),
-        h.div.class("max-h-96 overflow-auto p-0").children(
-          h.ol.class("m-0 grid w-max min-w-full list-none gap-0 p-0 py-2").children(
+        h.div.class("result-code-scroll").children(
+          h.ol.class("result-code-lines").children(
             ...lines.map((line, index) =>
               h.li
                 .key(String(index))
-                .class("grid grid-cols-[3rem_minmax(0,1fr)] items-start px-2")
+                .class("result-code-line")
                 .children(
                   h.span
-                    .class(
-                      "select-none pr-3 text-right font-mono text-[11px] leading-relaxed text-ink-4",
-                    )
+                    .class("result-code-gutter")
                     .attr("aria-hidden", "true")
                     .children(String(index + 1)),
                   h.code
-                    .class(`block min-w-0 rounded px-1 text-ink ${monoClass} ${wrapClass}`)
+                    .class(model.wrap ? "result-code-text is-wrapped" : "result-code-text")
                     .children(line.length === 0 ? "\u00a0" : line),
                 ),
             ),

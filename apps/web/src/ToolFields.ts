@@ -26,7 +26,7 @@ const hexOf = (value: string): string => {
   return "#000000"
 }
 
-const TextControl = <Msg,>(
+const TextControl = <Msg>(
   h: Html.H<Msg>,
   spec: ToolField,
   value: string,
@@ -36,22 +36,20 @@ const TextControl = <Msg,>(
     key: spec.id,
     props: { described: spec.hint !== undefined },
     view: (field) =>
-      field
-        .root(h.div.class(fieldShell))
-        .children(
-          field.label(h.label.class("text-sm font-medium text-ink")).children(spec.label),
-          Input(h, {
-            element: field.control(h.input),
-            props: { value },
-            onUpdate: ({ value: next }) => onChange(next),
-          })
-            .class(inputClass)
-            .attr("placeholder", spec.placeholder),
-          spec.hint === undefined ? null : field.description(h.p).children(spec.hint),
-        ),
+      field.root(h.div.class(fieldShell)).children(
+        field.label(h.label.class("text-sm font-medium text-ink")).children(spec.label),
+        Input(h, {
+          element: field.control(h.input),
+          props: { value },
+          onUpdate: ({ value: next }) => onChange(next),
+        })
+          .class(inputClass)
+          .attr("placeholder", spec.placeholder),
+        spec.hint === undefined ? null : field.description(h.p).children(spec.hint),
+      ),
   })
 
-const TextareaControl = <Msg,>(
+const TextareaControl = <Msg>(
   h: Html.H<Msg>,
   spec: ToolField,
   value: string,
@@ -61,23 +59,21 @@ const TextareaControl = <Msg,>(
     key: spec.id,
     props: { described: spec.hint !== undefined },
     view: (field) =>
-      field
-        .root(h.div.class(fieldShell))
-        .children(
-          field.label(h.label.class("text-sm font-medium text-ink")).children(spec.label),
-          field
-            .control(h.textarea)
-            .class(
-              "min-h-24 w-full resize-y rounded-[var(--radius-field)] border border-hairline bg-card px-3 py-2.5 font-mono text-sm leading-relaxed text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-accent focus:ring-2 focus:ring-accent/25",
-            )
-            .attr("placeholder", spec.placeholder)
-            .value(value)
-            .on("input", ({ value: next }) => onChange(next)),
-          spec.hint === undefined ? null : field.description(h.p).children(spec.hint),
-        ),
+      field.root(h.div.class(fieldShell)).children(
+        field.label(h.label.class("text-sm font-medium text-ink")).children(spec.label),
+        field
+          .control(h.textarea)
+          .class(
+            "min-h-24 w-full resize-y rounded-[var(--radius-field)] border border-hairline bg-card px-3 py-2.5 font-mono text-sm leading-relaxed text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-accent focus:ring-2 focus:ring-accent/25",
+          )
+          .attr("placeholder", spec.placeholder)
+          .value(value)
+          .on("input", ({ value: next }) => onChange(next)),
+        spec.hint === undefined ? null : field.description(h.p).children(spec.hint),
+      ),
   })
 
-const NumberControl = <Msg,>(
+const NumberControl = <Msg>(
   h: Html.H<Msg>,
   spec: ToolField,
   value: string,
@@ -102,27 +98,39 @@ const NumberControl = <Msg,>(
           Committed: () => undefined,
         },
         view: (numberField) =>
-          numberField.root(field.root(h.div.class(fieldShell))).children(
-            field.label(h.label.class("text-sm font-medium text-ink")).children(spec.label),
-            h.div.class("relative flex items-center").children(
-              numberField.group(h.div.class("relative flex w-full items-center")).children(
-                numberField.decrement({ element: h.button.class(`${stepButton} left-1`) }).children("−"),
-                numberField.input(field.control(h.input.class(`${inputClass} text-center`))),
-                numberField.increment({ element: h.button.class(`${stepButton} right-1`) }).children("+"),
-              ),
-              spec.unit === undefined
-                ? null
-                : h.span
-                    .class("pointer-events-none absolute right-11 font-mono text-[11px] text-ink-3")
-                    .children(spec.unit),
+          numberField
+            .root(field.root(h.div.class(fieldShell)))
+            .children(
+              field.label(h.label.class("text-sm font-medium text-ink")).children(spec.label),
+              h.div
+                .class("relative flex items-center")
+                .children(
+                  numberField
+                    .group(h.div.class("relative flex w-full items-center"))
+                    .children(
+                      numberField
+                        .decrement({ element: h.button.class(`${stepButton} left-1`) })
+                        .children("−"),
+                      numberField.input(field.control(h.input.class(`${inputClass} text-center`))),
+                      numberField
+                        .increment({ element: h.button.class(`${stepButton} right-1`) })
+                        .children("+"),
+                    ),
+                  spec.unit === undefined
+                    ? null
+                    : h.span
+                        .class(
+                          "pointer-events-none absolute right-11 font-mono text-[11px] text-ink-3",
+                        )
+                        .children(spec.unit),
+                ),
+              spec.hint === undefined ? null : field.description(h.p).children(spec.hint),
             ),
-            spec.hint === undefined ? null : field.description(h.p).children(spec.hint),
-          ),
       }),
   })
 }
 
-const RangeControl = <Msg,>(
+const RangeControl = <Msg>(
   h: Html.H<Msg>,
   spec: ToolField,
   value: string,
@@ -144,12 +152,14 @@ const RangeControl = <Msg,>(
         },
         view: (slider) =>
           slider.root(field.group(h.div.class("flex flex-col gap-1.5"))).children(
-            h.div.class("flex items-baseline justify-between gap-2").children(
-              field.legend(h.legend.class("text-sm font-medium text-ink")).children(spec.label),
-              h.span
-                .class("font-mono text-xs tabular-nums text-ink-3")
-                .children(`${value}${spec.unit ?? ""}`),
-            ),
+            h.div
+              .class("flex items-baseline justify-between gap-2")
+              .children(
+                field.legend(h.legend.class("text-sm font-medium text-ink")).children(spec.label),
+                h.span
+                  .class("font-mono text-xs tabular-nums text-ink-3")
+                  .children(`${value}${spec.unit ?? ""}`),
+              ),
             slider.control(h.div.class("relative flex h-6 items-center")).children(
               slider
                 .track(h.div.class("relative h-1.5 w-full rounded-full bg-surface-2"))
@@ -175,7 +185,7 @@ const RangeControl = <Msg,>(
   })
 }
 
-const SelectControl = <Msg,>(
+const SelectControl = <Msg>(
   h: Html.H<Msg>,
   spec: ToolField,
   value: string,
@@ -197,24 +207,16 @@ const SelectControl = <Msg,>(
           view: (group) =>
             group.root(field.group(h.div.class("flex flex-col gap-1.5"))).children(
               field.legend(h.legend.class("text-sm font-medium text-ink")).children(spec.label),
-              h.div
-                .class(
-                  "inline-flex w-fit flex-wrap gap-0.5 rounded-[var(--radius-field)] border border-hairline bg-surface p-0.5",
-                )
-                .children(
-                  ...options.map((option) =>
-                    group
-                      .item({
-                        element: h.button
-                          .class(
-                            "h-8 rounded-md px-3 text-sm font-medium text-ink-2 transition-colors aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-sm",
-                          )
-                          .attr("type", "button"),
-                        value: option.value,
-                      })
-                      .children(option.label),
-                  ),
+              h.div.class("segment-group").children(
+                ...options.map((option) =>
+                  group
+                    .item({
+                      element: h.button.class("segment-btn").attr("type", "button"),
+                      value: option.value,
+                    })
+                    .children(option.label),
                 ),
+              ),
               spec.hint === undefined ? null : field.description(h.p).children(spec.hint),
             ),
         }),
@@ -224,26 +226,24 @@ const SelectControl = <Msg,>(
     key: spec.id,
     props: { described: spec.hint !== undefined },
     view: (field) =>
-      field
-        .root(h.div.class(fieldShell))
-        .children(
-          field.label(h.label.class("text-sm font-medium text-ink")).children(spec.label),
-          field
-            .control(h.select)
-            .class(`${inputClass} appearance-none pr-8`)
-            .value(value)
-            .on("change", ({ value: next }) => onChange(next))
-            .children(
-              ...options.map((option) =>
-                h.option.key(option.value).attr("value", option.value).children(option.label),
-              ),
+      field.root(h.div.class(fieldShell)).children(
+        field.label(h.label.class("text-sm font-medium text-ink")).children(spec.label),
+        field
+          .control(h.select)
+          .class(`${inputClass} appearance-none pr-8`)
+          .value(value)
+          .on("change", ({ value: next }) => onChange(next))
+          .children(
+            ...options.map((option) =>
+              h.option.key(option.value).attr("value", option.value).children(option.label),
             ),
-          spec.hint === undefined ? null : field.description(h.p).children(spec.hint),
-        ),
+          ),
+        spec.hint === undefined ? null : field.description(h.p).children(spec.hint),
+      ),
   })
 }
 
-const CheckboxControl = <Msg,>(
+const CheckboxControl = <Msg>(
   h: Html.H<Msg>,
   spec: ToolField,
   value: string,
@@ -259,12 +259,14 @@ const CheckboxControl = <Msg,>(
           "flex cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-field)] border border-hairline bg-card px-3 py-2",
         )
         .children(
-          h.span.class("flex min-w-0 flex-col").children(
-            h.span.class("text-sm font-medium text-ink").children(spec.label),
-            spec.hint === undefined
-              ? null
-              : h.span.class("text-xs text-ink-3").children(spec.hint),
-          ),
+          h.span
+            .class("flex min-w-0 flex-col")
+            .children(
+              h.span.class("text-sm font-medium text-ink").children(spec.label),
+              spec.hint === undefined
+                ? null
+                : h.span.class("text-xs text-ink-3").children(spec.hint),
+            ),
           parts
             .root(
               h.button
@@ -286,7 +288,7 @@ const CheckboxControl = <Msg,>(
   })
 }
 
-const ColorControl = <Msg,>(
+const ColorControl = <Msg>(
   h: Html.H<Msg>,
   spec: ToolField,
   value: string,
@@ -296,31 +298,29 @@ const ColorControl = <Msg,>(
     key: spec.id,
     props: { described: spec.hint !== undefined },
     view: (field) =>
-      field
-        .root(h.div.class(fieldShell))
-        .children(
-          field.label(h.label.class("text-sm font-medium text-ink")).children(spec.label),
-          h.div.class("flex items-center gap-2").children(
-            h.input
-              .class(
-                "size-10 shrink-0 cursor-pointer rounded-[var(--radius-field)] border border-hairline bg-card p-1",
-              )
-              .attr("type", "color")
-              .attr("aria-label", `${spec.label} picker`)
-              .value(hexOf(value))
-              .on("input", ({ value: next }) => onChange(next)),
-            Input(h, {
-              element: field.control(h.input),
-              props: { value },
-              onUpdate: ({ value: next }) => onChange(next),
-            }).class(`${inputClass} font-mono uppercase`),
-          ),
-          spec.hint === undefined ? null : field.description(h.p).children(spec.hint),
+      field.root(h.div.class(fieldShell)).children(
+        field.label(h.label.class("text-sm font-medium text-ink")).children(spec.label),
+        h.div.class("flex items-center gap-2").children(
+          h.input
+            .class(
+              "size-10 shrink-0 cursor-pointer rounded-[var(--radius-field)] border border-hairline bg-card p-1",
+            )
+            .attr("type", "color")
+            .attr("aria-label", `${spec.label} picker`)
+            .value(hexOf(value))
+            .on("input", ({ value: next }) => onChange(next)),
+          Input(h, {
+            element: field.control(h.input),
+            props: { value },
+            onUpdate: ({ value: next }) => onChange(next),
+          }).class(`${inputClass} font-mono uppercase`),
         ),
+        spec.hint === undefined ? null : field.description(h.p).children(spec.hint),
+      ),
   })
 
 /** One catalog field, rendered with the best control for its type. */
-export const ToolFieldView = <Msg,>(
+export const ToolFieldView = <Msg>(
   h: Html.H<Msg>,
   spec: ToolField,
   value: string,

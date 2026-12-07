@@ -24,28 +24,28 @@ export interface ButtonClassNameOptions {
   readonly className?: string | undefined
 }
 
-const base = Html.classNames(
-  "inline-flex items-center justify-center gap-2 font-medium no-underline",
-  "transition-colors disabled:cursor-not-allowed disabled:opacity-45",
-)
+// Semantic classes keep the repetitive design system out of every static
+// page. The declarations live in styles.css; these names stay stable for
+// tests and for links dressed as buttons.
+const base = "btn"
 
 const sizes: Readonly<Record<ButtonSize, string>> = {
-  sm: "h-8 px-2 text-xs",
-  md: "h-9 px-3 text-sm",
-  lg: "h-11 px-4 text-sm",
+  sm: "btn-sm",
+  md: "btn-md",
+  lg: "btn-lg",
 }
 
 const shapes: Readonly<Record<ButtonShape, string>> = {
-  field: "rounded-[var(--radius-field)]",
-  compact: "rounded-md",
+  field: "btn-field",
+  compact: "btn-compact",
 }
 
 const variants: Readonly<Record<ButtonVariant, string>> = {
-  primary: "bg-accent text-white hover:bg-accent-2 disabled:bg-accent",
-  secondary: "border border-hairline bg-card text-ink-2 hover:bg-surface",
-  quiet: "text-ink-2 hover:bg-surface",
-  danger: "border border-bad/40 bg-card text-bad hover:bg-bad/5",
-  link: "text-accent underline-offset-2 hover:underline",
+  primary: "btn-primary",
+  secondary: "btn-secondary",
+  quiet: "btn-quiet",
+  danger: "btn-danger",
+  link: "btn-link",
 }
 
 /**

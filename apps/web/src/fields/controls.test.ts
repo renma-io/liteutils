@@ -62,9 +62,11 @@ describe("field controls", () => {
   it("keeps help text smaller than the label and names every control", async () => {
     const html = await Effect.runPromise(render)
 
-    expect(html).toContain("text-sm font-medium text-ink")
-    expect(html).toContain("text-xs leading-relaxed text-ink-3")
+    expect(html).toContain("field-label")
+    expect(html).toContain("field-hint")
     expect(html).toContain('name="quantity"')
+    expect(html).toMatch(/for="fld-[^"]+"/)
+    expect(html).not.toContain('for="_1b_')
     expect(html).toContain('name="quality"')
     expect(html).toContain('aria-label="Ink color picker"')
     expect(html).toContain('aria-label="Reorder Line 1"')

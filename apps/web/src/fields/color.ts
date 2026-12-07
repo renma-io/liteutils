@@ -4,7 +4,15 @@ import { Html } from "effect/ui/html"
 import { Field, Input, Slider } from "effect/ui/kit"
 import type { ColorField } from "@liteutils/toolkit"
 import { alphaOf, hexOf, issueAt, rawValue, withAlpha } from "./model.ts"
-import { errorClass, fieldAttrs, fieldShell, hintClass, inputClass, labelClass } from "./shared.ts"
+import {
+  errorClass,
+  controlId,
+  fieldAttrs,
+  fieldShell,
+  hintClass,
+  inputClass,
+  labelClass,
+} from "./shared.ts"
 import type { FieldRenderOptions } from "./types.ts"
 
 type ColorOptions<Msg> = FieldRenderOptions<Msg> & { readonly spec: ColorField }
@@ -105,7 +113,11 @@ export const ColorControl = <Msg>(h: Html.H<Msg>, options: ColorOptions<Msg>) =>
 
   return Field(h, {
     key: options.path,
-    props: { described: options.spec.hint !== undefined, invalid: issue !== undefined },
+    props: {
+      id: controlId(options.path),
+      described: options.spec.hint !== undefined,
+      invalid: issue !== undefined,
+    },
     view: (field) =>
       field.root(h.div.class(fieldShell).attrs(fieldAttrs("color", options.path))).children(
         field.legend(h.legend.class(labelClass)).children(options.spec.label),

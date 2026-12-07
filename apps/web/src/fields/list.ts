@@ -10,7 +10,7 @@ import {
   rowIds,
   updateListRow,
 } from "./model.ts"
-import { errorClass, fieldAttrs, hintClass, labelClass } from "./shared.ts"
+import { errorClass, controlId, fieldAttrs, hintClass, labelClass } from "./shared.ts"
 import type { FieldRenderer, FieldRenderOptions } from "./types.ts"
 
 type ListOptions<Msg> = FieldRenderOptions<Msg> & {
@@ -56,7 +56,11 @@ export const ListControl = <Msg>(h: Html.H<Msg>, options: ListOptions<Msg>) => {
 
   return Field(h, {
     key: options.path,
-    props: { described: options.spec.hint !== undefined, invalid: issue !== undefined },
+    props: {
+      id: controlId(options.path),
+      described: options.spec.hint !== undefined,
+      invalid: issue !== undefined,
+    },
     view: (field) =>
       field
         .root(h.div.class("flex flex-col gap-1.5").attrs(fieldAttrs("list", options.path)))

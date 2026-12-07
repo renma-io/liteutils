@@ -47,21 +47,15 @@ const activeSlugOf = (route: typeof AppRoute.Type): string | undefined =>
   route._tag === "Tool" ? route.params.slug : undefined
 
 const navLinkClass = (active: boolean): string =>
-  Html.classNames(
-    "flex min-h-9 items-center gap-2 rounded-[var(--radius-field)] px-2.5 text-sm no-underline transition-colors",
-    active
-      ? "bg-accent-soft font-semibold text-accent"
-      : "font-medium text-ink-2 hover:bg-surface hover:text-ink",
-  )
+  Html.classNames("nav-link", active ? "is-active" : "")
 
-const sectionLabelClass =
-  "m-0 px-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ink-3"
+const sectionLabelClass = "sidebar-section"
 
 const categoryIcon = (category: Category) => (isIconName(category.icon) ? category.icon : "folder")
 
 const categoryTile = <Msg>(h: Html.H<Msg>, category: Category) =>
   h.span
-    .class("grid size-6 shrink-0 place-items-center rounded-md border")
+    .class("sidebar-tile")
     .style({
       color: category.accent,
       background: `${category.accent}14`,
@@ -71,35 +65,23 @@ const categoryTile = <Msg>(h: Html.H<Msg>, category: Category) =>
 
 const searchButton = <Msg>(h: Html.H<Msg>, actions: SidebarActions<Msg>) =>
   h.button
-    .class(
-      Html.classNames(
-        "mt-3 flex min-h-10 w-full items-center gap-2 rounded-[var(--radius-field)] border border-hairline",
-        "bg-card px-2.5 text-sm text-ink-3 transition-colors hover:border-hairline-2 hover:text-ink",
-      ),
-    )
+    .class("sidebar-search")
     .attr("type", "button")
     .attr("data-testid", "sidebar-search")
     .on("click", actions.openSearch)
     .children(
       Icon(h, "search"),
       h.span.class("flex-1 text-left").children("Search tools"),
-      h.kbd
-        .class("rounded border border-hairline bg-surface px-1.5 py-0.5 font-mono text-[10px]")
-        .attr("aria-hidden", "true")
-        .children("⌘K"),
+      h.kbd.class("sidebar-kbd").attr("aria-hidden", "true").children("⌘K"),
     )
 
 const sidebarBrand = <Msg>(h: Html.H<Msg>) =>
   h.a
-    .class("inline-flex min-h-10 items-center gap-2 text-ink no-underline")
+    .class("sidebar-brand")
     .attr("href", "/")
     .children(
-      h.span
-        .class(
-          "grid size-8 place-items-center rounded-lg bg-brand text-sm font-semibold text-white",
-        )
-        .children("L"),
-      h.span.class("text-[17px] font-semibold tracking-tight").children("Liteutils"),
+      h.span.class("sidebar-brand-mark").children("L"),
+      h.span.class("sidebar-brand-name").children("Liteutils"),
     )
 
 const pwaRow = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) => {
@@ -108,12 +90,7 @@ const pwaRow = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) => {
         .class("flex items-center gap-1.5")
         .children(
           h.button
-            .class(
-              Html.classNames(
-                "flex min-h-8 flex-1 items-center gap-2 rounded-md border border-hairline",
-                "bg-card px-2 text-xs text-ink-2 transition-colors hover:bg-surface",
-              ),
-            )
+            .class("sidebar-notice")
             .attr("type", "button")
             .attr("data-update-app", "")
             .attr("aria-label", "Update available. Reload to apply the update.")
@@ -123,9 +100,7 @@ const pwaRow = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) => {
               h.span.children("Update available · reload"),
             ),
           h.button
-            .class(
-              "grid size-8 shrink-0 place-items-center rounded-md border border-hairline bg-card text-xs text-ink-3 hover:bg-surface hover:text-ink",
-            )
+            .class("sidebar-dismiss")
             .attr("type", "button")
             .attr("data-dismiss-update", "")
             .attr("aria-label", "Dismiss update notification")
@@ -140,12 +115,7 @@ const pwaRow = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) => {
       update,
       props.installAvailable
         ? h.button
-            .class(
-              Html.classNames(
-                "flex min-h-8 items-center gap-2 rounded-md border border-hairline",
-                "bg-card px-2 text-xs text-ink-2 transition-colors hover:bg-surface",
-              ),
-            )
+            .class("sidebar-notice")
             .attr("type", "button")
             .attr("data-install-app", "")
             .attr("aria-label", "Install app")
@@ -174,14 +144,7 @@ export const SidebarContent = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) =>
   const savedToolLink = (tool: CatalogTool, dataAttribute: string) =>
     h.a
       .key(tool.slug)
-      .class(
-        Html.classNames(
-          "flex min-h-7 items-center rounded-md px-2 text-[13px] no-underline",
-          tool.slug === activeSlug
-            ? "bg-accent-soft font-semibold text-accent"
-            : "text-ink-3 hover:bg-surface hover:text-ink",
-        ),
-      )
+      .class("sidebar-saved-link")
       .attr("href", toolHref(tool.slug))
       .attr("aria-current", tool.slug === activeSlug ? "page" : undefined)
       .attr(dataAttribute, tool.slug)
@@ -205,13 +168,11 @@ export const SidebarContent = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) =>
         link(href, label, icon, props.route._tag === label),
         tools.length === 0
           ? null
-          : h.div.class("mb-1 ml-5 flex flex-col border-l border-hairline pl-2").children(
+          : h.div.class("sidebar-personal-list").children(
               ...tools.map((tool) => savedToolLink(tool, dataAttribute)),
               total > tools.length
                 ? h.a
-                    .class(
-                      "flex min-h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-accent no-underline hover:bg-surface",
-                    )
+                    .class("sidebar-all-link")
                     .attr("href", href)
                     .on("click", props.closeMobile)
                     .children(`All ${total}`, Icon(h, "arrow-right", "size-3"))
@@ -316,14 +277,7 @@ export const SidebarContent = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) =>
               .class("flex flex-col")
               .children(
                 h.a
-                  .class(
-                    Html.classNames(
-                      "sidebar-category flex min-h-9 items-center gap-2 rounded-[var(--radius-field)] px-2 text-sm no-underline transition-colors",
-                      active
-                        ? "bg-surface font-semibold text-ink"
-                        : "font-medium text-ink-2 hover:bg-surface hover:text-ink",
-                    ),
-                  )
+                  .class("sidebar-category")
                   .attr("href", categoryHref(category.id))
                   .attr("aria-current", active ? "page" : undefined)
                   .attr("data-category", category.id)
@@ -331,28 +285,21 @@ export const SidebarContent = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) =>
                   .children(
                     categoryTile(h, category),
                     h.span
-                      .class("min-w-0 flex-1 whitespace-nowrap")
+                      .class("sidebar-label")
                       .attr("data-nav-label", "")
                       .children(category.name),
                     h.span
-                      .class("shrink-0 font-mono text-[10px] text-ink-3")
+                      .class("sidebar-count")
                       .attr("data-category-count", category.id)
                       .children(String(tools.length)),
-                    Icon(h, active ? "chevron-down" : "chevron-right", "size-3 text-ink-4"),
+                    Icon(h, active ? "chevron-down" : "chevron-right", "sidebar-chevron"),
                   ),
                 active
-                  ? h.div.class("mb-1 ml-5 flex flex-col border-l border-hairline pl-2").children(
+                  ? h.div.class("sidebar-expand").children(
                       ...shown.map((tool) =>
                         h.a
                           .key(tool.slug)
-                          .class(
-                            Html.classNames(
-                              "flex min-h-7 items-center rounded-md px-2 text-[13px] no-underline",
-                              tool.slug === activeSlug
-                                ? "bg-accent-soft font-semibold text-accent"
-                                : "text-ink-3 hover:bg-surface hover:text-ink",
-                            ),
-                          )
+                          .class("sidebar-saved-link")
                           .attr("href", toolHref(tool.slug))
                           .attr("aria-current", tool.slug === activeSlug ? "page" : undefined)
                           .attr("title", tool.name)
@@ -360,9 +307,7 @@ export const SidebarContent = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) =>
                           .children(h.span.class("truncate").children(tool.name)),
                       ),
                       h.a
-                        .class(
-                          "flex min-h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-accent no-underline hover:bg-surface",
-                        )
+                        .class("sidebar-all-link")
                         .attr("href", categoryHref(category.id))
                         .on("click", props.closeMobile)
                         .children(`All ${tools.length}`, Icon(h, "arrow-right", "size-3")),
@@ -376,9 +321,7 @@ export const SidebarContent = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) =>
       pwaRow(h, props),
       h.div.class("flex items-center justify-between gap-2").children(
         h.a
-          .class(
-            "inline-flex items-center gap-1.5 text-[11px] leading-tight text-ink-3 no-underline hover:text-ink",
-          )
+          .class("sidebar-privacy")
           .attr("href", "/privacy")
           .on("click", props.closeMobile)
           .children(
@@ -395,7 +338,7 @@ export const SidebarContent = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) =>
           ),
       ),
       h.p
-        .class("m-0 px-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-4")
+        .class("sidebar-version")
         .children(`${TOOL_INDEX.length} tools · ${CATEGORIES.length} categories`),
     ),
   )

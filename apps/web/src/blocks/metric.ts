@@ -11,22 +11,18 @@ export const MetricBlockView = <Msg>(
 ): View.Content<Msg> =>
   h.div
     .key(key)
-    .class(
-      `flex flex-col gap-1 rounded-[var(--radius-card)] border border-hairline px-5 py-4 ${toneSurface(block.tone)}`,
-    )
+    .class(`result-metric ${toneSurface(block.tone)}`)
     .attr("data-block-kind", "metric")
     .children(
-      h.p
-        .class("m-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3")
-        .children(block.label),
+      h.p.class("result-metric-label").children(block.label),
       h.p
         .class(
-          `m-0 font-mono font-medium leading-tight tracking-tight ${toneValue(block.tone)} ${
-            block.value.length > 28 ? "break-all text-lg" : "text-[32px]"
+          `result-metric-value ${toneValue(block.tone)} ${
+            block.value.length > 28 ? "is-long" : ""
           }`,
         )
         .children(block.value),
       block.caption === undefined
         ? null
-        : h.p.class("m-0 text-xs text-ink-3").children(block.caption),
+        : h.p.class("result-metric-caption").children(block.caption),
     )

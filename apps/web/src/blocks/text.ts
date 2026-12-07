@@ -18,7 +18,7 @@ export const TextBlockView = <Msg>(h: Html.H<Msg>, block: TextBlock, key: string
     .attr("data-block-kind", "text")
     .children(
       h.div.class(headerClass).children(
-        h.p.class("m-0 font-medium text-ink-2").children("Text"),
+        h.p.class("result-block-title").children("Text"),
         h.div.class(actionRowClass).children(
           CopyButton(h, {
             key: `${key}-copy`,
@@ -34,10 +34,6 @@ export const TextBlockView = <Msg>(h: Html.H<Msg>, block: TextBlock, key: string
         ),
       ),
       h.pre
-        .class(
-          `m-0 max-h-96 overflow-auto whitespace-pre-wrap break-words p-4 text-ink ${
-            block.mono === true ? monoClass : "text-sm leading-relaxed"
-          }`,
-        )
+        .class(`result-text-body ${block.mono === true ? monoClass : "is-prose"}`)
         .children(block.text),
     )

@@ -547,21 +547,15 @@ export const makeComputeHost = <F extends Fields>(
         advanced.length === 0
           ? null
           : h.details
-              .class("group rounded-[var(--radius-field)] border border-hairline bg-card-2")
+              .class("field-advanced")
               .children(
                 h.summary
-                  .class(
-                    "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium text-ink-2",
-                  )
+                  .class("field-advanced-summary")
                   .children(
                     h.span.children("More options"),
-                    h.span
-                      .class("font-mono text-[11px] text-ink-3")
-                      .children(String(advanced.length)),
+                    h.span.class("field-advanced-count").children(String(advanced.length)),
                   ),
-                h.div
-                  .class("flex flex-col gap-4 border-t border-hairline p-3")
-                  .children(...advanced.map(renderField)),
+                h.div.class("field-advanced-body").children(...advanced.map(renderField)),
               )
 
       const grouped = new Map<string, ReadonlyArray<readonly [string, FieldSpec]>>()
@@ -573,55 +567,38 @@ export const makeComputeHost = <F extends Fields>(
       }
 
       const renderInputs = (className: string) =>
-        h.section
-          .class(
-            Html.classNames(
-              "flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-card)] border border-hairline bg-card shadow-card",
-              className,
+        h.section.class(Html.classNames("inputs-card", className)).children(
+          h.div.class("inputs-header").children(
+            h.h2.class("inputs-title").children("Inputs"),
+            Button(h, {
+              variant: "quiet",
+              size: "sm",
+              shape: "compact",
+              onPress: Message.Reset(),
+            })
+              .class("border border-hairline bg-card")
+              .attr("aria-label", "Reset inputs")
+              .children("Reset"),
+          ),
+          h.div.class("inputs-body").children(
+            ...[...grouped.entries()].map(([group, entries]) =>
+              h.div
+                .key(group.length === 0 ? "ungrouped" : group)
+                .class("inputs-group")
+                .children(
+                  group.length === 0 ? null : h.h3.class("inputs-group-label").children(group),
+                  ...entries.map(renderField),
+                ),
             ),
-          )
-          .children(
-            h.div
-              .class(
-                "flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-4 py-3",
-              )
-              .children(
-                h.h2.class("m-0 text-base font-semibold text-ink").children("Inputs"),
-                Button(h, {
-                  variant: "quiet",
-                  size: "sm",
-                  shape: "compact",
-                  onPress: Message.Reset(),
-                })
-                  .class("border border-hairline bg-card")
-                  .attr("aria-label", "Reset inputs")
-                  .children("Reset"),
-              ),
-            h.div.class("flex flex-col gap-5 p-4").children(
-              ...[...grouped.entries()].map(([group, entries]) =>
-                h.div
-                  .key(group.length === 0 ? "ungrouped" : group)
-                  .class("flex flex-col gap-4")
-                  .children(
-                    group.length === 0
-                      ? null
-                      : h.h3
-                          .class(
-                            "m-0 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-3",
-                          )
-                          .children(group),
-                    ...entries.map(renderField),
-                  ),
-              ),
-              renderAdvanced(),
-            ),
-          )
+            renderAdvanced(),
+          ),
+        )
 
       const actionRow = (value: Result) => {
         const files = deskFilesFor(value, presetSlug)
         const disabled = stale || issueCount(issues) > 0
         return h.div
-          .class("flex flex-wrap items-center gap-2")
+          .class("compute-actions")
           .attr("data-compute-actions", "")
           .children(
             value.primaryText === undefined
@@ -672,21 +649,12 @@ export const makeComputeHost = <F extends Fields>(
           return noResult(h, "Adjust the highlighted field to see a result.")
         }
         return h.div
-          .class(
-            Html.classNames("flex flex-col gap-3 transition-opacity", stale ? "opacity-60" : ""),
-          )
+          .class(Html.classNames("compute-result", stale ? "is-stale" : ""))
           .attr("data-compute-result", "")
           .attr("data-stale", String(stale))
           .children(
             actionRow(result),
-            note === null
-              ? null
-              : h.p
-                  .class(
-                    "m-0 rounded-[var(--radius-field)] border border-hairline bg-card-2 px-3 py-2 text-xs text-ink-3",
-                  )
-                  .attr("role", "status")
-                  .children(note),
+            note === null ? null : h.p.class("compute-note").attr("role", "status").children(note),
             ResultBlocks(h, result),
             stale
               ? null
@@ -711,59 +679,40 @@ export const makeComputeHost = <F extends Fields>(
       const body =
         layout === "split-text" && primaryKey !== undefined
           ? h.div
-              .class("flex flex-col gap-4")
+              .class("split-text")
               .children(
                 optionToolbar.length === 0 && toolbarAdvanced.length === 0
                   ? null
                   : h.div
-                      .class(
-                        "flex flex-col gap-3 rounded-[var(--radius-card)] border border-hairline bg-card p-4 shadow-card",
-                      )
+                      .class("split-text-options")
                       .children(
-                        h.p
-                          .class(
-                            "m-0 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-3",
-                          )
-                          .children("Options"),
+                        h.p.class("split-text-options-label").children("Options"),
                         h.div
-                          .class("grid gap-3 sm:grid-cols-2 lg:grid-cols-4")
+                          .class("split-text-option-grid")
                           .children(...optionToolbar.map(renderField)),
                         toolbarAdvanced.length === 0
                           ? null
                           : h.div
-                              .class("grid gap-3 sm:grid-cols-2 lg:grid-cols-4")
+                              .class("split-text-option-grid")
                               .children(...toolbarAdvanced.map(renderField)),
                       ),
                 h.div
-                  .class("grid gap-4 lg:grid-cols-2")
+                  .class("split-text-grid")
                   .children(
-                    h.div
-                      .class("flex min-h-[50vh] min-w-0 flex-col rounded-[var(--radius-card)]")
-                      .children(primaryField),
-                    h.div
-                      .class(
-                        "flex min-h-[50vh] min-w-0 flex-col justify-start rounded-[var(--radius-card)]",
-                      )
-                      .children(renderResult()),
+                    h.div.class("split-text-cell split-text-input").children(primaryField),
+                    h.div.class("split-text-cell split-text-output").children(renderResult()),
                   ),
               )
           : layout === "hero"
             ? h.div
-                .class("flex flex-col gap-4")
-                .children(
-                  h.div
-                    .class(
-                      "flex min-w-0 flex-col gap-3 rounded-[var(--radius-card)] border border-hairline bg-card p-4 shadow-card",
-                    )
-                    .children(renderResult()),
-                  renderInputs(""),
-                )
+                .class("hero-layout")
+                .children(h.div.class("hero-result").children(renderResult()), renderInputs(""))
             : h.div
-                .class("grid gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start")
+                .class("compute-grid")
                 .children(
                   renderInputs("order-2 lg:order-1"),
                   h.div
-                    .class("order-1 flex min-w-0 flex-col gap-3 lg:order-2")
+                    .class("compute-result-column")
                     .attr("data-compute-layout", "form")
                     .children(renderResult()),
                 )

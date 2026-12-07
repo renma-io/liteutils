@@ -3,7 +3,15 @@ import { Field, DateField, TimeField, TimeOfDay } from "effect/ui/kit"
 import type { Html } from "effect/ui/html"
 import type { DateField as DateFieldSpec } from "@liteutils/toolkit"
 import { dateParts, dateTimeValue, isCalendarDate, isIsoTime, issueAt, rawValue } from "./model.ts"
-import { errorClass, fieldAttrs, fieldShell, hintClass, inputClass, labelClass } from "./shared.ts"
+import {
+  errorClass,
+  controlId,
+  fieldAttrs,
+  fieldShell,
+  hintClass,
+  inputClass,
+  labelClass,
+} from "./shared.ts"
 import type { FieldRenderOptions } from "./types.ts"
 
 type DateOptions<Msg> = FieldRenderOptions<Msg> & { readonly spec: DateFieldSpec }
@@ -27,7 +35,7 @@ export const DateControl = <Msg>(h: Html.H<Msg>, options: DateOptions<Msg>) => {
   if (options.spec.withTime !== true) {
     return Field(h, {
       key: options.path,
-      props: { described, invalid: issue !== undefined },
+      props: { id: controlId(options.path), described, invalid: issue !== undefined },
       view: (field) =>
         field.root(h.div.class(fieldShell).attrs(fieldAttrs("date", options.path))).children(
           field.label(h.label.class(labelClass)).children(options.spec.label),
@@ -61,7 +69,7 @@ export const DateControl = <Msg>(h: Html.H<Msg>, options: DateOptions<Msg>) => {
 
   return Field(h, {
     key: options.path,
-    props: { described, invalid: issue !== undefined },
+    props: { id: controlId(options.path), described, invalid: issue !== undefined },
     view: (field) =>
       field.root(h.div.class(fieldShell).attrs(fieldAttrs("date", options.path))).children(
         field.legend(h.legend.class(labelClass)).children(options.spec.label),

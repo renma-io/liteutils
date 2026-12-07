@@ -114,6 +114,38 @@ describe("App", () => {
     ),
   )
 
+  it.effect("keeps the heaviest tool pages inside the markup budget", () =>
+    Effect.gen(function* () {
+      const slugs = [
+        "quote-generator",
+        "compound-interest",
+        "social-image-maker",
+        "glassmorphism-generator",
+      ] as const
+      for (const slug of slugs) {
+        yield* Effect.promise(() => preloadRoute(AppRoute.Tool({ params: { slug } })))
+        yield* Effect.gen(function* () {
+          const rendered = yield* Ssr.ssr(
+            App,
+            { route: AppRoute.Tool({ params: { slug } }) },
+            { static: true },
+          )
+          const bytes = new TextEncoder().encode(rendered.html).byteLength
+          assert.isBelow(bytes, 56 * 1024, `${slug} rendered ${bytes} bytes of markup`)
+        }).pipe(
+          Effect.provide(
+            Layer.mergeAll(
+              TestLive,
+              TestHost.layer(),
+              routerAt(AppRoute.Tool({ params: { slug } })),
+            ),
+          ),
+          Effect.scoped,
+        )
+      }
+    }),
+  )
+
   it.effect("a compute tool page mounts its own compute host", () =>
     Effect.gen(function* () {
       yield* Effect.promise(() => preloadRoute(AppRoute.Tool({ params: { slug: "word-count" } })))

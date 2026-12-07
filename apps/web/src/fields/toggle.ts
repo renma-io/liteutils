@@ -2,7 +2,7 @@ import { Field, Switch } from "effect/ui/kit"
 import type { Html } from "effect/ui/html"
 import type { ToggleField } from "@liteutils/toolkit"
 import { issueAt, rawValue } from "./model.ts"
-import { errorClass, fieldAttrs, fieldShell, hintClass, labelClass } from "./shared.ts"
+import { errorClass, controlId, fieldAttrs, fieldShell, hintClass, labelClass } from "./shared.ts"
 import type { FieldRenderOptions } from "./types.ts"
 
 type ToggleOptions<Msg> = FieldRenderOptions<Msg> & { readonly spec: ToggleField }
@@ -13,7 +13,11 @@ export const ToggleControl = <Msg>(h: Html.H<Msg>, options: ToggleOptions<Msg>) 
   const issue = issueAt(options.issues, options.path)
   return Field(h, {
     key: options.path,
-    props: { described: options.spec.hint !== undefined, invalid: issue !== undefined },
+    props: {
+      id: controlId(options.path),
+      described: options.spec.hint !== undefined,
+      invalid: issue !== undefined,
+    },
     view: (field) =>
       Switch(h, {
         props: { checked, name: options.path, disabled: field.disabled },

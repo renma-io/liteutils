@@ -21,23 +21,19 @@ const dotClass: Readonly<Record<StatusTone, string>> = {
  */
 export const StatusLine = <Msg>(h: Html.H<Msg>, props: StatusLineProps) =>
   h.div
-    .class(
-      "flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-y border-hairline bg-card-2 px-4 py-1.5 text-xs sm:px-6",
-    )
+    .class("status-line")
     .attr("data-testid", "status-line")
     .children(
       h.p
-        .class("m-0 flex min-w-0 items-center gap-2 text-ink-3")
+        .class("status-label")
         .children(
           h.span
-            .class(
-              Html.classNames("size-1.5 shrink-0 rounded-full", dotClass[props.tone ?? "idle"]),
-            )
+            .class(Html.classNames("status-dot", dotClass[props.tone ?? "idle"]))
             .attr("aria-hidden", "true"),
           h.span.class("min-w-0 truncate").children(props.label),
         ),
       h.a
-        .class("shrink-0 text-ink-3 no-underline hover:text-ink hover:underline")
+        .class("status-privacy")
         .attr("href", "/privacy")
         .children("Runs in this browser · nothing uploaded"),
     )

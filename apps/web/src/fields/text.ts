@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html"
 import type { TextField } from "@liteutils/toolkit"
 import { issueAt, rawValue } from "./model.ts"
 import {
+  controlId,
   errorClass,
   fieldAttrs,
   fieldShell,
@@ -109,6 +110,7 @@ const PrimaryTextControlView = Html.component({
     Field(h, {
       key: h.props.path,
       props: {
+        id: controlId(h.props.path),
         described: h.props.hint !== undefined,
         invalid: h.props.error !== undefined,
       },
@@ -198,7 +200,7 @@ export const TextControl = <Msg>(h: Html.H<Msg>, options: TextOptions<Msg>) => {
 
   return Field(h, {
     key: options.path,
-    props: { described, invalid: issue !== undefined },
+    props: { id: controlId(options.path), described, invalid: issue !== undefined },
     view: (field) => {
       const hint =
         options.spec.hint === undefined

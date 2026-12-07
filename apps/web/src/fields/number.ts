@@ -2,7 +2,15 @@ import { Field, NumberField, Slider } from "effect/ui/kit"
 import type { Html } from "effect/ui/html"
 import type { NumberField as NumberFieldSpec } from "@liteutils/toolkit"
 import { issueAt, rawValue } from "./model.ts"
-import { errorClass, fieldAttrs, fieldShell, hintClass, inputClass, labelClass } from "./shared.ts"
+import {
+  errorClass,
+  controlId,
+  fieldAttrs,
+  fieldShell,
+  hintClass,
+  inputClass,
+  labelClass,
+} from "./shared.ts"
 import type { FieldRenderOptions } from "./types.ts"
 
 type NumberOptions<Msg> = FieldRenderOptions<Msg> & { readonly spec: NumberFieldSpec }
@@ -25,7 +33,7 @@ export const NumberControl = <Msg>(h: Html.H<Msg>, options: NumberOptions<Msg>) 
     const value = Math.min(max, Math.max(min, numeric ?? options.spec.default))
     return Field(h, {
       key: options.path,
-      props: { described, invalid: issue !== undefined },
+      props: { id: controlId(options.path), described, invalid: issue !== undefined },
       view: (field) =>
         Slider(h, {
           props: {
@@ -95,7 +103,7 @@ export const NumberControl = <Msg>(h: Html.H<Msg>, options: NumberOptions<Msg>) 
   }`
   return Field(h, {
     key: options.path,
-    props: { described, invalid: issue !== undefined },
+    props: { id: controlId(options.path), described, invalid: issue !== undefined },
     view: (field) =>
       NumberField(h, {
         props: {

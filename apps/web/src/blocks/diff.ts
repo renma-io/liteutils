@@ -9,13 +9,13 @@ const marker = (op: DiffBlock["lines"][number]["op"]): string =>
 const lineClass = (op: DiffBlock["lines"][number]["op"]): string => {
   switch (op) {
     case "add":
-      return "bg-ok/10 text-ink"
+      return "is-add"
     case "del":
-      return "bg-bad/10 text-ink"
+      return "is-del"
     case "same":
-      return "text-ink-2"
+      return ""
     default:
-      return "text-ink-2"
+      return ""
   }
 }
 
@@ -31,12 +31,10 @@ export const DiffBlockView = <Msg>(h: Html.H<Msg>, block: DiffBlock, key: string
     .children(
       h.div.class(headerClass).children(
         h.p
-          .class("m-0 font-medium text-ink-2")
+          .class("result-block-title")
           .children(
             "Diff",
-            h.span
-              .class("ml-2 font-mono text-[10px] font-normal text-ink-3")
-              .children(`${added} added · ${removed} removed`),
+            h.span.class("result-diff-count").children(`${added} added · ${removed} removed`),
           ),
         CopyButton(h, {
           key: `${key}-copy`,
@@ -44,25 +42,21 @@ export const DiffBlockView = <Msg>(h: Html.H<Msg>, block: DiffBlock, key: string
         }),
       ),
       h.div
-        .class("overflow-auto p-2")
+        .class("result-diff-lines")
         .attr("role", "group")
         .attr("aria-label", `Diff, ${added} added and ${removed} removed lines`)
         .children(
           ...block.lines.map((line, index) =>
             h.div
               .key(String(index))
-              .class(
-                `grid grid-cols-[2rem_minmax(0,1fr)] gap-2 rounded px-2 font-mono text-[13px] leading-relaxed ${lineClass(
-                  line.op,
-                )}`,
-              )
+              .class(`result-diff-line ${lineClass(line.op)}`)
               .children(
                 h.span
-                  .class("select-none text-center font-semibold")
+                  .class("result-diff-marker")
                   .attr("aria-hidden", "true")
                   .children(marker(line.op)),
                 h.span
-                  .class("whitespace-pre-wrap break-words")
+                  .class("result-diff-text")
                   .children(line.text.length === 0 ? "\u00a0" : line.text),
               ),
           ),

@@ -11,24 +11,24 @@ export interface BadgeClassNameOptions {
   readonly className?: string | undefined
 }
 
-const base = "badge inline-flex shrink-0 items-center gap-1.5 border font-medium"
+const base = "badge"
 
 const sizes: Readonly<Record<BadgeSize, string>> = {
-  sm: "px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em]",
-  md: "px-2.5 py-1 text-xs",
+  sm: "badge-sm",
+  md: "badge-md",
 }
 
 const shapes: Readonly<Record<BadgeShape, string>> = {
-  rounded: "rounded-md",
-  pill: "rounded-full",
+  rounded: "badge-rounded",
+  pill: "badge-pill",
 }
 
 const tones: Readonly<Record<BadgeTone, string>> = {
-  neutral: "border-hairline bg-card-2 text-ink-3",
-  accent: "border-accent/30 bg-accent-soft text-accent",
-  success: "border-ok/30 bg-ok/10 text-ok",
-  warning: "border-warn/30 bg-warn/10 text-warn",
-  danger: "border-bad/30 bg-bad/10 text-bad",
+  neutral: "badge-neutral",
+  accent: "badge-accent",
+  success: "badge-success",
+  warning: "badge-warning",
+  danger: "badge-danger",
 }
 
 /**

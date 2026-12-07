@@ -40,7 +40,7 @@ export const CopyButton = Html.component({
   },
   view: (h, model) =>
     Button(h, { variant: "quiet", size: "sm", shape: "compact", onPress: Message.Pressed() })
-      .class("h-7 px-2 text-[11px] text-ink-3 hover:text-ink")
+      .class("copy-btn")
       .attr("aria-label", h.props.ariaLabel ?? `Copy ${h.props.label}`)
       .children(
         h.props.swatch === undefined

@@ -6,16 +6,14 @@ import { CopyButton } from "./CopyButton.ts"
 export const SwatchesBlockView = <Msg>(h: Html.H<Msg>, block: SwatchesBlock, key: string) =>
   h.div
     .key(key)
-    .class("grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4")
+    .class("result-swatches")
     .attr("data-block-kind", "swatches")
     .children(
       ...block.colors.map((color, index) => {
         const label = color.label ?? color.value
         return h.div
           .key(`${key}-${index}`)
-          .class(
-            "flex min-w-0 items-center rounded-[var(--radius-field)] border border-hairline bg-card p-1.5",
-          )
+          .class("result-swatch")
           .children(
             CopyButton(h, {
               key: `${key}-copy-${index}`,

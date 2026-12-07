@@ -7,21 +7,21 @@ import { monoClass, surfaceClass } from "./shared.ts"
 export const ListBlockView = <Msg>(h: Html.H<Msg>, block: ListBlock, key: string) =>
   h.ul
     .key(key)
-    .class(`${surfaceClass} m-0 list-none divide-y divide-hairline p-0`)
+    .class(`${surfaceClass} result-list`)
     .attr("data-block-kind", "list")
     .children(
       ...block.items.map((item, index) =>
         h.li
           .key(`${key}-${index}`)
-          .class("flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-2")
+          .class("result-list-item")
           .children(
             h.div
-              .class("flex min-w-0 flex-col gap-0.5")
+              .class("result-list-main")
               .children(
-                h.span.class(`min-w-0 break-words text-ink ${monoClass}`).children(item.primary),
+                h.span.class(`result-list-primary ${monoClass}`).children(item.primary),
                 item.secondary === undefined
                   ? null
-                  : h.span.class("min-w-0 break-words text-xs text-ink-3").children(item.secondary),
+                  : h.span.class("result-list-secondary").children(item.secondary),
               ),
             CopyButton(h, {
               key: `${key}-copy-${index}`,

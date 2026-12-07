@@ -39,43 +39,30 @@ export const TableBlockView = <Msg>(h: Html.H<Msg>, block: TableBlock, key: stri
               }),
         ),
       ),
-      h.div.class("max-h-96 overflow-auto").children(
-        h.table.class("w-full border-collapse text-sm").children(
+      h.div.class("result-table-scroll").children(
+        h.table.class("result-table").children(
           h.caption.class("sr-only").children(caption),
-          h.thead
-            .class("sticky top-0 z-10 bg-surface shadow-[0_1px_0_var(--color-hairline)]")
-            .children(
-              h.tr.children(
-                ...block.columns.map((column, index) =>
-                  h.th
-                    .key(String(index))
-                    .class(
-                      `whitespace-nowrap px-3 py-2 text-xs font-semibold text-ink-2 ${
-                        column.align === "end" ? "text-right" : "text-left"
-                      }`,
-                    )
-                    .attr("scope", "col")
-                    .children(column.label),
-                ),
+          h.thead.children(
+            h.tr.children(
+              ...block.columns.map((column, index) =>
+                h.th
+                  .key(String(index))
+                  .class(column.align === "end" ? "is-end" : "")
+                  .attr("scope", "col")
+                  .children(column.label),
               ),
             ),
-          h.tbody.class("divide-y divide-hairline").children(
+          ),
+          h.tbody.children(
             ...block.rows.map((row, rowIndex) =>
-              h.tr
-                .key(String(rowIndex))
-                .class("odd:bg-card even:bg-card-2")
-                .children(
-                  ...block.columns.map((column, columnIndex) =>
-                    h.td
-                      .key(String(columnIndex))
-                      .class(
-                        `px-3 py-1.5 align-top text-ink-2 ${
-                          column.align === "end" ? "text-right font-mono tabular-nums" : ""
-                        }`,
-                      )
-                      .children(row[columnIndex] ?? ""),
-                  ),
+              h.tr.key(String(rowIndex)).children(
+                ...block.columns.map((column, columnIndex) =>
+                  h.td
+                    .key(String(columnIndex))
+                    .class(column.align === "end" ? "is-end" : "")
+                    .children(row[columnIndex] ?? ""),
                 ),
+              ),
             ),
           ),
         ),

@@ -94,6 +94,38 @@ if (catalogChunks.length !== 1) {
   }
 }
 
+// Every tool document is a static page a visitor can land on directly, so it
+// carries the same 60 KB budget as the home page. The loop also reports the
+// largest page, which makes a regression visible in the build log.
+let largestToolPage = { file: "", bytes: 0 }
+const oversizedToolPages = []
+for (const tool of tools) {
+  const file = path.join(dist, "tools", tool.slug, "index.html")
+  let bytes
+  try {
+    bytes = (await stat(file)).size
+  } catch {
+    continue
+  }
+  if (bytes > largestToolPage.bytes) {
+    largestToolPage = { file: path.relative(dist, file), bytes }
+  }
+  if (bytes > 60 * 1024) oversizedToolPages.push({ file: path.relative(dist, file), bytes })
+}
+if (oversizedToolPages.length > 0) {
+  console.error(
+    `[liteutils] ${oversizedToolPages.length} tool HTML page(s) exceed the 60 KB budget:`,
+  )
+  for (const page of oversizedToolPages.slice(0, 20)) {
+    console.error(`  - ${page.file} at ${(page.bytes / 1024).toFixed(1)} KB`)
+  }
+  process.exitCode = 1
+} else if (largestToolPage.file !== "") {
+  console.log(
+    `[liteutils] largest tool page ${largestToolPage.file} at ${(largestToolPage.bytes / 1024).toFixed(1)} KB (budget 60 KB)`,
+  )
+}
+
 const entryHtml = await readFile(path.join(dist, "index.html"), "utf8")
 const homeBytes = Buffer.byteLength(entryHtml)
 if (homeBytes > 120 * 1024) {

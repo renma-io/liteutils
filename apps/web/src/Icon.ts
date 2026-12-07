@@ -120,14 +120,11 @@ const ICON_NAME_SET: ReadonlySet<string> = new Set(Object.keys(ICONS))
 /** Narrow a catalog string to the icon set, so category icons stay typed. */
 export const isIconName = (value: string): value is IconName => ICON_NAME_SET.has(value)
 
+// The stroke setup is shared by every icon; styles.css declares it once so a
+// page does not repeat six presentation attributes per icon.
 export const Icon = <Msg>(h: Html.H<Msg>, name: IconName, className = "size-4") =>
   h.svg
-    .class(`icon shrink-0 ${className}`)
+    .class(`icon ${className}`)
     .attr("viewBox", "0 0 24 24")
-    .attr("fill", "none")
-    .attr("stroke", "currentColor")
-    .attr("stroke-width", "1.7")
-    .attr("stroke-linecap", "round")
-    .attr("stroke-linejoin", "round")
     .attr("aria-hidden", "true")
     .children(...ICONS[name].map((d) => h.path.attr("d", d)))

@@ -10,21 +10,18 @@ export interface IconButtonClassNameOptions {
   readonly className?: string | undefined
 }
 
-const base = Html.classNames(
-  "grid shrink-0 place-items-center rounded-lg text-sm",
-  "transition-colors disabled:cursor-not-allowed disabled:opacity-45",
-)
+const base = "icon-btn"
 
 const sizes: Readonly<Record<IconButtonSize, string>> = {
-  sm: "size-8",
-  md: "size-9",
-  lg: "size-11",
+  sm: "icon-btn-sm",
+  md: "icon-btn-md",
+  lg: "icon-btn-lg",
 }
 
 const variants: Readonly<Record<IconButtonVariant, string>> = {
-  outline: "border border-hairline bg-card text-ink-2 hover:bg-surface hover:text-ink",
-  quiet: "text-ink-2 hover:bg-surface hover:text-ink",
-  primary: "bg-accent text-white hover:bg-accent-2",
+  outline: "icon-btn-outline",
+  quiet: "icon-btn-quiet",
+  primary: "icon-btn-primary",
 }
 
 export const iconButtonClassName = ({

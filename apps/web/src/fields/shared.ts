@@ -1,15 +1,19 @@
+/**
+ * A short, stable id for a control. The kit derives ids from the component
+ * path, which repeats the whole page/component hierarchy in every `id` and
+ * `for` attribute; field paths are already unique within a page.
+ */
+export const controlId = (path: string): string => `fld-${path.replace(/[^A-Za-z0-9_-]/g, "-")}`
+
 /** Class strings shared by every field control, so the styles stay in step. */
-export const fieldShell = "flex flex-col gap-1.5"
-export const labelClass = "text-sm font-medium text-ink"
-export const hintClass = "m-0 text-xs leading-relaxed text-ink-3"
-export const errorClass = "m-0 text-xs font-medium text-bad"
-export const inputClass =
-  "h-10 w-full rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-accent focus:ring-2 focus:ring-accent/25"
-export const textareaClass =
-  "w-full resize-y rounded-[var(--radius-field)] border border-hairline bg-card px-3 py-2.5 text-sm leading-relaxed text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-accent focus:ring-2 focus:ring-accent/25"
-export const triggerClass =
-  "flex h-10 w-full items-center justify-between gap-2 rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-left text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25 data-[placeholder]:text-ink-4"
-export const svgIconClass = "size-4 shrink-0 text-ink-3"
+export const fieldShell = "field-shell"
+export const labelClass = "field-label"
+export const hintClass = "field-hint"
+export const errorClass = "field-error"
+export const inputClass = "field-input"
+export const textareaClass = "field-textarea"
+export const triggerClass = "field-trigger"
+export const svgIconClass = "field-icon"
 
 /** The attributes the gallery and e2e use to find a control and its issues. */
 export const fieldAttrs = (type: string, path: string): Readonly<Record<string, string>> => ({

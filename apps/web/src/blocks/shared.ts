@@ -3,35 +3,33 @@ import type { CodeLanguage, Tone } from "@liteutils/toolkit"
 import { fmt } from "@liteutils/toolkit"
 
 /** The shared card surface every result block sits on. */
-export const surfaceClass =
-  "overflow-hidden rounded-[var(--radius-field)] border border-hairline bg-card-2"
+export const surfaceClass = "result-surface"
 
 /** Header rows across surfaces: title on the left, actions on the right. */
-export const headerClass =
-  "flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-surface px-3 py-1.5 text-xs text-ink-3"
+export const headerClass = "result-header"
 
-export const bodyClass = "p-3"
+export const bodyClass = "result-body"
 
-export const blockTitleClass = "m-0 text-sm font-semibold text-ink"
+export const blockTitleClass = "result-title"
 
-export const monoClass = "font-mono text-[13px] leading-relaxed"
+export const monoClass = "result-mono"
 
-export const mutedTextClass = "m-0 text-xs text-ink-3"
+export const mutedTextClass = "result-muted"
 
-export const actionRowClass = "flex flex-wrap items-center gap-2"
+export const actionRowClass = "result-actions"
 
 const toneSurfaces: Readonly<Record<Tone, string>> = {
-  neutral: "bg-accent-soft",
-  good: "bg-ok/10",
-  warn: "bg-warn/10",
-  bad: "bg-bad/10",
+  neutral: "tone-surface-neutral",
+  good: "tone-surface-good",
+  warn: "tone-surface-warn",
+  bad: "tone-surface-bad",
 }
 
 const toneValues: Readonly<Record<Tone, string>> = {
-  neutral: "text-ink",
-  good: "text-ok",
-  warn: "text-warn",
-  bad: "text-bad",
+  neutral: "tone-value-neutral",
+  good: "tone-value-good",
+  warn: "tone-value-warn",
+  bad: "tone-value-bad",
 }
 
 export const toneSurface = (tone: Tone | undefined): string =>

@@ -19,6 +19,9 @@ const COLORS = [
 
 const colorAt = (index: number): string => COLORS[index % COLORS.length] ?? COLORS[0]
 
+/** Two decimals are invisible at this scale and keep the SVG compact. */
+const coord = (value: number): string => String(Math.round(value * 100) / 100)
+
 const formatFull = (block: ChartBlock, value: number): string => {
   switch (block.format) {
     case "currency":
@@ -78,29 +81,26 @@ const Axis = <Msg>(h: Html.H<Msg>, block: ChartBlock) => {
       const y = scaleY(block, tick)
       return h.g.key(String(tick)).children(
         h.line
-          .attr("x1", String(MARGIN.left))
-          .attr("x2", String(MARGIN.left + PLOT_WIDTH))
-          .attr("y1", String(y))
-          .attr("y2", String(y))
-          .attr("stroke", "var(--color-hairline)")
-          .attr("stroke-width", "1"),
+          .class("chart-axis-line")
+          .attr("x1", coord(MARGIN.left))
+          .attr("x2", coord(MARGIN.left + PLOT_WIDTH))
+          .attr("y1", coord(y))
+          .attr("y2", coord(y)),
         h
           .el("text")
-          .attr("x", String(MARGIN.left - 8))
-          .attr("y", String(y + 4))
+          .attr("class", "chart-axis-label")
+          .attr("x", coord(MARGIN.left - 8))
+          .attr("y", coord(y + 4))
           .attr("text-anchor", "end")
-          .attr("fill", "var(--color-ink-3)")
-          .attr("font-size", "10")
           .children(formatAxis(block, tick)),
       )
     }),
     h.line
-      .attr("x1", String(MARGIN.left))
-      .attr("x2", String(MARGIN.left + PLOT_WIDTH))
-      .attr("y1", String(scaleY(block, 0)))
-      .attr("y2", String(scaleY(block, 0)))
-      .attr("stroke", "var(--color-hairline-2)")
-      .attr("stroke-width", "1"),
+      .class("chart-axis-base")
+      .attr("x1", coord(MARGIN.left))
+      .attr("x2", coord(MARGIN.left + PLOT_WIDTH))
+      .attr("y1", coord(scaleY(block, 0)))
+      .attr("y2", coord(scaleY(block, 0))),
   )
 }
 
@@ -110,17 +110,16 @@ const CategoryLabels = <Msg>(h: Html.H<Msg>, block: ChartBlock, xOf: (index: num
       h
         .el("text")
         .key(String(index))
-        .attr("x", String(xOf(index)))
-        .attr("y", String(HEIGHT - MARGIN.bottom + 18))
+        .attr("class", "chart-category-label")
+        .attr("x", coord(xOf(index)))
+        .attr("y", coord(HEIGHT - MARGIN.bottom + 18))
         .attr("text-anchor", block.categories.length > 8 ? "end" : "middle")
         .attr(
           "transform",
           block.categories.length > 8
-            ? `rotate(-28 ${xOf(index)} ${HEIGHT - MARGIN.bottom + 18})`
+            ? `rotate(-28 ${coord(xOf(index))} ${HEIGHT - MARGIN.bottom + 18})`
             : "",
         )
-        .attr("fill", "var(--color-ink-3)")
-        .attr("font-size", "10")
         .children(category.length > 16 ? `${category.slice(0, 15)}…` : category),
     ),
   )
@@ -144,13 +143,12 @@ const BarChart = <Msg>(h: Html.H<Msg>, block: ChartBlock) => {
           .attr("role", "img")
           .attr("aria-label", label)
           .children(
-            h.el("title").children(label),
             h.rect
-              .attr("x", String(x))
-              .attr("y", String(Math.min(y, baseline)))
-              .attr("width", String(Math.max(1, barWidth - 2)))
-              .attr("height", String(Math.max(1, Math.abs(baseline - y))))
-              .attr("rx", "2")
+              .class("chart-bar")
+              .attr("x", coord(x))
+              .attr("y", coord(Math.min(y, baseline)))
+              .attr("width", coord(Math.max(1, barWidth - 2)))
+              .attr("height", coord(Math.max(1, Math.abs(baseline - y))))
               .attr("fill", colorAt(seriesIndex)),
           )
       }),
@@ -184,21 +182,21 @@ const StackedBarChart = <Msg>(h: Html.H<Msg>, block: ChartBlock) => {
             .attr("role", "img")
             .attr("aria-label", label)
             .children(
-              h.el("title").children(label),
               h.rect
-                .attr("x", String(MARGIN.left + categoryIndex * band + band * 0.17))
-                .attr("y", String(Math.min(y1, y2)))
-                .attr("width", String(barWidth))
-                .attr("height", String(Math.max(1, Math.abs(y2 - y1))))
+                .class("chart-bar")
+                .attr("x", coord(MARGIN.left + categoryIndex * band + band * 0.17))
+                .attr("y", coord(Math.min(y1, y2)))
+                .attr("width", coord(barWidth))
+                .attr("height", coord(Math.max(1, Math.abs(y2 - y1))))
                 .attr("fill", colorAt(seriesIndex)),
             )
         }),
         h.line
-          .attr("x1", String(MARGIN.left + categoryIndex * band + band * 0.17))
-          .attr("x2", String(MARGIN.left + categoryIndex * band + band * 0.17 + barWidth))
-          .attr("y1", String(baseline))
-          .attr("y2", String(baseline))
-          .attr("stroke", "var(--color-hairline-2)"),
+          .class("chart-axis-base")
+          .attr("x1", coord(MARGIN.left + categoryIndex * band + band * 0.17))
+          .attr("x2", coord(MARGIN.left + categoryIndex * band + band * 0.17 + barWidth))
+          .attr("y1", coord(baseline))
+          .attr("y2", coord(baseline)),
       )
     }),
   )
@@ -216,13 +214,7 @@ const LineChart = <Msg>(h: Html.H<Msg>, block: ChartBlock) => {
         .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
         .join(" ")
       return h.g.key(String(seriesIndex)).children(
-        h.path
-          .attr("d", path)
-          .attr("fill", "none")
-          .attr("stroke", colorAt(seriesIndex))
-          .attr("stroke-width", "2")
-          .attr("stroke-linejoin", "round")
-          .attr("stroke-linecap", "round"),
+        h.path.class("chart-line").attr("d", path).attr("stroke", colorAt(seriesIndex)),
         ...points.map((point, index) => {
           const label = `${block.categories[index] ?? ""}: ${series.label} ${formatFull(
             block,
@@ -234,14 +226,11 @@ const LineChart = <Msg>(h: Html.H<Msg>, block: ChartBlock) => {
             .attr("role", "img")
             .attr("aria-label", label)
             .children(
-              h.el("title").children(label),
               h.circle
-                .attr("cx", String(point.x))
-                .attr("cy", String(point.y))
-                .attr("r", "4")
-                .attr("fill", "var(--color-card)")
-                .attr("stroke", colorAt(seriesIndex))
-                .attr("stroke-width", "2"),
+                .class("chart-point")
+                .attr("cx", coord(point.x))
+                .attr("cy", coord(point.y))
+                .attr("stroke", colorAt(seriesIndex)),
             )
         }),
       )
@@ -258,11 +247,10 @@ const PieChart = <Msg>(h: Html.H<Msg>, block: ChartBlock) => {
     return h.g.children(
       h
         .el("text")
-        .attr("x", String(WIDTH / 2))
-        .attr("y", String(HEIGHT / 2))
+        .attr("class", "chart-empty")
+        .attr("x", coord(WIDTH / 2))
+        .attr("y", coord(HEIGHT / 2))
         .attr("text-anchor", "middle")
-        .attr("fill", "var(--color-ink-3)")
-        .attr("font-size", "12")
         .children("No data"),
     )
   }
@@ -278,9 +266,9 @@ const PieChart = <Msg>(h: Html.H<Msg>, block: ChartBlock) => {
       const shape =
         block.categories.length === 1
           ? h.circle
-              .attr("cx", String(cx))
-              .attr("cy", String(cy))
-              .attr("r", String(radius))
+              .attr("cx", coord(cx))
+              .attr("cy", coord(cy))
+              .attr("r", coord(radius))
               .attr("fill", colorAt(index))
           : h.path.attr("d", arcPath(cx, cy, radius, angle, next)).attr("fill", colorAt(index))
       angle = next
@@ -289,10 +277,7 @@ const PieChart = <Msg>(h: Html.H<Msg>, block: ChartBlock) => {
         .attr("tabindex", "0")
         .attr("role", "img")
         .attr("aria-label", label)
-        .children(
-          h.el("title").children(label),
-          shape.attr("stroke", "var(--color-card)").attr("stroke-width", "1.5"),
-        )
+        .children(shape.class("chart-slice"))
     }),
   )
 }
@@ -304,16 +289,16 @@ const Legend = <Msg>(h: Html.H<Msg>, block: ChartBlock) => {
       : block.series.map((series, index) => ({ label: series.label, color: colorAt(index) }))
   if (entries.length <= 1 && block.type !== "pie") return null
   return h.ul
-    .class("m-0 flex flex-wrap gap-x-4 gap-y-1.5 p-0 text-xs text-ink-3")
+    .class("chart-legend")
     .attr("aria-label", "Legend")
     .children(
       ...entries.map((entry, index) =>
         h.li
           .key(String(index))
-          .class("flex list-none items-center gap-1.5")
+          .class("chart-legend-item")
           .children(
             h.span
-              .class("size-2.5 rounded-[2px]")
+              .class("chart-legend-swatch")
               .attr("aria-hidden", "true")
               .style({ background: entry.color }),
             entry.label,
@@ -376,12 +361,12 @@ export const ChartBlockView = <Msg>(
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SVG host tag boundary
   return h.figure
     .key(key)
-    .class(`${surfaceClass} m-0 flex flex-col gap-3 p-3`)
+    .class(`${surfaceClass} chart-figure`)
     .attr("data-block-kind", "chart")
     .children(
-      h.figcaption.class("m-0 text-sm font-semibold text-ink").children(block.title),
+      h.figcaption.class("chart-caption").children(block.title),
       h.svg
-        .class("block h-auto w-full")
+        .class("chart-svg")
         .attr("viewBox", `0 0 ${WIDTH} ${HEIGHT}`)
         .attr("role", "img")
         .attr("aria-labelledby", titleId)

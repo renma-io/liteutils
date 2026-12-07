@@ -12,24 +12,20 @@ export interface CardOptions {
   readonly className?: string | undefined
 }
 
-const base = "rounded-[var(--radius-card)] border border-hairline"
+const base = "card"
 
 const variants: Readonly<Record<CardVariant, string>> = {
-  default: "bg-card",
-  raised: "bg-card shadow-card",
-  muted: "bg-card-2",
-  interactive: Html.classNames(
-    "bg-card text-ink no-underline shadow-card transition duration-150",
-    "hover:-translate-y-0.5 hover:border-hairline-2 hover:shadow-pop",
-    "motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-  ),
+  default: "card-default",
+  raised: "card-raised",
+  muted: "card-muted",
+  interactive: "card-interactive",
 }
 
 const padding: Readonly<Record<CardPadding, string>> = {
   none: "",
-  sm: "p-3",
-  md: "p-4",
-  lg: "p-6",
+  sm: "card-pad-sm",
+  md: "card-pad-md",
+  lg: "card-pad-lg",
 }
 
 export const cardClassName = ({
@@ -38,7 +34,7 @@ export const cardClassName = ({
   clip = false,
   className,
 }: CardOptions = {}): string =>
-  Html.classNames(base, variants[variant], padding[inset], clip && "overflow-hidden", className)
+  Html.classNames(base, variants[variant], padding[inset], clip && "card-clip", className)
 
 export interface CardViewOptions extends CardOptions {
   readonly as?: CardElement | undefined

@@ -7,15 +7,15 @@ const tones: Readonly<
   Record<NoticeBlock["tone"], { readonly shell: string; readonly icon: IconName }>
 > = {
   info: {
-    shell: "border-accent/30 bg-accent-soft text-ink",
+    shell: "notice-info",
     icon: "pulse",
   },
   warn: {
-    shell: "border-warn/30 bg-warn/10 text-ink",
+    shell: "notice-warn",
     icon: "shield",
   },
   error: {
-    shell: "border-bad/30 bg-bad/10 text-ink",
+    shell: "notice-error",
     icon: "x",
   },
 }
@@ -29,20 +29,16 @@ export const NoticeBlockView = <Msg>(
   const tone = tones[block.tone]
   return h.div
     .key(key)
-    .class(
-      `flex items-start gap-2.5 rounded-[var(--radius-field)] border px-3 py-2.5 ${tone.shell}`,
-    )
+    .class(`result-notice ${tone.shell}`)
     .attr("data-block-kind", "notice")
     .attr("role", block.tone === "error" ? "alert" : "status")
     .children(
-      h.span.class("mt-0.5 text-current").children(Icon(h, tone.icon, "size-4")),
+      h.span.class("result-notice-icon").children(Icon(h, tone.icon, "size-4")),
       h.div
-        .class("flex min-w-0 flex-col gap-0.5")
+        .class("result-notice-body")
         .children(
-          h.p.class("m-0 text-sm font-medium text-ink").children(block.title),
-          block.body === undefined
-            ? null
-            : h.p.class("m-0 text-xs leading-relaxed text-ink-2").children(block.body),
+          h.p.class("result-notice-title").children(block.title),
+          block.body === undefined ? null : h.p.class("result-notice-text").children(block.body),
         ),
     )
 }
