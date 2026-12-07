@@ -1908,3 +1908,33 @@ test("SemVer Calculator prerenders its comparison and bumps the next versions", 
   await expect(result).toContainText("3.0.0")
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("cURL Generator prerenders a safe command and updates it locally", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/curl-generator")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("curl -X POST")
+  expect(html).toContain("--data-raw")
+  expect(html).toContain("data-compute-result")
+  expect(html).not.toContain("data-compute-skeleton")
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/tools/curl-generator")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("cURL Generator")
+  const result = page.locator('[data-compute-result] [data-block-kind="code"]')
+  await expect(result).toContainText("curl -X POST")
+  await expect(result).toContainText("https://api.example.com/v1/messages")
+
+  await page.getByRole("textbox", { name: "URL", exact: true }).fill("https://example.com/items")
+  await page
+    .getByRole("textbox", { name: "Body", exact: true })
+    .fill('{"note":"say \'hi\'","shell":"$HOME"}')
+  await expect(result).toContainText("https://example.com/items")
+  await expect(result).toContainText("--data-raw")
+  await expect(result).toContainText("say '\\''hi'\\''")
+  expect(await pipelineActivations(page)).toBe(0)
+})

@@ -8961,3 +8961,121 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
 - **Deferred:** the remaining Batch 2 groups, the recipe and the Batch 2
   sign-off. The working tree was clean before this group and is committed after
   it.
+
+## Phase 8.2 Batch 2: HTTP client presets (fifth group)
+
+- **Date:** 2026-12-08. **Starting point:** clean HEAD `a804592`
+  (`perf(catalog): compact eager index and legacy rows`), catalog at
+  **279 pages · 266 tools · 154 implementations · 0 legacy · 13 recipes** and
+  coverage at **265 live · 298 uncovered**. This commit adds one compute
+  implementation and the six inventory HTTP presets. No later group, recipe or
+  Batch 2 sign-off is included.
+- **Catalog prerequisite:** adding the six pages to the previous representation
+  measured **45.5 KiB** and failed the 45 KiB eager-catalog gate. Commit
+  `a804592` is a separate `perf(catalog)` change made before this feature: it
+  replaces the eager index objects with positional rows decoded by
+  `@liteutils/tools-catalog`, compacts the frozen legacy compatibility slice to
+  positional rows, and builds search haystacks on demand instead of keeping a
+  second eager copy of every name and description. The generated set is still
+  written only by `pnpm run catalog`; no generated file is hand-edited. The
+  build fell to **42.5 KiB gzip** before the HTTP pages, leaving room for this
+  group and the next one. The change also updates the e2e fixture reader so
+  catalog, shell, file-tool, offline, legacy and generated-page specs decode
+  the same rows as the browser.
+- **Implementation:** `packages/tools/src/http-client` is one `compute` with
+  `layout: "form"`, `output: "text"` and no uploaded input. `request.ts` owns
+  URL/method/header/auth validation, the four code renderers, raw HTTP output
+  and a cURL tokenizer. Every path is local, deterministic and synchronous: no
+  `fetch`, socket, timer, clock read, shell execution or new dependency. The
+  `mode` field selects `build` or `import`; `target` selects `curl`, `fetch`,
+  `axios`, `httpie` or `raw`.
+- **Presets:** the exact six inventory slugs, names and locked fields:
+
+  | Slug               | Name                     | Locked fields / defaults            |
+  | ------------------ | ------------------------ | ----------------------------------- |
+  | `axios-generator`  | Axios Code Generator     | `mode: "build"`, `target: "axios"`  |
+  | `curl-converter`   | cURL Converter           | `mode: "import"`, default `raw`     |
+  | `curl-generator`   | cURL Generator           | `mode: "build"`, `target: "curl"`   |
+  | `fetch-generator`  | fetch() Code Generator   | `mode: "build"`, `target: "fetch"`  |
+  | `http-client`      | HTTP Client              | default `target: "raw"`             |
+  | `httpie-generator` | HTTPie Command Generator | `mode: "build"`, `target: "httpie"` |
+
+  Every preset keeps the inventory `developer` category and explicitly declares
+  `alsoIn: []`; no seventh page was invented. The six rows were `new` and are
+  now live at exactly these slugs, so the group adds no category or kind drift.
+
+- **Request builder:** only complete `http`/`https` URLs are accepted; URL
+  credentials are rejected in favour of the auth fields. Header names use the
+  HTTP token grammar, values reject control characters and named duplicates
+  are refused rather than silently merged. Basic auth becomes a UTF-8 Base64
+  `Authorization` value; Bearer tokens reject whitespace and controls. A manual
+  `Authorization` header cannot coexist with an auth mode. The body is kept
+  literal, never parsed or evaluated.
+- **Output safety:** cURL and HTTPie build shell commands with POSIX single
+  quoting, turning every embedded `'` into `'\''`. cURL uses `--data-raw` so a
+  leading `@` is never read as a file. fetch and Axios use JavaScript string
+  escaping and keep the body as the exact typed string. Raw HTTP derives the
+  request target and `Host` from the URL, honours one supplied `Host`, and puts
+  auth last. Output is text only: nothing is sent.
+- **cURL importer:** a custom tokenizer handles single quotes, double quotes,
+  empty arguments, backslashes and LF/CRLF continuations. It never invokes a
+  shell and does not expand `$NAME`, backticks or `$(...)`. Supported options
+  include `-X/--request`, `-H/--header`, `-d/--data`, `--data-raw`,
+  `--data-binary`, `--json`, `-u/--user`, `--oauth2-bearer`, `-A/--user-agent`,
+  `-e/--referer`, `-b/--cookie`, `-I/--head` and `--url`, including attached
+  short values and combined short flags. File-backed, form, proxy, certificate,
+  DNS, `--next` and `--config` inputs return a notice instead of being guessed;
+  unknown options are rejected with the expanded-value guidance.
+- **Tests:** `http-client.test.ts` has **22** cases. They cover the exact six
+  slugs/names/categories/empty `alsoIn`, every lock/default and visible field,
+  all six default answers, safe cURL quoting and leading `@`, Basic and Bearer
+  output across targets, fetch/Axios/HTTPie/raw output, a supplied `Host`,
+  default and extended cURL imports, `--json`/repeated `-d`/combined flags/HEAD,
+  literal variables, tokenizer edge cases, unsupported/malformed/incomplete
+  cURL notices, duplicate headers and auth conflicts, bad URLs/credentials, and
+  a guarded check that no code path calls `fetch`.
+- **E2E:** `e2e/compute.spec.ts` adds one representative run:
+  `/tools/curl-generator` prerenders a `curl -X POST` command with
+  `--data-raw`, mounts without a skeleton, then accepts a new URL and a body
+  containing single quotes and `$HOME`, showing the safely quoted result and
+  never activating a pipeline. The decoded fixture reader keeps
+  `e2e/pages.spec.ts` covering all **285** generated pages.
+- **Catalog progression:** `pnpm run catalog` printed **285 pages · 272 tools
+  · 155 implementations · 0 legacy · 13 recipes**; coverage moved to
+  **271 live · 292 uncovered**. `pnpm run catalog:check` printed the same,
+  `pnpm test:catalog` passed 37 cases, and the coverage ledger balances at
+  `563 = 271 + 292` and `285 = 272 tools + 13 recipes`.
+- **Budgets:** the production build reports eager **43.0 KiB gzip (budget
+  45 KiB)**, largest tool page **58.2 KB (budget 60 KB)**, largest chunk
+  **175.2 KB gzip**, entry **18.6 KB gzip (budget 20 KB)**, home
+  **63.4 KB (budget 120 KB)**, and **962 JS chunks / 612 HTML pages** audited.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/http-client
+  # 1 file, 22 tests passed
+
+  pnpm e2e e2e/compute.spec.ts -g "cURL Generator"
+  # 1 passed; static output, safe quoting, no pipeline activation
+  pnpm e2e e2e/pages.spec.ts
+  # 285 passed
+
+  pnpm build
+  # eager 43.0 KiB gzip, largest tool 58.2 KB, static audit passed
+
+  pnpm catalog:check
+  # pages 285 · implementations 155 · legacy 0 · recipes 13
+  pnpm catalog:coverage --check
+  # coverage: ledger balanced · 563 inventory pages · 271 live · 292 uncovered
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  pnpm check
+  # 20/20 tasks passed
+  ```
+
+- **Deferred:** the remaining Batch 2 groups, the recipe and the Batch 2
+  sign-off. The working tree was clean before this group and is committed after
+  it.
