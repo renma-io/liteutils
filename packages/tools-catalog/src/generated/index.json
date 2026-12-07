@@ -3872,20 +3872,23 @@
     "description": "Cut a section out of a video.",
     "category": "media",
     "alsoIn": [],
-    "keywords": ["clip", "trim", "video", "motion"],
-    "icon": "waveform",
-    "kind": "legacy",
-    "impl": "legacy",
-    "accepts": ["video", "audio"],
-    "featured": true,
+    "keywords": ["trim video", "cut video", "video trimmer", "clip a video", "shorten video"],
+    "icon": "film",
+    "kind": "workspace",
+    "impl": "video-trim",
+    "accepts": ["video"],
+    "acceptsMin": 1,
+    "featured": false,
     "io": {
       "in": {
         "type": "files",
-        "tokens": ["video", "audio"],
-        "arity": "many"
+        "tokens": ["video"],
+        "arity": "one"
       },
       "out": {
-        "type": "unknown"
+        "type": "files",
+        "tokens": ["video"],
+        "arity": "one"
       }
     }
   },

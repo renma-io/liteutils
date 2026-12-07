@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest"
+import imageCrop from "@liteutils/tools/image-crop"
+import videoTrim from "@liteutils/tools/video-trim"
 import voiceRecorder from "@liteutils/tools/voice-recorder"
 import { asRunnableDefinition } from "../workers/jobValues.ts"
 
@@ -7,6 +9,18 @@ import { asRunnableDefinition } from "../workers/jobValues.ts"
  * and a workspace whose source is the microphone has no batch to run.
  */
 describe("workspace batches", () => {
+  it("exposes image crop as a main-thread file step", () => {
+    const runnable = asRunnableDefinition(imageCrop)
+    expect(runnable.runsIn).toBe("main")
+    expect(runnable.meta.produces).toEqual({ type: "files", tokens: ["image"], arity: "one" })
+  })
+
+  it("exposes video trim as a main-thread file step", () => {
+    const runnable = asRunnableDefinition(videoTrim)
+    expect(runnable.runsIn).toBe("main")
+    expect(runnable.meta.produces).toEqual({ type: "files", tokens: ["video"], arity: "one" })
+  })
+
   it("keeps the voice recorder out of recipes and stacks", () => {
     expect(voiceRecorder.meta.kind).toBe("workspace")
     expect(voiceRecorder.batch).toBeUndefined()
