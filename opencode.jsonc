@@ -12,7 +12,7 @@
   "compaction": {
     "auto": true,
     "background": true,
-    "buffer": 700000,
+    "buffer": 600000,
     "keep": {
       "tokens": 30000,
     },
