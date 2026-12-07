@@ -73,6 +73,12 @@ const starter = (id: string, name: string, slugs: ReadonlyArray<string>): Recipe
   createdAt: 0,
 })
 
+/**
+ * The seven v1 starters, frozen as migration and parity fixtures. They are no
+ * longer seeded into storage; public built-in recipes replace them. A device
+ * that seeded an exact v2 copy before Phase 6.8 keeps that copy until the
+ * visitor removes it.
+ */
 export const STARTER_RECIPES: ReadonlyArray<Recipe> = [
   starter("starter-clean-dataset", "Clean dataset", [
     "csv-cleaner",
@@ -128,15 +134,13 @@ const persistV2 = (recipes: ReadonlyArray<RecipeV2>): void => {
   notifyRecipesChanged()
 }
 
-const seedV2 = (): ReadonlyArray<RecipeV2> => {
-  const recipes = STARTER_RECIPES.map(toV2)
-  persistV2(recipes)
-  return recipes
-}
-
-/** Read the canonical v2 recipes, migrating the v1 key on first use. */
+/**
+ * Read the canonical v2 recipes, migrating the v1 key on first use. A new
+ * device starts empty: built-in recipes come from the generated index, not
+ * from localStorage, and "Customize" is the only path that copies one in.
+ */
 export const readRecipesV2 = (): ReadonlyArray<RecipeV2> => {
-  if (!hasStorage()) return STARTER_RECIPES.map(toV2)
+  if (!hasStorage()) return []
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw !== null) return decodeV2(raw)
@@ -152,9 +156,9 @@ export const readRecipesV2 = (): ReadonlyArray<RecipeV2> => {
       return migrated
     }
   } catch {
-    // A corrupt v1 value falls through to the starter set.
+    // A corrupt v1 value leaves the visitor with an empty personal library.
   }
-  return seedV2()
+  return []
 }
 
 export const writeRecipesV2 = (recipes: ReadonlyArray<RecipeV2>): void => persistV2(recipes)

@@ -22,7 +22,8 @@ for (const [file, content] of files) {
 }
 
 const tools = result.entries.filter((entry) => entry.kind !== "recipe").length
+const recipes = result.entries.filter((entry) => entry.kind === "recipe").length
 console.log(
   `[liteutils] wrote ${files.size} static files for ${sitemapPaths(result.entries).length} prerender paths ` +
-    `(${tools} tools, ${CATEGORIES.length} categories)`,
+    `(${tools} tools, ${recipes} recipes, ${CATEGORIES.length} categories)`,
 )

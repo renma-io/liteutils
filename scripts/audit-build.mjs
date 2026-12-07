@@ -9,13 +9,16 @@ const indexPath = path.join(root, "packages/tools-catalog/src/generated/index.js
 const dist = path.join(root, "apps/web/dist")
 const index = JSON.parse(await readFile(indexPath, "utf8"))
 
+const tools = index.filter((entry) => entry.kind !== "recipe")
+const recipes = index.filter((entry) => entry.kind === "recipe")
 const expected = [
   path.join(dist, "index.html"),
   path.join(dist, "desk", "index.html"),
   path.join(dist, "stacks", "index.html"),
   path.join(dist, "recipes", "index.html"),
   ...CATEGORIES.map((category) => path.join(dist, "category", category.id, "index.html")),
-  ...index.map((tool) => path.join(dist, "tools", tool.slug, "index.html")),
+  ...tools.map((tool) => path.join(dist, "tools", tool.slug, "index.html")),
+  ...recipes.map((recipe) => path.join(dist, "recipes", recipe.slug, "index.html")),
   path.join(dist, "404.html"),
 ]
 

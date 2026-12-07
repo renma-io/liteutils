@@ -8,6 +8,7 @@ import { AppRoute } from "../routes.ts"
 import { Icon } from "../Icon.ts"
 import { readRecipeFavorites, toggleRecipeFavorite } from "../recipes/favorites.ts"
 import { matchesLibraryFilter, type LibraryFilter } from "../recipes/filter.ts"
+import { customizeBuiltin } from "../recipes/customize.ts"
 import { importRecipeValue, loadLibrary, LibraryCard } from "../recipes/library.ts"
 import {
   Button,
@@ -53,6 +54,9 @@ const Message = UiSchema.TaggedEnum({
   ImportFailed: { message: Schema.String },
   RunRecipe: { id: Schema.String, builtin: Schema.Boolean },
   EditRecipe: { id: Schema.String },
+  CustomizeRecipe: { slug: Schema.String },
+  Customized: { id: Schema.String, name: Schema.String },
+  CustomizeFailed: { message: Schema.String },
   ClearFilters: {},
   NoticeDismissed: {},
 })
@@ -88,6 +92,22 @@ const Import = Command.make(
       Effect.match({
         onFailure: (message) => Message.ImportFailed({ message }),
         onSuccess: (recipe) => Message.Imported({ id: recipe.id, name: recipe.name }),
+      }),
+    ),
+)
+
+const Customize = Command.make(
+  "RecipesLibraryCustomize",
+  { args: { slug: Schema.String } },
+  ({ slug }) =>
+    Effect.tryPromise({
+      try: () => customizeBuiltin(slug),
+      catch: (error) =>
+        error instanceof Error ? error.message : "The built-in recipe could not be copied.",
+    }).pipe(
+      Effect.match({
+        onFailure: (message) => Message.CustomizeFailed({ message }),
+        onSuccess: (recipe) => Message.Customized({ id: recipe.id, name: recipe.name }),
       }),
     ),
 )
@@ -216,7 +236,14 @@ const RecipeCard = (h: Html.H<Message>, card: LibraryCard, favorite: boolean) =>
             ),
           h.div.class("flex flex-wrap items-center gap-1.5").children(
             card.builtin
-              ? null
+              ? Button(h, {
+                  variant: "secondary",
+                  size: "sm",
+                  shape: "compact",
+                  onPress: Message.CustomizeRecipe({ slug: card.id }),
+                })
+                  .attr("data-testid", "recipe-card-customize")
+                  .children("Customize")
               : Button(h, {
                   variant: "secondary",
                   size: "sm",
@@ -364,6 +391,20 @@ export const RecipesLibraryView = Html.component({
             route: AppRoute.RecipeMineEdit({ params: { id: message.id } }),
           }).pipe(Command.asNoop),
         )
+      case "CustomizeRecipe":
+        return $.run(Customize.make({ slug: message.slug }))
+      case "Customized":
+        return $.set({
+          ...model,
+          notice: `Saved an editable copy of “${message.name}”. The public recipe is unchanged.`,
+          noticeTone: "info",
+        }).run(
+          Router.Push.make({
+            route: AppRoute.RecipeMineEdit({ params: { id: message.id } }),
+          }).pipe(Command.asNoop),
+        )
+      case "CustomizeFailed":
+        return { ...model, notice: message.message, noticeTone: "error" }
       case "ClearFilters":
         return { ...model, query: "", category: "all", favoritesOnly: false }
       case "NoticeDismissed":
@@ -549,7 +590,7 @@ export const RecipesLibraryView = Html.component({
           : section(
               "Built-in recipes",
               builtins,
-              "Ready-made chains, grouped by their first step.",
+              "Ready-made chains. Customize saves your own editable copy; the public recipe stays unchanged.",
               h.p
                 .class(
                   "m-0 rounded-[var(--radius-field)] border border-dashed border-hairline-2 bg-card-2 px-3 py-6 text-center text-sm text-ink-3",

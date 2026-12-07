@@ -69,19 +69,19 @@ test("the library filters cards and runs a saved recipe inline with ask-on-run",
   await page.goto("/recipes")
   await expect(page.locator('[data-recipes-ready="true"]')).toBeVisible()
 
-  const card = page.getByTestId("recipe-card")
-  await expect(card).toHaveCount(1)
-  await expect(card).toContainText("Daily digest")
-  await expect(card).toContainText("Find & Replace › Case Converter")
+  const userCards = page.locator('[data-testid="recipe-card"][data-recipe-builtin="false"]')
+  await expect(userCards).toHaveCount(1)
+  await expect(userCards.first()).toContainText("Daily digest")
+  await expect(userCards.first()).toContainText("Find & Replace › Case Converter")
 
   await page.getByTestId("recipes-filter").fill("daily")
-  await expect(page.getByTestId("recipe-card")).toHaveCount(1)
+  await expect(userCards).toHaveCount(1)
   await page.getByTestId("recipes-filter").fill("no such recipe")
-  await expect(page.getByTestId("recipe-card")).toHaveCount(0)
+  await expect(userCards).toHaveCount(0)
   await expect(page.getByText("No saved recipe matches those filters.")).toBeVisible()
 
   await page.getByTestId("recipes-filter").fill("")
-  await page.getByTestId("recipe-card-run").click()
+  await userCards.first().getByTestId("recipe-card-run").click()
   await expect(page).toHaveURL(/\/recipes\/mine\/daily-digest\/?$/)
   await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
 
@@ -96,6 +96,31 @@ test("the library filters cards and runs a saved recipe inline with ask-on-run",
   })
   await expect(page.getByTestId("recipe-run-progress")).toContainText("Done")
   await expect(page.getByTestId("recipe-run-primary")).toBeEnabled()
+})
+
+test("a built-in recipe page renders its copy and Customize saves an editable copy", async ({
+  page,
+}) => {
+  await page.goto("/recipes/clean-dataset")
+  await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
+  await expect(page.locator("h1")).toHaveText("Clean Up a Dataset")
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://liteutils.site/recipes/clean-dataset",
+  )
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    "Trim, deduplicate and normalize a messy CSV, then hand it on as tidy JSON.",
+  )
+  await expect(page.getByTestId("recipe-run-description")).toBeVisible()
+  await expect(page.getByTestId("recipe-faq")).toContainText("What happens to duplicate rows?")
+  await expect(page.getByTestId("recipe-builtin-copy")).toContainText("Customize saves")
+
+  await page.getByTestId("recipe-run-customize").click()
+  await expect(page).toHaveURL(/\/recipes\/mine\/[^/]+\/edit\/?$/)
+  await expect(page.locator('[data-recipe-editor-ready="true"]')).toBeVisible()
+  await expect(page.getByTestId("recipe-name")).toHaveValue("Clean Up a Dataset")
+  await expect(page.getByTestId("recipe-step-0")).toContainText("CSV Cleaner")
 })
 
 test("several files on a one-at-a-time recipe start a background stack", async ({ page }) => {

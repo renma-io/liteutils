@@ -40,6 +40,8 @@ const legacy: Catalog = JSON.parse(
   readFileSync(path.resolve("packages/tools-catalog/src/catalog.json"), "utf8"),
 )
 const legacyBySlug = new Map(legacy.tools.map((tool) => [tool.slug, tool]))
+const toolIndex = index.filter((entry) => entry.kind !== "recipe")
+const recipeIndex = index.filter((entry) => entry.kind === "recipe")
 
 test("home presents the desk and every ADR 0005 category", async ({ page }) => {
   const response = await page.goto("/")
@@ -70,7 +72,7 @@ test("in-app navigation updates the URL, page, and title", async ({ page }) => {
 test("every category page lists exactly the tools in the generated index", async ({ page }) => {
   for (const category of CATEGORIES) {
     await test.step(category.name, async () => {
-      const count = index.filter(
+      const count = toolIndex.filter(
         (entry) => entry.category === category.id || entry.alsoIn.includes(category.id),
       ).length
       const response = await page.goto(`/category/${category.id}`)
@@ -84,7 +86,7 @@ test("every category page lists exactly the tools in the generated index", async
   }
 })
 
-for (const entry of index) {
+for (const entry of toolIndex) {
   test(`${entry.category} / ${entry.slug} renders the full contract`, async ({ page }) => {
     const response = await page.goto(`/tools/${entry.slug}`)
     expect(response?.status()).toBe(200)
@@ -151,6 +153,27 @@ test("legacy category URLs are 301 redirects from the generated file", () => {
   expect(redirects.get("/category/audio")).toBe("/category/media")
   expect(redirects.get("/category/student")).toBe("/category/text")
   expect(redirects.get("/category/crypto")).toBe("/category/security")
+})
+
+test("every built-in recipe has a public page with its own copy", async ({ page }) => {
+  for (const recipe of recipeIndex) {
+    await test.step(recipe.slug, async () => {
+      const response = await page.goto(`/recipes/${recipe.slug}`)
+      expect(response?.status()).toBe(200)
+      await expect(page.locator("h1")).toHaveText(recipe.name)
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        "href",
+        `https://liteutils.site/recipes/${recipe.slug}`,
+      )
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+        "content",
+        recipe.description,
+      )
+      await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
+      await expect(page.locator("h2", { hasText: "How to use it" })).toBeVisible()
+      await expect(page.getByTestId("recipe-faq")).toBeVisible()
+    })
+  }
 })
 
 test("404 and workspace routes render in the stationery language", async ({ page }) => {

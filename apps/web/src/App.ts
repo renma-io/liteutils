@@ -3,7 +3,13 @@ import { Command, Component, Head, Router, Subscription, UiSchema } from "effect
 import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html"
 import { FileDrop } from "effect/ui/kit"
 import { inputModeUsesFiles } from "@liteutils/domain"
-import { CATEGORIES, TOOL_MANIFESTS, getCategory, getTool } from "@liteutils/tools-catalog"
+import {
+  CATEGORIES,
+  TOOL_MANIFESTS,
+  getCategory,
+  getRecipe,
+  getTool,
+} from "@liteutils/tools-catalog"
 import { subscribeSnapshots } from "@liteutils/ui-bridge"
 import { StageFiles } from "./commands/StageFiles.ts"
 import { CHAIN_CHANGED_EVENT, CHAIN_FILES_EVENT, chainSummary } from "./flow/chainStorage.ts"
@@ -372,8 +378,11 @@ const titleOf = (route: typeof AppRoute.Type): string => {
     case "Recipes":
       return "Recipes — saved tool chains — Liteutils"
     case "RecipeMine":
-    case "RecipeBuiltin":
       return "Recipe — run a local tool chain — Liteutils"
+    case "RecipeBuiltin": {
+      const recipe = getRecipe(route.params.slug)
+      return recipe === undefined ? "Recipe not found — Liteutils" : `${recipe.name} — Liteutils`
+    }
     case "RecipeNew":
       return "New recipe — Liteutils"
     case "RecipeEdit":
@@ -429,8 +438,11 @@ const descriptionOf = (route: typeof AppRoute.Type): string => {
     case "Recipes":
       return "Save, rerun, and share chains of local tools. Your files never enter the recipe."
     case "RecipeMine":
-    case "RecipeBuiltin":
       return "Run a saved chain of local tools on one input, with ask-on-run options and a background stack for batches."
+    case "RecipeBuiltin": {
+      const recipe = getRecipe(route.params.slug)
+      return recipe?.description ?? "This public recipe does not exist."
+    }
     case "RecipeNew":
       return "Build a chain of local tools. Every connection is checked before anything runs."
     case "RecipeEdit":

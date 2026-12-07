@@ -24,6 +24,7 @@
     "@liteutils/engine-text": "workspace:*",
     "@liteutils/flow": "workspace:*",
     "@liteutils/machines": "workspace:*",
+    "@liteutils/recipes": "workspace:*",
     "@liteutils/services": "workspace:*",
     "@liteutils/toolkit": "workspace:*",
     "@liteutils/tools-catalog": "workspace:*",

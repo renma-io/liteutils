@@ -33,8 +33,16 @@ for (const category of CATEGORIES) {
 }
 
 for (const tool of index) {
+  if (tool.kind === "recipe") continue
   const source = path.join(dist, "tools", `${tool.slug}.html`)
   const destination = path.join(dist, "tools", tool.slug, "index.html")
+  if (await copyIfPresent(source, destination)) copied += 1
+}
+
+for (const recipe of index) {
+  if (recipe.kind !== "recipe") continue
+  const source = path.join(dist, "recipes", `${recipe.slug}.html`)
+  const destination = path.join(dist, "recipes", recipe.slug, "index.html")
   if (await copyIfPresent(source, destination)) copied += 1
 }
 

@@ -6,9 +6,11 @@ import {
   type LegacyRecipe,
   type Recipe,
 } from "@liteutils/flow"
-import { getTool, TOOL_INDEX } from "@liteutils/tools-catalog"
+import { BUILTIN_RECIPES } from "@liteutils/recipes"
+import { getTool } from "@liteutils/tools-catalog"
 import { recipeCatalog } from "../flow/catalog.ts"
 import { readRecipesV2, writeRecipesV2 } from "../recipeStore.ts"
+import { builtinToRecipe } from "./builtin.ts"
 import { lastRunOf } from "./runs.ts"
 
 export const LibraryCard = Schema.Struct({
@@ -80,28 +82,7 @@ export const loadLibrary = async (): Promise<{
   const yours = normalized
     .map((recipe) => cardOf(recipe, false))
     .toSorted((left, right) => right.updatedAt - left.updatedAt)
-  const builtins = TOOL_INDEX.filter((entry) => entry.kind === "recipe").map((entry) => {
-    const steps = [...(entry.steps ?? [])]
-    const recipe: Recipe = {
-      schema: 2,
-      id: entry.slug,
-      name: entry.name,
-      description: entry.description,
-      steps: steps.map((tool, index) => ({
-        id: `${entry.slug}-${index}`,
-        tool,
-        impl: getTool(tool)?.impl ?? tool,
-        v: 1,
-        values: {},
-      })),
-      output: { naming: "{name}.{ext}", deliver: "auto" },
-      origin: "builtin",
-      builtinSlug: entry.slug,
-      createdAt: 0,
-      updatedAt: 0,
-    }
-    return cardOf(recipe, true)
-  })
+  const builtins = BUILTIN_RECIPES.map((definition) => cardOf(builtinToRecipe(definition), true))
   return { yours, builtins }
 }
 

@@ -99,7 +99,9 @@ const seedRecipes = async (page: import("@playwright/test").Page): Promise<void>
   )
   await page.reload()
   await expect(page.locator('[data-recipes-ready="true"]')).toBeVisible()
-  await expect(page.getByTestId("recipe-card")).toHaveCount(PHASE_ONE_RECIPES.length)
+  await expect(
+    page.locator('[data-testid="recipe-card"][data-recipe-builtin="false"]'),
+  ).toHaveCount(PHASE_ONE_RECIPES.length)
 }
 
 test("airplane mode runs every Phase 1 tool and its drawer recipe", async ({ page, context }) => {

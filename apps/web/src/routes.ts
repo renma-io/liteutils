@@ -3,8 +3,10 @@ import { Route } from "effect/ui"
 import { CATEGORY_IDS } from "@liteutils/domain"
 import {
   ALL_CATEGORY_SLUGS,
+  ALL_RECIPE_SLUGS,
   ALL_TOOL_SLUGS,
   categoryHref,
+  recipeHref,
   toolHref,
 } from "@liteutils/tools-catalog"
 
@@ -69,6 +71,7 @@ export const PRERENDER_PATHS: ReadonlyArray<string> = [
   AppRoute.RecipeNew.href(),
   ...ALL_CATEGORY_SLUGS.map((category) => categoryHref(category)),
   ...ALL_TOOL_SLUGS.map((slug) => toolHref(slug)),
+  ...ALL_RECIPE_SLUGS.map((slug) => recipeHref(slug)),
   // The e2e build keeps one development seed route available; the production
   // build never emits this page or its chunk.
   ...(import.meta.env.MODE === "e2e" ? [AppRoute.DevStacks.href()] : []),

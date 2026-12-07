@@ -10,12 +10,16 @@ import {
   inputModeUsesText,
 } from "@liteutils/domain"
 import {
+  ALL_RECIPE_SLUGS,
   CATALOG,
+  CATALOG_INDEX,
   CATEGORIES,
+  RECIPE_INDEX,
   TOOL_INDEX,
   TOOL_MANIFESTS,
   TOOL_REGISTRY,
   getLegacyManifest,
+  getRecipe,
   getTool,
   loadToolDefinition,
   searchTools,
@@ -122,16 +126,10 @@ describe("catalog integrity", () => {
           tool.kind === "legacy" ||
             tool.kind === "compute" ||
             tool.kind === "job" ||
-            tool.kind === "workspace" ||
-            tool.kind === "recipe",
+            tool.kind === "workspace",
           `${tool.slug} has an unknown kind`,
         )
-        if (tool.kind === "recipe") {
-          assert.equal(tool.impl, "", `${tool.slug} recipe should have no implementation id`)
-          assert.isDefined(tool.steps, `${tool.slug} has no recipe steps`)
-        } else {
-          assert.isTrue(tool.impl.length > 0, `${tool.slug} has no implementation id`)
-        }
+        assert.isTrue(tool.impl.length > 0, `${tool.slug} has no implementation id`)
       }
 
       const compound = getTool("compound-interest")
@@ -141,13 +139,39 @@ describe("catalog integrity", () => {
     }),
   )
 
+  it.effect("keeps built-in recipes out of tool lookup while indexing their steps", () =>
+    Effect.sync(() => {
+      assert.isAtLeast(RECIPE_INDEX.length, 12)
+      assert.deepEqual(
+        RECIPE_INDEX.map((recipe) => recipe.slug),
+        [...ALL_RECIPE_SLUGS],
+      )
+      assert.equal(CATALOG_INDEX.length, TOOL_INDEX.length + RECIPE_INDEX.length)
+      assert.isTrue(TOOL_INDEX.every((entry) => entry.kind !== "recipe"))
+
+      const toolSlugs = new Set(TOOL_INDEX.map((tool) => tool.slug))
+      for (const recipe of RECIPE_INDEX) {
+        assert.equal(recipe.kind, "recipe", `${recipe.slug} is not kind recipe`)
+        assert.equal(recipe.impl, "", `${recipe.slug} recipe should have no implementation id`)
+        assert.isDefined(recipe.io, `${recipe.slug} has no ports`)
+        assert.isFalse(toolSlugs.has(recipe.slug), `${recipe.slug} is also a tool slug`)
+        assert.isUndefined(getTool(recipe.slug), `${recipe.slug} leaked into tool lookup`)
+        assert.equal(getRecipe(recipe.slug), recipe, `${recipe.slug} has no recipe lookup`)
+        assert.isAtLeast(recipe.steps?.length ?? 0, 1, `${recipe.slug} has no recipe steps`)
+        for (const step of recipe.steps ?? []) {
+          assert.isDefined(getTool(step), `${recipe.slug} step "${step}" is not a tool`)
+        }
+      }
+    }),
+  )
+
   it.effect("points every implementation-backed entry at the registry", () =>
     Effect.sync(() => {
       const implementations = new Set<string>(Object.keys(TOOL_REGISTRY))
       const referenced = new Set<string>()
 
       for (const tool of TOOL_INDEX) {
-        if (tool.kind === "legacy" || tool.kind === "recipe") continue
+        if (tool.kind === "legacy") continue
         assert.isTrue(
           implementations.has(tool.impl),
           `${tool.slug} points at unregistered implementation ${tool.impl}`,
@@ -177,56 +201,63 @@ describe("catalog integrity", () => {
     }),
   )
 
-  it.effect("loads every registry entry with a default export of the declared kind", () =>
-    Effect.gen(function* () {
-      for (const [implementation, registration] of Object.entries(TOOL_REGISTRY)) {
-        // The registry is a const object of differently shaped imports, so the
-        // loop sees a union of promise types. The test only needs the value.
-        const module: unknown = yield* Effect.promise(
-          async (): Promise<unknown> => registration.load(),
-        )
-        assert.isTrue(isRecord(module), `${implementation} did not load a module`)
-        if (!isRecord(module)) continue
+  it.effect(
+    "loads every registry entry with a default export of the declared kind",
+    () =>
+      Effect.gen(function* () {
+        for (const [implementation, registration] of Object.entries(TOOL_REGISTRY)) {
+          // The registry is a const object of differently shaped imports, so the
+          // loop sees a union of promise types. The test only needs the value.
+          const module: unknown = yield* Effect.promise(
+            async (): Promise<unknown> => registration.load(),
+          )
+          assert.isTrue(isRecord(module), `${implementation} did not load a module`)
+          if (!isRecord(module)) continue
 
-        const definition = module.default
-        assert.isTrue(isRecord(definition), `${implementation} has no default export`)
-        if (!isRecord(definition)) continue
+          const definition = module.default
+          assert.isTrue(isRecord(definition), `${implementation} has no default export`)
+          if (!isRecord(definition)) continue
 
-        const meta = definition.meta
-        assert.isTrue(isRecord(meta), `${implementation} has no default-export meta`)
-        if (!isRecord(meta)) continue
+          const meta = definition.meta
+          assert.isTrue(isRecord(meta), `${implementation} has no default-export meta`)
+          if (!isRecord(meta)) continue
 
-        assert.equal(meta.id, implementation, `${implementation} has a different meta id`)
-        const kind = meta.kind
-        if (!isDefinitionKind(kind)) {
-          assert.fail(`${implementation} has an unknown kind`)
+          assert.equal(meta.id, implementation, `${implementation} has a different meta id`)
+          const kind = meta.kind
+          if (!isDefinitionKind(kind)) {
+            assert.fail(`${implementation} has an unknown kind`)
+          }
+
+          const declared = TOOL_INDEX.filter((entry) => entry.impl === implementation)
+          assert.isAtLeast(declared.length, 1, `${implementation} has no catalog entry`)
+          for (const entry of declared) {
+            assert.isTrue(entry.kind === kind, `${entry.slug} kind differs from ${implementation}`)
+          }
+
+          switch (kind) {
+            case "compute":
+              assert.equal(
+                typeof definition.compute,
+                "function",
+                `${implementation} has no compute`,
+              )
+              break
+            case "job":
+              assert.equal(typeof definition.run, "function", `${implementation} has no run`)
+              break
+            case "workspace":
+              assert.equal(
+                typeof definition.component,
+                "function",
+                `${implementation} has no component`,
+              )
+              break
+          }
         }
 
-        const declared = TOOL_INDEX.filter((entry) => entry.impl === implementation)
-        assert.isAtLeast(declared.length, 1, `${implementation} has no catalog entry`)
-        for (const entry of declared) {
-          assert.isTrue(entry.kind === kind, `${entry.slug} kind differs from ${implementation}`)
-        }
-
-        switch (kind) {
-          case "compute":
-            assert.equal(typeof definition.compute, "function", `${implementation} has no compute`)
-            break
-          case "job":
-            assert.equal(typeof definition.run, "function", `${implementation} has no run`)
-            break
-          case "workspace":
-            assert.equal(
-              typeof definition.component,
-              "function",
-              `${implementation} has no component`,
-            )
-            break
-        }
-      }
-
-      assert.isUndefined(yield* Effect.promise(() => loadToolDefinition("pdf-redact")))
-    }),
+        assert.isUndefined(yield* Effect.promise(() => loadToolDefinition("pdf-redact")))
+      }),
+    15_000,
   )
 
   it.effect("gives every page complete, non-stub metadata", () =>

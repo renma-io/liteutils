@@ -6350,3 +6350,86 @@ pnpm --filter @liteutils/web exec vitest run src/flow/fixtures.test.ts
 - **Commit:** `feat(recipes): add the recipe library and run page`. The tree
   was clean before the change; this record and the implementation are committed
   together.
+
+## Phase 6.8: Built-in recipes as public pages
+
+- **Package and contract:** `packages/recipes` holds one `defineRecipe` file
+  per public recipe and exports `BUILTIN_RECIPES`, `getBuiltinRecipe` and
+  `BUILTIN_RECIPE_SLUGS`. `defineRecipe` lives in `@liteutils/toolkit` and
+  imports only toolkit-safe types, so the package stays UI-free. The catalog
+  generator loads the definitions, validates every field/value, `ask` id,
+  port, output placeholder and copy rule, then appends `kind: "recipe"`
+  entries. A broken built-in fixture fails `pnpm test:catalog`.
+- **The twelve public recipes:** `/recipes/clean-dataset` (Clean Up a
+  Dataset), `/recipes/redact-and-tidy` (Redact and Tidy Text),
+  `/recipes/title-workshop` (Title Workshop), `/recipes/json-handoff` (JSON
+  Handoff), `/recipes/publish-ready-screenshot` (Publish-Ready Screenshot),
+  `/recipes/redact-and-flatten` (Redact and Flatten a PDF),
+  `/recipes/podcast-episode` (Podcast Episode Prep),
+  `/recipes/web-ready-images` (Make Images Web-Ready),
+  `/recipes/pdf-to-social-images` (PDF Pages to Shareable Images),
+  `/recipes/private-photo-pack` (Private Photo Pack),
+  `/recipes/photo-album-pdf` (Photo Album PDF) and
+  `/recipes/watermarked-pdf` (Watermarked Share Copy). The first seven carry
+  the same intent as the frozen v1 starters; the other five are new.
+- **Legacy exception:** `redact-and-flatten` is the only recipe with a legacy
+  step. Its `pdf-redact` step sets `allowLegacy: true` and supplies all seven
+  frozen manifest fields as strings (`search`, `matchCase`, `wholeWord`,
+  `pages`, `dpi`, `padding`, `outputName`); the generator validates each one
+  against the frozen manifest before planning the step. Native steps cannot
+  set `allowLegacy`, and ordinary saved recipes cannot reach it. `pdf-redact`
+  itself was not ported.
+- **Audio migration:** a normalizer-only map,
+  `LEGACY_RECIPE_TOOL_TARGETS = { "audio-trimmer": "extract-audio" }`, moves a
+  saved `audio-trimmer` recipe step to the live `extract-audio` preset and
+  applies its `legacyOptions`. It is deliberately not a `legacySlugs` entry,
+  so `/tools/audio-trimmer` still belongs to the frozen page.
+- **Public pages:** `/recipes/<slug>` is in `PRERENDER_PATHS` and the sitemap,
+  and `entry-server` preloads `RecipeRunPage` before prerendering. The
+  synchronous initial model reads the authored definition, so H1, canonical,
+  description meta, the intro paragraph, steps, how-to and FAQ are in the
+  static HTML. Hydration materializes preset defaults and locked values for
+  the run controls.
+- **Customize, library and search:** built-in cards and run pages offer
+  **Customize**, which normalizes and saves an editable user copy under a new
+  id; the public recipe stays read-only and is never written to storage. The
+  library and ⌘K read the definitions/index and show built-ins beside saved
+  recipes. Recipe entries are excluded from `TOOL_INDEX`, tool lookup, counts,
+  category pages, ranking and the planner through `RECIPE_INDEX`, `getRecipe`
+  and `recipeHref`.
+- **Store and routes:** starters are no longer seeded; a fresh device starts
+  with an empty personal library while built-ins come from the catalog. An
+  exact v2 starter copy saved by an earlier device remains visible until the
+  visitor removes it. `finalize-static` copies each `recipes/<slug>.html` to
+  `recipes/<slug>/index.html`, and the build audit checks those pages
+  separately from `/tools/<slug>`.
+- **Deferred:** a scanned-PDF-to-searchable-text recipe is not included
+  because this phase has no OCR or PDF-to-text implementation, and public copy
+  does not claim one. The social-image addition is represented by the
+  single-size `pdf-to-social-images` recipe, not a multi-size fan-out. No
+  network call or runtime dependency was added.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm catalog:check
+  # pages 157 · implementations 132 · legacy 8 · recipes 12
+
+  pnpm check
+  # 15/15 typecheck tasks and 20/20 test tasks; lint, XState guard,
+  # toolkit boundary guard and all tests passed
+  # toolkit 85, recipes 2, flow 35, machines 22, tools 885, web 180,
+  # catalog 23
+
+  pnpm build
+  # 811 JS chunks and 356 HTML pages audited; static export audit passed
+  # entry assets/index-pZY1IflK.js 18.4 KB gzip (budget 20 KB)
+  # home 77.1 KB; largest chunk 175.2 KB gzip
+
+  pnpm e2e
+  # 587 passed (9.2m), Chromium and dev projects
+  ```
+
+- **Commit:** `feat(recipes): add public built-in recipe pages` follows the
+  foundation commit `feat(recipes): add the built-in recipe package`. The tree
+  was clean before Phase 6.8; both records and the implementation are
+  committed together.

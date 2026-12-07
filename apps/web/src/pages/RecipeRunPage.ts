@@ -1,5 +1,5 @@
 import { Effect, Schema, Stream } from "effect"
-import { Command, Component, Subscription, UiSchema } from "effect/ui"
+import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
 import { Html, HtmlSubscription } from "effect/ui/html"
 import {
   encodeShare,
@@ -9,6 +9,7 @@ import {
   type Recipe,
   type RecipeStep,
 } from "@liteutils/flow"
+import { getBuiltinRecipe } from "@liteutils/recipes"
 import { decodeValues, type FieldIssue, type Result } from "@liteutils/toolkit"
 import { WorkspaceFile } from "@liteutils/domain"
 import { getTool } from "@liteutils/tools-catalog"
@@ -22,8 +23,11 @@ import { privateFieldsFor } from "../flow/catalog.ts"
 import { editorStepInfo, isFieldVisible, stepValues } from "../flow/editor.ts"
 import { flowInputFor, outputName } from "../flow/legacy.ts"
 import { Icon } from "../Icon.ts"
+import { AppRoute } from "../routes.ts"
 import { isRecipeFavorite, toggleRecipeFavorite } from "../recipes/favorites.ts"
-import { loadRunRecipe, stepSummary } from "../recipes/run.ts"
+import { builtinToRecipe } from "../recipes/builtin.ts"
+import { customizeBuiltin } from "../recipes/customize.ts"
+import { loadRunRecipe, stepSummary, type RecipeCopyView } from "../recipes/run.ts"
 import { RecipeRunLiveEvent, recipeRunEvents } from "../recipes/runBus.ts"
 import { RECIPE_FILES_EVENT, isRecipeFilesEventDetail } from "../recipes/runEvents.ts"
 import { recordRecipeRun } from "../recipes/runs.ts"
@@ -46,6 +50,11 @@ const RelatedRecipeSchema = Schema.Struct({
   href: Schema.String,
 })
 
+const RecipeCopySchema = Schema.Struct({
+  howTo: Schema.Array(Schema.String),
+  faq: Schema.Array(Schema.Struct({ q: Schema.String, a: Schema.String })),
+})
+
 const RunStepView = Schema.Struct({
   stepId: Schema.String,
   status: Schema.Literals(["pending", "running", "done", "failed"]),
@@ -60,6 +69,7 @@ const Model = Schema.Struct({
   missing: Schema.Boolean,
   builtin: Schema.Boolean,
   recipe: RecipeSchema,
+  copy: Schema.NullOr(RecipeCopySchema),
   text: Schema.String,
   files: Schema.Array(WorkspaceFile),
   overrides: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Unknown)),
@@ -86,6 +96,7 @@ const Message = UiSchema.TaggedEnum({
     missing: Schema.Boolean,
     builtin: Schema.Boolean,
     related: Schema.Array(RelatedRecipeSchema),
+    copy: Schema.NullOr(RecipeCopySchema),
     favorite: Schema.Boolean,
   },
   LoadFailed: { message: Schema.String },
@@ -100,6 +111,9 @@ const Message = UiSchema.TaggedEnum({
   StackCreated: { result: CreateStackResult },
   StackSnapshot: { ready: Schema.Boolean, stacks: Schema.Array(StackView) },
   FavoriteToggled: {},
+  CustomizeRequested: {},
+  Customized: { id: Schema.String, name: Schema.String },
+  CustomizeFailed: { message: Schema.String },
   ShareRequested: {},
   Shared: { url: Schema.String },
   SharedCopied: {},
@@ -123,6 +137,7 @@ const emptyModel: Model = {
   missing: false,
   builtin: false,
   recipe: blankRecipe(),
+  copy: null,
   text: "",
   files: [],
   overrides: {},
@@ -166,9 +181,26 @@ const Load = Command.make(
             missing: loaded.missing,
             builtin: loaded.builtin,
             related: [...loaded.related],
+            copy: loaded.copy,
             favorite: !loaded.builtin && isRecipeFavorite(recipe.id),
           })
         },
+      }),
+    ),
+)
+
+const Customize = Command.make(
+  "RecipeRunCustomize",
+  { args: { slug: Schema.String } },
+  ({ slug }) =>
+    Effect.tryPromise({
+      try: () => customizeBuiltin(slug),
+      catch: (error) =>
+        error instanceof Error ? error.message : "The built-in recipe could not be copied.",
+    }).pipe(
+      Effect.match({
+        onFailure: (message) => Message.CustomizeFailed({ message }),
+        onSuccess: (recipe) => Message.Customized({ id: recipe.id, name: recipe.name }),
       }),
     ),
 )
@@ -732,15 +764,25 @@ const Header = (h: Html.H<Message>, model: Model) => {
                 .attr("data-testid", "recipe-run-share")
                 .on("click", () => Message.ShareRequested())
                 .children(Icon(h, "share")),
-              model.builtin || model.missing
-                ? null
-                : h.a
-                    .class(
-                      "inline-flex h-9 items-center rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm font-medium text-ink-2 no-underline hover:bg-surface",
-                    )
-                    .attr("href", `/recipes/mine/${encodeURIComponent(recipe.id)}/edit`)
-                    .attr("data-testid", "recipe-run-edit")
-                    .children("Edit"),
+              model.builtin && !model.missing
+                ? Button(h, {
+                    variant: "secondary",
+                    size: "lg",
+                    shape: "compact",
+                    props: { disabled: model.busy !== null },
+                    onPress: Message.CustomizeRequested(),
+                  })
+                    .attr("data-testid", "recipe-run-customize")
+                    .children("Customize")
+                : model.missing
+                  ? null
+                  : h.a
+                      .class(
+                        "inline-flex h-9 items-center rounded-[var(--radius-field)] border border-hairline bg-card px-3 text-sm font-medium text-ink-2 no-underline hover:bg-surface",
+                      )
+                      .attr("href", `/recipes/mine/${encodeURIComponent(recipe.id)}/edit`)
+                      .attr("data-testid", "recipe-run-edit")
+                      .children("Edit"),
               Button(h, {
                 variant: "primary",
                 size: "lg",
@@ -767,9 +809,41 @@ const BelowFold = (h: Html.H<Message>, model: Model) => {
   const recipe = model.recipe
   const steps = activeSteps(recipe)
   const input = inputOf(model)
+  const copy: RecipeCopyView | null = model.copy
+  const howTo =
+    copy === null
+      ? [
+          input.type === "files"
+            ? "Drop the files the first step needs, or choose them here. They stay in this tab."
+            : input.type === "text"
+              ? "Paste the starting text, or edit the options this recipe asks for on every run."
+              : "Change any option this recipe asks for; the first step starts by itself.",
+          "Press Run once. A single input shows every step and the final result here; several files on a one-at-a-time step start a background stack, followed inline.",
+          "Download the result, or edit the recipe to change its saved values. Nothing is uploaded.",
+        ]
+      : copy.howTo
+  const faq =
+    copy === null
+      ? [
+          {
+            q: "Is my file sent anywhere when I run a recipe?",
+            a: "No. Each step runs in this browser, and the saved recipe holds tool names and option values, never file bytes.",
+          },
+          {
+            q: "Can I change a step before running?",
+            a: "Yes. Edit opens the recipe editor, where every step keeps the same controls as its tool page. Ask-on-run fields stay editable here without changing the saved recipe.",
+          },
+        ]
+      : copy.faq
   return h.div
     .class("mx-auto flex w-full max-w-[1100px] flex-col gap-8 px-4 pb-16 pt-8 sm:px-6")
     .children(
+      copy === null
+        ? null
+        : h.p
+            .class("m-0 max-w-[78ch] text-base leading-relaxed text-ink-2")
+            .attr("data-testid", "recipe-run-description")
+            .children(recipe.description ?? ""),
       h.section.attr("aria-labelledby", "recipe-steps").children(
         h.h2
           .id("recipe-steps")
@@ -818,59 +892,32 @@ const BelowFold = (h: Html.H<Message>, model: Model) => {
             .children("How to use it"),
           h.ol
             .class("mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm leading-relaxed text-ink-2")
-            .children(
-              h.li
-                .key("input")
-                .children(
-                  input.type === "files"
-                    ? "Drop the files the first step needs, or choose them here. They stay in this tab."
-                    : input.type === "text"
-                      ? "Paste the starting text, or edit the options this recipe asks for on every run."
-                      : "Change any option this recipe asks for; the first step starts by itself.",
-                ),
-              h.li
-                .key("run")
-                .children(
-                  "Press Run once. A single input shows every step and the final result here; several files on a one-at-a-time step start a background stack, followed inline.",
-                ),
-              h.li
-                .key("keep")
-                .children(
-                  "Download the result, or edit the recipe to change its saved values. Nothing is uploaded.",
-                ),
-            ),
+            .children(...howTo.map((step, index) => h.li.key(`how-to-${index}`).children(step))),
         ),
       h.section
         .attr("aria-labelledby", "recipe-questions")
+        .attr("data-testid", "recipe-faq")
         .children(
           h.h2
             .id("recipe-questions")
             .class("m-0 text-xl font-semibold tracking-tight text-ink")
             .children("Questions people ask"),
-          h.details
-            .class("faq-item mt-3 rounded-[var(--radius-field)] border border-hairline bg-card")
-            .children(
-              h.summary
-                .class("min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold text-ink")
-                .children("Is my file sent anywhere when I run a recipe?"),
-              h.p
-                .class("m-0 px-4 pb-4 text-sm leading-relaxed text-ink-2")
-                .children(
-                  "No. Each step runs in this browser, and the saved recipe holds tool names and option values, never file bytes.",
+          ...faq.map((entry, index) =>
+            h.details
+              .key(`faq-${index}`)
+              .class(
+                Html.classNames(
+                  "faq-item rounded-[var(--radius-field)] border border-hairline bg-card",
+                  index === 0 ? "mt-3" : "mt-2",
                 ),
-            ),
-          h.details
-            .class("faq-item mt-2 rounded-[var(--radius-field)] border border-hairline bg-card")
-            .children(
-              h.summary
-                .class("min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold text-ink")
-                .children("Can I change a step before running?"),
-              h.p
-                .class("m-0 px-4 pb-4 text-sm leading-relaxed text-ink-2")
-                .children(
-                  "Yes. Edit opens the recipe editor, where every step keeps the same controls as its tool page. Ask-on-run fields stay editable here without changing the saved recipe.",
-                ),
-            ),
+              )
+              .children(
+                h.summary
+                  .class("min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold text-ink")
+                  .children(entry.q),
+                h.p.class("m-0 px-4 pb-4 text-sm leading-relaxed text-ink-2").children(entry.a),
+              ),
+          ),
         ),
       h.section
         .attr("aria-labelledby", "related-recipes")
@@ -882,7 +929,11 @@ const BelowFold = (h: Html.H<Message>, model: Model) => {
           model.related.length === 0
             ? h.p
                 .class("mt-2 text-sm text-ink-3")
-                .children("No other saved recipe shares a step with this one yet.")
+                .children(
+                  model.builtin
+                    ? "No other built-in recipe shares a step with this one yet."
+                    : "No other saved recipe shares a step with this one yet.",
+                )
             : h.ul
                 .class("related-list m-0 mt-3 grid list-none gap-1 p-0 sm:grid-cols-2")
                 .children(
@@ -920,6 +971,24 @@ const BelowFold = (h: Html.H<Message>, model: Model) => {
     )
 }
 
+const initialModel = ($: {
+  readonly props: { readonly id?: string | undefined; readonly slug?: string | undefined }
+}): Model => {
+  const slug = $.props.slug
+  const definition = slug === undefined ? undefined : getBuiltinRecipe(slug)
+  if (definition === undefined) return emptyModel
+  return {
+    ...emptyModel,
+    ready: true,
+    builtin: true,
+    recipe: builtinToRecipe(definition),
+    copy: {
+      howTo: [...definition.copy.howTo],
+      faq: definition.copy.faq.map((entry) => ({ q: entry.q, a: entry.a })),
+    },
+  }
+}
+
 export const RecipeRunPageView = Html.component({
   name: "RecipeRunPage",
   props: Schema.Struct({
@@ -929,7 +998,7 @@ export const RecipeRunPageView = Html.component({
   model: Model,
   message: Message,
 }).make({
-  init: () => emptyModel,
+  init: initialModel,
   update: ($, message) => {
     const model = $.model
     switch (message._tag) {
@@ -952,6 +1021,7 @@ export const RecipeRunPageView = Html.component({
           missing: message.missing,
           builtin: message.builtin,
           recipe: message.recipe,
+          copy: message.copy,
           favorite: message.favorite,
           related: [...message.related],
           busy: null,
@@ -1177,6 +1247,23 @@ export const RecipeRunPageView = Html.component({
         const favorite = toggleRecipeFavorite(model.recipe.id)
         return { ...model, favorite }
       }
+      case "CustomizeRequested":
+        return $.set({ ...model, busy: "customize" }).run(
+          Customize.make({ slug: model.recipe.builtinSlug ?? model.recipe.id }),
+        )
+      case "Customized":
+        return $.set({
+          ...model,
+          busy: null,
+          notice: `Saved an editable copy of “${message.name}”. The public recipe is unchanged.`,
+          noticeTone: "info",
+        }).run(
+          Router.Push.make({
+            route: AppRoute.RecipeMineEdit({ params: { id: message.id } }),
+          }).pipe(Command.asNoop),
+        )
+      case "CustomizeFailed":
+        return { ...model, busy: null, notice: message.message, noticeTone: "error" }
       case "ShareRequested":
         return $.set({ ...model, busy: "share" }).run(
           ShareRecipe.make({ recipe: model.recipe }).pipe(
@@ -1297,6 +1384,16 @@ export const RecipeRunPageView = Html.component({
                       .attr("type", "button")
                       .on("click", () => Message.NoticeDismissed())
                       .children("Dismiss"),
+                  )
+              : null,
+            model.builtin
+              ? h.p
+                  .class(
+                    "m-0 rounded-[var(--radius-field)] border border-hairline bg-card-2 px-3 py-2 text-xs leading-relaxed text-ink-2",
+                  )
+                  .attr("data-testid", "recipe-builtin-copy")
+                  .children(
+                    "This is a built-in recipe. Customize saves an editable copy in your library; the public recipe stays as it is.",
                   )
               : null,
             h.div

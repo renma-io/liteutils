@@ -79,10 +79,32 @@ describe("v2 recipe storage", () => {
     })
   })
 
-  it("seeds starters when neither key exists", () => {
-    const recipes = readRecipesV2()
-    expect(recipes.length).toBeGreaterThan(0)
-    expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull()
+  it("starts empty instead of seeding starters", () => {
+    expect(readRecipesV2()).toEqual([])
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+  })
+
+  it("keeps an exact seeded v2 copy that a device saved before Phase 6.8", () => {
+    const seeded = {
+      schema: 2,
+      id: "starter-clean-dataset",
+      name: "Clean dataset",
+      steps: [
+        {
+          id: "seeded-step",
+          tool: "csv-cleaner",
+          impl: "csv-cleaner",
+          v: 1,
+          values: {},
+        },
+      ],
+      output: { naming: "{name}.{ext}", deliver: "auto" },
+      origin: "user",
+      createdAt: 0,
+      updatedAt: 0,
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([seeded]))
+    expect(readRecipesV2()).toEqual([seeded])
   })
 
   it("saves and deletes through the v2 key", () => {

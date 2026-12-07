@@ -30,7 +30,9 @@ const index: IndexEntry[] = JSON.parse(
   readFileSync(path.resolve("packages/tools-catalog/src/generated/index.json"), "utf8"),
 )
 const newHostSlugs = new Set(
-  index.filter((entry) => entry.kind !== "legacy").map((entry) => entry.slug),
+  index
+    .filter((entry) => entry.kind !== "legacy" && entry.kind !== "recipe")
+    .map((entry) => entry.slug),
 )
 const redirectedToolSlugs = new Set(
   readFileSync(path.resolve("apps/web/public/_redirects"), "utf8")

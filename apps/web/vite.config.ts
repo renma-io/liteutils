@@ -17,6 +17,7 @@ const workspacePackages = [
   "@xstate/effect",
   "@liteutils/domain",
   "@liteutils/flow",
+  "@liteutils/recipes",
   "@liteutils/services",
   "@liteutils/machines",
   "@liteutils/ui-bridge",

@@ -32,6 +32,7 @@ import {
 import { PwaLifecycleStatic } from "./layers/PwaLifecycleActor.ts"
 import { StackRuntimeStatic } from "./stacks/stackQueueHost.ts"
 import { AppRoute, PRERENDER_PATHS } from "./routes.ts"
+import { ALL_RECIPE_SLUGS } from "@liteutils/tools-catalog"
 
 // Lazy pages must be resident before the prerender request runs, so their
 // HTML is complete rather than the loading fallback. The browser entry uses
@@ -42,6 +43,7 @@ await Promise.all([
   preloadRoute(AppRoute.Recent()),
   preloadRoute(AppRoute.Privacy()),
   preloadRoute(AppRoute.Recipes()),
+  ...ALL_RECIPE_SLUGS.map((slug) => preloadRoute(AppRoute.RecipeBuiltin({ params: { slug } }))),
   ...(import.meta.env.MODE === "e2e" ? [preloadRoute(AppRoute.DevStacks())] : []),
 ])
 

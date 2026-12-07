@@ -1,5 +1,6 @@
 import { Option } from "effect"
 import { describe, expect, it } from "vitest"
+import { ALL_RECIPE_SLUGS } from "@liteutils/tools-catalog"
 import { AppRoute, PRERENDER_PATHS } from "./routes.ts"
 
 describe("the development galleries", () => {
@@ -34,5 +35,9 @@ describe("recipe routes", () => {
     )
     expect(PRERENDER_PATHS).toContain("/recipes")
     expect(PRERENDER_PATHS).toContain("/recipes/new")
+    expect(PRERENDER_PATHS).toContain("/recipes/clean-dataset")
+    for (const slug of ALL_RECIPE_SLUGS) {
+      expect(PRERENDER_PATHS).toContain(`/recipes/${slug}`)
+    }
   })
 })

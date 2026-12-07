@@ -1,4 +1,4 @@
-import { getTool, TOOL_INDEX } from "@liteutils/tools-catalog"
+import { RECIPE_INDEX, getTool } from "@liteutils/tools-catalog"
 import { readRecipesV2 } from "../recipeStore.ts"
 import type { RecipeSearchEntry } from "./types.ts"
 
@@ -23,17 +23,15 @@ export const loadRecipeSearchEntries = (): ReadonlyArray<RecipeSearchEntry> => {
       href: `/recipes/mine/${encodeURIComponent(recipe.id)}`,
     }
   })
-  const builtin = TOOL_INDEX.filter((entry) => entry.kind === "recipe").map(
-    (entry): RecipeSearchEntry => {
-      const steps = [...(entry.steps ?? [])]
-      return {
-        id: entry.slug,
-        name: entry.name,
-        steps,
-        builtin: true,
-        href: `/recipes/${encodeURIComponent(entry.slug)}`,
-      }
-    },
-  )
+  const builtin = RECIPE_INDEX.map((entry): RecipeSearchEntry => {
+    const steps = [...(entry.steps ?? [])]
+    return {
+      id: entry.slug,
+      name: entry.name,
+      steps,
+      builtin: true,
+      href: `/recipes/${encodeURIComponent(entry.slug)}`,
+    }
+  })
   return [...user, ...builtin]
 }
