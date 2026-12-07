@@ -6767,3 +6767,125 @@ description, run-ready markup, how-to and FAQ and found **0 failures**.
 - **Commit:** `docs(plan): record Phase 6 sign-off`. This record cannot embed its
   own hash; the final hash is reported in the handoff because a commit cannot
   embed its own hash.
+
+## Phase 7.1: Workspace host and the page organizer
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `54a58a1`
+  (`docs(plan): record Phase 6 sign-off`). The foundation is commit `2503e7b`
+  (`feat(workspace): add the workspace host and batch contract`); the reference
+  port is the implementation commit named below. This batch ports only
+  `pdf-organizer`; no other workspace, studio or preset is added.
+- **Component contract:** `packages/toolkit/src/workspace.ts` now owns the
+  plain values shared by the host and an implementation:
+  `WorkspaceStagedFile` (id, name, size, mime and the exact `File` bytes),
+  `WorkspaceAction`, `WorkspaceStatus`, `WorkspaceInvocation`,
+  `WorkspaceComponentProps`, `WorkspaceComponentEvents` and the tagged
+  `WorkspaceComponentEvent`. The toolkit stays UI-free; `packages/tools` may
+  import `effect`/`effect/ui` in `Workspace.ts` (CONTRACTS §6).
+- **Batch lane:** `WorkspaceDefinition.batch` is now
+  `WorkspaceBatch<F> { runsIn: "worker" | "main"; run }`, matching a job's
+  `runsIn` and signature. `asRunnableDefinition`, `jobRunner`, the job worker,
+  and `flow/stepRunner` route a workspace batch through the same pooled main or
+  worker path as a job. The organizer uses `runsIn: "worker"` for recipes and
+  stacks; its editor Export runs the same pdf-lib helper on the main thread.
+- **Host:** `WorkspaceHost` and `WorkspaceHostLoader` load the implementation
+  and component lazily, one cached host per page slug. `LoadWorkspaceFiles`
+  resolves the shell's staged ids to exact `File` bytes through
+  `FileWorkspace`; a missing id is skipped. The host renders the shared
+  `ToolHeader`, the component's header actions, its one status line, and
+  `ResultBlocks` for `OutputsReady` (Download and Save to Desk). It owns object
+  URLs for file blocks, the empty dropzone/sample/paste state, notices, the
+  new-file/empty reset and the output area. `ToolPage` branches to
+  `workspaceHostFor(slug)` for a generated workspace entry. The host text is
+  generic (`Add PDFs to start`, `Reading the file`, `Output`) so the next
+  workspace inherits it unchanged.
+- **Organizer definition:** `packages/tools/src/pdf-organizer/meta.ts` keeps
+  the legacy slug and option ids, `order` and `outputName`, their defaults
+  `1, 3, 2` and `organized.pdf`, the legacy page description and FAQ, and
+  `legacyOptions`; it declares no `legacySlugs`. It accepts one PDF, produces
+  one PDF, uses the global PDF sample, category `pdf`, icon `list`, three new
+  how-to steps and five search keywords.
+- **Shared logic:** `organize.ts` exposes `parsePageOrder` (numbers, ranges,
+  `odd`, `even`, `all`, duplicates, bounds errors) and
+  `organizeLoadedPdf`/`organizePdfFile`. The copy loop is pdf-lib only and
+  keeps the frozen receipt wording: `Reordered N pages into M pages: …`,
+  removed pages, the duplicate-page note, and `Saved name (size).` The batch
+  and the editor call the same function.
+- **Editor:** `Workspace.ts` is an `effect/ui` `Html.component` with the host
+  prop/event schemas. It renders up to 80 pdfjs page thumbnails at 36 DPI,
+  then a `SortableList` grid with a drag handle, keyboard reorder, Delete,
+  Reset order and an output-name field. The host sends `invoke` with a nonce
+  when the header Export action is clicked; the component reacts once and
+  emits `ActionsChanged`, `StatusChanged` and `OutputsReady`. Test ids:
+  `workspace-pdf-organizer`, `workspace-page-grid`, `workspace-page`,
+  `workspace-output-name`, `workspace-reset-order`, `workspace-remove-page`.
+- **Catalog and copy:** the generator now reports **157 pages · 133
+  implementations · 7 legacy · 12 recipes**. The existing `pdf-organizer` slug
+  moved from `legacy` to `workspace`; the generated entry has `impl:
+"pdf-organizer"`, one-PDF in/out, `icon: "list"`, the new keywords and the
+  legacy description. `legacyOptions` keeps old recipe steps opening.
+- **Tests:**
+  - `packages/tools/src/pdf-organizer/pdf-organizer.test.ts` has 7 cases:
+    definition/defaults/accepts/produces/FAQ/how-to, `legacyOptions` defaults
+    and values, number/range/odd/even/duplicate parsing, empty/out-of-range
+    errors, a four-page reorder with deletion and naming, the duplicate-page
+    receipt, and invalid file/text input. The exported bytes are reopened with
+    pdfjs and the page text proves the new order.
+  - `apps/web/src/flow/stepRunner.test.ts` adds the workspace batch case: a
+    `runsIn: "worker"` workspace is sent to the pool, not executed on the main
+    thread.
+  - `e2e/workspace.spec.ts` adds the scripted reference flow: sample PDF →
+    three page cards → keyboard reorder page 2 above page 1 → delete page 3 →
+    Export → `Reordered 3 pages into 2 pages: 2, 1.` → status line → Save to
+    Desk is offered → Download is `organized.pdf`.
+  - `e2e/shell.spec.ts` covers `pdf-organizer` in the 1440 px top-of-workspace
+    check and the 390 px Choose-file check. `e2e/catalog.spec.ts` now expects
+    the workspace host (not the frozen workbench) for a ported workspace.
+  - The pre-existing `svg-to-png` job e2e now waits for the hydrated SVG
+    default before pressing Rasterize; the full suite had exposed that race.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm check
+  # 20/20 test tasks and 15/15 typecheck tasks passed; typecheck, lint,
+  # XState guard and toolkit boundary guard passed.
+  # toolkit 85 (4 files), flow 35 (4), machines 22 (4), tools 892 (148),
+  # web 176 (31), recipes 2 (1), catalog 23 (1) = 1,235 tests passed.
+
+  pnpm catalog:check
+  # pages 157 · implementations 133 · legacy 7 · recipes 12
+  pnpm test:catalog
+  # 23 passed
+
+  TURBO_FORCE=true pnpm build
+  # 180 prerender paths (145 tools, 12 recipes, 14 categories);
+  # 175 nested routes, 824 JS chunks, 356 HTML pages audited;
+  # entry assets/index-Cm4VqQkC.js 18.8 KB gzip (budget 20 KB);
+  # home index.html 77.2 KB (budget 120 KB);
+  # largest chunk `vendor-effect` at 175.2 KB gzip;
+  # static export audit passed.
+
+  pnpm e2e
+  # 588 passed (9.6m), one worker, no retries
+  ```
+
+- **Implementation size:** the page-loaded organizer definition is 0.93 KB raw
+  / 0.55 KB gzip; the lazy editor chunk is 9,805 B raw / 3,650 B gzip
+  (3.56 KiB). Both are well inside the 60 KB implementation budget. The worker
+  build also emits its own 206.59 KB raw / 67,969 B gzip copy of `effect/ui`
+  for the unexecuted lazy component import; pages do not request it, but the
+  PWA precache currently includes it. This is the same worker-graph split that
+  Phase 7.2 should remove when the batch loader is separated from the editor
+  loader.
+- **Known gaps:** the UI_SPEC §6 keyboard-first-control and axe/Lighthouse
+  baseline are the pre-existing Phase 3.2 gaps recorded in the Phase 6
+  sign-off; the new top-of-workspace, 390 px and named-shell-control checks
+  pass. Only the first workspace is ported, as planned; no other studio or
+  preset is touched.
+- **Outcome:** Phase 7.1 holds. A lazy workspace host receives exact staged
+  bytes, a header Export action returns a Result, and the reference page
+  reorders, deletes and exports locally with worker/main batch parity. The
+  tree was clean before the work; the foundation and implementation commits
+  are separate, and this record is committed after them. The implementation
+  commit is `eacd0c4` (`feat(tools): port pdf-organizer as the reference
+workspace`); this record cannot embed its own hash.
