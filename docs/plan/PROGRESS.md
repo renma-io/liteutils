@@ -7722,3 +7722,133 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
   requested. The remaining Phase 8.2 groups, full batch sign-off and the
   bundle audit after all new pages and any new chain recipe are untouched.
   The working tree was clean before this group and is clean after the commit.
+
+## Phase 8.2: JSON transforms (seventh group)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `0c150e4`
+  (`feat(tools): add csv studio presets for Phase 8.2`), catalog at
+  **225 pages · 213 tools · 145 implementations · 0 legacy · 12 recipes**.
+  This commit adds one native implementation and the seventh group of eight
+  inventory presets. No other group, recipe or batch sign-off is included.
+- **Implementation:** `packages/tools/src/json-transform` is one `compute` with
+  `layout: "split-text"`, `output: "json"`, `accepts: ["json", "text"]`, and no
+  new dependency. It reuses `_shared/json.ts` for JSON parsing and record
+  detection. Every operation is a pure text-to-text transform: no worker,
+  upload, network call, file writer or `eval` is involved.
+- **Host:** the implementation id is `json-transform`; it has no page of its
+  own. Exactly the eight inventory slugs are presets, so the implementation is
+  implemented without inventing a ninth page or changing an existing JSON tool.
+- **Presets:** the exact eight inventory slugs and names, in order:
+  `json-escape` (JSON Escape), `json-flatten` (JSON Flatten),
+  `json-minifier` (JSON Minifier), `json-path` (JSONPath Tester),
+  `json-sort-keys` (JSON Sort Keys), `json-to-typescript` (JSON to TypeScript),
+  `json-unescape` (JSON Unescape) and `json-unflatten` (JSON Unflatten). Every
+  preset locks only `operation`, with `escape`, `flatten`, `minify`, `path`,
+  `sort`, `typescript`, `unescape` and `unflatten` respectively.
+- **Categories:** the inventory rows list Data as both the primary category and
+  the extra category. The catalog rejects a repeated category, so the presets
+  keep Data and use Developer as the non-repeating extra, matching the other
+  JSON pages such as `json-formatter` and `json-to-csv`.
+- **Fields:** one six-field implementation. `text` is the primary multiline
+  JSON/text pane; `operation` selects one of the eight transforms; `indent`
+  controls JSON answers; `path` holds the JSONPath query; `typeName` names the
+  TypeScript root; `escapeQuoted` keeps or drops the outer string quotes.
+  Operation-specific controls use `visibleWhen`, and each preset supplies its
+  own sample and locked operation.
+- **Escape and unescape:** escaping always produces a valid JSON string literal
+  through `JSON.stringify`, optionally without its outer quotes. Unescaping
+  accepts a quoted JSON string or bare escaped content, decodes every JSON
+  escape including `\uXXXX` surrogate pairs, and rejects unknown escapes,
+  incomplete Unicode escapes, trailing backslashes and raw control characters
+  with a character position instead of guessing.
+- **Minify and sort:** minifying reparses the input and reports the input and
+  output character counts plus the saved percentage. Sorting is recursive and
+  locale-independent: every object is rebuilt with code-unit key order, arrays
+  keep their order, and values are never changed. Results use `Object.fromEntries`
+  so keys such as `__proto__` stay data.
+- **Flatten:** object keys become dot segments when safe and quoted brackets
+  otherwise, so `a.b` and a literal `"a.b"` stay distinct; arrays use `[0]`
+  indexes. Empty objects and arrays remain explicit `{}` and `[]` leaves,
+  root arrays use `[0]` keys, and root scalars stay scalars. Paths and depth are
+  reported without inventing values.
+- **Unflatten:** rebuilds objects and arrays from dot, bracket, quoted-key and
+  escaped-dot paths, accepts single or double quotes and out-of-order indexes,
+  and restores explicit empty containers. Scalar/child collisions, object/array
+  collisions, duplicate destinations and array gaps are rejected with a notice
+  that names the conflicting path; array indexes are capped at one million so a
+  pasted path cannot force an unbounded allocation.
+- **JSONPath:** the documented subset is `$` for the root, `.name` for object
+  keys, `["name"]` or `['name']` for any literal key and `[0]` for non-negative
+  array indexes. Wildcards, recursive descent, filters, slices, unions, negative
+  indexes and script expressions are rejected with a notice that lists the
+  supported syntax. Evaluation is a key/index walk over parsed values using
+  `Object.hasOwn`; no input becomes code, and inherited names such as
+  `constructor` are never read. A valid query with no match returns a warning,
+  not an error.
+- **TypeScript:** infers interfaces for root objects and type aliases for root
+  arrays or scalars, merges objects in arrays with optional fields, unions
+  differing primitive types, keeps `null`, uses `unknown[]` for empty arrays
+  and `Record<string, never>` for empty objects, and quotes non-identifier
+  property names. Root names are made safe (spaces, punctuation, leading digits
+  and reserved words) with a warning when they change; a blank name falls back
+  to `Root`.
+- **Tests:** `json-transform.test.ts` (23), `paths.test.ts` (22),
+  `strings.test.ts` (8) and `typescript.test.ts` (10) = **63** scoped cases.
+  They cover exact metadata, names, categories, `alsoIn`, field defaults,
+  preset defaults and locks; all eight preset runs; escape/unescape round-trips
+  and malformed escapes; minify and recursive sort; flatten/unflatten arrays,
+  empty containers, dotted/bracketed/quoted/empty/backslash/newline keys and
+  prototype safety; root arrays and scalars; conflicting paths, gaps and
+  malformed path syntax; invalid JSON for every parsing operation; TypeScript
+  inference, optional fields, unions, empty values, quoting and safe names; and
+  the JSONPath subset, no-match warnings, unsupported syntax and inherited-key
+  safety.
+- **E2E:** `e2e/pages.spec.ts` now covers all **233** generated pages, including
+  the eight new tool pages. `e2e/compute.spec.ts` adds one representative run:
+  `/tools/json-path` prerenders `"compilers"`, resolves `$.team[0].name` to
+  `"Ada"`, then shows the no-match warning for `$.team[9]` without a pipeline
+  activation. `apps/web/src/Catalog.test.ts` moves its exact generated tool
+  count from 213 to 221; no other assertion changed.
+- **Catalog progression:** `pnpm run catalog` printed **233 pages · 221 tools
+  · 146 implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check`
+  printed the same. `pnpm run catalog:coverage --check` now reports
+  `220 live · 343 uncovered`, status `preset 216 · compatibility 4 · host 45
+  · new 298 · missing 0`, ledger `563 = 220 + 343` and `233 = 221 tools + 12
+  recipes`; implementation drift is `shared 106 · catalog-only 40 ·
+  inventory-only 156`, kind drift 5.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/json-transform
+  # 4 files, 63 tests passed
+
+  pnpm e2e e2e/pages.spec.ts
+  # 233 passed (29.1s)
+
+  pnpm e2e e2e/compute.spec.ts -g "JSONPath Tester"
+  # 1 passed (28.7s)
+
+  pnpm run catalog:check
+  # pages 233 · implementations 146 · legacy 0 · recipes 12
+  pnpm run catalog:coverage --check
+  # 220 live · 343 uncovered; ledger balanced
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  # The e2e build audited 252 nested routes, 911 JS chunks and 510 HTML
+  # pages; entry 18.9 KB gzip (budget 20 KB); home 78.2 KB (budget 120 KB);
+  # json-transform chunk 16.46 KB raw / 5.57 KB gzip (budget 60 KB); static
+  # export audit passed.
+
+  pnpm check
+  # 15/15 typecheck tasks passed; lint and both guards passed with warnings
+  # only; 20/20 test tasks: toolkit 85, recipes 2, flow 35, machines 22,
+  # tools 1,156, web 183, catalog 37 = 1,520 passed.
+  ```
+
+- **Deferred:** the `css-generator`/batch group and full batch sign-off were
+  not started, as requested. The remaining Phase 8.2 groups and the bundle
+  audit after all new pages and any new chain recipe are untouched. The
+  working tree was clean before this group and is clean after the commit.

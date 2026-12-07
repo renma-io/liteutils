@@ -2740,6 +2740,58 @@
     }
   },
   {
+    "slug": "json-escape",
+    "name": "JSON Escape",
+    "description": "Escape quotes, backslashes and line breaks into a JSON string literal you can paste anywhere.",
+    "category": "data",
+    "alsoIn": ["developer"],
+    "keywords": [
+      "json escape",
+      "escape json",
+      "json string escape",
+      "escape quotes",
+      "json encode"
+    ],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "json-transform",
+    "accepts": ["json", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["json", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["json"]
+      }
+    }
+  },
+  {
+    "slug": "json-flatten",
+    "name": "JSON Flatten",
+    "description": "Flatten nested JSON into dot and bracket paths, preserving arrays, empty containers and special keys.",
+    "category": "data",
+    "alsoIn": ["developer"],
+    "keywords": ["json flatten", "flatten json", "dot notation", "json paths", "nested json"],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "json-transform",
+    "accepts": ["json", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["json", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["json"]
+      }
+    }
+  },
+  {
     "slug": "json-formatter",
     "name": "JSON Formatter",
     "description": "Beautify JSON with spaces or tabs, minify it in one click, and get a line and column when it is invalid.",
@@ -2788,6 +2840,87 @@
     "steps": ["json-formatter", "json-to-csv", "csv-cleaner"]
   },
   {
+    "slug": "json-minifier",
+    "name": "JSON Minifier",
+    "description": "Strip spaces and line breaks from JSON and see exactly how many characters the compact form saves.",
+    "category": "data",
+    "alsoIn": ["developer"],
+    "keywords": [
+      "json minifier",
+      "minify json",
+      "compress json",
+      "json compressor",
+      "remove whitespace"
+    ],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "json-transform",
+    "accepts": ["json", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["json", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["json"]
+      }
+    }
+  },
+  {
+    "slug": "json-path",
+    "name": "JSONPath Tester",
+    "description": "Test a safe JSONPath query with dot names, quoted keys and array indexes, all inside this tab.",
+    "category": "data",
+    "alsoIn": ["developer"],
+    "keywords": ["jsonpath", "jsonpath tester", "json query", "json path", "query json"],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "json-transform",
+    "accepts": ["json", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["json", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["json"]
+      }
+    }
+  },
+  {
+    "slug": "json-sort-keys",
+    "name": "JSON Sort Keys",
+    "description": "Sort every object key recursively while leaving array order and the values themselves untouched.",
+    "category": "data",
+    "alsoIn": ["developer"],
+    "keywords": [
+      "json sort keys",
+      "sort json",
+      "json key sorter",
+      "alphabetize json",
+      "json organizer"
+    ],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "json-transform",
+    "accepts": ["json", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["json", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["json"]
+      }
+    }
+  },
+  {
     "slug": "json-to-csv",
     "name": "JSON to CSV",
     "description": "Flatten a JSON array into CSV rows, turning nested objects and arrays into dot-path columns.",
@@ -2807,6 +2940,93 @@
       "out": {
         "type": "text",
         "formats": ["csv"]
+      }
+    }
+  },
+  {
+    "slug": "json-to-typescript",
+    "name": "JSON to TypeScript",
+    "description": "Turn a JSON sample into TypeScript interfaces with inferred unions, optional fields and safe names.",
+    "category": "data",
+    "alsoIn": ["developer"],
+    "keywords": [
+      "json to typescript",
+      "typescript interface",
+      "json types",
+      "generate types",
+      "typescript types"
+    ],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "json-transform",
+    "accepts": ["json", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["json", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["json"]
+      }
+    }
+  },
+  {
+    "slug": "json-unescape",
+    "name": "JSON Unescape",
+    "description": "Decode JSON escape sequences back into plain text, including Unicode escapes and surrogate pairs.",
+    "category": "data",
+    "alsoIn": ["developer"],
+    "keywords": [
+      "json unescape",
+      "unescape json",
+      "json decode",
+      "remove escapes",
+      "json string decode"
+    ],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "json-transform",
+    "accepts": ["json", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["json", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["json"]
+      }
+    }
+  },
+  {
+    "slug": "json-unflatten",
+    "name": "JSON Unflatten",
+    "description": "Rebuild nested JSON from dot and bracket paths, with quoted keys, arrays and empty containers.",
+    "category": "data",
+    "alsoIn": ["developer"],
+    "keywords": [
+      "json unflatten",
+      "unflatten json",
+      "dot notation json",
+      "json rebuild",
+      "nested json"
+    ],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "json-transform",
+    "accepts": ["json", "text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["json", "text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["json"]
       }
     }
   },

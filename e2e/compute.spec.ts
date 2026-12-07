@@ -362,6 +362,32 @@ test("JSON formatter minifies from a field change", async ({ page }) => {
   )
 })
 
+test("JSONPath Tester resolves a safe path and explains a missing match", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/json-path")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("compilers")
+  expect(html).toContain("data-compute-result")
+  expect(html).not.toContain("data-compute-skeleton")
+
+  await page.goto("/tools/json-path")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("JSONPath Tester")
+  const result = page.locator("[data-compute-result]")
+  await expect(result).toContainText('"compilers"')
+
+  const query = page.getByRole("textbox", { name: "JSONPath query" })
+  await query.fill("$.team[0].name")
+  await expect(result).toContainText('"Ada"')
+
+  await query.fill("$.team[9]")
+  await expect(result).toContainText("No value matched that JSONPath.")
+  expect(await pipelineActivations(page)).toBe(0)
+})
+
 test("Pan Match updates from a new pan size", async ({ page }) => {
   await page.goto("/tools/baking-pan-converter")
   await waitForReady(page)

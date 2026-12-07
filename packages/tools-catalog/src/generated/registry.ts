@@ -265,6 +265,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/json-to-csv/meta"),
     load: () => import("@liteutils/tools/json-to-csv"),
   },
+  "json-transform": {
+    meta: () => import("@liteutils/tools/json-transform/meta"),
+    load: () => import("@liteutils/tools/json-transform"),
+  },
   "jwt-decoder": {
     meta: () => import("@liteutils/tools/jwt-decoder/meta"),
     load: () => import("@liteutils/tools/jwt-decoder"),
