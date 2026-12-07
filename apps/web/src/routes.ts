@@ -29,6 +29,13 @@ export const AppRoute = Route.union({
     params: { id: Schema.String },
   }),
   Recipes: Route.make("/recipes"),
+  RecipeNew: Route.make("/recipes/new"),
+  RecipeEdit: Route.make("/recipes/edit/:id", {
+    params: { id: Schema.String },
+  }),
+  RecipeMineEdit: Route.make("/recipes/mine/:id/edit", {
+    params: { id: Schema.String },
+  }),
   Category: Route.make("/category/:category", {
     params: { category: CategoryParam },
   }),
@@ -52,6 +59,7 @@ export const PRERENDER_PATHS: ReadonlyArray<string> = [
   AppRoute.Desk.href(),
   AppRoute.Stacks.href(),
   AppRoute.Recipes.href(),
+  AppRoute.RecipeNew.href(),
   ...ALL_CATEGORY_SLUGS.map((category) => categoryHref(category)),
   ...ALL_TOOL_SLUGS.map((slug) => toolHref(slug)),
   // The e2e build keeps one development seed route available; the production

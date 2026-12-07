@@ -202,6 +202,162 @@ test("a chain survives reload but not a new tab", async ({ page, context }) => {
   await other.close()
 })
 
+test("the v2 editor shows an incompatible step and inserts the bridge", async ({ page }) => {
+  await page.goto("/recipes/new")
+  await expect(page.locator('[data-recipe-editor-ready="true"]')).toBeVisible()
+
+  await page.getByTestId("add-step").click()
+  await page.getByTestId("step-palette-search").fill("Image Resizer")
+  await page.getByTestId("palette-tool-image-resize").click()
+  await expect(page.getByTestId("recipe-step-0")).toContainText("Image Resizer")
+
+  await page
+    .getByTestId("recipe-editor-file-input")
+    .setInputFiles({ name: "cat.png", mimeType: "image/png", buffer: Buffer.from("png") })
+
+  await page.getByTestId("add-step").click()
+  await page.getByTestId("step-palette-search").fill("Merge PDF")
+  await page.getByTestId("palette-tool-pdf-merge").click()
+
+  const issue = page.getByTestId("plan-issue")
+  await expect(issue).toHaveCount(1)
+  await expect(issue).toContainText("Merge PDF")
+  await expect(issue).toContainText("Image Resizer")
+
+  await page.getByRole("button", { name: "Insert Images to PDF", exact: true }).click()
+  await expect(page.getByTestId("plan-issue")).toHaveCount(0)
+  await expect(page.getByTestId("recipe-step-1")).toContainText("Images to PDF")
+  await expect(page.getByTestId("recipe-step-2")).toContainText("Merge PDF")
+})
+
+test("a v1 recipe opens in the v2 editor and keeps its text output", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "liteutils-recipes-v1",
+      JSON.stringify([
+        {
+          id: "v1-story",
+          name: "V1 story",
+          createdAt: 1,
+          steps: [
+            {
+              id: "replace",
+              kind: "transform",
+              toolSlug: "",
+              options: { operation: "replace", find: "cat", replace: "dog" },
+            },
+            {
+              id: "uppercase",
+              kind: "transform",
+              toolSlug: "",
+              options: { operation: "uppercase" },
+            },
+            {
+              id: "output",
+              kind: "output",
+              toolSlug: "",
+              options: { filename: "story.txt" },
+            },
+          ],
+        },
+      ]),
+    )
+  })
+
+  await page.goto("/recipes/edit/v1-story")
+  await expect(page.locator('[data-recipe-editor-ready="true"]')).toBeVisible()
+  await expect(page.getByTestId("recipe-name")).toHaveValue("V1 story")
+  await expect(page.getByTestId("recipe-step-0")).toContainText("Find & Replace")
+  await expect(page.getByTestId("recipe-step-1")).toContainText("Case Converter")
+  await expect(page.locator("[data-plan-issue]")).toHaveCount(0)
+  await expect(page.getByTestId("recipe-output-naming")).toHaveValue("story.txt")
+  await expect(page.getByTestId("recipe-output-deliver")).toHaveValue("files")
+
+  await page.getByTestId("recipe-editor-input").fill("The cat sat.")
+  await expect(page.getByTestId("recipe-editor-output")).toHaveText("THE DOG SAT.")
+
+  await page.getByTestId("run-recipe-editor").click()
+  await expect(page.getByTestId("recipe-run-output")).toHaveText("THE DOG SAT.")
+})
+
+test("a share link round-trips and leaves text out by default", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "liteutils-recipes-v2",
+      JSON.stringify([
+        {
+          schema: 2,
+          id: "share-case",
+          name: "Share case",
+          steps: [
+            {
+              id: "find",
+              tool: "find-replace",
+              impl: "find-replace",
+              v: 1,
+              values: {
+                text: "secret text",
+                find: "needle",
+                replace: "thread",
+                mode: "plain",
+                flags: "gi",
+                all: true,
+              },
+            },
+          ],
+          output: { naming: "{name}.{ext}", deliver: "auto" },
+          origin: "user",
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      ]),
+    )
+  })
+
+  await page.goto("/recipes/mine/share-case/edit")
+  await expect(page.locator('[data-recipe-editor-ready="true"]')).toBeVisible()
+  await page.getByTestId("share-recipe").click()
+  await page.getByTestId("confirm-share").click()
+  const link = await page.getByTestId("share-url").inputValue()
+  expect(link).toContain("/recipes/new#recipe=r2.")
+
+  await page.goto(link)
+  await expect(page.locator('[data-recipe-editor-ready="true"]')).toBeVisible()
+  await expect(page.getByTestId("recipe-name")).toHaveValue("Share case")
+  const find = page.getByTestId("step-0-field-find").getByRole("textbox")
+  await expect(find).toHaveValue("cat")
+
+  await page.goto("/recipes/mine/share-case/edit")
+  await expect(page.locator('[data-recipe-editor-ready="true"]')).toBeVisible()
+  await page.getByTestId("share-recipe").click()
+  await page.getByTestId("share-include-text").check()
+  await page.getByTestId("confirm-share").click()
+  const withText = await page.getByTestId("share-url").inputValue()
+  await page.goto(withText)
+  await expect(page.locator('[data-recipe-editor-ready="true"]')).toBeVisible()
+  await expect(page.getByTestId("step-0-field-find").getByRole("textbox")).toHaveValue("needle")
+})
+
+test("builds a two-step recipe with the keyboard", async ({ page }) => {
+  await page.goto("/recipes/new")
+  await expect(page.locator('[data-recipe-editor-ready="true"]')).toBeVisible()
+
+  await page.getByTestId("add-step").focus()
+  await page.keyboard.press("Enter")
+  await expect(page.getByTestId("step-palette-search")).toBeFocused()
+  await page.keyboard.type("JSON Formatter")
+  await page.keyboard.press("Enter")
+  await expect(page.getByTestId("recipe-step-0")).toContainText("JSON Formatter")
+
+  await page.getByTestId("add-step").focus()
+  await page.keyboard.press("Enter")
+  await expect(page.getByTestId("step-palette-search")).toBeFocused()
+  await page.keyboard.type("JSON to CSV")
+  await page.keyboard.press("Enter")
+  await expect(page.getByTestId("recipe-step-1")).toContainText("JSON to CSV")
+  await expect(page.locator("[data-plan-issue]")).toHaveCount(0)
+})
+
 test("the Publish-ready screenshot starter runs a staged SVG", async ({ page }) => {
   await page.goto("/recipes")
   await page.getByRole("button", { name: /Publish-ready screenshot/ }).click()

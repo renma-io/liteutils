@@ -60,17 +60,26 @@ export const recipeCatalog: RecipeCatalog = {
   legacyTarget: async (slug) => (await loadLegacyTargets()).get(slug),
 }
 
-/** Text and list fields are left out of share links by default. */
+/**
+ * Text and list fields are left out of share links by default. Native steps
+ * expose them in implementation meta; a legacy step still gets its field list
+ * from the frozen manifest. Unknown tools leave every value out.
+ */
 export const privateFieldsFor = async (step: RecipeStep): Promise<ReadonlyArray<string>> => {
   const meta = await loadRecipeMeta(step.impl)
-  const preset = meta?.presets.find((candidate) => candidate.slug === step.tool)
   const fields = (
     meta as { readonly fields?: Readonly<Record<string, { readonly type?: string }>> } | undefined
   )?.fields
-  if (fields === undefined) return Object.keys(step.values)
-  const byPreset = new Set(Object.keys(preset?.defaults ?? {}))
-  return Object.entries(fields)
-    .filter(([, field]) => field.type === "text" || field.type === "list")
-    .map(([key]) => key)
-    .filter((key) => key in step.values && (byPreset.size === 0 || byPreset.has(key)))
+  if (fields !== undefined) {
+    return Object.entries(fields)
+      .filter(([, field]) => field.type === "text" || field.type === "list")
+      .map(([key]) => key)
+      .filter((key) => key in step.values)
+  }
+  const tool = getTool(step.tool)
+  if (tool === undefined) return Object.keys(step.values)
+  return tool.fields
+    .filter((field) => field.type === "text" || field.type === "textarea")
+    .map((field) => field.id)
+    .filter((key) => key in step.values)
 }

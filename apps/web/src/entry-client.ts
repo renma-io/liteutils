@@ -247,6 +247,14 @@ if (toolMatch?.[1] !== undefined) {
   await preloadRoute(AppRoute.StackDetail({ params: { id } }))
 } else if (path === "/recipes" || path === "/recipes/") {
   await preloadRoute(AppRoute.Recipes())
+} else if (path === "/recipes/new" || path === "/recipes/new/") {
+  await preloadRoute(AppRoute.RecipeNew())
+} else if (/^\/recipes\/edit\/[^/]+\/?$/.test(path)) {
+  const id = decodeURIComponent(path.split("/").filter(Boolean)[2] ?? "")
+  await preloadRoute(AppRoute.RecipeEdit({ params: { id } }))
+} else if (/^\/recipes\/mine\/[^/]+\/edit\/?$/.test(path)) {
+  const id = decodeURIComponent(path.split("/").filter(Boolean)[2] ?? "")
+  await preloadRoute(AppRoute.RecipeMineEdit({ params: { id } }))
 } else if (import.meta.env.DEV && (path === "/dev/blocks" || path === "/dev/blocks/")) {
   await preloadRoute(AppRoute.Dev())
 } else if (import.meta.env.DEV && (path === "/dev/fields" || path === "/dev/fields/")) {

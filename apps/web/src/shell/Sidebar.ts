@@ -290,7 +290,15 @@ export const SidebarContent = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) =>
             "layers",
             props.route._tag === "Stacks" || props.route._tag === "StackDetail",
           ),
-          link("/recipes", "Recipes", "list", props.route._tag === "Recipes"),
+          link(
+            "/recipes",
+            "Recipes",
+            "list",
+            props.route._tag === "Recipes" ||
+              props.route._tag === "RecipeNew" ||
+              props.route._tag === "RecipeEdit" ||
+              props.route._tag === "RecipeMineEdit",
+          ),
         ),
       h.div.class("my-3 border-t border-hairline"),
       h.p.class(sectionLabelClass).children("Categories"),

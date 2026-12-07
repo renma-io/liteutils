@@ -49,10 +49,38 @@ const localOnlyCsp = {
  */
 const stackDetailShell = {
   name: "liteutils-stack-detail-shell",
-  configurePreviewServer(server: { middlewares: { use: (handler: (req: { url?: string }, res: unknown, next: () => void) => void) => void } }) {
+  configurePreviewServer(server: {
+    middlewares: {
+      use: (handler: (req: { url?: string }, res: unknown, next: () => void) => void) => void
+    }
+  }) {
     server.middlewares.use((req, _res, next) => {
       if (req.url !== undefined && /^\/stacks\/[^/?#]+\/?(\?|#|$)/.test(req.url)) {
         req.url = "/stacks/index.html"
+      }
+      next()
+    })
+  },
+}
+
+/**
+ * A user recipe id is not known at build time. The editor's static shell is
+ * `/recipes/new`; both edit aliases hydrate from it and read the id from the
+ * browser path.
+ */
+const recipeEditShell = {
+  name: "liteutils-recipe-edit-shell",
+  configurePreviewServer(server: {
+    middlewares: {
+      use: (handler: (req: { url?: string }, res: unknown, next: () => void) => void) => void
+    }
+  }) {
+    server.middlewares.use((req, _res, next) => {
+      if (
+        req.url !== undefined &&
+        /^\/recipes\/(?:edit\/[^/?#]+|mine\/[^/?#]+\/edit)\/?(\?|#|$)/.test(req.url)
+      ) {
+        req.url = "/recipes/new/index.html"
       }
       next()
     })
@@ -67,6 +95,7 @@ export default defineConfig({
     }),
     localOnlyCsp,
     stackDetailShell,
+    recipeEditShell,
     VitePWA({
       registerType: "prompt",
       includeAssets: ["favicon.svg"],

@@ -51,6 +51,9 @@ const StackTrayLazy = Component.lazy("StackTray", () =>
 const RecipePageLazy = Component.lazy("RecipePage", () =>
   import("./pages/RecipePage.ts").then((module) => module.RecipePage),
 )
+const RecipeEditorPageLazy = Component.lazy("RecipeEditorPage", () =>
+  import("./pages/RecipeEditorPage.ts").then((module) => module.RecipeEditorPage),
+)
 /**
  * The blocks gallery is development-only. Keep the lazy import inside the
  * condition so a production build has no chunk for it at all.
@@ -135,6 +138,10 @@ export const preloadRoute = (route: typeof AppRoute.Type): Promise<void> => {
       return StackDetailLazy.preload()
     case "Recipes":
       return RecipePageLazy.preload()
+    case "RecipeNew":
+    case "RecipeEdit":
+    case "RecipeMineEdit":
+      return RecipeEditorPageLazy.preload()
     case "Dev":
       return import.meta.env.DEV && DevRouteLazy !== undefined
         ? DevRouteLazy.preload()
@@ -287,6 +294,11 @@ const titleOf = (route: typeof AppRoute.Type): string => {
       return "Stack — background run — Liteutils"
     case "Recipes":
       return "Recipes — saved tool chains — Liteutils"
+    case "RecipeNew":
+      return "New recipe — Liteutils"
+    case "RecipeEdit":
+    case "RecipeMineEdit":
+      return "Edit recipe — Liteutils"
     case "Dev":
       return import.meta.env.DEV
         ? "Result block gallery (development) — Liteutils"
@@ -336,6 +348,11 @@ const descriptionOf = (route: typeof AppRoute.Type): string => {
       return "Batch many files through one local recipe, with per-file status and a ZIP result."
     case "Recipes":
       return "Save, rerun, and share chains of local tools. Your files never enter the recipe."
+    case "RecipeNew":
+      return "Build a chain of local tools. Every connection is checked before anything runs."
+    case "RecipeEdit":
+    case "RecipeMineEdit":
+      return "Refine a saved chain of local tools. Your files never enter the recipe."
     case "Dev":
       return import.meta.env.DEV
         ? "Every typed result block from the toolkit, rendered by one ResultBlocks renderer. Development only."
@@ -685,15 +702,33 @@ export const App = Html.component({
                                 })
                               : route._tag === "Recipes"
                                 ? RecipePageLazy(h, { fallback: () => pageFallback(h) })
-                                : route._tag === "Dev"
-                                  ? devPage(h)
-                                  : route._tag === "DevFields"
-                                    ? devFieldsPage(h)
-                                    : route._tag === "DevJob"
-                                      ? devJobPage(h)
-                                      : route._tag === "DevStacks"
-                                        ? devStacksPage(h)
-                                        : NotFoundPage(h)
+                                : route._tag === "RecipeNew"
+                                  ? RecipeEditorPageLazy(h, {
+                                      key: "recipe-new",
+                                      props: {},
+                                      fallback: () => pageFallback(h),
+                                    })
+                                  : route._tag === "RecipeEdit"
+                                    ? RecipeEditorPageLazy(h, {
+                                        key: `recipe-edit-${route.params.id}`,
+                                        props: { id: route.params.id },
+                                        fallback: () => pageFallback(h),
+                                      })
+                                    : route._tag === "RecipeMineEdit"
+                                      ? RecipeEditorPageLazy(h, {
+                                          key: `recipe-mine-edit-${route.params.id}`,
+                                          props: { id: route.params.id },
+                                          fallback: () => pageFallback(h),
+                                        })
+                                      : route._tag === "Dev"
+                                        ? devPage(h)
+                                        : route._tag === "DevFields"
+                                          ? devFieldsPage(h)
+                                          : route._tag === "DevJob"
+                                            ? devJobPage(h)
+                                            : route._tag === "DevStacks"
+                                              ? devStacksPage(h)
+                                              : NotFoundPage(h)
 
         return drop.root(h.div.class("app-shell")).children(
           Sidebar(h, {

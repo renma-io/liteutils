@@ -6204,3 +6204,84 @@ pnpm --filter @liteutils/web exec vitest run src/flow/fixtures.test.ts
   no file bytes are persisted. No dependency was added.
 - **Commit:** `feat(recipes): chain tools from a result`. The tree was clean
   before the change; this record and the implementation are committed together.
+
+## Phase 6.6: Recipe editor
+
+- **Routes:** the v2 editor is a lazy page at `/recipes/new`,
+  `/recipes/edit/:id` and `/recipes/mine/:id/edit`; the old `/recipes`
+  builder is untouched and reads the same v2 store. All three editor paths
+  highlight Recipes in the sidebar. `/recipes/new` is prerendered; the two
+  edit aliases reuse its static shell.
+- **Loading:** `loadEditorRecipe` reads the v2 store first (whose existing v1
+  migration runs once), normalizes every step, then warms the editor's field
+  cache. A `#recipe=` share link is decoded in either codec, normalized, and
+  opened as an unsaved shared copy. The loader returns `stored: false` for new
+  and shared recipes so the dirty badge and before-unload guard start honest;
+  saving writes the normalized v2 recipe and updates `createdAt`/`updatedAt`.
+- **Step cards:** each card uses `FieldControl`, so field visibility, locked
+  values, defaults, inline issues, sliders, choices and list editors match the
+  tool page. Primary text fields stay in the Input card, advanced fields close
+  under **More options**, and every visible field gets an **Ask on run**
+  checkbox. The header has a mode chip only for many-file inputs, a mobile
+  expand control, and an overflow menu for Duplicate, Disable, Move up/down,
+  Replace and Remove. `SortableList` supplies drag and keyboard reordering;
+  the drag handle stays beside the card, not the planner row.
+- **Planner:** every connection above a card shows either a quiet check and
+  what flows (`3 images`) or the planner's issue row with its bridge fixes.
+  A fix inserts at the target step's index, so Images to PDF lands between
+  Image Resizer and Merge PDF. **Replace step** opens the same palette, and
+  **Remove** drops the step. The palette starts with chain-fitting
+  suggestions, then searches every chainable tool so an incompatible step can
+  be added and fixed.
+- **Previews and runs:** leading compute steps re-run synchronously as the
+  text or field values change and show their first block under the card. A
+  job card's **Run to here** executes the prefix on the first staged file
+  only; the full Run button stays disabled while the planner reports an issue
+  or the recipe is empty. Results appear on the card and in the final output;
+  file results use the shared result blocks instead of an empty text pane.
+- **Output, save and share:** the output card edits the naming template and
+  delivery, with a live flow verdict. Share uses the `r2.` codec and leaves
+  text/list values out by default; the **Include text values** checkbox opts
+  in. Copy uses the existing `CopyText` command. Mobile gets the sticky
+  Run/Save/Share bar and bottom padding so it does not cover the last card.
+  Unsaved changes install a `beforeunload` guard.
+- **Privacy fix:** `privateFieldsFor` now omits every text or list value that
+  is present, instead of only keys that happened to be in a preset's
+  defaults. Native steps read the field types from implementation meta; legacy
+  steps fall back to the frozen manifest's `text`/`textarea` fields; unknown
+  tools omit all values.
+- **Static shells:** `finalize-static.mjs` copies `recipes/new.html` to
+  `recipes/new/index.html` and appends `200` rewrites for both edit aliases
+  after the generated `301` table. `vite preview` rewrites the same paths
+  before serving; the dev server is unchanged. This keeps the catalog test's
+  generated `_redirects` file all-`301`.
+- **Tests:** `flow/editor.test.ts` covers a synchronous compute preview, a
+  normalized v1 transform/output recipe, and the text/list share omission.
+  `e2e/recipes.spec.ts` adds four §8.4 cases: Image Resizer → Merge PDF shows
+  the issue and inserts **Images to PDF**; a v1 recipe opens with the same
+  `THE DOG SAT.` preview and run output; a default share round-trips with the
+  text left out while the opt-in share carries it; and a keyboard-only build
+  adds JSON Formatter then JSON to CSV. All existing recipes tests still pass.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`):**
+
+  ```sh
+  pnpm check
+  # 18/18 tasks; typecheck, lint, XState guard, toolkit boundary guard and
+  # all 1,217 tests passed
+  # toolkit 85, flow 34, machines 22, tools 885, web 174, catalog 17
+
+  pnpm build
+  # 804 JS chunks and 332 HTML pages audited; static export audit passed
+  # entry assets/index-UVRXCK82.js 19.4 KB gzip (budget 20 KB)
+  # home 77.8 KB; largest chunk 172.8 KB gzip
+
+  pnpm e2e
+  # 432 passed (9.3m), Chromium and dev projects
+  ```
+
+- **Deferred:** built-in recipes stay read-only with **Customize** until Phase
+  6.8 creates them; the recipe run page and library are Phase 6.7. The editor
+  runs on one text/sample input or the files staged in the tab; the stack
+  entry point stays on the existing tool pages. No dependency was added.
+- **Commit:** `feat(recipes): add the recipe editor`. The tree was clean
+  before the change; this record and the implementation are committed together.
