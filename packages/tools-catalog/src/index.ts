@@ -22,14 +22,28 @@ interface LegacyCompatTool {
 }
 
 /**
- * The compact frozen-manifest slice generated from `catalog.json`. The full
+ * The compact frozen-manifest rows generated from `catalog.json`. The full
  * source is behind `@liteutils/tools-catalog/legacy`; this record keeps the
- * exact FAQ and related copy in the eager shell while the raw file stays out
- * of the startup chunk.
+ * exact FAQ, related copy, field types and drawer in the eager shell while the
+ * raw file stays out of the startup chunk.
  */
-const LEGACY_COMPAT = rawLegacyCompat as unknown as {
-  readonly tools: Readonly<Record<string, LegacyCompatTool>>
-  readonly loaders: Readonly<Record<string, LegacyDrawerId>>
+const LEGACY_COMPAT_TOOLS = new Map<string, LegacyCompatTool>()
+for (const row of rawLegacyCompat as unknown as ReadonlyArray<
+  readonly [string, string, string, string, string, LegacyDrawerId]
+>) {
+  const [slug, question, answer, related, fieldText] = row
+  const fields =
+    fieldText.length === 0
+      ? []
+      : fieldText.split("|").map((field) => {
+          const colon = field.indexOf(":")
+          return [field.slice(0, colon), field.slice(colon + 1)] as const
+        })
+  LEGACY_COMPAT_TOOLS.set(slug, {
+    faq: { question, answer },
+    relatedSlugs: related.length === 0 ? [] : related.split(","),
+    fields: fields as ReadonlyArray<readonly [string, ToolManifest["fields"][number]["type"]]>,
+  })
 }
 
 /** The ADR 0005 category list, in display order. */
@@ -37,26 +51,6 @@ export { CATEGORIES }
 export const CATEGORY_BY_ID: ReadonlyMap<CategoryId, Category> = new Map(
   CATEGORIES.map((category) => [category.id, category]),
 )
-
-/**
- * The raw generated index omits fields whose value is the runtime default
- * (`alsoIn: []`, `accepts: []`, `featured: false`, `acceptsMin: 1`). Expanding
- * them here keeps every public row a complete IndexEntry while saving about a
- * kilobyte in the eager startup chunk.
- */
-interface RawIndexEntry
-  extends Omit<
-    IndexEntry,
-    "alsoIn" | "accepts" | "featured" | "impl" | "icon" | "io" | "keywords"
-  > {
-  readonly alsoIn?: IndexEntry["alsoIn"] | string
-  readonly accepts?: IndexEntry["accepts"]
-  readonly featured?: IndexEntry["featured"]
-  readonly impl?: IndexEntry["impl"]
-  readonly icon?: IndexEntry["icon"]
-  readonly io?: IndexEntry["io"] | string
-  readonly keywords: ReadonlyArray<string> | string
-}
 
 const DEFAULT_COMPUTE_IO: Io = {
   in: { type: "none" },
@@ -117,10 +111,71 @@ const acceptsFromIo = (io: Io | null): ReadonlyArray<AcceptToken> => {
   }
 }
 
-const ioFor = (entry: RawIndexEntry): Io | null => {
-  if (typeof entry.io === "string") return decodeIo(entry.io)
-  if (entry.io !== undefined) return entry.io
-  return entry.kind === "compute" ? DEFAULT_COMPUTE_IO : null
+type RawIndexRow = ReadonlyArray<unknown>
+
+const textAt = (row: RawIndexRow, index: number): string =>
+  typeof row[index] === "string" ? (row[index] as string) : ""
+
+const kindAt = (value: string): IndexKind => {
+  switch (value) {
+    case "":
+      return "compute"
+    case "j":
+      return "job"
+    case "w":
+      return "workspace"
+    case "r":
+      return "recipe"
+    default:
+      return "legacy"
+  }
+}
+
+const decodeRow = (row: RawIndexRow): IndexEntry => {
+  const slug = textAt(row, 0)
+  const kind = kindAt(textAt(row, 5))
+  const category = textAt(row, 3) as CategoryId
+  const ioField = textAt(row, 10)
+  const io =
+    ioField === ""
+      ? kind === "compute"
+        ? DEFAULT_COMPUTE_IO
+        : null
+      : ioField === "-"
+        ? null
+        : decodeIo(ioField)
+  const acceptsField = textAt(row, 9)
+  const accepts =
+    acceptsField.length > 0 ? (acceptsField.split(",") as Array<AcceptToken>) : acceptsFromIo(io)
+  const implField = textAt(row, 7)
+  const iconField = textAt(row, 6)
+  const alsoInField = textAt(row, 8)
+  const legacyField = textAt(row, 13)
+  const stepsField = textAt(row, 15)
+  const primaryAction = textAt(row, 11)
+  const acceptsMin = row[12]
+  const keywords = textAt(row, 4)
+  return {
+    slug,
+    name: textAt(row, 1),
+    description: textAt(row, 2),
+    category,
+    alsoIn: alsoInField.length === 0 ? [] : (alsoInField.split(",") as Array<CategoryId>),
+    keywords: keywords.length === 0 ? [] : keywords.split("|"),
+    icon:
+      iconField.length > 0
+        ? (iconField as IndexEntry["icon"])
+        : ((CATEGORY_BY_ID.get(category)?.icon as IndexEntry["icon"] | undefined) ?? "grid"),
+    kind,
+    impl: implField.length > 0 ? implField : kind === "recipe" ? "" : slug,
+    ...(primaryAction.length === 0 ? {} : { primaryAction }),
+    accepts,
+    ...(typeof acceptsMin === "number" ? { acceptsMin } : {}),
+    ...(legacyField.length === 0 ? {} : { legacySlugs: legacyField.split(",") }),
+    featured: row[14] === 1,
+    io,
+    ...(stepsField.length === 0 ? {} : { steps: stepsField.split(",") }),
+  }
 }
 
 /**
@@ -129,26 +184,8 @@ const ioFor = (entry: RawIndexEntry): Io | null => {
  * but never enter tool lookup, counts, ranking or the planner.
  */
 export const CATALOG_INDEX: ReadonlyArray<IndexEntry> = (
-  rawIndex as ReadonlyArray<RawIndexEntry>
-).map((entry) => {
-  const io = ioFor(entry)
-  return {
-    ...entry,
-    alsoIn:
-      typeof entry.alsoIn === "string"
-        ? (entry.alsoIn.split(",") as Array<CategoryId>)
-        : (entry.alsoIn ?? []),
-    accepts: entry.accepts ?? acceptsFromIo(io),
-    featured: entry.featured ?? false,
-    impl: entry.impl ?? entry.slug,
-    icon:
-      entry.icon ??
-      (CATEGORY_BY_ID.get(entry.category)?.icon as IndexEntry["icon"] | undefined) ??
-      "grid",
-    keywords: typeof entry.keywords === "string" ? entry.keywords.split("|") : entry.keywords,
-    io,
-  }
-})
+  rawIndex as ReadonlyArray<RawIndexRow>
+).map(decodeRow)
 export const RECIPE_INDEX: ReadonlyArray<IndexEntry> = CATALOG_INDEX.filter(
   (entry) => entry.kind === "recipe",
 )
@@ -236,12 +273,12 @@ const compatibilityManifest = (entry: IndexEntry): ToolManifest => {
 }
 
 const legacyCompatFor = (entry: IndexEntry): LegacyCompatTool | undefined => {
-  const direct = LEGACY_COMPAT.tools[entry.slug]
+  const direct = LEGACY_COMPAT_TOOLS.get(entry.slug)
   if (direct !== undefined) return direct
   const renamed = (entry.legacySlugs ?? []).find(
-    (legacySlug) => LEGACY_COMPAT.tools[legacySlug] !== undefined,
+    (legacySlug) => LEGACY_COMPAT_TOOLS.get(legacySlug) !== undefined,
   )
-  return renamed === undefined ? undefined : LEGACY_COMPAT.tools[renamed]
+  return renamed === undefined ? undefined : LEGACY_COMPAT_TOOLS.get(renamed)
 }
 
 const toCatalogTool = (entry: IndexEntry): CatalogTool => {
@@ -316,23 +353,11 @@ export const relatedTools = (slug: string): ReadonlyArray<CatalogTool> => {
   ).slice(0, 3)
 }
 
-const searchable = TOOL_MANIFESTS.map((tool) => ({
-  tool,
-  haystack: [
-    tool.name,
-    tool.slug,
-    tool.description,
-    tool.category,
-    ...tool.alsoIn,
-    ...tool.keywords,
-  ]
-    .join(" ")
-    .toLowerCase(),
-}))
-
 /**
  * The ⌘K palette searches the eager metadata index only. This is intentionally
- * synchronous: no chunk is fetched until the user picks a tool.
+ * synchronous: no chunk is fetched until the user picks a tool. The haystack
+ * is built on demand instead of duplicating every name and description in a
+ * second eager array.
  */
 export const searchTools = (query: string, limit = 20): ReadonlyArray<CatalogTool> => {
   const tokens = query
@@ -344,9 +369,19 @@ export const searchTools = (query: string, limit = 20): ReadonlyArray<CatalogToo
   const matches =
     tokens.length === 0
       ? TOOL_MANIFESTS
-      : searchable
-          .filter(({ haystack }) => tokens.every((token) => haystack.includes(token)))
-          .map(({ tool }) => tool)
+      : TOOL_MANIFESTS.filter((tool) => {
+          const haystack = [
+            tool.name,
+            tool.slug,
+            tool.description,
+            tool.category,
+            ...tool.alsoIn,
+            ...tool.keywords,
+          ]
+            .join(" ")
+            .toLowerCase()
+          return tokens.every((token) => haystack.includes(token))
+        })
 
   return [...matches]
     .toSorted((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name))

@@ -2,16 +2,8 @@ import { expect, test } from "@playwright/test"
 import { readFileSync } from "node:fs"
 import path from "node:path"
 
-interface IndexEntry {
-  slug: string
-  name: string
-  description: string
-  kind: string
-}
+import { GENERATED_INDEX as index } from "./generatedIndex.ts"
 
-const index: IndexEntry[] = JSON.parse(
-  readFileSync(path.resolve("packages/tools-catalog/src/generated/index.json"), "utf8"),
-)
 const dist = path.resolve("apps/web/dist")
 
 const decodeEntities = (value: string): string =>

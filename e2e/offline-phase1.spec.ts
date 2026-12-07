@@ -11,11 +11,7 @@ interface Catalog {
   tools: Array<Manifest>
 }
 
-interface IndexEntry {
-  slug: string
-  kind: string
-  legacySlugs?: ReadonlyArray<string>
-}
+import { GENERATED_INDEX as index } from "./generatedIndex.ts"
 
 const PHASE_ONE_SLUGS = [
   "unit-converter",
@@ -46,9 +42,6 @@ const PHASE_ONE_SLUGS = [
 
 const catalog: Catalog = JSON.parse(
   readFileSync(path.resolve("packages/tools-catalog/src/catalog.json"), "utf8"),
-)
-const index: IndexEntry[] = JSON.parse(
-  readFileSync(path.resolve("packages/tools-catalog/src/generated/index.json"), "utf8"),
 )
 const computeSlugs = new Set(
   index.filter((entry) => entry.kind === "compute").map((entry) => entry.slug),

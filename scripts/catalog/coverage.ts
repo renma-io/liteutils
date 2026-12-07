@@ -349,6 +349,48 @@ const INDEX_KINDS: ReadonlySet<string> = new Set([
   "recipe",
 ])
 
+const ROW_KINDS: Readonly<Record<string, string>> = {
+  "": "compute",
+  j: "job",
+  w: "workspace",
+  l: "legacy",
+  r: "recipe",
+}
+
+const rowText = (row: ReadonlyArray<unknown>, index: number): string =>
+  typeof row[index] === "string" ? (row[index] as string) : ""
+
+const generatedRow = (row: ReadonlyArray<unknown>, where: string): IndexEntry => {
+  const slug = requireSlug(rowText(row, 0) || undefined, `${where}.slug`)
+  const kind = ROW_KINDS[rowText(row, 5)]
+  if (kind === undefined) fail(`${where}.kind "${rowText(row, 5)}" is not an index kind.`)
+  const category = requireCategory(rowText(row, 3) || undefined, `${where}.category`)
+  const storedImpl = rowText(row, 7)
+  const impl = storedImpl.length > 0 ? storedImpl : kind === "recipe" ? "" : slug
+  if (kind === "recipe" && impl.length > 0) {
+    fail(`${where}.impl must be empty for a recipe.`)
+  }
+  if (kind !== "recipe" && impl.length === 0) {
+    fail(`${where}.impl must not be empty for a tool page.`)
+  }
+  const legacyText = rowText(row, 13)
+  const legacySlugs =
+    legacyText.length === 0
+      ? undefined
+      : legacyText
+          .split(",")
+          .map((legacySlug, position) =>
+            requireSlug(legacySlug, `${where}.legacySlugs[${position}]`),
+          )
+  return {
+    slug,
+    kind,
+    impl,
+    category,
+    ...(legacySlugs === undefined ? {} : { legacySlugs }),
+  } as unknown as IndexEntry
+}
+
 /** Validate the fields coverage reads from the generated index. */
 export const parseGeneratedIndex = (value: unknown): ReadonlyArray<IndexEntry> => {
   if (!Array.isArray(value)) fail("generated index must be an array.")
@@ -356,7 +398,14 @@ export const parseGeneratedIndex = (value: unknown): ReadonlyArray<IndexEntry> =
   const slugs = new Set<string>()
   for (const [index, raw] of value.entries()) {
     const where = `generated index[${index}]`
-    if (!isRecord(raw)) fail(`${where} must be an object.`)
+    if (Array.isArray(raw)) {
+      const entry = generatedRow(raw, where)
+      if (slugs.has(entry.slug)) fail(`generated index repeats slug "${entry.slug}".`)
+      slugs.add(entry.slug)
+      entries.push(entry)
+      continue
+    }
+    if (!isRecord(raw)) fail(`${where} must be an object or a positional row.`)
     const slug = requireSlug(
       typeof raw["slug"] === "string" ? raw["slug"] : undefined,
       `${where}.slug`,

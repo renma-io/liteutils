@@ -27,11 +27,13 @@ const loadersByCategory: Readonly<Record<LegacyDrawerId, ToolModuleLoader>> = {
   body: () => import("./impl/body.ts"),
 }
 
-const legacyLoaders = (
-  rawLegacyCompat as unknown as {
-    readonly loaders: Readonly<Record<string, LegacyDrawerId>>
-  }
-).loaders
+const legacyLoaders = Object.fromEntries(
+  (
+    rawLegacyCompat as unknown as ReadonlyArray<
+      readonly [string, string, string, string, string, LegacyDrawerId]
+    >
+  ).map(([slug, , , , , drawer]) => [slug, drawer]),
+)
 
 export const TOOL_LOADERS: Readonly<Record<string, ToolModuleLoader>> = Object.fromEntries(
   Object.entries(legacyLoaders).map(([slug, drawer]) => [slug, loadersByCategory[drawer]]),

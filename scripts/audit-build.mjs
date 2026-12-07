@@ -7,7 +7,13 @@ import { CATEGORIES } from "../packages/domain/src/categories.ts"
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const indexPath = path.join(root, "packages/tools-catalog/src/generated/index.json")
 const dist = path.join(root, "apps/web/dist")
-const index = JSON.parse(await readFile(indexPath, "utf8"))
+const rawIndex = JSON.parse(
+  await readFile(path.join(root, "packages/tools-catalog/src/generated/index.json"), "utf8"),
+)
+const KIND_BY_CODE = { "": "compute", j: "job", w: "workspace", l: "legacy", r: "recipe" }
+const index = rawIndex.map((row) =>
+  Array.isArray(row) ? { slug: row[0], kind: KIND_BY_CODE[row[5]] } : row,
+)
 
 const tools = index.filter((entry) => entry.kind !== "recipe")
 const recipes = index.filter((entry) => entry.kind === "recipe")

@@ -10,16 +10,10 @@ interface Manifest {
   sample?: string
 }
 
-interface IndexEntry {
-  slug: string
-  kind: string
-}
+import { GENERATED_INDEX as index } from "./generatedIndex.ts"
 
 const catalog: { tools: Array<Manifest> } = JSON.parse(
   readFileSync(path.resolve("packages/tools-catalog/src/catalog.json"), "utf8"),
-)
-const index: IndexEntry[] = JSON.parse(
-  readFileSync(path.resolve("packages/tools-catalog/src/generated/index.json"), "utf8"),
 )
 const newHostSlugs = new Set(
   index

@@ -116,21 +116,21 @@ export interface BuildInput {
 /**
  * The slice of each frozen manifest the live app still needs after every page
  * has a native implementation. The full manifest stays in `catalog.json`
- * behind `@liteutils/tools-catalog/legacy`; this compact record keeps the
- * exact FAQ, related list and field types in the eager shell without shipping
- * the 317 KB source file.
+ * behind `@liteutils/tools-catalog/legacy`; this compact positional record
+ * keeps the exact FAQ, related list, field types and drawer in the eager shell
+ * without shipping the 317 KB source file.
  */
-export interface LegacyCompatTool {
-  readonly faq: ToolManifest["faq"]
-  readonly relatedSlugs: ReadonlyArray<string>
-  /** `[id, type]` keeps the eager slice small; labels live in the full file. */
-  readonly fields: ReadonlyArray<readonly [string, ToolManifest["fields"][number]["type"]]>
-}
+export type LegacyCompatRow = readonly [
+  slug: string,
+  question: string,
+  answer: string,
+  relatedSlugs: string,
+  fields: string,
+  drawer: LegacyDrawerId,
+]
 
 export interface LegacyCompat {
-  readonly tools: Readonly<Record<string, LegacyCompatTool>>
-  /** The legacy drawer loader for every frozen slug, for the old loader path. */
-  readonly loaders: Readonly<Record<string, LegacyDrawerId>>
+  readonly tools: ReadonlyArray<LegacyCompatRow>
 }
 
 export interface BuildResult {
@@ -1270,18 +1270,16 @@ export const buildEntries = ({
   }
 
   const legacyCompat: LegacyCompat = {
-    tools: Object.fromEntries(
-      legacyTools.map((tool) => [
-        tool.slug,
-        {
-          faq: tool.faq,
-          relatedSlugs: [...tool.relatedSlugs],
-          fields: tool.fields.map((field) => [field.id, field.type] as const),
-        },
-      ]),
-    ),
-    loaders: Object.fromEntries(
-      legacyTools.map((tool) => [tool.slug, tool.primaryCategory] as const),
+    tools: legacyTools.map(
+      (tool) =>
+        [
+          tool.slug,
+          tool.faq.question,
+          tool.faq.answer,
+          tool.relatedSlugs.join(","),
+          tool.fields.map((field) => `${field.id}:${field.type}`).join("|"),
+          tool.primaryCategory,
+        ] as const,
     ),
   }
 
@@ -1448,41 +1446,66 @@ const acceptsForIo = (io: string): ReadonlyArray<string> => {
   return []
 }
 
-const compactIndexEntry = (entry: IndexEntry): Readonly<Record<string, unknown>> => {
-  const raw: Record<string, unknown> = { ...entry }
-  // Defaults are reconstructed by @liteutils/tools-catalog at import time.
-  // Leaving them out keeps the eager catalog inside its 45 KiB gzip budget.
-  if (entry.alsoIn.length === 0) delete raw["alsoIn"]
-  else raw["alsoIn"] = entry.alsoIn.join(",")
-  if (entry.accepts.length === 0) delete raw["accepts"]
-  raw["keywords"] = entry.keywords.join("|")
-  if (!entry.featured) delete raw["featured"]
-  if (entry.acceptsMin === 1) delete raw["acceptsMin"]
-  if (entry.impl === entry.slug) delete raw["impl"]
-  if (entry.icon === iconForCategory(entry.category)) delete raw["icon"]
-  if (hasDerivableComputeIo(entry)) {
-    delete raw["io"]
-  } else if (entry.io !== null) {
-    const io = encodeIo(entry.io)
-    raw["io"] = io
-    if (entry.kind !== "recipe" && sameStrings(entry.accepts, acceptsForIo(io))) {
-      delete raw["accepts"]
-    }
+const kindCode = (entry: IndexEntry): string => {
+  switch (entry.kind) {
+    case "compute":
+      return ""
+    case "job":
+      return "j"
+    case "workspace":
+      return "w"
+    case "recipe":
+      return "r"
+    default:
+      return "l"
   }
-  return raw
+}
+
+/**
+ * Positional rows remove the repeated JSON keys from the eager index. Every
+ * default that can be derived from the category, kind, slug or ports is left
+ * empty and rebuilt by @liteutils/tools-catalog at import time.
+ */
+const compactIndexRow = (entry: IndexEntry): ReadonlyArray<unknown> => {
+  const ioField = hasDerivableComputeIo(entry) ? "" : entry.io === null ? "-" : encodeIo(entry.io)
+  const acceptsField =
+    entry.accepts.length === 0 ||
+    (ioField !== "" &&
+      ioField !== "-" &&
+      entry.kind !== "recipe" &&
+      sameStrings(entry.accepts, acceptsForIo(ioField)))
+      ? ""
+      : entry.accepts.join(",")
+  const row: Array<unknown> = [
+    entry.slug,
+    entry.name,
+    entry.description,
+    entry.category,
+    entry.keywords.join("|"),
+    kindCode(entry),
+    entry.icon === iconForCategory(entry.category) ? "" : entry.icon,
+    entry.impl === entry.slug ? "" : entry.impl,
+    entry.alsoIn.join(","),
+    acceptsField,
+    ioField,
+    entry.primaryAction ?? "",
+    entry.acceptsMin === 1 ? "" : (entry.acceptsMin ?? ""),
+    (entry.legacySlugs ?? []).join(","),
+    entry.featured ? 1 : "",
+    (entry.steps ?? []).join(","),
+  ]
+  while (row.length > 4 && row[row.length - 1] === "") row.pop()
+  return row
 }
 
 const renderIndex = async (entries: ReadonlyArray<IndexEntry>): Promise<string> =>
-  // One compact entry per line keeps the eager catalog small without making
-  // a catalog change rewrite the whole 248-entry file. The raw defaults that
-  // are safe to omit are reconstructed in @liteutils/tools-catalog.
-  `[\n${entries.map((entry) => JSON.stringify(compactIndexEntry(entry))).join(",\n")}\n]\n`
+  // One positional row per line keeps the eager catalog small without making
+  // a catalog change rewrite the whole file. The row schema is decoded in
+  // @liteutils/tools-catalog.
+  `[\n${entries.map((entry) => JSON.stringify(compactIndexRow(entry))).join(",\n")}\n]\n`
 
 const renderLegacyCompat = async (legacyCompat: LegacyCompat): Promise<string> =>
-  formatWithPrettier(`${JSON.stringify(legacyCompat, null, 2)}\n`, {
-    parser: "json",
-    printWidth: 100,
-  })
+  `[\n${legacyCompat.tools.map((row) => JSON.stringify(row)).join(",\n")}\n]\n`
 
 const filesFor = async (result: BuildResult): Promise<ReadonlyMap<string, string>> =>
   new Map([

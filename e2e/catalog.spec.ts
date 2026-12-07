@@ -3,17 +3,7 @@ import { CATEGORIES } from "@liteutils/domain"
 import { readFileSync } from "node:fs"
 import path from "node:path"
 
-interface IndexEntry {
-  slug: string
-  name: string
-  description: string
-  category: string
-  alsoIn?: string[]
-  kind: string
-  impl: string
-  accepts?: string[]
-  acceptsMin?: number
-}
+import { GENERATED_INDEX as index } from "./generatedIndex.ts"
 
 interface Manifest {
   slug: string
@@ -35,9 +25,6 @@ interface Catalog {
 
 test.use({ serviceWorkers: "block" })
 
-const index: IndexEntry[] = JSON.parse(
-  readFileSync(path.resolve("packages/tools-catalog/src/generated/index.json"), "utf8"),
-)
 const legacy: Catalog = JSON.parse(
   readFileSync(path.resolve("packages/tools-catalog/src/catalog.json"), "utf8"),
 )

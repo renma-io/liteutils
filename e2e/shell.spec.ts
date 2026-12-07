@@ -3,18 +3,7 @@ import { readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
 import { CATEGORIES } from "@liteutils/domain"
 
-interface IndexEntry {
-  slug: string
-  name: string
-  kind: string
-  category: string
-  alsoIn?: string[]
-  featured?: boolean
-}
-
-const index: IndexEntry[] = JSON.parse(
-  readFileSync(path.resolve("packages/tools-catalog/src/generated/index.json"), "utf8"),
-)
+import { GENERATED_INDEX as index } from "./generatedIndex.ts"
 
 const tools = index.filter((entry) => entry.kind !== "recipe")
 const countFor = (category: string): number =>
