@@ -7213,3 +7213,101 @@ batch })` with a lazy `Workspace.ts`, the host prop/event schemas, and a batch
   audit after 100 new pages, and any new chain recipe are untouched. The
   `pnpm check` total is recorded above; the working tree was clean before this
   group and is clean after the commit.
+
+## Phase 8.2: Encoding converters (second group)
+
+- **Date:** 2026-12-07. **Starting point:** clean HEAD `f23909f`
+  (`feat(tools): add image-effects presets for Phase 8.2`), catalog at
+  **177 pages · 165 tools · 141 implementations · 0 legacy · 12 recipes**.
+  This commit adds one native implementation and the second group of 11
+  inventory presets. No other group, recipe or batch sign-off is included.
+- **Implementation:** `packages/tools/src/encoding-converter` is one
+  `compute` with `layout: "split-text"`, `output: "text"`, `accepts: ["text"]`
+  and no new dependency. It uses the existing `_shared/bytes.ts` helpers for
+  UTF-8, hexadecimal and byte work; every codec is implemented locally and
+  strictly.
+- **Presets:** the exact 11 inventory slugs, names, category and `alsoIn`
+  values: `ascii-converter` (Text ⇄ ASCII Codes), `base32-encoder` (Base32
+  Encode / Decode), `binary-converter` (Text ⇄ Binary),
+  `code-point-converter` (Text ⇄ Unicode Code Points), `hex-decoder` (Hex
+  Decoder), `hex-encoder` (Hex Encoder), `morse-code` (Morse Code
+  Translator), `octal-converter` (Text ⇄ Octal), `rot13` (ROT13),
+  `unicode-converter` (Unicode Escape Converter) and `unicode-inspector`
+  (Unicode Character Inspector, also in Text). Every preset is in Developer;
+  the inspector is the only one with `alsoIn`.
+- **Fields and locks:** one shared field set: primary `text`, `mode`
+  (`convert`/`inspect`), `codec` (the nine conversion codecs) and `dir`
+  (`encode`/`decode`). `codec` and `dir` are visible only in convert mode.
+  Locks are exactly the inventory hints: `codec` + `dir` on the ten converters
+  and `mode: "inspect"` on the inspector. Locked fields are hidden; every page
+  shows one text pane and its answer.
+- **Codecs:** ASCII decimal codes (0–127 only); RFC 4648 Base32 with optional
+  padding; UTF-8 bytes as binary, octal and hexadecimal; decimal Unicode code
+  points; JavaScript-style Unicode escapes; Morse letters, digits and common
+  punctuation; and ROT13. Decoders accept the separators people paste:
+  spaces, commas and newlines, `0x`/`0b`/`0o`/`\x` prefixes, case-insensitive
+  Base32, and Morse word breaks written as `/`, `|`, a run of three spaces or
+  a newline. The inspector lists one row per code point with the character,
+  code point, decimal value, UTF-8 bytes, escape and UTF-16 units.
+- **Strictness:** ASCII rejects code points above 127; byte codecs reject
+  odd nibbles, impossible lengths, non-canonical Base32 trailers and octal
+  values above 377; codepoints reject values above U+10FFFF and surrogate
+  code points; Unicode escapes reject unknown, truncated, lone-surrogate and
+  out-of-range sequences; Morse rejects unsupported characters and codes.
+  Every encode path rejects lone surrogates before `TextEncoder` can replace
+  them with U+FFFD, and every decode path rejects bytes that are not valid
+  UTF-8. Expected bad input returns a notice; inspection marks a lone
+  surrogate's UTF-8 as invalid and adds a warning instead of throwing.
+- **Tests:** `encoding-converter.test.ts` has **30** cases: exact metadata,
+  fields, locks, names, categories, `alsoIn` and copy contract; a default-run
+  check for all 11 presets; known Base32 RFC 4648 vectors; round trips for
+  every reversible codec; astral and lone-surrogate cases; separator and
+  prefix decoding; Morse slash/pipe/run/newline separators; empty notices;
+  invalid input through compute; deterministic twice-run output; and inspect
+  rows for astral characters, whitespace and lone surrogates.
+- **E2E:** `e2e/pages.spec.ts` now covers all **188** generated pages,
+  including the 11 new tool pages. `e2e/compute.spec.ts` adds one
+  representative run: the ROT13 page prerenders `Uryyb, jbeyq!`, updates to
+  `Jul?` when the text pane changes, and never activates the pipeline.
+  `apps/web/src/Catalog.test.ts` moves its exact generated tool count from 165
+  to 176; no other assertion changed.
+- **Catalog progression:** `pnpm run catalog` printed **188 pages · 176 tools
+  · 142 implementations · 0 legacy · 12 recipes**. `pnpm run catalog:check`
+  printed the same. `pnpm run catalog:coverage --summary` now reports
+  `175 live · 388 uncovered`, `preset 171 · compatibility 4 · host 55 · new
+  333 · missing 0`, ledger `563 = 175 + 388` and `188 = 176 tools + 12
+  recipes`.
+- **Verification (Node `v26.14.0`, pnpm `12.26.0`, Vite `8.4.1`):**
+
+  ```sh
+  pnpm --filter @liteutils/tools exec vitest run src/encoding-converter
+  # 1 file, 30 tests passed
+
+  pnpm e2e e2e/pages.spec.ts
+  # 188 passed (23.0s)
+
+  pnpm e2e e2e/compute.spec.ts -g ROT13
+  # 1 passed (22.5s)
+
+  pnpm run catalog:check
+  # pages 188 · implementations 142 · legacy 0 · recipes 12
+  pnpm test:catalog
+  # 2 files, 37 passed
+  pnpm --filter @liteutils/web exec vitest run src/Catalog.test.ts
+  # 1 file, 14 passed
+
+  TURBO_FORCE=true pnpm build
+  # 211 prerender paths (176 tools, 12 recipes, 14 categories); 890 JS
+  # chunks and 418 HTML pages audited; entry 18.7 KB gzip (budget 20 KB);
+  # home 77.2 KB (budget 120 KB); encoding-converter chunk 13.12 kB raw /
+  # 4.91 kB gzip (budget 60 KB); static export audit passed.
+
+  pnpm check
+  # 15/15 typecheck tasks passed; lint and both guards passed with warnings
+  # only; 20/20 test tasks: toolkit 85, recipes 2, flow 35, machines 22,
+  # tools 1,007, web 183, catalog 37 = 1,371 passed.
+  ```
+
+- **Deferred:** the remaining Phase 8.2 groups, full batch sign-off, the
+  bundle audit after 100 new pages and any new chain recipe are untouched.
+  The working tree was clean before this group and is clean after the commit.

@@ -28,6 +28,35 @@
     }
   },
   {
+    "slug": "ascii-converter",
+    "name": "Text ⇄ ASCII Codes",
+    "description": "Turn text into decimal ASCII codes and read a list of codes back as ordinary text.",
+    "category": "developer",
+    "alsoIn": [],
+    "keywords": [
+      "ascii converter",
+      "text to ascii",
+      "ascii codes",
+      "ascii decoder",
+      "decimal codes"
+    ],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "encoding-converter",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
     "slug": "audio-converter",
     "name": "Audio Converter",
     "description": "Convert MP3, M4A, Ogg, FLAC or a video soundtrack into a plain 16-bit WAV.",
@@ -136,6 +165,35 @@
     }
   },
   {
+    "slug": "base32-encoder",
+    "name": "Base32 Encode / Decode",
+    "description": "Encode text as RFC 4648 Base32 or decode a Base32 string back to readable UTF-8 text.",
+    "category": "developer",
+    "alsoIn": [],
+    "keywords": [
+      "base32 encoder",
+      "base32 decoder",
+      "rfc 4648",
+      "base32 converter",
+      "case insensitive"
+    ],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "encoding-converter",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
     "slug": "base64",
     "name": "Base64 Encoder",
     "description": "Encode text as Base64 or decode a Base64 string back to readable text.",
@@ -209,6 +267,35 @@
         "type": "files",
         "tokens": ["zip"],
         "arity": "one"
+      }
+    }
+  },
+  {
+    "slug": "binary-converter",
+    "name": "Text ⇄ Binary",
+    "description": "Convert text to eight-bit binary bytes and turn a binary string back into the original text.",
+    "category": "developer",
+    "alsoIn": [],
+    "keywords": [
+      "text to binary",
+      "binary to text",
+      "binary converter",
+      "binary translator",
+      "8 bit"
+    ],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "encoding-converter",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
       }
     }
   },
@@ -420,6 +507,35 @@
       }
     },
     "steps": ["csv-cleaner", "csv-to-json", "json-formatter"]
+  },
+  {
+    "slug": "code-point-converter",
+    "name": "Text ⇄ Unicode Code Points",
+    "description": "Write each Unicode character as its decimal code point, with emoji kept as one value.",
+    "category": "developer",
+    "alsoIn": [],
+    "keywords": [
+      "code point converter",
+      "unicode code points",
+      "text to decimal",
+      "codepoint decoder",
+      "emoji code point"
+    ],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "encoding-converter",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
   },
   {
     "slug": "coffee-ratio",
@@ -1514,6 +1630,52 @@
     }
   },
   {
+    "slug": "hex-decoder",
+    "name": "Hex Decoder",
+    "description": "Decode hexadecimal bytes, with or without spaces and 0x prefixes, into readable UTF-8 text.",
+    "category": "developer",
+    "alsoIn": [],
+    "keywords": ["hex decoder", "hex to text", "decode hex", "hexadecimal converter", "utf-8 hex"],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "encoding-converter",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "hex-encoder",
+    "name": "Hex Encoder",
+    "description": "Encode text as lowercase hexadecimal UTF-8 bytes separated by spaces, ready to copy.",
+    "category": "developer",
+    "alsoIn": [],
+    "keywords": ["hex encoder", "text to hex", "encode hex", "hexadecimal converter", "utf-8 hex"],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "encoding-converter",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
     "slug": "hex-viewer",
     "name": "Hex Viewer",
     "description": "Read the first 4 KB of any file as hex and ASCII, with text or byte search.",
@@ -2197,6 +2359,35 @@
     }
   },
   {
+    "slug": "morse-code",
+    "name": "Morse Code Translator",
+    "description": "Translate text to Morse code and decode dots and dashes back into capitalised text.",
+    "category": "developer",
+    "alsoIn": [],
+    "keywords": [
+      "morse code translator",
+      "morse encoder",
+      "morse decoder",
+      "dots and dashes",
+      "sos morse"
+    ],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "encoding-converter",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
     "slug": "mute-video",
     "name": "Video Muter",
     "description": "Make a silent copy of a clip, re-recorded in this tab without its audio track.",
@@ -2271,6 +2462,29 @@
     "io": {
       "in": {
         "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "octal-converter",
+    "name": "Text ⇄ Octal",
+    "description": "Convert UTF-8 text to three-digit octal bytes and decode octal values back to text.",
+    "category": "developer",
+    "alsoIn": [],
+    "keywords": ["text to octal", "octal to text", "octal converter", "octal decoder", "base 8"],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "encoding-converter",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
       },
       "out": {
         "type": "text",
@@ -3478,6 +3692,29 @@
     }
   },
   {
+    "slug": "rot13",
+    "name": "ROT13",
+    "description": "Apply the ROT13 letter shift to hide a spoiler or undo a shifted message in one pass.",
+    "category": "developer",
+    "alsoIn": [],
+    "keywords": ["rot13", "rot13 decoder", "caesar cipher 13", "letter shift", "spoiler text"],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "encoding-converter",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
     "slug": "salary-calculator",
     "name": "Salary Calculator",
     "description": "Convert an hourly rate to annual pay and back, with weekly and monthly amounts before deductions.",
@@ -4217,6 +4454,64 @@
     "io": {
       "in": {
         "type": "none"
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "unicode-converter",
+    "name": "Unicode Escape Converter",
+    "description": "Escape non-ASCII text as JavaScript Unicode sequences and decode them back to letters and emoji.",
+    "category": "developer",
+    "alsoIn": [],
+    "keywords": [
+      "unicode escape",
+      "unicode converter",
+      "javascript escape",
+      "u decoder",
+      "decode unicode"
+    ],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "encoding-converter",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
+      },
+      "out": {
+        "type": "text",
+        "formats": ["text"]
+      }
+    }
+  },
+  {
+    "slug": "unicode-inspector",
+    "name": "Unicode Character Inspector",
+    "description": "Inspect every character's code point, UTF-8 bytes, escape sequence and UTF-16 units.",
+    "category": "developer",
+    "alsoIn": ["text"],
+    "keywords": [
+      "unicode inspector",
+      "character inspector",
+      "code point lookup",
+      "utf-8 bytes",
+      "unicode table"
+    ],
+    "icon": "code",
+    "kind": "compute",
+    "impl": "encoding-converter",
+    "accepts": ["text"],
+    "featured": false,
+    "io": {
+      "in": {
+        "type": "text",
+        "formats": ["text"]
       },
       "out": {
         "type": "text",

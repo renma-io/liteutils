@@ -117,6 +117,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/duplicate-files/meta"),
     load: () => import("@liteutils/tools/duplicate-files"),
   },
+  "encoding-converter": {
+    meta: () => import("@liteutils/tools/encoding-converter/meta"),
+    load: () => import("@liteutils/tools/encoding-converter"),
+  },
   "encrypt-file": {
     meta: () => import("@liteutils/tools/encrypt-file/meta"),
     load: () => import("@liteutils/tools/encrypt-file"),
