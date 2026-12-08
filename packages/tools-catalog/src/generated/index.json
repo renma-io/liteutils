@@ -175,6 +175,7 @@
 ["html-to-pdf","HTML to PDF","Turn an HTML snippet into a clean text-laid-out PDF with headings, lists and paragraphs.","pdf","","","file","text-to-pdf","developer","","t:text,markdown>t:text"],
 ["http-client","HTTP Client","Write an HTTP request and copy it as a raw message, cURL, fetch, Axios or HTTPie.","developer","","","code"],
 ["http-headers-reference","HTTP Headers Reference","Look up request and response HTTP headers, their direction, purpose and an example value.","developer","","","list","reference"],
+["http-status","HTTP Status Codes","Look up an HTTP status code, its meaning and the RFC that defines it, or browse a whole class.","developer","","","link"],
 ["httpie-generator","HTTPie Command Generator","Generate a safely quoted HTTPie command with headers, body and Basic or Bearer auth.","developer","","","code","http-client"],
 ["hue-shift","Hue Shift","Rotate every hue and tune saturation in one pass, then download the recoloured image.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["image-border","Add Border & Frame","Add a solid border frame around one or many images and keep transparency inside a PNG.","images","","j","crop","image-transform","","","f:image,svg:many>f:image,zip:one","Transform"],

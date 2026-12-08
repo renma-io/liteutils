@@ -175,6 +175,7 @@
 ["html-to-pdf","html to pdf|html pdf converter|convert html|web page to pdf"],
 ["http-client","http client|http request|raw http|api request|request builder"],
 ["http-headers-reference","http headers|http header list|request headers|response headers|content-type header"],
+["http-status","http status codes|http 404|status code list|http 500|response codes"],
 ["httpie-generator","httpie generator|httpie command|http request|api cli|httpie"],
 ["hue-shift","hue shift|change colours|hue rotate|saturation adjust|recolour photo"],
 ["image-border","image border|add frame|photo border|picture frame|transparent png"],

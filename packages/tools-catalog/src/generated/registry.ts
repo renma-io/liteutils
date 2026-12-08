@@ -309,6 +309,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/http-client/meta"),
     load: () => import("@liteutils/tools/http-client"),
   },
+  "http-status": {
+    meta: () => import("@liteutils/tools/http-status/meta"),
+    load: () => import("@liteutils/tools/http-status"),
+  },
   "image-ascii": {
     meta: () => import("@liteutils/tools/image-ascii/meta"),
     load: () => import("@liteutils/tools/image-ascii"),

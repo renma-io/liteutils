@@ -14,6 +14,18 @@ const runJob = async (page: Page): Promise<void> => {
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
 }
 
+test("HTTP Status Codes looks up a code, a name and a class", async ({ page }) => {
+  await page.goto("/tools/http-status")
+  await computeReady(page)
+  await expect(metric(page)).toContainText("404 Not Found")
+  await page.getByRole("textbox", { name: "Status code or name" }).fill("301")
+  await expect(metric(page)).toContainText("301 Moved Permanently")
+  await page.getByRole("textbox", { name: "Status code or name" }).fill("teapot")
+  await expect(metric(page)).toContainText("418 I'm a Teapot")
+  await page.getByRole("textbox", { name: "Status code or name" }).fill("5xx")
+  await expect(page.locator('[data-compute-result] [data-block-kind="table"]')).toBeVisible()
+})
+
 test("8px Grid Calculator snaps a size in each rounding mode", async ({ page }) => {
   await page.goto("/tools/grid-calculator")
   await computeReady(page)
