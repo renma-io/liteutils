@@ -493,6 +493,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-to-images/meta"),
     load: () => import("@liteutils/tools/pdf-to-images"),
   },
+  "pdf-viewer": {
+    meta: () => import("@liteutils/tools/pdf-viewer/meta"),
+    load: () => import("@liteutils/tools/pdf-viewer"),
+  },
   "pdf-watermark": {
     meta: () => import("@liteutils/tools/pdf-watermark/meta"),
     load: () => import("@liteutils/tools/pdf-watermark"),
