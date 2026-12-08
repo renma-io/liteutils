@@ -1,8 +1,30 @@
 import { B, defineCompute } from "@liteutils/toolkit"
 import { meta } from "./meta.ts"
 
+const NANO_ALPHABETS = {
+  url: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",
+  alnum: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+  hex: "0123456789abcdef",
+  lower: "abcdefghijklmnopqrstuvwxyz0123456789",
+} as const
+
 const randomByte = (random: () => number): number =>
   Math.min(255, Math.floor(Math.max(0, random()) * 256))
+
+/** Pick a character without modulo bias: reject bytes outside a whole number of alphabets. */
+const randomCharacter = (alphabet: string, random: () => number): string => {
+  const limit = 256 - (256 % alphabet.length)
+  let byte = randomByte(random)
+  while (byte >= limit) byte = randomByte(random)
+  return alphabet.charAt(byte % alphabet.length)
+}
+
+const nanoid = (
+  length: number,
+  alphabet: string,
+  random: () => number,
+): string =>
+  Array.from({ length }, () => randomCharacter(alphabet, random)).join("")
 
 const hex = (value: number): string => value.toString(16).padStart(2, "0")
 
@@ -58,8 +80,39 @@ const uuidV7 = (now: Date, random: () => number): string => {
 
 export default defineCompute(meta, {
   compute: (values, ctx) => {
-    const version = values.version === "v7" ? "v7" : "v4"
     const count = Math.min(100, Math.max(1, Math.trunc(values.count)))
+    if (values.format === "nanoid") {
+      const length = Math.min(128, Math.max(1, Math.trunc(values.length)))
+      const alphabet = NANO_ALPHABETS[values.alphabet]
+      const ids = Array.from({ length: count }, () => nanoid(length, alphabet, ctx.random))
+      const text = ids.join("\n")
+      const alphabetName =
+        values.alphabet === "url"
+          ? "URL-safe"
+          : values.alphabet === "alnum"
+            ? "letters and digits"
+            : values.alphabet === "hex"
+              ? "lowercase hexadecimal"
+              : "lowercase letters and digits"
+      return {
+        primaryText: text,
+        blocks: [
+          B.code("text", text, { fileName: "nanoids.txt" }),
+          B.stats([
+            ["Count", `${count} ID${count === 1 ? "" : "s"}`],
+            ["Format", `Nano ID · ${length} characters`],
+            ["Alphabet", alphabetName],
+          ]),
+          B.notice(
+            "info",
+            "Generated locally.",
+            "Every character comes from the browser's cryptographic random source. Nothing is sent anywhere.",
+          ),
+        ],
+      }
+    }
+
+    const version = values.version === "v7" ? "v7" : "v4"
     const ids = Array.from({ length: count }, () =>
       version === "v7" ? uuidV7(ctx.now, ctx.random) : uuidV4(ctx.random),
     )

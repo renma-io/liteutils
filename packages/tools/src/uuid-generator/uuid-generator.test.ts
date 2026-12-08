@@ -29,7 +29,7 @@ const statsOf = (blocks: ReadonlyArray<{ readonly kind: string }>): StatsBlock =
 describe("uuid-generator", () => {
   it("every preset produces an answer from its defaults", () => {
     const results = runPresetDefaults(definition, { random: seededRandom() })
-    expect(results).toHaveLength(1)
+    expect(results).toHaveLength(2)
     const result = results[0]
     if (result === undefined) throw new Error("the preset produced no result")
 
@@ -48,6 +48,64 @@ describe("uuid-generator", () => {
       { label: "Variant", value: "RFC 9562" },
     ])
     expect(result.blocks.at(-1)).toMatchObject({ kind: "notice", tone: "info" })
+  })
+
+  it("ships the Nano ID preset with a URL-safe default and no UUID fields", () => {
+    const preset = meta.presets.find((candidate) => candidate.slug === "nanoid-generator")
+    expect(preset).toMatchObject({
+      name: "Nano ID Generator",
+      category: "developer",
+      locked: { format: "nanoid" },
+      defaults: { format: "nanoid", length: 21, alphabet: "url", count: 5 },
+    })
+    expect(preset?.description.length).toBeGreaterThanOrEqual(20)
+    expect(preset?.description.length).toBeLessThanOrEqual(120)
+    expect(preset?.keywords.length).toBeGreaterThanOrEqual(3)
+    expect(preset?.copy.faq.length).toBeGreaterThanOrEqual(1)
+    expect(preset?.copy.howTo).toHaveLength(3)
+    expect(meta.fields.version).toMatchObject({ visibleWhen: { field: "format", is: ["uuid"] } })
+    expect(meta.fields.length).toMatchObject({ visibleWhen: { field: "format", is: ["nanoid"] } })
+
+    const results = runPresetDefaults(definition, { random: seededRandom() })
+    const nanoid = results[1]
+    if (nanoid === undefined) throw new Error("the Nano ID preset produced no result")
+    const ids = (nanoid.primaryText ?? "").split("\n")
+    expect(ids).toHaveLength(5)
+    for (const id of ids) {
+      expect(id).toHaveLength(21)
+      expect(id).toMatch(/^[A-Za-z0-9_-]+$/u)
+    }
+    expect(new Set(ids).size).toBe(5)
+    expect(statsOf(nanoid.blocks).items).toEqual([
+      { label: "Count", value: "5 IDs" },
+      { label: "Format", value: "Nano ID · 21 characters" },
+      { label: "Alphabet", value: "URL-safe" },
+    ])
+  })
+
+  it("honours the Nano ID length and alphabet fields", () => {
+    const hex = computeWith(
+      definition,
+      { format: "nanoid", count: 3, length: 8, alphabet: "hex" },
+      { random: seededRandom() },
+    )
+    const ids = (hex.primaryText ?? "").split("\n")
+    expect(ids).toHaveLength(3)
+    for (const id of ids) {
+      expect(id).toHaveLength(8)
+      expect(id).toMatch(/^[0-9a-f]+$/u)
+    }
+    const edge = computeWith(
+      definition,
+      { format: "nanoid", count: 1, length: 1, alphabet: "lower" },
+      { random: seededRandom() },
+    )
+    expect(edge.primaryText).toMatch(/^[a-z0-9]$/u)
+    expect(statsOf(edge.blocks).items[0]).toEqual({ label: "Count", value: "1 ID" })
+    expect(statsOf(edge.blocks).items[2]).toEqual({
+      label: "Alphabet",
+      value: "lowercase letters and digits",
+    })
   })
 
   it("generates time-ordered v7 UUIDs from the context clock", () => {

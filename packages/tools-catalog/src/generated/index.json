@@ -258,6 +258,7 @@
 ["morse-code","Morse Code Translator","Translate text to Morse code and decode dots and dashes back into capitalised text.","developer","","","code","encoding-converter","","","t:text>t:text"],
 ["mortgage-calculator","Mortgage Calculator","Estimate a fixed-rate mortgage payment, total interest and the effect of extra monthly principal.","utilities","","","banknote","loan-calculator","business"],
 ["mute-video","Video Muter","Make a silent copy of a clip, re-recorded in this tab without its audio track.","media","","j","","","","","f:video,audio:one>f:video:one","Mute"],
+["nanoid-generator","Nano ID Generator","Generate short URL-safe Nano IDs with the length and alphabet you choose, entirely in the browser.","developer","","","stamp","uuid-generator"],
 ["neo-brutalism-generator","Neo-Brutalism Generator","Make a neo-brutalist card with a thick border, flat color and hard offset shadow.","design","","","","css-generator","","","n>t:css"],
 ["neumorphism-generator","Neumorphism Generator","Generate a soft neumorphic card with paired light and dark shadows and a pressed state.","design","","","","css-generator","","","n>t:css"],
 ["noise-generator","White / Pink / Brown Noise","Generate repeatable stereo white, pink or brown noise from a seed, with a fixed duration and sample rate.","utilities","","j","waveform","tone-generator","","","f:any:one>f:audio:one","Generate audio",0],
