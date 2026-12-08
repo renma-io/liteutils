@@ -665,6 +665,12 @@ const buildJobHost = <F extends Fields>(
             }
           }
           if (files.length === 0) return $.model
+          if (meta.chain === false) {
+            return {
+              ...$.model,
+              notice: "This tool handles one file at a time and cannot be stacked.",
+            }
+          }
           const limit = meta.accepts.max ?? STACK_FILE_LIMIT
           if (files.length > limit) {
             return {
@@ -831,6 +837,12 @@ const buildJobHost = <F extends Fields>(
             return $.model
           }
           if (!meta.accepts.multiple && $.model.files.length > 1) {
+            if (meta.chain === false) {
+              return {
+                ...$.model,
+                notice: "This tool handles one file at a time. Remove the extra files to run it.",
+              }
+            }
             return startStack(
               $.model,
               $.model.files.map((file) => ({ id: file.id })),
@@ -1065,7 +1077,7 @@ const buildJobHost = <F extends Fields>(
       const running = isRunStatus(model.status)
       const minFiles = meta.accepts.min ?? 1
       const ready = issues.length === 0 && model.files.length >= minFiles
-      const many = !meta.accepts.multiple && model.files.length > 1
+      const many = meta.chain !== false && !meta.accepts.multiple && model.files.length > 1
       const result = resultOf(model.result)
       const completed = model.status === "completed" && result !== undefined
       const staged = model.files.length > 0

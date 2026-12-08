@@ -13,7 +13,7 @@ import { FileWorkspace, ToolExecutor, type ToolExecutorApi } from "@liteutils/se
 import { getTool } from "@liteutils/tools-catalog"
 import { JobPool } from "../workers/JobPool.ts"
 import type { JobStepOptions } from "../flow/stepRunner.ts"
-import { recipeCatalog, privateFieldsFor } from "../flow/catalog.ts"
+import { recipeCatalog, privateFieldsFor, secretFieldsFor } from "../flow/catalog.ts"
 import { ensureEditorRecipe } from "../flow/editor.ts"
 import { firstFailure, flowInputFor, planRecipe, resultText, runPlan } from "../flow/legacy.ts"
 import { fileItem, textItem, type Item } from "@liteutils/flow"
@@ -276,14 +276,17 @@ export const saveEditorRecipe = (recipe: Recipe): Recipe => {
 
 export const shareEditorRecipe = async (recipe: Recipe, includeText: boolean): Promise<string> => {
   const privateByStep = new Map<string, ReadonlyArray<string>>()
+  const secretByStep = new Map<string, ReadonlyArray<string>>()
   await Promise.all(
     recipe.steps.map(async (step) => {
       privateByStep.set(step.id, await privateFieldsFor(step))
+      secretByStep.set(step.id, await secretFieldsFor(step))
     }),
   )
   const payload = encodeShare(recipe, {
     includeTextValues: includeText,
     privateFields: (step) => privateByStep.get(step.id) ?? [],
+    secretFields: (step) => secretByStep.get(step.id) ?? [],
   })
   const origin = typeof window === "undefined" ? "" : window.location.origin
   return `${origin}/recipes/new#recipe=${payload}`

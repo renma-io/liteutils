@@ -19,7 +19,7 @@ import { CreateStack, CreateStackResult } from "../commands/StackCreate.ts"
 import { RecipeRunOne, RecipeRunResult, applyRecipeOverrides } from "../commands/RecipeRun.ts"
 import { StageFiles } from "../commands/StageFiles.ts"
 import { FieldControl } from "../fields/index.ts"
-import { privateFieldsFor } from "../flow/catalog.ts"
+import { privateFieldsFor, secretFieldsFor } from "../flow/catalog.ts"
 import { editorStepInfo, isFieldVisible, stepValues } from "../flow/editor.ts"
 import { flowInputFor, outputName } from "../flow/legacy.ts"
 import { Icon } from "../Icon.ts"
@@ -213,14 +213,17 @@ class ShareRecipe extends Command.Service<ShareRecipe>()("@liteutils/web/ShareRe
     Effect.succeed(({ recipe }) =>
       Effect.promise(async () => {
         const privateByStep = new Map<string, ReadonlyArray<string>>()
+        const secretByStep = new Map<string, ReadonlyArray<string>>()
         await Promise.all(
           recipe.steps.map(async (step) => {
             privateByStep.set(step.id, await privateFieldsFor(step))
+            secretByStep.set(step.id, await secretFieldsFor(step))
           }),
         )
         const payload = encodeShare(recipe, {
           includeTextValues: false,
           privateFields: (step) => privateByStep.get(step.id) ?? [],
+          secretFields: (step) => secretByStep.get(step.id) ?? [],
         })
         const origin = typeof window === "undefined" ? "" : window.location.origin
         return `${origin}/recipes/new#recipe=${payload}`

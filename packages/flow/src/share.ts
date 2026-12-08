@@ -42,6 +42,11 @@ export interface ShareOptions {
    * are text or list fields and keeps them.
    */
   readonly privateFields?: (step: RecipeStep) => ReadonlyArray<string>
+  /**
+   * Secret fields to omit even when `includeTextValues` is on. A password field
+   * must never reach a share link.
+   */
+  readonly secretFields?: (step: RecipeStep) => ReadonlyArray<string>
 }
 
 export interface DecodedShare {
@@ -73,6 +78,7 @@ const payloadFor = (recipe: Recipe, options: ShareOptions) => ({
     const privateFields = new Set(
       options.includeTextValues === true ? [] : (options.privateFields?.(step) ?? []),
     )
+    for (const key of options.secretFields?.(step) ?? []) privateFields.add(key)
     const values = Object.fromEntries(
       Object.entries(step.values).filter(([key]) => !privateFields.has(key)),
     )

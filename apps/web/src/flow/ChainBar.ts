@@ -99,6 +99,9 @@ export interface ChainBarProps<Msg> {
  * of that filtered set in place. Save as recipe keeps the whole session.
  */
 export const ChainBar = <Msg>(h: Html.H<Msg>, props: ChainBarProps<Msg>): View.Input<Msg> => {
+  // A `chain: false` tool has no output port. Hiding the bar also removes its
+  // "Save as recipe" action, so a tool with secret fields cannot record them.
+  if (props.out === null) return h.div.class("hidden").attr("data-testid", "chain-bar")
   const current = getTool(props.current)
   const suggestions = chainSuggestions(props.out, props.current, 4, current?.category)
   const more = chainSuggestions(props.out, props.current, 40, current?.category).slice(4)

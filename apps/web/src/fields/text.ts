@@ -171,7 +171,9 @@ export const TextControl = <Msg>(h: Html.H<Msg>, options: TextOptions<Msg>) => {
   const value = String(rawValue(options.spec, options.value))
   const issue = issueAt(options.issues, options.path)
   const described = options.spec.hint !== undefined
-  const multiline = options.spec.multiline === true || options.spec.primary === true
+  const multiline =
+    options.spec.secret !== true &&
+    (options.spec.multiline === true || options.spec.primary === true)
 
   if (options.spec.primary === true) {
     return PrimaryTextControl(h, {
@@ -223,6 +225,14 @@ export const TextControl = <Msg>(h: Html.H<Msg>, options: TextOptions<Msg>) => {
               placeholder: options.spec.placeholder,
               maxlength:
                 options.spec.maxLength === undefined ? undefined : String(options.spec.maxLength),
+              ...(options.spec.secret === true
+                ? {
+                    type: "password",
+                    autocomplete: "new-password",
+                    spellcheck: "false",
+                    autocapitalize: "off",
+                  }
+                : {}),
             }),
           hint,
           error,

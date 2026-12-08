@@ -91,6 +91,35 @@ describe("share codec", () => {
     })
   })
 
+  it("omits secret fields even when text values are included", () => {
+    const withSecret: Recipe = {
+      ...recipe(),
+      steps: [
+        {
+          ...recipe().steps[0]!,
+          values: {
+            ...recipe().steps[0]!.values,
+            userPassword: "hunter2",
+          },
+        },
+      ],
+    }
+    const decoded = decodeShare(
+      encodeShare(withSecret, {
+        includeTextValues: true,
+        privateFields: () => [],
+        secretFields: (step) =>
+          Object.keys(step.values).filter((key) => key === "userPassword"),
+      }),
+    )
+    if (decoded?.format !== "r2") throw new Error("not an r2 recipe")
+    expect((decoded.recipe as Recipe).steps[0]?.values).toEqual({
+      input: '{"private":true}',
+      indent: "2",
+    })
+    expect(JSON.stringify(decoded.recipe)).not.toContain("hunter2")
+  })
+
   it("decodes a v1 gz. link forever", () => {
     const value = `gz.${toBase64Url(gzipSync(new TextEncoder().encode(v1Payload)))}`
     const decoded = decodeShare(value)

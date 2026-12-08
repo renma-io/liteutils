@@ -66,12 +66,24 @@ export const recipeCatalog: RecipeCatalog = {
  * expose them in implementation meta; a legacy step still gets its field list
  * from the frozen manifest. Unknown tools leave every value out.
  */
-export const privateFieldsFor = async (step: RecipeStep): Promise<ReadonlyArray<string>> => {
+const fieldsOf = async (
+  step: RecipeStep,
+): Promise<Readonly<Record<string, { readonly type?: string; readonly secret?: boolean }>>> => {
   const meta = await loadRecipeMeta(step.impl)
-  const fields = (
-    meta as { readonly fields?: Readonly<Record<string, { readonly type?: string }>> } | undefined
-  )?.fields
-  if (fields !== undefined) {
+  return (
+    meta as
+      | {
+          readonly fields?: Readonly<
+            Record<string, { readonly type?: string; readonly secret?: boolean }>
+          >
+        }
+      | undefined
+  )?.fields ?? {}
+}
+
+export const privateFieldsFor = async (step: RecipeStep): Promise<ReadonlyArray<string>> => {
+  const fields = await fieldsOf(step)
+  if (Object.keys(fields).length > 0) {
     return Object.entries(fields)
       .filter(([, field]) => field.type === "text" || field.type === "list")
       .map(([key]) => key)
@@ -87,5 +99,18 @@ export const privateFieldsFor = async (step: RecipeStep): Promise<ReadonlyArray<
   return legacyFields
     .filter((field) => field.type === "text" || field.type === "textarea")
     .map((field) => field.id)
+    .filter((key) => key in step.values)
+}
+
+/**
+ * A secret field is omitted from a share link even when the visitor chose to
+ * include text values. Recipe and stack persistence is handled by
+ * `chain: false` on the implementation that owns the secret.
+ */
+export const secretFieldsFor = async (step: RecipeStep): Promise<ReadonlyArray<string>> => {
+  const fields = await fieldsOf(step)
+  return Object.entries(fields)
+    .filter(([, field]) => field.secret === true)
+    .map(([key]) => key)
     .filter((key) => key in step.values)
 }

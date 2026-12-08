@@ -40,6 +40,13 @@ export interface TextField extends FieldBase<string> {
   readonly primary?: boolean
   readonly acceptFiles?: ReadonlyArray<string>
   readonly maxLength?: number
+  /**
+   * A password or other secret. It is masked in the UI and is always left out
+   * of share links. A tool that must never persist its values should also set
+   * `chain: false` (which hides recipes and stacking) and refuse multi-file
+   * stacks.
+   */
+  readonly secret?: boolean
 }
 
 export interface ChoiceField<V extends string = string> extends FieldBase<V> {
