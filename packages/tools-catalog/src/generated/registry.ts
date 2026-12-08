@@ -493,6 +493,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/recipe-scaler/meta"),
     load: () => import("@liteutils/tools/recipe-scaler"),
   },
+  recorder: {
+    meta: () => import("@liteutils/tools/recorder/meta"),
+    load: () => import("@liteutils/tools/recorder"),
+  },
   "regex-tester": {
     meta: () => import("@liteutils/tools/regex-tester/meta"),
     load: () => import("@liteutils/tools/regex-tester"),

@@ -93,6 +93,32 @@ test("the voice recorder captures a take and downloads it", async ({ page }) => 
   expect((await download).suggestedFilename()).toMatch(/^memo\.(webm|m4a|ogg)$/)
 })
 
+test("the webcam photo tool captures a frame and downloads a still", async ({ page }) => {
+  await page.context().grantPermissions(["camera"])
+  await page.goto("/tools/webcam-photo")
+  await expect(page.getByTestId("workspace-recorder")).toBeVisible()
+  await expect(page.getByTestId("workspace-empty")).toHaveCount(0)
+  await expect(page.getByTestId("workspace-action-start")).toBeEnabled()
+
+  await page.getByTestId("workspace-action-start").click()
+  await expect(page.getByTestId("status-line")).toContainText("Camera on", {
+    timeout: 60_000,
+  })
+  await expect(page.getByTestId("workspace-recorder-preview")).toBeVisible()
+  await page.getByTestId("workspace-action-stop").click()
+
+  const result = page.getByTestId("workspace-result")
+  await expect(result).toContainText("Took a", { timeout: 60_000 })
+  await expect(result).toContainText("photo.png")
+  await expect(result).toContainText("Nothing was uploaded.")
+  await expect(result.getByRole("button", { name: "Save to Desk" })).toBeVisible()
+  await expect(page.getByTestId("status-line")).toContainText("Saved photo.png")
+
+  const download = page.waitForEvent("download")
+  await result.getByRole("link", { name: "Download" }).click()
+  expect((await download).suggestedFilename()).toBe("photo.png")
+})
+
 test("the video trimmer cuts a section and downloads the clip", async ({ page }) => {
   await page.goto("/tools/video-trim")
   await expect(page.getByTestId("workspace-empty")).toBeVisible()
