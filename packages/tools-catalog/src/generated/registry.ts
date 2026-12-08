@@ -513,6 +513,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-password/meta"),
     load: () => import("@liteutils/tools/pdf-password"),
   },
+  "pdf-presentation": {
+    meta: () => import("@liteutils/tools/pdf-presentation/meta"),
+    load: () => import("@liteutils/tools/pdf-presentation"),
+  },
   "pdf-redact": {
     meta: () => import("@liteutils/tools/pdf-redact/meta"),
     load: () => import("@liteutils/tools/pdf-redact"),

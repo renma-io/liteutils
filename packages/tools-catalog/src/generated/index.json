@@ -293,6 +293,7 @@
 ["pdf-page-counter","PDF Page Counter","Count the pages in a PDF and see its version, file size and page sizes at a glance.","pdf","","j","layers","pdf-structure","","","f:pdf:one>t:text","Inspect"],
 ["pdf-page-dimensions","PDF Page Size & Orientation","Read every page's size, orientation, rotation and standard paper name in points, inches and millimetres.","pdf","","j","layers","pdf-structure","","","f:pdf:one>t:text","Inspect"],
 ["pdf-page-numbers","Add Page Numbers","Stamp page numbers on a PDF with a custom format, position and starting number.","pdf","","j","hash","","","","f:pdf:one>f:pdf:one","Number"],
+["pdf-presentation","PDF Presentation Mode","Present a PDF as full-screen slides with keyboard page turns, entirely in this tab.","pdf","","w","eye","","","pdf","-"],
 ["pdf-print-pack","PDF Print Pack","Add a confidential header and page numbers to a PDF, then compress it into a tidy print copy.","pdf","","r","stamp","","","pdf","f:pdf:one>f:pdf:one","","","","","pdf-header-footer,pdf-page-numbers,pdf-compress"],
 ["pdf-protect","Protect PDF","Add AES-256 password protection to a PDF, with separate user and owner passwords.","pdf","","j","lock","pdf-password","security","pdf","-","Process","","",1],
 ["pdf-redact","Redact PDF (secure)","Permanently remove text instead of drawing a box over it.","pdf","","w","eye-off","","","","f:pdf:one>f:pdf:one"],
