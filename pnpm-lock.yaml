@@ -642,6 +642,9 @@ importers:
       '@noble/hashes':
         specifier: 2.4.0
         version: 2.4.0
+      '@wasm-zoo/qpdf':
+        specifier: 0.1.2
+        version: 0.1.2
       effect:
         specifier: 4.2.0
         version: 4.2.0
@@ -2158,6 +2161,9 @@ packages:
 
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
+
+  '@wasm-zoo/qpdf@0.1.2':
+    resolution: {integrity: sha512-Jbl2dfNd8To4lSidJ61afrRebFLMesZP/Ril1gR1JzW2hJzNdVZMREtDLsTxvU5yA7sdSIINhiLAzln8M+aNfw==}
 
   '@xstate/effect@1.0.0-beta.4':
     resolution: {integrity: sha512-Y64BFEx0plDI02shUcgs6pfFnKhmOFp8iNjtbrDSEkJt0aAZbnVCByUNwE2VKoCmWuIoKn6GKzaSjKd+79HK2Q==}
@@ -4729,6 +4735,8 @@ snapshots:
       vite: 8.4.1(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)
 
   '@vitest/spy@5.1.2': {}
+
+  '@wasm-zoo/qpdf@0.1.2': {}
 
   '@xstate/effect@1.0.0-beta.4(@oxlint/plugins@1.96.0)(effect@4.2.0)(xstate@6.0.0-beta.8)':
     dependencies:

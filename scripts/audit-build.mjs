@@ -43,6 +43,62 @@ if (missing.length > 0) {
   process.exitCode = 1
 }
 
+// Every exported page must carry the same policy. The PDF security engine is
+// the only reason `connect-src` is not `'none'`: it fetches its wasm from the
+// same origin. No third-party origin and no `'unsafe-eval'` may appear.
+const cspPattern = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/i
+const cspOf = async (file) => {
+  try {
+    return cspPattern.exec(await readFile(file, "utf8"))?.[1]
+  } catch {
+    return undefined
+  }
+}
+const homeCsp = await cspOf(path.join(dist, "index.html"))
+if (homeCsp === undefined) {
+  console.error("[liteutils] home page is missing its Content-Security-Policy")
+  process.exitCode = 1
+} else {
+  const required = [
+    "default-src 'self'",
+    "connect-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+  ]
+  const forbidden = ["connect-src 'none'", "'unsafe-eval'", "http:", "https:"]
+  const badPolicy = required.filter((part) => !homeCsp.includes(part))
+  if (badPolicy.length > 0) {
+    console.error(`[liteutils] CSP is missing: ${badPolicy.join(", ")}`)
+    process.exitCode = 1
+  }
+  const cspLeaks = forbidden.filter((part) => homeCsp.includes(part))
+  if (cspLeaks.length > 0) {
+    console.error(`[liteutils] CSP contains a forbidden source: ${cspLeaks.join(", ")}`)
+    process.exitCode = 1
+  }
+  const mismatched = []
+  for (const file of expected) {
+    const policy = await cspOf(file)
+    if (policy !== homeCsp) mismatched.push(path.relative(dist, file))
+  }
+  if (mismatched.length > 0) {
+    console.error(`[liteutils] ${mismatched.length} page(s) have a different CSP:`)
+    for (const file of mismatched.slice(0, 20)) console.error(`  - ${file}`)
+    process.exitCode = 1
+  } else {
+    console.log(
+      `[liteutils] CSP is identical on all ${expected.length} exported pages (connect-src 'self'; wasm-unsafe-eval)`,
+    )
+  }
+  const headers = await readFile(path.join(root, "apps/web/public/_headers"), "utf8")
+  const headerCsp = /^\s*Content-Security-Policy:\s*(.+)$/mu.exec(headers)?.[1]?.trim()
+  if (headerCsp !== homeCsp) {
+    console.error("[liteutils] public/_headers and the exported meta CSP differ")
+    process.exitCode = 1
+  }
+}
+
 const walk = async (directory) => {
   const entries = await readdir(directory, { withFileTypes: true })
   const files = []

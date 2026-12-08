@@ -70,7 +70,8 @@ test("PWA home stamp explains 0 REQUESTS", async ({ page }) => {
 
   await stamp.locator("summary").click()
   await expect(detail).toBeVisible()
-  await expect(detail).toContainText("connect-src 'none'")
+  await expect(detail).toContainText("connect-src 'self'")
+  await expect(detail).toContainText("same-origin")
   await expect(detail).toContainText("No uploads")
   await expect(detail).toContainText("no analytics")
   await expect(detail).toContainText("no third-party fonts")
@@ -83,5 +84,5 @@ test("PWA home stamp explains 0 REQUESTS", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Private by construction, not by promise." }),
   ).toBeVisible()
-  await expect(page.locator("pre", { hasText: "connect-src 'none'" })).toBeVisible()
+  await expect(page.locator("pre", { hasText: "connect-src 'self'" })).toBeVisible()
 })

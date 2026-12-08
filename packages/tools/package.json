@@ -15,6 +15,7 @@
     "@liteutils/toolkit": "workspace:*",
     "@noble/ciphers": "2.4.0",
     "@noble/hashes": "2.4.0",
+    "@wasm-zoo/qpdf": "0.1.2",
     "effect": "catalog:",
     "fflate": "^0.8.3",
     "gifenc": "^1.0.3",

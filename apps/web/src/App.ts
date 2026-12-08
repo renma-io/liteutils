@@ -428,7 +428,7 @@ const descriptionOf = (route: typeof AppRoute.Type): string => {
     case "Recent":
       return "Tool pages you opened and Desk files you touched, kept as a local trail in this browser."
     case "Privacy":
-      return "How Liteutils keeps files in the browser: connect-src 'none', no analytics, offline assets and a local Desk."
+      return "How Liteutils keeps files in the browser: connect-src 'self' (same-origin assets only), no analytics, offline assets and a local Desk."
     case "Category": {
       const category = getCategory(route.params.category)
       return category?.description ?? "Private browser tools by Liteutils."

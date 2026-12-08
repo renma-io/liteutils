@@ -1,4 +1,8 @@
 import { defineConfig } from "vite"
+import { createRequire } from "node:module"
+import { readFileSync } from "node:fs"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
 import { plugin as htmlServer } from "effect/ui/html/HtmlServerVite"
 import tailwindcss from "@tailwindcss/vite"
 import { VitePWA } from "vite-plugin-pwa"
@@ -33,12 +37,39 @@ const localOnlyCsp = {
   name: "liteutils-local-only-csp",
   transformIndexHtml(html: string, context: { server?: unknown }) {
     if (context.server !== undefined) return html
+    // `connect-src 'self'` is only for the lazy PDF security wasm asset. It
+    // still forbids every third-party origin and every upload. WebAssembly
+    // compilation needs `'wasm-unsafe-eval'`; `'unsafe-eval'` stays out.
     const policy =
-      "default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
+      "default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
     return html.replace(
       "</head>",
       `<meta http-equiv="Content-Security-Policy" content="${policy}" /></head>`,
     )
+  },
+}
+
+/**
+ * `@wasm-zoo/qpdf` ships the Emscripten glue as a classic script behind no
+ * export map entry. Read the pinned file once here and append the single ES
+ * export the adapter needs; nothing in `node_modules` is edited.
+ */
+const qpdfPackageRequire = createRequire(
+  path.join(fileURLToPath(new URL(".", import.meta.url)), "../../packages/tools/package.json"),
+)
+const qpdfCorePath = path.join(
+  path.dirname(qpdfPackageRequire.resolve("@wasm-zoo/qpdf/manifest.json")),
+  "qpdf-core.js",
+)
+const qpdfCoreModule = {
+  name: "liteutils-qpdf-core-module",
+  resolveId(id: string) {
+    return id === "virtual:liteutils-qpdf-core" ? `\0${id}` : null
+  },
+  load(id: string) {
+    if (id !== "\0virtual:liteutils-qpdf-core") return null
+    const code = readFileSync(qpdfCorePath, "utf8")
+    return `${code}\nexport { createQpdfCore };\n`
   },
 }
 
@@ -114,6 +145,7 @@ export default defineConfig({
     htmlServer({
       entry: "/src/entry-server.ts",
     }),
+    qpdfCoreModule,
     localOnlyCsp,
     stackDetailShell,
     recipeEditShell,
@@ -181,6 +213,14 @@ export default defineConfig({
     // The pooled job host is `new Worker(new URL(...), { type: "module" })`.
     // ES output keeps its registry imports as normal chunks.
     format: "es",
+    // A worker bundle has its own plugin container; the QPDF virtual module
+    // must be resolvable there too.
+    plugins: () => [qpdfCoreModule],
+  },
+  optimizeDeps: {
+    // The QPDF glue needs the module-export transform above; prebundling
+    // would hide it from the plugin in development.
+    exclude: ["@wasm-zoo/qpdf"],
   },
   server: {
     host: devHost,

@@ -11,7 +11,7 @@ const proofPoints = [
   },
   {
     title: "The network rule says no",
-    body: "Every exported page carries a Content-Security-Policy with connect-src 'none'. A script that tried to upload a file would be blocked by the browser before a request left the tab.",
+    body: "Every exported page carries a Content-Security-Policy with connect-src 'self'. A script can read this site's own assets, but a request to any other origin is blocked before it leaves the tab.",
   },
   {
     title: "Offline is the normal case",
@@ -35,7 +35,7 @@ const PrivacyPageView = <Msg>(h: Html.H<Msg>) =>
       size: "display",
       actions: PrivacyStamp(h, {
         detail:
-          "connect-src 'none'. No uploads, no analytics, no third-party fonts. Every tool chunk runs in this tab, and the shell can be served from the offline cache.",
+          "connect-src 'self' for same-origin assets only. No uploads, no analytics, no third-party fonts. Every tool chunk runs in this tab, and the shell can be served from the offline cache.",
       }),
     }),
     h.section
@@ -66,7 +66,9 @@ const PrivacyPageView = <Msg>(h: Html.H<Msg>) =>
         .class(
           "m-0 overflow-x-auto rounded-[var(--radius-field)] border border-hairline bg-card p-3 font-mono text-xs text-ink-2",
         )
-        .children("connect-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:"),
+        .children(
+          "connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:",
+        ),
       h.p
         .class("m-0 text-sm leading-relaxed text-ink-3")
         .children(

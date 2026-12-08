@@ -40,7 +40,7 @@ test("home presents the desk and every ADR 0005 category", async ({ page }) => {
   await expect(page.locator(".privacy-stamp").first()).toContainText("0 REQUESTS")
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute(
     "content",
-    /connect-src 'none'/,
+    /connect-src 'self'/,
   )
   await expect(page).toHaveTitle(/Liteutils/)
 })
