@@ -325,6 +325,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/image-transform/meta"),
     load: () => import("@liteutils/tools/image-transform"),
   },
+  "image-viewer": {
+    meta: () => import("@liteutils/tools/image-viewer/meta"),
+    load: () => import("@liteutils/tools/image-viewer"),
+  },
   "image-watermark": {
     meta: () => import("@liteutils/tools/image-watermark/meta"),
     load: () => import("@liteutils/tools/image-watermark"),

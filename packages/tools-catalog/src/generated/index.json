@@ -179,6 +179,7 @@
 ["image-to-base64","Image to Base64","Encode an image as a Base64 data URI plus a plain text copy.","images","","j","code","","developer","","f:image,svg:one>t:text","Encode"],
 ["image-to-ico","Image to ICO","Turn a PNG, JPEG or SVG into a multi-size favicon.ico file ready to upload.","images","","j","square","favicon-generator","","","f:image,svg:one>f:zip:one","Generate icons",0],
 ["image-transform","Rotate, Flip & Crop (Batch)","Rotate, flip and crop images in one local batch, with a selector for each operation.","images","","j","crop","","","","f:image,svg:many>f:image,zip:one","Transform"],
+["image-viewer","Image Viewer","Open one or many images locally, page through them and zoom in without uploading a file.","images","","w","eye","","","image,svg","-"],
 ["image-watermark","Image Watermark","Stamp text on a photo at the corner, opacity and size you pick.","images","","j","stamp","","","","f:image,svg:one>f:image:one","Stamp"],
 ["images-to-pdf","Images to PDF","Combine photos and images into one PDF with your page size, orientation and fit.","pdf","","j","image","","","","f:image,svg:many>f:pdf:one","Combine"],
 ["ingredient-converter","Ingredient Converter","Convert cups, tablespoons, teaspoons and millilitres to grams for common baking ingredients by density.","kitchen","","","scale"],

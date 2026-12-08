@@ -179,6 +179,7 @@
 ["image-to-base64","image to base64|base64 image|data uri|encode image"],
 ["image-to-ico","image to ico|png to ico|make favicon.ico|svg to ico"],
 ["image-transform","image transform|rotate flip crop|batch image editor|photo transformer|crop rotate flip"],
+["image-viewer","image viewer|view images|photo viewer|local image browser|image zoom"],
 ["image-watermark","watermark image|add watermark|photo watermark|stamp photo"],
 ["images-to-pdf","images to pdf|jpg to pdf|photo to pdf|png to pdf"],
 ["ingredient-converter","ingredient converter|cups to grams|tablespoons to grams|baking conversion|flour weight"],
