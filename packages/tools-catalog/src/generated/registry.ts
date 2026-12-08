@@ -13,6 +13,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/audio-converter/meta"),
     load: () => import("@liteutils/tools/audio-converter"),
   },
+  "audio-inspector": {
+    meta: () => import("@liteutils/tools/audio-inspector/meta"),
+    load: () => import("@liteutils/tools/audio-inspector"),
+  },
   "audio-tools": {
     meta: () => import("@liteutils/tools/audio-tools/meta"),
     load: () => import("@liteutils/tools/audio-tools"),
