@@ -506,6 +506,27 @@ test("remove background lifts the sample and downloads a transparent PNG", async
   expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
 })
 
+test("remove white background keys the sample and downloads a transparent PNG", async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/remove-white-background")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("640 × 420")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId("job-result")).toContainText("near #FFFFFF")
+  await expect(page.getByTestId("job-result")).toContainText("Saved with a transparent background")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("sample-no-white.png")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-no-white.png"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
+})
+
 test("favicon generator builds a letter fallback ZIP with no file", async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto("/tools/favicon-generator")
