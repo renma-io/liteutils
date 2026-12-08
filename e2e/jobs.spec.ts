@@ -743,6 +743,25 @@ test("pdf split writes one PDF per range from a sample", async ({ page }) => {
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
 })
 
+test("pdf extract pulls a page range into one new PDF", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/pdf-extract")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("Pages: 3")
+  await jobTextField(page, "ranges").fill("1-2")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Extracted pages 1-2 from sample.pdf (3 pages) into 1 PDF:",
+  )
+  await expect(page.getByTestId("job-result")).toContainText("sample-pages-1-2.pdf")
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="sample-pages-1-2.pdf"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+})
+
 test("pdf compress keeps text selectable and downloads the new file", async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto("/tools/pdf-compress")

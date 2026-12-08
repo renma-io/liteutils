@@ -47,8 +47,30 @@ describe("pdf-split", () => {
     expect(meta.produces).toEqual({ type: "files", tokens: ["pdf"], arity: "many" })
     expect(meta.sample).toBe("pdf")
     expect(meta.primaryAction).toBe("Split")
-    expect(meta.presets[0]?.slug).toBe("pdf-split")
-    expect(meta.presets[0]?.name).toBe("Split PDF")
+    expect(
+      meta.presets.map((preset) => [preset.slug, preset.name, preset.category, preset.alsoIn]),
+    ).toEqual([
+      ["pdf-split", "Split PDF", "pdf", []],
+      ["pdf-extract", "Extract Pages", "pdf", []],
+      ["pdf-extract-odd-even", "Extract Odd or Even Pages", "pdf", []],
+      ["pdf-delete-blank", "Remove Pages by Range", "pdf", []],
+    ])
+    expect(meta.presets.find((preset) => preset.slug === "pdf-extract")).toMatchObject({
+      locked: { mode: "extract" },
+    })
+    expect(meta.presets.find((preset) => preset.slug === "pdf-extract-odd-even")).toMatchObject({
+      locked: { mode: "odd-even" },
+    })
+    expect(meta.presets.find((preset) => preset.slug === "pdf-delete-blank")).toMatchObject({
+      locked: { mode: "remove" },
+    })
+    for (const preset of meta.presets) {
+      expect(preset.keywords.length).toBeGreaterThanOrEqual(3)
+      expect(preset.copy.faq.length).toBeGreaterThanOrEqual(1)
+      expect(preset.copy.howTo?.length ?? 0).toBeGreaterThanOrEqual(2)
+      expect(preset.description.length).toBeGreaterThanOrEqual(20)
+      expect(preset.description.length).toBeLessThanOrEqual(120)
+    }
   })
 
   it("splits the legacy default ranges into named files", async () => {
@@ -84,6 +106,52 @@ describe("pdf-split", () => {
       "report-page-5.pdf",
     ])
     expect(await pageCounts(chunkFiles)).toEqual([2, 2, 1])
+  })
+
+  it("extracts one merged PDF, deduplicating repeated pages", async () => {
+    const source = await makePdf("report.pdf", 6)
+    const result = await run([source], { mode: "extract", ranges: "1-2, 2, 5" })
+    const files = filesOf(result)
+    expect(files.map((file) => file.name)).toEqual(["report-pages-1-2-5.pdf"])
+    expect(await pageCounts(files)).toEqual([3])
+    expect(result.primaryText).toContain("Extracted pages 1, 2, 5 from report.pdf (6 pages)")
+  })
+
+  it("extracts odd and even pages into named files", async () => {
+    const source = await makePdf("scan.pdf", 5)
+    const odd = await run([source], { mode: "odd-even", parity: "odd" })
+    const oddFiles = filesOf(odd)
+    expect(oddFiles.map((file) => file.name)).toEqual(["scan-odd-pages.pdf"])
+    expect(await pageCounts(oddFiles)).toEqual([3])
+    expect(odd.primaryText).toContain("Extracted odd pages from scan.pdf (5 pages)")
+
+    const even = await run([source], { mode: "odd-even", parity: "even" })
+    expect(filesOf(even).map((file) => file.name)).toEqual(["scan-even-pages.pdf"])
+    expect(await pageCounts(filesOf(even))).toEqual([2])
+
+    const onePageEven = await run([await makePdf("one.pdf", 1)], {
+      mode: "odd-even",
+      parity: "even",
+    })
+    expect(onePageEven.blocks[0]).toMatchObject({
+      kind: "notice",
+      body: "This PDF has no even pages.",
+    })
+  })
+
+  it("removes page ranges and refuses to empty the document", async () => {
+    const source = await makePdf("report.pdf", 5)
+    const result = await run([source], { mode: "remove", ranges: "1-2" })
+    const files = filesOf(result)
+    expect(files.map((file) => file.name)).toEqual(["report-pages-3-5.pdf"])
+    expect(await pageCounts(files)).toEqual([3])
+    expect(result.primaryText).toContain("Removed pages 1-2 from report.pdf (5 pages)")
+
+    const everything = await run([source], { mode: "remove", ranges: "all" })
+    expect(everything.blocks[0]).toMatchObject({
+      kind: "notice",
+      body: "That would remove every page. Leave at least one page in the PDF.",
+    })
   })
 
   it("keeps repeated page groups from overwriting each other", async () => {
@@ -122,16 +190,19 @@ describe("pdf-split", () => {
     expect(legacy({ mode: "ranges", ranges: "1-2, 3", chunkSize: "2" }, "pdf-split")).toEqual({
       mode: "ranges",
       ranges: "1-2, 3",
+      parity: "odd",
       chunkSize: 2,
     })
     expect(legacy({ mode: "chunks", ranges: "4-8", chunkSize: "7.9" }, "pdf-split")).toEqual({
       mode: "chunks",
       ranges: "4-8",
+      parity: "odd",
       chunkSize: 7,
     })
     expect(legacy({ mode: "sideways", chunkSize: "0" }, "pdf-split")).toEqual({
       mode: "ranges",
       ranges: "1-2, 3",
+      parity: "odd",
       chunkSize: 1,
     })
   })

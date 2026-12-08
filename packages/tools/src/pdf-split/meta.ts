@@ -21,6 +21,8 @@ const choiceOption = <V extends string>(
 /**
  * Replaces the frozen Paper Split page. The mode, range and chunk options keep
  * their old ids and defaults, so a saved recipe normalizes to the same split.
+ * The newer presets add one-file extraction, odd/even selection and range
+ * removal on the same page copier.
  */
 export const meta = defineMeta({
   id: "pdf-split",
@@ -34,18 +36,31 @@ export const meta = defineMeta({
         ["ranges", "Page ranges"],
         ["each", "Every page"],
         ["chunks", "Every N pages"],
+        ["extract", "Extract one PDF"],
+        ["odd-even", "Odd or even"],
+        ["remove", "Remove ranges"],
       ],
-      { control: "segmented" },
+      { control: "select" },
     ),
     ranges: F.text("Ranges", DEFAULT_RANGES, {
-      hint: "One PDF per comma-separated range. Use 1-3, 4-8 or simply 1, 3, 5.",
+      hint: "One PDF per comma-separated range. Extract and Remove use the same page grammar.",
     }),
     chunkSize: F.number("Pages per file", DEFAULT_CHUNK_SIZE, {
       min: 1,
       max: 500,
       step: 1,
+      visibleWhen: { field: "mode", is: ["chunks"] },
       hint: "Used when Split by is Every N pages.",
     }),
+    parity: F.choice(
+      "Pages",
+      "odd",
+      [
+        ["odd", "Odd pages"],
+        ["even", "Even pages"],
+      ],
+      { control: "segmented", visibleWhen: { field: "mode", is: ["odd-even"] } },
+    ),
   },
   accepts: {
     tokens: ["pdf"],
@@ -63,8 +78,10 @@ export const meta = defineMeta({
       name: "Split PDF",
       description: "Break one PDF into separate files by page range, single page or fixed chunks.",
       category: "pdf",
+      alsoIn: [],
       keywords: ["split pdf", "pdf splitter", "separate pdf pages", "extract pdf pages"],
       featured: true,
+      defaults: { mode: "ranges", ranges: DEFAULT_RANGES },
       copy: {
         example: "report.pdf, pages 1-2 and 3 → two PDFs",
         howTo: [
@@ -84,10 +101,109 @@ export const meta = defineMeta({
         ],
       },
     },
+    {
+      slug: "pdf-extract",
+      name: "Extract Pages",
+      description:
+        "Pull selected pages out of a PDF into one new file while leaving every other page behind.",
+      category: "pdf",
+      alsoIn: [],
+      keywords: [
+        "extract pdf pages",
+        "pull pages from pdf",
+        "pdf page extractor",
+        "save pdf pages",
+      ],
+      defaults: { mode: "extract", ranges: "1-3" },
+      locked: { mode: "extract" },
+      copy: {
+        example: "report.pdf, pages 2-4 → report-pages-2-4.pdf",
+        howTo: [
+          "Drop the source PDF",
+          "Enter the pages to keep, such as 2-4 or 1, 5, 8",
+          "Extract, then download the single new PDF",
+        ],
+        faq: [
+          {
+            q: "How is this different from Split PDF?",
+            a: "Split PDF writes one file per range. Extract merges every selected page into one PDF, so a chapter can be saved as a single document.",
+          },
+          {
+            q: "Are page numbers one-based?",
+            a: "Yes. Page 1 is the first page, matching what a PDF reader shows. Repeated pages in the list are included once.",
+          },
+        ],
+      },
+    },
+    {
+      slug: "pdf-extract-odd-even",
+      name: "Extract Odd or Even Pages",
+      description:
+        "Save only the odd or only the even pages of a PDF as one new document for scanning workflows.",
+      category: "pdf",
+      alsoIn: [],
+      keywords: [
+        "extract odd pages",
+        "extract even pages",
+        "odd even pdf",
+        "separate scanned pages",
+      ],
+      defaults: { mode: "odd-even", parity: "odd" },
+      locked: { mode: "odd-even" },
+      copy: {
+        example: "A two-sided scan → report-odd-pages.pdf",
+        howTo: ["Drop the PDF", "Choose odd or even pages", "Extract, then download the new PDF"],
+        faq: [
+          {
+            q: "Why separate odd and even pages?",
+            a: "A duplex scanner sometimes saves the fronts and backs in separate passes. Extracting one parity gives you a clean sequence to recombine or review.",
+          },
+          {
+            q: "What if the PDF has only one page?",
+            a: "Odd pages succeeds with that page; even pages returns a notice because there is nothing to extract.",
+          },
+        ],
+      },
+    },
+    {
+      slug: "pdf-delete-blank",
+      name: "Remove Pages by Range",
+      description:
+        "Delete one or more page ranges from a PDF and save the remaining pages as a new document.",
+      category: "pdf",
+      alsoIn: [],
+      keywords: [
+        "remove pdf pages",
+        "delete pages from pdf",
+        "drop pdf pages",
+        "pdf range removal",
+      ],
+      defaults: { mode: "remove", ranges: "1" },
+      locked: { mode: "remove" },
+      copy: {
+        example: "report.pdf, remove 1-2 → report-pages-3-8.pdf",
+        howTo: [
+          "Drop the source PDF",
+          "Enter the pages to remove, such as 1-2 or 4, 7",
+          "Remove them, then download the shortened PDF",
+        ],
+        faq: [
+          {
+            q: "Does it detect blank pages automatically?",
+            a: "No. This page removes the ranges you name, which is safer than guessing: a scanned page with no text is not necessarily blank.",
+          },
+          {
+            q: "Can I remove every page?",
+            a: "No. The tool returns a notice instead of writing an empty PDF. Leave at least one page.",
+          },
+        ],
+      },
+    },
   ],
   legacyOptions: (options, _legacySlug) => ({
     mode: choiceOption(options["mode"], "ranges", ["ranges", "each", "chunks"]),
     ranges: options["ranges"] ?? DEFAULT_RANGES,
+    parity: choiceOption(options["parity"], "odd", ["odd", "even"]),
     chunkSize: Math.min(
       500,
       Math.max(1, Math.floor(numberOption(options["chunkSize"], DEFAULT_CHUNK_SIZE))),
