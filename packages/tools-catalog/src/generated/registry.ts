@@ -545,6 +545,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/sql-formatter/meta"),
     load: () => import("@liteutils/tools/sql-formatter"),
   },
+  "sql-tools": {
+    meta: () => import("@liteutils/tools/sql-tools/meta"),
+    load: () => import("@liteutils/tools/sql-tools"),
+  },
   "step-stride": {
     meta: () => import("@liteutils/tools/step-stride/meta"),
     load: () => import("@liteutils/tools/step-stride"),

@@ -2127,10 +2127,29 @@ test("caption formatter tidies spacing and keeps the paragraph break", async ({
   const result = page.locator("[data-compute-result]")
   await expect(result).toContainText("shop, and free local delivery.")
 
-  await page
-    .getByRole("textbox", { name: "Post text" })
-    .fill("hello ,  world .\n\nsecond   line")
+  await page.getByRole("textbox", { name: "Post text" }).fill("hello ,  world .\n\nsecond   line")
   await expect(result.locator('[data-block-kind="text"]')).toContainText("hello, world.")
   await expect(result.locator('[data-block-kind="text"]')).toContainText("second line")
+  expect(await pipelineActivations(page)).toBe(0)
+})
+
+test("CSV to SQL writes one quoted INSERT per row and updates locally", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/csv-to-sql")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain('INSERT INTO "people"')
+  expect(html).toContain("data-compute-result")
+
+  await page.goto("/tools/csv-to-sql")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("CSV to SQL INSERT")
+  const result = page.locator("[data-compute-result]")
+  await expect(result).toContainText(`VALUES ('Ada Lovelace', 'Engineer', '98')`)
+
+  await page.getByRole("textbox", { name: "Source data" }).fill("name,note\nO'Reilly,it's fine")
+  await expect(result).toContainText(`VALUES ('O''Reilly', 'it''s fine')`)
   expect(await pipelineActivations(page)).toBe(0)
 })
