@@ -761,6 +761,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/text-cleaner/meta"),
     load: () => import("@liteutils/tools/text-cleaner"),
   },
+  "text-extract": {
+    meta: () => import("@liteutils/tools/text-extract/meta"),
+    load: () => import("@liteutils/tools/text-extract"),
+  },
   "text-redactor": {
     meta: () => import("@liteutils/tools/text-redactor/meta"),
     load: () => import("@liteutils/tools/text-redactor"),
