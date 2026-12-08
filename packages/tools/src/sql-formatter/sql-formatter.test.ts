@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { CodeBlock, StatsBlock } from "@liteutils/toolkit"
 import { computeWith, runPresetDefaults } from "@liteutils/toolkit/testing"
-import definition from "./index.ts"
+import definition, { minifySql } from "./index.ts"
 import { meta } from "./meta.ts"
 
 const codeOf = (blocks: ReadonlyArray<{ readonly kind: string }>): CodeBlock => {
@@ -39,7 +39,7 @@ const FORMATTED = [
 describe("sql-formatter", () => {
   it("every preset produces an answer from its defaults", () => {
     const results = runPresetDefaults(definition)
-    expect(results).toHaveLength(1)
+    expect(results).toHaveLength(2)
     const result = results[0]
     if (result === undefined) throw new Error("the preset produced no result")
 
@@ -53,6 +53,51 @@ describe("sql-formatter", () => {
       { label: "Lines", value: "17" },
       { label: "Characters", value: String(FORMATTED.length) },
     ])
+  })
+
+  it("ships the SQL Minifier preset with one-line output", () => {
+    const preset = meta.presets.find((candidate) => candidate.slug === "sql-minifier")
+    expect(preset).toMatchObject({
+      name: "SQL Minifier",
+      category: "developer",
+      locked: { mode: "minify" },
+    })
+    expect(preset?.description.length).toBeGreaterThanOrEqual(20)
+    expect(preset?.description.length).toBeLessThanOrEqual(120)
+    expect(preset?.keywords.length).toBeGreaterThanOrEqual(3)
+    expect(preset?.copy.faq.length).toBeGreaterThanOrEqual(1)
+    expect(preset?.copy.howTo).toHaveLength(3)
+
+    const results = runPresetDefaults(definition)
+    const minified = results[1]
+    if (minified === undefined) throw new Error("the minifier preset produced no result")
+    expect(minified.primaryText).not.toContain("\n")
+    expect(minified.primaryText).toContain("select u.id, u.name")
+    expect(codeOf(minified.blocks)).toMatchObject({ language: "sql", fileName: "query.min.sql" })
+  })
+
+  it("minifies a known query and drops or keeps comments", () => {
+    const source = "SELECT  a,\n  b\nFROM t -- note\nWHERE a=1"
+    expect(minifySql(source)).toBe("SELECT a, b FROM t WHERE a = 1")
+    expect(minifySql(source, true)).toBe("SELECT a, b FROM t -- note\nWHERE a = 1")
+    expect(minifySql("select /*+ index(t) */ a from t", true)).toBe(
+      "select /*+ index(t) */ a from t",
+    )
+    const kept = computeWith(definition, { mode: "minify", text: source, keepComments: true })
+    expect(kept.primaryText).toBe("SELECT a, b FROM t -- note\nWHERE a = 1")
+    expect(statsOf(kept.blocks).items.at(-1)).toEqual({
+      label: "Comments",
+      value: "1 kept",
+    })
+  })
+
+  it("returns a minifier notice for empty input", () => {
+    const result = computeWith(definition, { mode: "minify", text: "  \n " })
+    expect(result.blocks[0]).toMatchObject({
+      kind: "notice",
+      tone: "error",
+      title: "Paste a SQL statement first.",
+    })
   })
 
   it("indents a subquery and keeps keywords uppercase", () => {

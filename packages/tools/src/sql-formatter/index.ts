@@ -543,8 +543,62 @@ const formatSql = (source: string): string => {
   return writer.finish()
 }
 
+/** Collapse a query to one line. Kept line comments end with a newline so they cannot swallow the rest. */
+export const minifySql = (source: string, keepComments = false): string => {
+  const tokens = tokenizeSql(source)
+  let output = ""
+  let previous: SqlToken | undefined
+  const add = (value: string, spaceBefore: boolean): void => {
+    if (output.length === 0) output = value
+    else if (output.endsWith("\n")) output += value
+    else output += (spaceBefore ? " " : "") + value
+  }
+
+  for (const token of tokens) {
+    if (token.kind === "comment") {
+      if (!keepComments) continue
+      add(token.value, true)
+      if (token.value.startsWith("--")) output += "\n"
+      previous = token
+      continue
+    }
+    const noSpaceBefore = [",", ")", ";", "."].includes(token.value)
+    const noSpaceAfterPrevious =
+      previous !== undefined && ["(", ".", "::"].includes(previous.value)
+    add(token.value, !(noSpaceBefore || noSpaceAfterPrevious))
+    previous = token
+  }
+  return output.trim()
+}
+
 export default defineCompute(meta, {
   compute: (values) => {
+    if (values.mode === "minify") {
+      const minified = minifySql(values.text, values.keepComments)
+      if (minified.length === 0) {
+        return { blocks: [B.notice("error", "Paste a SQL statement first.")] }
+      }
+      const comments = tokenizeSql(values.text).filter((token) => token.kind === "comment").length
+      return {
+        primaryText: minified,
+        blocks: [
+          B.code("sql", minified, { fileName: "query.min.sql" }),
+          B.stats([
+            ["Characters", String(minified.length)],
+            ["Whitespace saved", String(Math.max(0, values.text.length - minified.length))],
+            [
+              "Comments",
+              comments === 0
+                ? "None found"
+                : values.keepComments
+                  ? `${comments} kept`
+                  : `${comments} removed`,
+            ],
+          ]),
+        ],
+      }
+    }
+
     const formatted = formatSql(values.text)
     if (formatted.length === 0) {
       return { blocks: [B.notice("error", "Paste a SQL statement first.")] }

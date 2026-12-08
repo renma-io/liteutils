@@ -430,6 +430,7 @@
 ["sql-formatter","SQL Formatter","Format SQL with clause breaks, indentation and uppercased keywords without running the query.","developer","","","","","","","t:text,markdown,json,csv>t:sql"],
 ["sql-in-clause","SQL IN Clause Generator","Turn a list of values into a quoted SQL IN clause, with optional deduplication and column prefix.","developer","","","table","sql-tools","","","t:csv,json,text>t:sql"],
 ["sql-insert-generator","SQL INSERT Generator","Build INSERT statements from CSV rows or JSON records with a table name and SQL dialect.","developer","","","table","sql-tools","","","t:csv,json,text>t:sql"],
+["sql-minifier","SQL Minifier","Collapse a SQL query onto one line and drop comments, without connecting to a database.","developer","","","","sql-formatter","","","t:text,markdown,json,csv>t:sql"],
 ["ssh-key-generator","SSH Key Generator","Generate an Ed25519 SSH key pair with an OpenSSH private key and an authorized_keys line.","developer","","j","key","key-generator","security","","-","Generate",0],
 ["standard-deviation","Standard Deviation Calculator","Measure spread with a sample or population standard deviation, variance and squared deviations.","data","","","calculator","statistics-calculator","","","t:text,csv>t:text"],
 ["statistics-calculator","Statistics Calculator","Get the mean, median, mode, range, quartiles, variance and standard deviation from one list.","data","","","calculator","","utilities","","t:text,csv>t:text"],

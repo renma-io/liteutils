@@ -430,6 +430,7 @@
 ["sql-formatter","sql formatter|format query|sql beautifier|sql indentation|readable sql"],
 ["sql-in-clause","sql in clause|in list generator|sql values list|where in"],
 ["sql-insert-generator","sql insert generator|insert statement|generate sql|sql writer"],
+["sql-minifier","sql minifier|minify sql|compress sql|one line sql|strip comments"],
 ["ssh-key-generator","ssh key generator|ssh ed25519|openssh private key|authorized_keys|id_ed25519"],
 ["standard-deviation","standard deviation calculator|sample standard deviation|population standard deviation|variance|spread"],
 ["statistics-calculator","statistics calculator|mean median mode|descriptive statistics|quartiles|data summary"],

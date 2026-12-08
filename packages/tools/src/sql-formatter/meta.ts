@@ -25,6 +25,19 @@ export const meta = defineMeta({
       acceptFiles: [".sql", ".txt"],
       placeholder: "Paste a SQL statement, or drop a .sql file",
     }),
+    mode: F.choice(
+      "Mode",
+      "format",
+      [
+        ["format", "Format"],
+        ["minify", "Minify"],
+      ],
+      { control: "segmented" },
+    ),
+    keepComments: F.toggle("Keep comments", false, {
+      hint: "When off, comments are removed from the minified query.",
+      visibleWhen: { field: "mode", is: ["minify"] },
+    }),
   },
   presets: [
     {
@@ -56,6 +69,33 @@ export const meta = defineMeta({
           {
             q: "Which dialect is used?",
             a: "The formatter recognises common PostgreSQL, MySQL and SQLite keywords. Strings, quoted identifiers and comments are kept as written.",
+          },
+        ],
+      },
+    },
+    {
+      slug: "sql-minifier",
+      name: "SQL Minifier",
+      description:
+        "Collapse a SQL query onto one line and drop comments, without connecting to a database.",
+      category: "developer",
+      keywords: ["sql minifier", "minify sql", "compress sql", "one line sql", "strip comments"],
+      locked: { mode: "minify" },
+      copy: {
+        example: "SELECT a, b FROM t WHERE a = 1 — on one line",
+        howTo: [
+          "Paste the query or drop a .sql file",
+          "Leave Keep comments off to remove them, or turn it on when the database reads hints",
+          "Copy the one-line query; nothing is executed",
+        ],
+        faq: [
+          {
+            q: "Is a minified query still valid?",
+            a: "The words, strings and quoted identifiers are unchanged. Only runs of whitespace are collapsed, so the query means the same thing to the database.",
+          },
+          {
+            q: "Why keep a comment?",
+            a: "Some databases use a comment as an optimizer hint, such as /*+ ... */. Keeping comments is safer for those queries even though the output is longer.",
           },
         ],
       },
