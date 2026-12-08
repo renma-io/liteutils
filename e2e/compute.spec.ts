@@ -2407,3 +2407,171 @@ test("the vCard QR preset builds a contact payload from its fields", async ({ pa
   await expect(result).toContainText("Grace Hopper")
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+/**
+ * Phase 8.2 Batch 7 compute tools. Timestamp Converter is nondeterministic
+ * because UNIX Timestamp starts from now, so its HTML has a skeleton and the
+ * answer is checked only after mount.
+ */
+const phase82Batch7ComputeCases: ReadonlyArray<BatchComputeCase> = [
+  {
+    slug: "clamp-generator",
+    name: "CSS clamp() Generator",
+    expected: "font-size: clamp(1rem, calc(0.714rem + 1.429vw), 2rem);",
+    prerender: true,
+  },
+  {
+    slug: "dpi-calculator",
+    name: "DPI & Print Size",
+    expected: "2,400 × 3,000 px",
+    prerender: true,
+  },
+  {
+    slug: "html-entities",
+    name: "HTML Encoder",
+    expected: "Ada",
+    prerender: true,
+  },
+  {
+    slug: "ratio-calculator",
+    name: "Ratio Calculator",
+    expected: "16 : 9",
+    prerender: true,
+  },
+  {
+    slug: "duplicate-word-finder",
+    name: "Duplicate Word Finder",
+    expected: "Repeated words",
+    prerender: true,
+  },
+  {
+    slug: "timestamp-converter",
+    name: "Timestamp Converter",
+    expected: "1700000000",
+  },
+  {
+    slug: "tip-calculator",
+    name: "Tip Calculator",
+    expected: "$59.00",
+    prerender: true,
+  },
+  {
+    slug: "xml-formatter",
+    name: "XML Formatter",
+    expected: "Local First",
+    prerender: true,
+  },
+]
+
+for (const fixture of phase82Batch7ComputeCases) {
+  test(`${fixture.name} is a compute page with a default answer`, async ({ page, request }) => {
+    if (fixture.prerender === true) {
+      const response = await request.get(`/tools/${fixture.slug}`)
+      expect(response.ok()).toBe(true)
+      const html = await response.text()
+      expect(html).toContain(fixture.expected)
+      expect(html).toContain("data-compute-result")
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await expect(page.locator("h1")).toHaveText(fixture.name)
+    await expect(page.locator("[data-compute-result]")).toContainText(fixture.expected)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
+
+const phase82Batch7Interactions: ReadonlyArray<BatchTwoInteraction> = [
+  {
+    slug: "clamp-generator",
+    name: "CSS clamp() Generator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Minimum size" }).fill("20")
+    },
+    expected: "calc(1.036rem + 1.071vw)",
+  },
+  {
+    slug: "dpi-calculator",
+    name: "DPI & Print Size",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Print width" }).fill("4")
+    },
+    expected: "1,200 × 3,000 px",
+  },
+  {
+    slug: "html-entities",
+    name: "HTML Encoder",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Text", exact: true }).fill("<b>Tom & Jerry</b>")
+    },
+    expected: "&lt;b&gt;Tom &amp; Jerry&lt;/b&gt;",
+  },
+  {
+    slug: "ratio-calculator",
+    name: "Ratio Calculator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "A", exact: true }).fill("16")
+      await page.getByRole("textbox", { name: "B", exact: true }).fill("9")
+      await page.getByRole("textbox", { name: "C", exact: true }).fill("32")
+    },
+    expected: "32 : 18",
+  },
+  {
+    slug: "duplicate-word-finder",
+    name: "Duplicate Word Finder",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Text", exact: true }).fill("one one two three")
+    },
+    expected: "one",
+  },
+  {
+    slug: "timestamp-converter",
+    name: "Timestamp Converter",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Timestamp or date" }).fill("0")
+    },
+    expected: "1970-01-01T00:00:00.000Z",
+  },
+  {
+    slug: "tip-calculator",
+    name: "Tip Calculator",
+    change: async (page) => {
+      await page.getByRole("textbox", { name: "Bill", exact: true }).fill("100")
+    },
+    expected: "$118.00",
+  },
+  {
+    slug: "xml-formatter",
+    name: "XML Formatter",
+    change: async (page) => {
+      await page
+        .getByRole("textbox", { name: "XML", exact: true })
+        .fill("<root><a>1</a><b>2</b></root>")
+    },
+    expected: "<a>1</a>",
+    check: async (result) => {
+      await expect(result).toContainText("<b>2</b>")
+    },
+  },
+]
+
+for (const fixture of phase82Batch7Interactions) {
+  test(`${fixture.name} updates from a field change`, async ({ page }) => {
+    await page.goto(`/tools/${fixture.slug}`)
+    await waitForReady(page)
+    await fixture.change(page)
+    const result = page.locator("[data-compute-result]")
+    await expect(result).toContainText(fixture.expected)
+    if (fixture.check !== undefined) await fixture.check(result)
+    expect(await pipelineActivations(page)).toBe(0)
+  })
+}
+
+test("timestamp pages keep the live answer out of the prerendered HTML", async ({ request }) => {
+  const response = await request.get("/tools/timestamp-converter")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("data-compute-skeleton")
+  expect(html).not.toContain("data-compute-result")
+})

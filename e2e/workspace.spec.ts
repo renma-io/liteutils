@@ -487,3 +487,84 @@ test("the photo editor rotates and adjusts a photo before exporting", async ({ p
   await result.getByRole("link", { name: "Download" }).click()
   expect((await download).suggestedFilename()).toBe("sample-edit.png")
 })
+
+const downloadBytesOf = async (download: import("@playwright/test").Download): Promise<Buffer> => {
+  const stream = await download.createReadStream()
+  if (stream === null) throw new Error("The download did not expose a stream.")
+  const chunks: Array<Buffer> = []
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk))
+  return Buffer.concat(chunks)
+}
+
+test("the PDF viewer pages through a local document and exports a screenshot", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/pdf-viewer")
+  await expect(page.getByTestId("workspace-empty")).toBeVisible()
+  await page.getByTestId("workspace-sample").click()
+
+  const preview = page.getByTestId("workspace-pdf-preview")
+  await expect(preview.getByRole("img")).toBeVisible({ timeout: 60_000 })
+  await expect(preview.getByRole("img")).toHaveAttribute("alt", /Page 1 of \d+/)
+
+  await page.getByTestId("workspace-page-next").click()
+  await expect(preview.getByRole("img")).toHaveAttribute("alt", /Page 2 of \d+/, {
+    timeout: 60_000,
+  })
+  await page.getByTestId("workspace-page-prev").click()
+  await expect(preview.getByRole("img")).toHaveAttribute("alt", /Page 1 of \d+/, {
+    timeout: 60_000,
+  })
+
+  await page.getByTestId("workspace-action-export").click()
+  const result = page.getByTestId("workspace-result")
+  await expect(result).toContainText("page.png", { timeout: 60_000 })
+  await expect(result).toContainText("PNG")
+  await expect(page.getByTestId("status-line")).toContainText("Exported page.png")
+
+  const download = page.waitForEvent("download")
+  await result.getByRole("link", { name: "Download" }).click()
+  const bytes = await downloadBytesOf(await download)
+  expect([...bytes.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+})
+
+test("the redaction workspace adds a region and exports a PNG", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/image-redact")
+  await expect(page.getByTestId("workspace-empty")).toBeVisible()
+  await page.getByTestId("workspace-sample").click()
+
+  await expect(page.getByTestId("workspace-redact-preview")).toBeVisible({ timeout: 60_000 })
+  await page.getByTestId("workspace-draft-width").focus()
+  await page.keyboard.press("ArrowRight")
+  await page.getByTestId("workspace-add-region").click()
+  await expect(page.getByTestId("workspace-redact-region")).toHaveCount(1)
+
+  await page.getByTestId("workspace-action-export").click()
+  const result = page.getByTestId("workspace-result")
+  await expect(result).toContainText("redacted.png", { timeout: 60_000 })
+  await expect(result).toContainText("PNG")
+  await expect(page.getByTestId("status-line")).toContainText("Exported 1 region to redacted.png")
+
+  const download = page.waitForEvent("download")
+  await result.getByRole("link", { name: "Download" }).click()
+  const bytes = await downloadBytesOf(await download)
+  expect([...bytes.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+})
+
+test("the pixelate preset locks its effect and keeps the region list", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/image-pixelate")
+  await expect(page.getByTestId("workspace-empty")).toBeVisible()
+  await page.getByTestId("workspace-sample").click()
+  await expect(page.getByTestId("workspace-redact-preview")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("workspace-tool-blur")).toHaveCount(0)
+  await page.getByTestId("workspace-add-region").click()
+  await expect(page.getByTestId("workspace-redact-region")).toHaveCount(1)
+  await page.getByTestId("workspace-remove-region-0").click()
+  await expect(page.getByTestId("workspace-redact-region")).toHaveCount(0)
+  await page.getByTestId("workspace-add-region").click()
+  await page.getByTestId("workspace-action-export").click()
+  await expect(page.getByTestId("workspace-result")).toContainText("pixelated.png", {
+    timeout: 60_000,
+  })
+})

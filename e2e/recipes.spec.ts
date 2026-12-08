@@ -9,6 +9,8 @@ const png = Buffer.from(
 
 const pngFile = (name: string) => ({ name, mimeType: "image/png", buffer: png })
 
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
 const pdfFile = (name: string) => ({
   name,
   mimeType: "application/pdf",
@@ -577,4 +579,38 @@ test("the social card recipe generates, resizes and encodes a WebP card", async 
   const block = page.getByTestId("recipe-run-result").locator('[data-block-kind="file"]').first()
   await expect(block).toContainText(".webp")
   await expect(page.getByTestId("recipe-run-result")).toContainText("smaller")
+})
+
+/** A one-entry DOCX package with a heading and one paragraph. */
+const RECIPE_DOCX = Buffer.from(
+  "UEsDBBQAAAgIAAAAIQADRIr/zAAAADMBAAARAAAAd29yZC9kb2N1bWVudC54bWxtkLtOxDAQRX9l5J44S4FQlGRFgygRD1Ebe5JYGnussXeT/XsUA0tDc28xR0dX0x+3QHBGyZ7joA5NqwCjZefjPKj3t8ebe3Uc+7VzbE8BY4EtUMzdOqillNRpne2CweSGE8Yt0MQSTMkNy6xXFpeELebs4xxI37btnQ7GR7UrP9ld9k41nqXWa7kQwtqdDQ3qCc0+5KD02OsrU6OML2h9QlhMdHwq+71USr7Zq/kHfwBiawg+WBxMnhAmFigLglRR849B/47Ufw8YvwBQSwECFAAUAAAICAAAACEAA0SK/8wAAAAzAQAAEQAAAAAAAAAAAAAAAAAAAAAAd29yZC9kb2N1bWVudC54bWxQSwUGAAAAAAEAAQA/AAAA+wAAAAAA",
+  "base64",
+)
+
+test("the office handout recipe converts, numbers and compresses a Word file", async ({ page }) => {
+  test.setTimeout(180_000)
+  const sitemap = readFileSync(path.resolve("apps/web/public/sitemap.xml"), "utf8")
+  expect(sitemap).toContain("<loc>https://liteutils.site/recipes/office-handout</loc>")
+
+  await page.goto("/recipes/office-handout")
+  await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
+  await expect(page.locator("h1")).toHaveText("Office Handout")
+  const steps = page.locator("section[aria-labelledby='recipe-steps'] li")
+  await expect(steps).toHaveCount(3)
+  await expect(steps.nth(0)).toContainText("Word to PDF")
+  await expect(steps.nth(1)).toContainText("Add Page Numbers")
+  await expect(steps.nth(2)).toContainText("Compress PDF")
+  await expect(page.getByTestId("recipe-faq")).toContainText("Will the PDF match the Word layout?")
+
+  await page
+    .getByTestId("recipe-run-file-input")
+    .setInputFiles({ name: "handout.docx", mimeType: DOCX_MIME, buffer: RECIPE_DOCX })
+  await page.getByTestId("recipe-run-button").click()
+  await expect(page.getByTestId("recipe-run-result")).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByTestId("recipe-run-progress")).toContainText("Done", {
+    timeout: 120_000,
+  })
+  const block = page.getByTestId("recipe-run-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("handout.pdf")
+  await expect(block).toContainText("PDF")
 })

@@ -1,4 +1,5 @@
 import { expect, test, type Download, type Page } from "@playwright/test"
+import { crc32 } from "node:zlib"
 
 test.use({ serviceWorkers: "block" })
 
@@ -1696,4 +1697,129 @@ test("the PDF metadata remover keeps the PDF and downloads a clean copy", async 
   await result.locator('a[download="no-metadata.pdf"]').click()
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+})
+
+const zipStored = (entries: ReadonlyArray<readonly [string, Buffer]>): Buffer => {
+  const locals: Array<Buffer> = []
+  const centrals: Array<Buffer> = []
+  let offset = 0
+  for (const [name, data] of entries) {
+    const nameBytes = Buffer.from(name)
+    const checksum = crc32(data)
+    const local = Buffer.alloc(30)
+    local.writeUInt32LE(0x04034b50, 0)
+    local.writeUInt16LE(20, 4)
+    local.writeUInt16LE(0x0800, 6)
+    local.writeUInt16LE(0, 8)
+    local.writeUInt16LE(0, 10)
+    local.writeUInt16LE(0x0021, 12)
+    local.writeUInt32LE(checksum, 14)
+    local.writeUInt32LE(data.length, 18)
+    local.writeUInt32LE(data.length, 22)
+    local.writeUInt16LE(nameBytes.length, 26)
+    local.writeUInt16LE(0, 28)
+    locals.push(local, nameBytes, data)
+    const central = Buffer.alloc(46)
+    central.writeUInt32LE(0x02014b50, 0)
+    central.writeUInt16LE(20, 4)
+    central.writeUInt16LE(20, 6)
+    central.writeUInt16LE(0x0800, 8)
+    central.writeUInt16LE(0, 10)
+    central.writeUInt16LE(0, 12)
+    central.writeUInt16LE(0x0021, 14)
+    central.writeUInt32LE(checksum, 16)
+    central.writeUInt32LE(data.length, 20)
+    central.writeUInt32LE(data.length, 24)
+    central.writeUInt16LE(nameBytes.length, 28)
+    central.writeUInt32LE(offset, 42)
+    centrals.push(central, nameBytes)
+    offset += 30 + nameBytes.length + data.length
+  }
+  const centralSize = centrals.reduce((sum, part) => sum + part.length, 0)
+  const end = Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50, 0)
+  end.writeUInt16LE(entries.length, 8)
+  end.writeUInt16LE(entries.length, 10)
+  end.writeUInt32LE(centralSize, 12)
+  end.writeUInt32LE(offset, 16)
+  return Buffer.concat([...locals, ...centrals, end])
+}
+
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+const minimalDocx = (): Buffer =>
+  zipStored([
+    [
+      "word/document.xml",
+      Buffer.from(
+        '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Local handout</w:t></w:r></w:p><w:p><w:r><w:t>Everything stays in this tab.</w:t></w:r></w:p></w:body></w:document>',
+      ),
+    ],
+  ])
+
+const minimalPptx = (): Buffer =>
+  zipStored([
+    [
+      "ppt/slides/slide1.xml",
+      Buffer.from(
+        '<?xml version="1.0" encoding="UTF-8"?><p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Opening slide</a:t></a:r></a:p><a:p><a:r><a:t>Second line</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>',
+      ),
+    ],
+    [
+      "ppt/slides/slide2.xml",
+      Buffer.from(
+        '<?xml version="1.0" encoding="UTF-8"?><p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Closing slide</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>',
+      ),
+    ],
+  ])
+
+test("the GIF maker turns two staged images into a local animation", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/gif-maker")
+  await expect(page.getByTestId("job-empty")).toBeVisible()
+  await sample(page)
+  await dropSecondPng(page, "second.png")
+  await page.getByTestId("job-header-run").click()
+
+  const result = page.getByTestId("job-result")
+  await expect(result).toContainText("animation.gif", { timeout: 60_000 })
+  await expect(result).toContainText("GIF")
+  await expect(result).toContainText("Frames")
+  const block = result.locator('[data-block-kind="file"]').first()
+  const download = page.waitForEvent("download")
+  await block.getByRole("link", { name: "Download" }).click()
+  const bytes = await downloadBytes(await download)
+  expect(bytes.subarray(0, 6).toString("ascii")).toBe("GIF89a")
+})
+
+test("Word to PDF writes a local PDF text layout", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/docx-to-pdf")
+  await expect(page.getByTestId("job-empty")).toBeVisible()
+  await dropBytes(page, "handout.docx", minimalDocx(), DOCX_MIME)
+  await expect(page.getByTestId("job-file")).toContainText("Word .docx")
+  await page.getByTestId("job-header-run").click()
+
+  const result = page.getByTestId("job-result")
+  await expect(result).toContainText("document.pdf", { timeout: 60_000 })
+  await expect(result).toContainText("This is a reading copy")
+  const block = result.locator('[data-block-kind="file"]').first()
+  const download = page.waitForEvent("download")
+  await block.getByRole("link", { name: "Download" }).click()
+  const bytes = await downloadBytes(await download)
+  expect(bytes.subarray(0, 5).toString("ascii")).toBe("%PDF-")
+})
+
+test("PowerPoint to PDF writes one page per slide", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/pptx-to-pdf")
+  await dropBytes(page, "deck.pptx", minimalPptx(), PPTX_MIME)
+  await expect(page.getByTestId("job-file")).toContainText("PowerPoint .pptx")
+  await page.getByTestId("job-header-run").click()
+
+  const result = page.getByTestId("job-result")
+  await expect(result).toContainText("slides.pdf", { timeout: 60_000 })
+  await expect(result).toContainText("2 slides")
+  await expect(result).toContainText("2 PDF pages")
 })
