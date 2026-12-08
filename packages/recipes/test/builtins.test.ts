@@ -3,7 +3,7 @@ import { BUILTIN_RECIPES, BUILTIN_RECIPE_SLUGS, getBuiltinRecipe } from "../src/
 
 describe("built-in recipes", () => {
   it("has one uniquely addressable definition per public recipe", () => {
-    expect(BUILTIN_RECIPES).toHaveLength(19)
+    expect(BUILTIN_RECIPES).toHaveLength(20)
     expect(new Set(BUILTIN_RECIPE_SLUGS).size).toBe(BUILTIN_RECIPES.length)
     for (const recipe of BUILTIN_RECIPES) {
       expect(getBuiltinRecipe(recipe.slug)).toBe(recipe)
@@ -149,6 +149,37 @@ describe("built-in recipes", () => {
     ])
     expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
     expect(recipe?.output).toEqual({ naming: "{name}-handout.pdf" })
+    expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
+    expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it("chains PDF image extraction into a contact sheet", () => {
+    const recipe = getBuiltinRecipe("pdf-image-contact-sheet")
+    expect(recipe).toBeDefined()
+    expect(recipe?.name).toBe("PDF Image Contact Sheet")
+    expect(recipe?.category).toBe("images")
+    expect(recipe?.steps).toEqual([
+      {
+        tool: "pdf-images",
+        values: { pages: "all", minSize: 32, format: "png", quality: 90, prefix: "pdf" },
+      },
+      {
+        tool: "contact-sheet",
+        mode: "all",
+        values: {
+          columns: 4,
+          cellSize: 240,
+          gap: 12,
+          padding: 24,
+          labels: true,
+          title: "PDF image sheet",
+          background: "#F4F0E8",
+          outputName: "pdf-contact-sheet.png",
+        },
+      },
+    ])
+    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
+    expect(recipe?.output).toEqual({ naming: "{name}-contact-sheet.png" })
     expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
     expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
   })
