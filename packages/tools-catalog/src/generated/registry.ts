@@ -705,6 +705,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/slug-generator/meta"),
     load: () => import("@liteutils/tools/slug-generator"),
   },
+  "smart-quotes": {
+    meta: () => import("@liteutils/tools/smart-quotes/meta"),
+    load: () => import("@liteutils/tools/smart-quotes"),
+  },
   "social-image-maker": {
     meta: () => import("@liteutils/tools/social-image-maker/meta"),
     load: () => import("@liteutils/tools/social-image-maker"),
