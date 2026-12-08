@@ -853,6 +853,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/xml-formatter/meta"),
     load: () => import("@liteutils/tools/xml-formatter"),
   },
+  "yaml-formatter": {
+    meta: () => import("@liteutils/tools/yaml-formatter/meta"),
+    load: () => import("@liteutils/tools/yaml-formatter"),
+  },
   "zip-browser": {
     meta: () => import("@liteutils/tools/zip-browser/meta"),
     load: () => import("@liteutils/tools/zip-browser"),

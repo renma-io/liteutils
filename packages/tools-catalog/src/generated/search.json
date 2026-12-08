@@ -485,6 +485,8 @@
 ["x-post-image","x post image|twitter image|1600x900|timeline card|social image"],
 ["xml-formatter","xml formatter|format xml|xml beautifier|xml minifier|pretty print xml"],
 ["xml-validator","xml validator|validate xml|xml syntax checker|xml well formed|xml error checker"],
+["yaml-formatter","yaml formatter|format yaml|yaml validator|pretty print yaml|yaml indentation"],
+["yaml-json","yaml to json|json to yaml|yaml json converter|convert yaml|yaml parser"],
 ["youtube-banner-image","youtube banner|2560x1440|channel art|youtube header|social image"],
 ["youtube-thumbnail-image","youtube thumbnail|1280x720|video thumbnail|thumbnail maker|social image"],
 ["zip-browser","zip browser|archive viewer|inspect zip|zip contents"],
