@@ -249,6 +249,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/hex-viewer/meta"),
     load: () => import("@liteutils/tools/hex-viewer"),
   },
+  "html-entities": {
+    meta: () => import("@liteutils/tools/html-entities/meta"),
+    load: () => import("@liteutils/tools/html-entities"),
+  },
   "http-client": {
     meta: () => import("@liteutils/tools/http-client/meta"),
     load: () => import("@liteutils/tools/http-client"),

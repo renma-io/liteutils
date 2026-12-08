@@ -141,6 +141,8 @@
 ["hex-decoder","hex decoder|hex to text|decode hex|hexadecimal converter|utf-8 hex"],
 ["hex-encoder","hex encoder|text to hex|encode hex|hexadecimal converter|utf-8 hex"],
 ["hex-viewer","hex viewer|hex dump|binary viewer|byte inspector"],
+["html-decode","html decoder|decode html entities|unescape html|html entity decoder|convert entities to text"],
+["html-entities","html encoder|html escape|encode html entities|escape html characters|html entity encoder"],
 ["html-formatter","html formatter|beautify html|format html|html indent"],
 ["html-minifier","html minifier|minify html|compress html|smaller html"],
 ["html-playground","html playground|html editor|css js playground|frontend sandbox|live html preview"],

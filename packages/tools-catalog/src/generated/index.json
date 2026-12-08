@@ -141,6 +141,8 @@
 ["hex-decoder","Hex Decoder","Decode hexadecimal bytes, with or without spaces and 0x prefixes, into readable UTF-8 text.","developer","","","code","encoding-converter","","","t:text>t:text"],
 ["hex-encoder","Hex Encoder","Encode text as lowercase hexadecimal UTF-8 bytes separated by spaces, ready to copy.","developer","","","code","encoding-converter","","","t:text>t:text"],
 ["hex-viewer","Hex Viewer","Read the first 4 KB of any file as hex and ASCII, with text or byte search.","files","","j","code","","","","f:any:one>t:text","View hex"],
+["html-decode","HTML Decoder","Turn named and numeric HTML entities back into readable text, with unknown references left untouched.","developer","","","code","html-entities","","","t:text,markdown>t:text"],
+["html-entities","HTML Encoder","Escape the characters that break HTML markup and copy a string that is safe inside an element or attribute.","developer","","","code","","","","t:text,markdown>t:text"],
 ["html-formatter","HTML Formatter","Indent block HTML structure while keeping script, style, pre and textarea contents byte for byte.","developer","","","code","code-format","","","t:text>t:text"],
 ["html-minifier","HTML Minifier","Remove comments and collapse inter-tag whitespace while preserving pre, textarea, script and style contents.","developer","","","code","code-format","","","t:text>t:text"],
 ["html-playground","HTML / CSS / JS Playground","Build a small page with HTML, CSS and JavaScript and run it in a sandboxed local preview.","developer","","","code","code-playground","","","n>t:html"],
