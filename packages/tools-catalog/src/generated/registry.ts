@@ -661,6 +661,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/sourdough-hydration/meta"),
     load: () => import("@liteutils/tools/sourdough-hydration"),
   },
+  "sprite-sheet": {
+    meta: () => import("@liteutils/tools/sprite-sheet/meta"),
+    load: () => import("@liteutils/tools/sprite-sheet"),
+  },
   "sql-formatter": {
     meta: () => import("@liteutils/tools/sql-formatter/meta"),
     load: () => import("@liteutils/tools/sql-formatter"),

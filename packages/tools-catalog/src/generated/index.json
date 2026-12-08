@@ -389,6 +389,7 @@
 ["sourdough-hydration","Sourdough Hydration Calculator","Work out total flour, water, salt and dough weight from your flour, target hydration and starter.","kitchen","","","droplet"],
 ["speed-converter","Speed Converter","Convert kilometres per hour, miles per hour, metres per second, knots and feet per second.","utilities","","","ruler","unit-converter"],
 ["split-bill","Split Bill Calculator","Split a bill and tip between any number of people, with an optional round-up and a rate comparison.","utilities","","","banknote","tip-calculator"],
+["sprite-sheet-generator","Sprite Sheet Generator","Pack images into one sprite sheet with fixed cells, padding and an optional JSON atlas.","images","","j","grid","sprite-sheet","developer,design","","f:image:many>f:image:one","Pack sprite sheet"],
 ["sql-formatter","SQL Formatter","Format SQL with clause breaks, indentation and uppercased keywords without running the query.","developer","","","","","","","t:text,markdown,json,csv>t:sql"],
 ["sql-in-clause","SQL IN Clause Generator","Turn a list of values into a quoted SQL IN clause, with optional deduplication and column prefix.","developer","","","table","sql-tools","","","t:csv,json,text>t:sql"],
 ["sql-insert-generator","SQL INSERT Generator","Build INSERT statements from CSV rows or JSON records with a table name and SQL dialect.","developer","","","table","sql-tools","","","t:csv,json,text>t:sql"],
