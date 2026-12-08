@@ -9,6 +9,21 @@ const computeReady = async (page: Page): Promise<void> => {
 const metric = (page: Page) =>
   page.locator('[data-compute-result] [data-block-kind="metric"]').first()
 
+const runJob = async (page: Page): Promise<void> => {
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
+}
+
+test("Code to Image renders a snippet without a font request", async ({ page }) => {
+  await page.goto("/tools/code-to-image")
+  await page.getByRole("textbox", { name: "Code" }).fill("const answer = 42\nconsole.log(answer)")
+  await runJob(page)
+  const result = page.getByTestId("job-result")
+  await expect(result).toContainText("code-image.png")
+  await expect(result).toContainText("TypeScript")
+  await expect(result.locator('[data-block-kind="file"] img')).toBeVisible()
+})
+
 test("chmod Calculator converts octal and symbolic modes", async ({ page }) => {
   await page.goto("/tools/chmod-calculator")
   await computeReady(page)

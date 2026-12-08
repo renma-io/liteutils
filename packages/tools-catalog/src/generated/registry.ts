@@ -105,6 +105,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/code-playground/meta"),
     load: () => import("@liteutils/tools/code-playground"),
   },
+  "code-to-image": {
+    meta: () => import("@liteutils/tools/code-to-image/meta"),
+    load: () => import("@liteutils/tools/code-to-image"),
+  },
   "coffee-ratio": {
     meta: () => import("@liteutils/tools/coffee-ratio/meta"),
     load: () => import("@liteutils/tools/coffee-ratio"),
