@@ -432,6 +432,7 @@
 ["stereo-to-mono","stereo to mono|mono to stereo|downmix|channel converter"],
 ["stopwatch","stopwatch|stopwatch online|time a task|elapsed time|timer"],
 ["strikethrough-text","strikethrough text|strike through|crossed out text|strikethrough generator|unicode"],
+["strip-html-tags","strip html tags|remove html|html to text|html tag remover|plain text from html"],
 ["subnet-calculator","subnet calculator|cidr calculator|network address|broadcast address|netmask"],
 ["svg-inspector","svg inspector|svg dimensions|svg viewbox|count svg elements|svg check"],
 ["svg-optimizer","svg optimizer|minify svg|compress svg|clean svg"],

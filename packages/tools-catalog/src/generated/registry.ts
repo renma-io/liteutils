@@ -749,6 +749,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/step-stride/meta"),
     load: () => import("@liteutils/tools/step-stride"),
   },
+  "strip-html-tags": {
+    meta: () => import("@liteutils/tools/strip-html-tags/meta"),
+    load: () => import("@liteutils/tools/strip-html-tags"),
+  },
   "svg-optimizer": {
     meta: () => import("@liteutils/tools/svg-optimizer/meta"),
     load: () => import("@liteutils/tools/svg-optimizer"),
