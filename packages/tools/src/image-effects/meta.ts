@@ -478,6 +478,38 @@ export const meta = defineMeta({
       },
     },
     {
+      slug: "image-filters",
+      name: "Image Filters",
+      description:
+        "Pick from nineteen photo filters, tune the strength and export the result as a PNG.",
+      category: "images",
+      keywords: [
+        "image filters",
+        "photo filters",
+        "filter photo",
+        "apply filter",
+        "picture filter",
+      ],
+      copy: {
+        example: "a colour portrait → a greyscale or sepia PNG",
+        howTo: [
+          "Drop a photo",
+          "Choose a filter from the selector and tune the controls that appear",
+          "Apply, then download the filtered PNG",
+        ],
+        faq: [
+          {
+            q: "How is this different from Image Effects?",
+            a: "The Image Effects page starts with the same selector; this page is the filter picker preset. They share one implementation and produce the same PNG output.",
+          },
+          {
+            q: "Can I stack filters?",
+            a: "Apply one, download the PNG, then drop it back in for another pass. A recipe can chain the same preset when you repeat a look across many photos.",
+          },
+        ],
+      },
+    },
+    {
       slug: "invert-image",
       name: "Invert Colors",
       description:

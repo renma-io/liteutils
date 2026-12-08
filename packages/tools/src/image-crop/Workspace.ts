@@ -37,9 +37,14 @@ const Props = Schema.Struct({
 type Props = typeof Props.Type
 
 const Model = Schema.Struct({
+  mode: Schema.Literals(["crop", "edit"]),
   ratio: Schema.String,
   offsetX: Schema.Finite,
   offsetY: Schema.Finite,
+  rotate: Schema.Finite,
+  brightness: Schema.Finite,
+  contrast: Schema.Finite,
+  saturation: Schema.Finite,
   width: Schema.Finite,
   height: Schema.Finite,
   previewUrl: Schema.NullOr(Schema.String),
@@ -55,6 +60,10 @@ const Message = UiSchema.TaggedEnum({
   LoadFailed: { message: Schema.String },
   RatioChanged: { ratio: Schema.String },
   OffsetChanged: { axis: Schema.Literals(["x", "y"]), value: Schema.Finite },
+  EditChanged: {
+    field: Schema.Literals(["rotate", "brightness", "contrast", "saturation"]),
+    value: Schema.Finite,
+  },
   CenterCrop: {},
   Invoked: { action: Schema.String, nonce: Schema.Finite },
   Cropped: { result: Schema.Unknown },
@@ -113,9 +122,14 @@ const CropImage = Command.make(
     args: {
       file: Schema.instanceOf(File),
       values: Schema.Struct({
+        mode: Schema.Literals(["crop", "edit"]),
         ratio: Schema.String,
         offsetX: Schema.Finite,
         offsetY: Schema.Finite,
+        rotate: Schema.Finite,
+        brightness: Schema.Finite,
+        contrast: Schema.Finite,
+        saturation: Schema.Finite,
       }),
     },
   },
@@ -148,16 +162,24 @@ const initialNumber = (values: Props["values"], key: string, fallback: number): 
 
 const isKnownRatio = (ratio: string): boolean => CROP_RATIOS.some(([value]) => value === ratio)
 
+const initialMode = (values: Props["values"]): "crop" | "edit" =>
+  values["mode"] === "edit" ? "edit" : "crop"
+
 const actionsFor = (model: Model): ReadonlyArray<WorkspaceAction> => {
+  const initialRatio = model.mode === "edit" ? "original" : DEFAULT_RATIO
   const centered =
-    model.ratio === DEFAULT_RATIO &&
+    model.ratio === initialRatio &&
     model.offsetX === DEFAULT_OFFSET &&
-    model.offsetY === DEFAULT_OFFSET
+    model.offsetY === DEFAULT_OFFSET &&
+    model.rotate === 0 &&
+    model.brightness === 0 &&
+    model.contrast === 0 &&
+    model.saturation === 0
   const unavailable = model.loading || model.width < 1 || model.height < 1
   return [
     {
       id: "reset",
-      label: "Reset crop",
+      label: model.mode === "edit" ? "Reset edits" : "Reset crop",
       ...(centered
         ? { disabledReason: "The crop already uses the defaults" }
         : model.exporting
@@ -184,7 +206,10 @@ const statusFor = (model: Model): { text: string; tone: WorkspaceStatusTone } =>
   if (model.width < 1 || model.height < 1) return { text: "Add an image to crop", tone: "idle" }
   const geometry = cropGeometry(model.width, model.height, model)
   return {
-    text: `${model.width} × ${model.height} · ${geometry.width} × ${geometry.height} crop`,
+    text:
+      model.mode === "edit"
+        ? `${model.width} × ${model.height} · ${geometry.width} × ${geometry.height} · ${model.rotate}°`
+        : `${model.width} × ${model.height} · ${geometry.width} × ${geometry.height} crop`,
     tone: "idle",
   }
 }
@@ -220,11 +245,18 @@ export default Html.component({
       file !== undefined && typeof URL !== "undefined" && typeof URL.createObjectURL === "function"
         ? URL.createObjectURL(file)
         : null
-    const ratioValue = initialString($.props.values, "ratio", DEFAULT_RATIO)
+    const mode = initialMode($.props.values)
+    const initialRatio = mode === "edit" ? "original" : DEFAULT_RATIO
+    const ratioValue = initialString($.props.values, "ratio", initialRatio)
     const model: Model = {
-      ratio: isKnownRatio(ratioValue) ? ratioValue : DEFAULT_RATIO,
+      mode,
+      ratio: isKnownRatio(ratioValue) ? ratioValue : initialRatio,
       offsetX: initialNumber($.props.values, "offsetX", DEFAULT_OFFSET),
       offsetY: initialNumber($.props.values, "offsetY", DEFAULT_OFFSET),
+      rotate: initialNumber($.props.values, "rotate", 0),
+      brightness: initialNumber($.props.values, "brightness", 0),
+      contrast: initialNumber($.props.values, "contrast", 0),
+      saturation: initialNumber($.props.values, "saturation", 0),
       width: 0,
       height: 0,
       previewUrl,
@@ -277,6 +309,14 @@ export default Html.component({
             : { ...$.model, offsetY: message.value }
         return withState($.set(next), next, statusFor(next).text, "idle")
       }
+      case "EditChanged": {
+        const value =
+          message.field === "rotate"
+            ? Math.min(180, Math.max(-180, message.value))
+            : Math.min(100, Math.max(-100, message.value))
+        const next = { ...$.model, [message.field]: value }
+        return withState($.set(next), next, statusFor(next).text, "idle")
+      }
       case "CenterCrop": {
         const next = { ...$.model, offsetX: DEFAULT_OFFSET, offsetY: DEFAULT_OFFSET }
         return withState($.set(next), next, statusFor(next).text, "idle")
@@ -286,9 +326,13 @@ export default Html.component({
         if (message.action === "reset") {
           const next = {
             ...base,
-            ratio: DEFAULT_RATIO,
+            ratio: base.mode === "edit" ? "original" : DEFAULT_RATIO,
             offsetX: DEFAULT_OFFSET,
             offsetY: DEFAULT_OFFSET,
+            rotate: 0,
+            brightness: 0,
+            contrast: 0,
+            saturation: 0,
           }
           return withState($.set(next), next, statusFor(next).text, "idle")
         }
@@ -308,9 +352,14 @@ export default Html.component({
             CropImage.make({
               file,
               values: {
+                mode: exporting.mode,
                 ratio: exporting.ratio,
                 offsetX: exporting.offsetX,
                 offsetY: exporting.offsetY,
+                rotate: exporting.rotate,
+                brightness: exporting.brightness,
+                contrast: exporting.contrast,
+                saturation: exporting.saturation,
               },
             }),
           ),
@@ -333,7 +382,10 @@ export default Html.component({
           Events.OutputsReady({ blocks }),
           Events.ActionsChanged({ actions: [...actionsFor(next)] }),
           Events.StatusChanged({
-            text: `Exported ${geometry.width} × ${geometry.height} to ${name}`,
+            text:
+              next.mode === "edit"
+                ? `Exported ${geometry.width} × ${geometry.height} · ${next.rotate}° to ${name}`
+                : `Exported ${geometry.width} × ${geometry.height} to ${name}`,
             tone: "done",
           }),
         )
@@ -371,6 +423,52 @@ export default Html.component({
           .on("input", ({ value: next }) => Message.OffsetChanged({ axis, value: Number(next) })),
       )
 
+    const editSlider = (
+      field: "brightness" | "contrast" | "saturation",
+      label: string,
+      value: number,
+      testId: string,
+    ) =>
+      h.label.class("flex flex-col gap-1 text-xs font-medium text-ink-3").children(
+        h.span
+          .class("flex items-baseline justify-between gap-3")
+          .children(
+            h.span.children(label),
+            h.span.class("font-mono text-[11px] text-ink-2").children(`${Math.round(value)}%`),
+          ),
+        h.input
+          .class("w-full accent-[var(--accent)]")
+          .attr("type", "range")
+          .attr("min", "-100")
+          .attr("max", "100")
+          .attr("step", "1")
+          .attr("data-testid", testId)
+          .value(String(value))
+          .on("input", ({ value: next }) => Message.EditChanged({ field, value: Number(next) })),
+      )
+
+    const rotationField = h.label
+      .class("flex flex-col gap-1 text-xs font-medium text-ink-3")
+      .children(
+        h.span.children("Rotation"),
+        h.input
+          .class(
+            "h-9 rounded-[var(--radius-field)] border border-hairline bg-card px-2 text-sm text-ink outline-none focus:border-accent",
+          )
+          .attr("type", "number")
+          .attr("min", "-180")
+          .attr("max", "180")
+          .attr("step", "1")
+          .attr("data-testid", "workspace-rotate")
+          .value(String(model.rotate))
+          .on("input", ({ value: next }) => {
+            const parsed = Number(next)
+            return Number.isFinite(parsed)
+              ? Message.EditChanged({ field: "rotate", value: parsed })
+              : undefined
+          }),
+      )
+
     const ratioButton = ([value, label]: (typeof CROP_RATIOS)[number]) => {
       const selected = model.ratio === value
       return h.button
@@ -401,7 +499,9 @@ export default Html.component({
             .children(
               ready
                 ? `${model.width} × ${model.height} · crop ${cropGeometry(model.width, model.height, model).width} × ${cropGeometry(model.width, model.height, model).height}`
-                : "Choose a ratio, then move the crop",
+                : model.mode === "edit"
+                  ? "Choose a ratio, rotate, then adjust the look"
+                  : "Choose a ratio, then move the crop",
             ),
         ),
       h.div.class("flex flex-wrap items-end gap-2").children(
@@ -480,6 +580,26 @@ export default Html.component({
               ),
               slider("x", "Horizontal offset", model.offsetX, "workspace-offset-x"),
               slider("y", "Vertical offset", model.offsetY, "workspace-offset-y"),
+              model.mode === "edit"
+                ? h.div
+                    .class("flex flex-col gap-4 border-t border-hairline pt-4")
+                    .children(
+                      rotationField,
+                      editSlider(
+                        "brightness",
+                        "Brightness",
+                        model.brightness,
+                        "workspace-brightness",
+                      ),
+                      editSlider("contrast", "Contrast", model.contrast, "workspace-contrast"),
+                      editSlider(
+                        "saturation",
+                        "Saturation",
+                        model.saturation,
+                        "workspace-saturation",
+                      ),
+                    )
+                : null,
               h.p
                 .class("m-0 text-xs leading-relaxed text-ink-3")
                 .children(

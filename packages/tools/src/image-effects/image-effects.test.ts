@@ -45,6 +45,7 @@ const INVENTORY: ReadonlyArray<
   ["halftone-generator", "Halftone Generator", "halftone"],
   ["hue-shift", "Hue Shift", "hue-saturation"],
   ["image-effects", "Image Effects", undefined],
+  ["image-filters", "Image Filters", undefined],
   ["invert-image", "Invert Colors", "invert"],
   ["photo-to-sketch", "Photo to Pencil Sketch", "sketch"],
   ["pixel-art-maker", "Pixelate Image", "pixelate"],
@@ -110,7 +111,7 @@ describe("image-effects metadata", () => {
   })
 
   it("ships exactly the twenty inventory presets with their names and locks", () => {
-    expect(meta.presets).toHaveLength(20)
+    expect(meta.presets).toHaveLength(21)
     expect(meta.presets.map((preset) => [preset.slug, preset.name])).toEqual(
       INVENTORY.map(([slug, name]) => [slug, name]),
     )

@@ -4,6 +4,7 @@ const DEFAULT_RATIO = "1:1"
 const DEFAULT_OFFSET = 50
 
 export const CROP_RATIOS = [
+  ["original", "Original ratio"],
   ["1:1", "Square"],
   ["4:3", "4:3"],
   ["3:2", "3:2"],
@@ -37,6 +38,15 @@ export const meta = defineMeta({
   kind: "workspace",
   icon: "crop",
   fields: {
+    mode: F.choice(
+      "Mode",
+      "crop",
+      [
+        ["crop", "Crop"],
+        ["edit", "Edit"],
+      ],
+      { control: "select" },
+    ),
     ratio: F.choice("Aspect ratio", DEFAULT_RATIO, CROP_RATIOS, { control: "select" }),
     offsetX: F.number("Horizontal offset", DEFAULT_OFFSET, {
       min: 0,
@@ -53,6 +63,39 @@ export const meta = defineMeta({
       unit: "%",
       control: "slider",
       hint: "0% keeps the crop at the top; 100% at the bottom.",
+    }),
+    rotate: F.number("Rotation", 0, {
+      min: -180,
+      max: 180,
+      step: 1,
+      unit: "°",
+      visibleWhen: { field: "mode", is: ["edit"] },
+      hint: "Positive turns clockwise; the canvas grows to fit the result.",
+    }),
+    brightness: F.number("Brightness", 0, {
+      min: -100,
+      max: 100,
+      step: 1,
+      unit: "%",
+      control: "slider",
+      visibleWhen: { field: "mode", is: ["edit"] },
+    }),
+    contrast: F.number("Contrast", 0, {
+      min: -100,
+      max: 100,
+      step: 1,
+      unit: "%",
+      control: "slider",
+      visibleWhen: { field: "mode", is: ["edit"] },
+    }),
+    saturation: F.number("Saturation", 0, {
+      min: -100,
+      max: 100,
+      step: 1,
+      unit: "%",
+      control: "slider",
+      visibleWhen: { field: "mode", is: ["edit"] },
+      hint: "−100% is greyscale; +100% doubles the colour distance from grey.",
     }),
   },
   accepts: {
@@ -72,6 +115,7 @@ export const meta = defineMeta({
       category: "images",
       keywords: ["crop image", "crop photo", "aspect ratio crop", "image cropper", "square crop"],
       defaults: { ratio: DEFAULT_RATIO, offsetX: DEFAULT_OFFSET, offsetY: DEFAULT_OFFSET },
+      locked: { mode: "crop" },
       copy: {
         example: "16:9 crop from a 4:3 photo",
         howTo: [
@@ -91,10 +135,57 @@ export const meta = defineMeta({
         ],
       },
     },
+    {
+      slug: "photo-editor",
+      name: "Photo Editor",
+      description:
+        "Crop, rotate and adjust brightness, contrast and saturation in one local photo editor.",
+      category: "images",
+      keywords: [
+        "photo editor",
+        "image editor",
+        "rotate photo",
+        "brightness contrast",
+        "crop photo",
+      ],
+      defaults: {
+        ratio: "original",
+        offsetX: DEFAULT_OFFSET,
+        offsetY: DEFAULT_OFFSET,
+        rotate: 0,
+        brightness: 0,
+        contrast: 0,
+        saturation: 0,
+      },
+      locked: { mode: "edit" },
+      copy: {
+        example: "straighten, brighten and warm a photo → an edited PNG",
+        howTo: [
+          "Drop a photo and keep the original ratio, or pick a crop shape",
+          "Rotate, then adjust brightness, contrast and saturation",
+          "Export, then download the edited image",
+        ],
+        faq: [
+          {
+            q: "Can I undo an adjustment?",
+            a: "Yes. Each slider returns to zero, and Reset crop returns the ratio and offsets to their defaults without touching the file on your device.",
+          },
+          {
+            q: "Does the editor keep the original?",
+            a: "No. Every export is a new file; the staged photo is only read and never written back.",
+          },
+        ],
+      },
+    },
   ],
   legacyOptions: (options, _legacySlug) => ({
+    mode: options["mode"] === "edit" ? "edit" : "crop",
     ratio: ratioOption(options["ratio"]),
     offsetX: Math.round(clamp(numberOption(options["offsetX"], DEFAULT_OFFSET), 0, 100)),
     offsetY: Math.round(clamp(numberOption(options["offsetY"], DEFAULT_OFFSET), 0, 100)),
+    rotate: clamp(numberOption(options["rotate"], 0), -180, 180),
+    brightness: clamp(numberOption(options["brightness"], 0), -100, 100),
+    contrast: clamp(numberOption(options["contrast"], 0), -100, 100),
+    saturation: clamp(numberOption(options["saturation"], 0), -100, 100),
   }),
 })

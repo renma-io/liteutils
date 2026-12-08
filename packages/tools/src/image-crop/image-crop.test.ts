@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { decodeValues } from "@liteutils/toolkit"
 import definition from "./index.ts"
 import { meta } from "./meta.ts"
-import { cropGeometry, cropReceipt, parseRatio } from "./crop.ts"
+import { adjustPixels, cropGeometry, cropReceipt, parseRatio, rotatedSize } from "./crop.ts"
 import { context, textFile } from "../_shared/pdfFixtures.ts"
 
 const values = (overrides: Record<string, unknown> = {}) => {
@@ -37,6 +37,12 @@ describe("image-crop", () => {
     expect(meta.fields.ratio).toMatchObject({ type: "choice", default: "1:1" })
     expect(meta.fields.offsetX).toMatchObject({ default: 50, min: 0, max: 100 })
     expect(meta.fields.offsetY).toMatchObject({ default: 50, min: 0, max: 100 })
+    expect(meta.presets.map((preset) => preset.slug)).toEqual(["image-crop", "photo-editor"])
+    expect(meta.presets.map((preset) => preset.locked?.mode)).toEqual(["crop", "edit"])
+    expect(meta.presets[1]).toMatchObject({
+      name: "Photo Editor",
+      defaults: { ratio: "original" },
+    })
     expect(definition.batch).toMatchObject({ runsIn: "main" })
   })
 
@@ -47,7 +53,16 @@ describe("image-crop", () => {
       offsetY: 50,
     })
     expect(decoded.issues).toEqual([])
-    expect(decoded.values).toEqual({ ratio: "1:1", offsetX: 50, offsetY: 50 })
+    expect(decoded.values).toEqual({
+      mode: "crop",
+      ratio: "1:1",
+      offsetX: 50,
+      offsetY: 50,
+      rotate: 0,
+      brightness: 0,
+      contrast: 0,
+      saturation: 0,
+    })
   })
 
   it("fits the largest crop box and moves it between the offsets", () => {
@@ -82,6 +97,32 @@ describe("image-crop", () => {
     expect(() => parseRatio("0:1")).toThrow("Choose a valid crop ratio.")
   })
 
+  it("keeps the original ratio when asked", () => {
+    expect(cropGeometry(640, 420, values({ ratio: "original" }))).toMatchObject({
+      width: 640,
+      height: 420,
+      left: 0,
+      top: 0,
+      ratio: { value: 640 / 420 },
+    })
+    expect(parseRatio("original")).toEqual({ width: 0, height: 0, value: 0 })
+  })
+
+  it("rotates the crop bounds and adjusts pixels", () => {
+    expect(rotatedSize(640, 420, 90)).toEqual({ width: 420, height: 640 })
+    expect(rotatedSize(640, 420, 0)).toEqual({ width: 640, height: 420 })
+    const data = Uint8ClampedArray.from([100, 150, 200, 255])
+    adjustPixels(data, 20, 0, 0)
+    expect([...data]).toEqual([151, 201, 251, 255])
+    const grey = Uint8ClampedArray.from([200, 100, 20, 255])
+    adjustPixels(grey, 0, 0, -100)
+    const luma = Math.round(0.2126 * 200 + 0.7152 * 100 + 0.0722 * 20)
+    expect([...grey]).toEqual([luma, luma, luma, 255])
+    const flat = Uint8ClampedArray.from([20, 80, 140, 255])
+    adjustPixels(flat, 0, -100, 0)
+    expect([...flat]).toEqual([128, 128, 128, 255])
+  })
+
   it("writes the frozen receipt", () => {
     expect(
       cropReceipt(
@@ -97,14 +138,44 @@ describe("image-crop", () => {
     const legacy = meta.legacyOptions
     if (legacy === undefined) throw new Error("image-crop must map legacy options")
     expect(legacy({ ratio: "9:16", offsetX: "0", offsetY: "100" }, "image-crop")).toEqual({
+      mode: "crop",
       ratio: "9:16",
       offsetX: 0,
       offsetY: 100,
+      rotate: 0,
+      brightness: 0,
+      contrast: 0,
+      saturation: 0,
     })
     expect(legacy({ ratio: "5:4", offsetX: "-4", offsetY: "200" }, "image-crop")).toEqual({
+      mode: "crop",
       ratio: "1:1",
       offsetX: 0,
       offsetY: 100,
+      rotate: 0,
+      brightness: 0,
+      contrast: 0,
+      saturation: 0,
+    })
+    expect(
+      legacy(
+        {
+          mode: "edit",
+          ratio: "original",
+          rotate: "999",
+          brightness: "-999",
+          contrast: "50",
+          saturation: "50",
+        },
+        "photo-editor",
+      ),
+    ).toMatchObject({
+      mode: "edit",
+      ratio: "original",
+      rotate: 180,
+      brightness: -100,
+      contrast: 50,
+      saturation: 50,
     })
   })
 
