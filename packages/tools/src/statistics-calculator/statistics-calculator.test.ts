@@ -140,9 +140,9 @@ describe("statistics-calculator", () => {
     expect(notice(computeWith(definition, { mode: "summary", data: "" })).title).toBe(
       "Enter some numbers.",
     )
-    expect(
-      notice(computeWith(definition, { mode: "summary", data: "1, 2, cat, 4" })).title,
-    ).toBe("Those are not all numbers.")
+    expect(notice(computeWith(definition, { mode: "summary", data: "1, 2, cat, 4" })).title).toBe(
+      "Those are not all numbers.",
+    )
     expect(parseNumbers("1, 2, cat, 4")).toEqual({ ok: false, bad: ["cat"] })
     expect(parseNumbers("1e2; -3.5 | 4")).toEqual({ ok: true, numbers: [100, -3.5, 4] })
   })

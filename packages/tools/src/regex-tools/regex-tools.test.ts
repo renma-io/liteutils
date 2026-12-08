@@ -135,6 +135,12 @@ describe("regex-tools", () => {
         { mode: "split", text: "a|b", pattern: "\\|", flags: "i", keepDelimiters: "on" },
         "regex-splitter",
       ),
-    ).toMatchObject({ mode: "split", text: "a|b", pattern: "\\|", flags: "i", keepDelimiters: true })
+    ).toMatchObject({
+      mode: "split",
+      text: "a|b",
+      pattern: "\\|",
+      flags: "i",
+      keepDelimiters: true,
+    })
   })
 })

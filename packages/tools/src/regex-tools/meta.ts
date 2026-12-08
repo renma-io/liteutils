@@ -35,7 +35,10 @@ export const meta = defineMeta({
         ["extract", "Extract matches"],
         ["split", "Split"],
       ],
-      { control: "select", hint: "Each page locks one mode; the shared implementation does the rest." },
+      {
+        control: "select",
+        hint: "Each page locks one mode; the shared implementation does the rest.",
+      },
     ),
     text: F.text("Text", SAMPLE_TEXT, {
       primary: true,
@@ -66,7 +69,12 @@ export const meta = defineMeta({
       description:
         "Escape literal text so it can be pasted safely into a JavaScript regular expression.",
       category: "developer",
-      keywords: ["regex escape", "escape regex", "literal string regex", "regex special characters"],
+      keywords: [
+        "regex escape",
+        "escape regex",
+        "literal string regex",
+        "regex special characters",
+      ],
       locked: { mode: "escape" },
       copy: {
         example: "a.b*c → a\\.b\\*c",

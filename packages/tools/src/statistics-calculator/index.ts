@@ -111,7 +111,11 @@ const sortedRows = (
   })
 }
 
-const summaryResult = (numbers: ReadonlyArray<number>, deviation: DeviationKind, sorted: boolean) => {
+const summaryResult = (
+  numbers: ReadonlyArray<number>,
+  deviation: DeviationKind,
+  sorted: boolean,
+) => {
   const mean = meanOf(numbers)
   const median = medianOf(numbers)
   const modes = modeOf(numbers)
@@ -123,7 +127,13 @@ const summaryResult = (numbers: ReadonlyArray<number>, deviation: DeviationKind,
   const q3 = percentileOf(numbers, 75)
   const stats: Array<readonly [string, string]> = [
     ["Count", String(numbers.length)],
-    ["Sum", number(numbers.reduce((sum, value) => sum + value, 0), 6)],
+    [
+      "Sum",
+      number(
+        numbers.reduce((sum, value) => sum + value, 0),
+        6,
+      ),
+    ],
     ["Minimum", number(minimum, 6)],
     ["Maximum", number(maximum, 6)],
     ["Range", number(maximum - minimum, 6)],
@@ -191,7 +201,8 @@ const deviationResult = (numbers: ReadonlyArray<number>, deviation: DeviationKin
   const variance = varianceOf(numbers, deviation)
   const mean = meanOf(numbers)
   const squared = numbers.reduce((sum, value) => sum + (value - mean) ** 2, 0)
-  const label = deviation === "sample" ? "Sample standard deviation" : "Population standard deviation"
+  const label =
+    deviation === "sample" ? "Sample standard deviation" : "Population standard deviation"
   return {
     primaryText: `${label}: ${number(sd, 6)}`,
     blocks: [
@@ -202,11 +213,11 @@ const deviationResult = (numbers: ReadonlyArray<number>, deviation: DeviationKin
         ["Count", String(numbers.length)],
         ["Mean", number(mean, 6)],
         ["Variance", variance === undefined ? "not defined" : number(variance, 6)],
+        ["Squared deviations", number(squared, 6)],
         [
-          "Squared deviations",
-          number(squared, 6),
+          deviation === "sample" ? "Divisor (n − 1)" : "Divisor (n)",
+          String(numbers.length - (deviation === "sample" ? 1 : 0)),
         ],
-        [deviation === "sample" ? "Divisor (n − 1)" : "Divisor (n)", String(numbers.length - (deviation === "sample" ? 1 : 0))],
         ["Minimum", number(Math.min(...numbers), 6)],
         ["Maximum", number(Math.max(...numbers), 6)],
         ["Range", number(Math.max(...numbers) - Math.min(...numbers), 6)],
@@ -272,7 +283,10 @@ export default defineCompute(meta, {
       )
     }
     if (parsed.numbers.length === 0) {
-      return invalid("Enter some numbers.", "Paste a list, one value per line or separated by commas.")
+      return invalid(
+        "Enter some numbers.",
+        "Paste a list, one value per line or separated by commas.",
+      )
     }
     switch (values.mode) {
       case "summary":
@@ -284,7 +298,10 @@ export default defineCompute(meta, {
         return percentileResult(parsed.numbers, percentile)
       }
       default:
-        return invalid("Choose a statistic.", "Pick the summary, standard deviation or percentile mode.")
+        return invalid(
+          "Choose a statistic.",
+          "Pick the summary, standard deviation or percentile mode.",
+        )
     }
   },
 })
