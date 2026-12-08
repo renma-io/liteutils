@@ -545,6 +545,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/random-picker/meta"),
     load: () => import("@liteutils/tools/random-picker"),
   },
+  "ratio-calculator": {
+    meta: () => import("@liteutils/tools/ratio-calculator/meta"),
+    load: () => import("@liteutils/tools/ratio-calculator"),
+  },
   "reading-time": {
     meta: () => import("@liteutils/tools/reading-time/meta"),
     load: () => import("@liteutils/tools/reading-time"),
