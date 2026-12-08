@@ -174,6 +174,7 @@
 ["image-redact","blur image|redact image|hide private details|censor photo|pixelate face"],
 ["image-resize","resize image|image resizer|scale image|change image size"],
 ["image-rotate","rotate image|flip image|straighten photo|image rotation"],
+["image-to-ascii","image to ascii|ascii art|photo to text|ascii generator|monospace art"],
 ["image-to-base64","image to base64|base64 image|data uri|encode image"],
 ["image-to-ico","image to ico|png to ico|make favicon.ico|svg to ico"],
 ["image-transform","image transform|rotate flip crop|batch image editor|photo transformer|crop rotate flip"],
