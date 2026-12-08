@@ -14,6 +14,19 @@ const runJob = async (page: Page): Promise<void> => {
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
 }
 
+test("Cron Expression Helper describes a schedule and the next runs", async ({ page }) => {
+  await page.goto("/tools/cron-helper")
+  await computeReady(page)
+  await expect(metric(page)).toContainText("At 09:00 on Monday through Friday")
+  await page.getByRole("textbox", { name: "Cron expression" }).fill("*/15 9-17 * * *")
+  await expect(metric(page)).toContainText("Every 15 minutes during hours 09–17")
+  await expect(page.locator('[data-compute-result] [data-block-kind="table"]')).toBeVisible()
+  await page.getByRole("textbox", { name: "Cron expression" }).fill("99 * * * *")
+  await expect(page.locator('[data-compute-result] [data-block-kind="notice"]')).toContainText(
+    "could not be read",
+  )
+})
+
 test("Code to Image renders a snippet without a font request", async ({ page }) => {
   await page.goto("/tools/code-to-image")
   await page.getByRole("textbox", { name: "Code" }).fill("const answer = 42\nconsole.log(answer)")

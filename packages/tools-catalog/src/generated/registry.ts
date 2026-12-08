@@ -137,6 +137,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/cooking-time/meta"),
     load: () => import("@liteutils/tools/cooking-time"),
   },
+  "cron-helper": {
+    meta: () => import("@liteutils/tools/cron-helper/meta"),
+    load: () => import("@liteutils/tools/cron-helper"),
+  },
   "css-generator": {
     meta: () => import("@liteutils/tools/css-generator/meta"),
     load: () => import("@liteutils/tools/css-generator"),

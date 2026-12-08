@@ -70,6 +70,7 @@
 ["conventional-commit","Conventional Commit Builder","Build a Conventional Commits message with a type, scope, breaking marker, summary and body.","developer","","","code","git-tools"],
 ["cooking-time","Cooking Time Calculator","Estimate roasting time from meat weight and oven temperature, with a safe internal temperature for each food.","kitchen","","","flame"],
 ["countdown-timer","Countdown","See the days, hours, minutes and seconds from now to a target date, or since it passed.","utilities","","","clock","date-tools"],
+["cron-helper","Cron Expression Helper","Read a five-field cron expression, see it in plain English and list the next times it would run.","developer","","","clock"],
 ["css-blob-generator","CSS Blob Generator","Create an organic blob shape with a deterministic border-radius you can copy into any stylesheet.","design","","","","css-generator","","","n>t:css"],
 ["css-button-generator","CSS Button Generator","Style a complete CSS button with padding, border, radius, hover, active and focus states.","design","","","","css-generator","","","n>t:css"],
 ["css-formatter","CSS Formatter","Indent CSS rules, align declarations and keep quoted strings, data URLs and calc spacing exactly as written.","developer","","","code","code-format","design","","t:text>t:text"],

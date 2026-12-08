@@ -70,6 +70,7 @@
 ["conventional-commit","conventional commit|commit message|feat fix|breaking change|git commit"],
 ["cooking-time","cooking time|roast timer|meat cooking time|oven time|safe temperature"],
 ["countdown-timer","countdown|time until|days until|event countdown|time since"],
+["cron-helper","cron expression|cron helper|crontab|cron schedule|next cron run"],
 ["css-blob-generator","css blob|blob generator|organic shape|border radius blob|css shape"],
 ["css-button-generator","css button|button generator|css button style|hover button|css ui"],
 ["css-formatter","css formatter|beautify css|format stylesheet|css indent"],
