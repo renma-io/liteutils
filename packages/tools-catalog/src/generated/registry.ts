@@ -693,6 +693,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/timer/meta"),
     load: () => import("@liteutils/tools/timer"),
   },
+  "timestamp-converter": {
+    meta: () => import("@liteutils/tools/timestamp-converter/meta"),
+    load: () => import("@liteutils/tools/timestamp-converter"),
+  },
   "timezone-converter": {
     meta: () => import("@liteutils/tools/timezone-converter/meta"),
     load: () => import("@liteutils/tools/timezone-converter"),
