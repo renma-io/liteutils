@@ -405,7 +405,7 @@ export const HomePage = <Msg>(h: Html.H<Msg>, props: HomePageProps<Msg>) =>
         ),
       PrivacyStamp(h, {
         detail:
-          "connect-src 'self' for this site's own assets, never another origin. No uploads, no analytics, no third-party fonts. The page proves it by staying inside this tab, even with the network switched off.",
+          "connect-src 'self' for same-origin assets only, never another origin. No uploads, no analytics, no third-party fonts. The page proves it by staying inside this tab, even with the network switched off.",
       }).attr("data-testid", "requests-stamp"),
     ),
   )
