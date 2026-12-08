@@ -10944,3 +10944,176 @@ Prettier's summary); no unrelated file was reformatted.
   restricted file opening without a password.
 - `docx-to-pdf` and `pptx-to-pdf` remain deferred with `office-to-pdf`; no
   Batch 5 work was started.
+
+## Phase 8.2 Batch 5: sign-off
+
+- **Date:** 2026-12-08. **Start:** `3f8ce77` at **391 pages · 375 tools ·
+  172 implementations · 0 legacy · 16 recipes**, coverage **374 live · 189
+  uncovered**. **Finish:** `7963aba` at **421 pages · 404 tools · 182
+  implementations · 0 legacy · 17 recipes**, coverage **403 live · 160
+  uncovered**. The batch added exactly **29 tool pages and one built-in
+  recipe** (30 pages); the ledger balances at
+  `563 = 403 live + 160 uncovered` and `421 = 404 tools + 17 recipes`.
+- **Groups shipped, in order:**
+  1. `recorder`: **screen-recorder, webcam-photo, webcam-recorder**. Local
+     `getDisplayMedia`/`getUserMedia` capture with an optional microphone,
+     a countdown, quality presets and PNG/JPEG stills. `webcam-photo` is a
+     **workspace** rather than the inventory's `job`: a live capture is not a
+     file transform, and it has no staged input.
+  2. `barcode-generator`: **barcode-generator, ean-barcode, upc-barcode**.
+     A dependency-free Code 128, EAN-13 and UPC-A encoder rendered as SVG,
+     with checksum digits and EAN/UPC guard bars.
+  3. `code-playground`: **css-playground, html-playground,
+     javascript-playground**. A local HTML/CSS/JS editor with a sandboxed
+     opaque-origin iframe. `HtmlBlock.allowScripts` is opt-in only for these
+     pages, so the default block renderer remains script-free.
+  4. `image-caption`: **add-caption, add-text-to-image, meme-generator**. A
+     canvas job with wrapped caption bands, a font/colour/position picker and
+     PNG/JPEG output. `meme-generator` is a **job** rather than the inventory's
+     `workspace` because fixed top/bottom text is a batch transform.
+  5. `image-combine`: **image-combine, screenshot-stitch-horizontal,
+     screenshot-stitch-vertical**. A canvas job for side-by-side and stacked
+     screenshots with gap, background and alignment controls.
+  6. `key-generator`: **key-pair-generator, rsa-key-generator,
+     ssh-key-generator**. WebCrypto Ed25519/ECDSA/RSA generation, PKCS#8/SPKI
+     PEM and OpenSSH private/public formatting, plus an SHA-256 fingerprint.
+     It is a **job**, not the inventory's `compute`: key generation is async,
+     needs no input file and has no synchronous compute value. `chain: false`
+     keeps private key material out of recipes and stacks.
+  7. `mock-data`: **mock-csv, mock-data-generator, mock-json**. A seeded
+     FNV-1a/mulberry32 generator for people, products and orders with column
+     selection. `output: "text"` serves both CSV and JSON presets.
+  8. `pdf-inspector`: **pdf-inspector, pdf-size-analyzer**. Read-only pdf-lib
+     metadata, page sizes, tags, attachments and form fields, plus an encoded
+     stream-size breakdown. JSON text output.
+  9. `pdf-stamp`: **pdf-add-date, pdf-bates, pdf-header-footer**. Standard-font
+     date, sequential Bates and templated header/footer stamping with
+     `{page}`, `{pages}`, `{date}` and `{title}`.
+  10. `reference`: **ascii-table, git-commands, http-headers-reference**.
+      Filterable, copyable reference tables. The ASCII default is the complete
+      128-row 7-bit table; its page is **53.8 KB**, inside the 60 KB budget.
+- **Built-in recipe:** `pdf-print-pack` chains **PDF Header & Footer → Add
+  Page Numbers → Compress PDF**. It adds a dated “Confidential” header, numbers
+  every page at the bottom, then compresses the finished document. The recipe
+  has a unit test and a public-page E2E that runs a 218-byte PDF through all
+  three steps and downloads the resulting 1.3 KB `print.pdf`. The E2E exposed a
+  real flow bug: a file-producing job also forwarded its receipt text, so an
+  `each` step ran a second time on the receipt and reported “Stage a PDF”.
+  `7963aba` forwards only file blocks when a file was actually produced; the
+  receipt stays on the result for display.
+- **Reclassifications and contract notes:**
+  - `webcam-photo` **job → workspace** (live capture, no staged input).
+  - `meme-generator` **workspace → job** (fixed text bands work as a batch
+    transform).
+  - `key-generator` **compute → job** (async WebCrypto, zero input files); the
+    three presets keep their inventory names and developer category.
+  - `mock-data` is a compute implementation whose CSV and JSON presets share
+    one `output: "text"` port; no new file-producing implementation was
+    needed.
+  - `pdf-remove-metadata` is **deferred and uncovered**. It is assigned to
+    `pdf-inspector` in the inventory, but it produces a PDF file while the two
+    inspector presets produce text; one implementation cannot honestly declare
+    both `produces` types. The row remains in the coverage ledger.
+  - `recorder` maps `NotAllowedError`, `SecurityError` and `AbortError` to
+    plain permission messages for both the screen and the camera. Playwright
+    cannot drive the browser's screen-picker UI, so the E2E covers the camera
+    photo path; the denial message has a direct unit test.
+  - `code-playground` runs inline page scripts under the existing CSP
+    (`script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'`) but `eval` and
+    `new Function` remain blocked. The E2E asserts both behaviours.
+- **Uncached check:** `TURBO_FORCE=true pnpm check` rebuilt every task with
+  **0 cached**: 15/15 typecheck tasks, lint and both guards passed, 20/20 test
+  tasks and **2,013 tests** (toolkit 85, recipes 6, flow 36, machines 22, tools
+  1,634, web 193, catalog 37).
+- **Catalog:** `pnpm run catalog:check` printed **pages 421 · implementations
+  182 · legacy 0 · recipes 17**. `pnpm catalog:coverage --check` printed the
+  balanced ledger, `missing 0`, status `preset 399 · compatibility 4 · host 16
+  · new 144 · missing 0`, and drift `implementation 44 · category 24 · kind 20
+  · extra catalog tools 1 (word-count)`.
+- **Build and audit:** `TURBO_FORCE=true pnpm build` passed the static audit:
+  **439 nested routes finalized, 440 exported pages, 1,109 JS chunks and 884
+  HTML pages audited**, CSP identical on all 440 pages, largest chunk **175.3
+  KiB gzip** (`vendor-effect`), entry **18.0 KiB**, home **63.5 KB**, largest
+  tool page **58.8 KB** (`quote-generator`).
+- **§8.3 budgets against §7 limits:**
+
+  | Check                            | Result                                                       | Limit   | Status |
+  | -------------------------------- | ------------------------------------------------------------ | ------- | ------ |
+  | Entry chunk                      | 18.0 KiB gzip                                                | 20 KiB  | pass   |
+  | Eager catalog chunk              | 24.7 KiB gzip                                                | 45 KiB  | pass   |
+  | Eager catalog, projected 578     | 33.2 KiB                                                     | 45 KiB  | pass   |
+  | Eager catalog, projected 700     | 39.8 KiB                                                     | 45 KiB  | pass   |
+  | Lazy search index, projected 700 | 20.6 KiB                                                     | 45 KiB  | pass   |
+  | Home `index.html`                | 63.5 KB                                                      | 120 KB  | pass   |
+  | Any tool `index.html`            | 58.8 KB max (`quote-generator`)                              | 60 KB   | pass   |
+  | Batch 5 implementation chunk     | 4.28 KiB max (`reference`)                                   | 60 KiB  | pass   |
+  | Flow engine eager                | 5.58 KiB, unchanged (no engine source changed; the fix is web-side) | 8 KiB   | pass   |
+  | Stack tray                       | 2.69 KiB lazy                                                | —       | pass   |
+  | Compute first block in HTML      | every deterministic Batch 5 compute page                     | present | pass   |
+  | 20-image main-thread long tasks  | e2e test passed                                              | <200 ms | pass   |
+
+  The eager-catalog and search projections are printed and enforced by
+  `scripts/audit-build.mjs`; no budget was raised or redefined. The CSP is
+  unchanged: `connect-src 'self'`, `script-src 'self' 'unsafe-inline'
+  'wasm-unsafe-eval'`, no third-party origins and no `'unsafe-eval'`.
+- **Full e2e:** `pnpm e2e` passed **1,180 tests in 15.5 minutes** on the final
+  app HEAD. Ports 4173 and 4174 were free before the run; the Playwright
+  `webServer` rebuilt and served the e2e-mode preview on :4173 itself
+  (`reuseExistingServer: false`), so no stale preview was reused. The run
+  covered all **421 page contracts**, all ten Batch 5 E2Es, the `pdf-print-pack`
+  chain, `shell.spec.ts`, recipes, stacks, offline, PWA and the dev renderer
+  galleries.
+- **UI_SPEC §6 and accessibility:** a representative-page pass covered
+  **barcode-generator, mock-csv, ascii-table, html-playground, add-caption,
+  image-combine, ssh-key-generator, pdf-inspector, pdf-bates and
+  screen-recorder** at 1440 px and 390 px, plus `/recipes/pdf-print-pack` at
+  both widths. Every page had one H1, exactly one "nothing uploaded" phrase, no
+  legacy status or "Press Run" copy, a workspace top ≤120 px at 1440 px, named
+  visible buttons and inputs, a fully visible first compute block at 390 px, a
+  visible Choose file control for jobs, and a visible Start control for the
+  recorder. The first pass found one unnamed switch on the barcode page; the
+  shared toggle control now carries its field label as an accessible name
+  (`18e5c8d`) and the field-gallery test asserts it. The full shell suite also
+  passed the sidebar count, keyboard Tab/⌘K, 1440 px and 390 px checks. The
+  Lighthouse baseline was not rerun because the Lighthouse CLI is not a
+  repository dependency and no network is used; that limitation is unchanged.
+- **Formatting:** every hand-written Batch 5 file passes `prettier --check`;
+  the generated `search.json` is emitted by the catalog build. The root
+  `pnpm format:check` remains red on **91 pre-existing files** outside this
+  batch's paths; no unrelated file was reformatted.
+- **Other-session commits:** none arrived after `3f8ce77` during this batch;
+  every commit below has the previous local commit as its parent. The working
+  tree was clean before the sign-off and is clean after the runs.
+- **Commits in this batch, with parents:**
+
+  | Commit    | Parent    | Subject |
+  | --------- | --------- | ------- |
+  | `fa368d9` | `3f8ce77` | `feat(tools): add screen, webcam and photo capture` |
+  | `817e792` | `fa368d9` | `feat(tools): add barcode generator presets` |
+  | `5a60fe4` | `817e792` | `feat(tools): add local code playground presets` |
+  | `3ee3c9c` | `5a60fe4` | `feat(tools): add image caption presets` |
+  | `c334a4c` | `3ee3c9c` | `feat(tools): add image combiner presets` |
+  | `cb45422` | `c334a4c` | `feat(tools): add local key generator presets` |
+  | `1cda4b9` | `cb45422` | `feat(tools): add seeded mock data presets` |
+  | `83974a7` | `1cda4b9` | `feat(tools): add PDF metadata and size inspector` |
+  | `ee0fe37` | `83974a7` | `feat(tools): add PDF date, Bates and header stamping` |
+  | `daecdee` | `ee0fe37` | `feat(tools): add ASCII, Git and HTTP header references` |
+  | `9945a0f` | `daecdee` | `feat(recipes): add the PDF print pack` |
+  | `18e5c8d` | `9945a0f` | `fix(web): name toggle controls for assistive tech` |
+  | `d42c8ca` | `18e5c8d` | `test(tools): cover recorder permission denial` |
+  | `7963aba` | `d42c8ca` | `fix(flow): forward only the declared job output` |
+  | docs      | `7963aba` | `docs(plan): record the Batch 5 tools` |
+
+- **Residual risks and deferred work:**
+  - `pdf-remove-metadata` stays uncovered until it gets its own file-producing
+    implementation; `pdf-inspector` intentionally makes no false file-output
+    claim.
+  - The screen and webcam recorders use the browser's native capture pickers;
+    Playwright cannot automate the screen picker, so only the camera still has
+    an E2E capture path. Permission denial is unit-tested and the live paths
+    are implemented with `getDisplayMedia`/`getUserMedia`.
+  - The recipe inline result keeps the last step's file name (`print.pdf`); the
+    recipe's `{name}-print.pdf` naming applies to delivery downloads and stacks.
+  - The Lighthouse baseline was not rerun; the repository has no Lighthouse
+    dependency and the check has always been recorded as unavailable.
+
