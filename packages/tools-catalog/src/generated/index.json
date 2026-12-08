@@ -154,6 +154,7 @@
 ["grocery-scaler","Grocery Scaler","Scale a shopping list by any factor, keeping units and line breaks, with every quantity multiplied in place.","kitchen","","","list","","","","t:text,markdown>t:text"],
 ["halftone-generator","Halftone Generator","Rebuild a photo from dots at a chosen spacing and screen angle for a print look.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["hash-generate","Hash Generator","Hash text or a file with SHA-1, SHA-256, SHA-384 or SHA-512, optionally as HMAC.","developer","","j","hash","","security","","f:any:one>t:text","Hash",0,"",1],
+["hash-generator","Text Hash Generator","Hash typed text with SHA-1, SHA-256, SHA-384 or SHA-512 and copy the hex digest.","developer","","j","hash","hash-generate","security","","f:any:one>t:text","Hash",0],
 ["hashtag-formatter","Hashtag Formatter","Turn a topic list into clean, deduplicated hashtags in camel case or lowercase.","social","","","type","social-text","","","t:text>t:text"],
 ["heart-rate-zones","Heart Rate Zones","Build five Karvonen heart-rate zones from age or a measured max heart rate, with an optional resting rate.","health","","","heart","","utilities"],
 ["hex-decoder","Hex Decoder","Decode hexadecimal bytes, with or without spaces and 0x prefixes, into readable UTF-8 text.","developer","","","code","encoding-converter","","","t:text>t:text"],

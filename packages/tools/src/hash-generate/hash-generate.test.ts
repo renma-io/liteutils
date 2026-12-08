@@ -39,6 +39,36 @@ describe("hash-generate", () => {
     )
   })
 
+  it("ships the text-first Hash Generator preset beside the live file-capable page", () => {
+    const preset = meta.presets.find((candidate) => candidate.slug === "hash-generator")
+    expect(preset).toMatchObject({
+      name: "Text Hash Generator",
+      category: "developer",
+      alsoIn: ["security"],
+      defaults: { source: "text", text: "hello" },
+    })
+    expect(preset?.description.length).toBeGreaterThanOrEqual(20)
+    expect(preset?.description.length).toBeLessThanOrEqual(120)
+    expect(preset?.keywords.length).toBeGreaterThanOrEqual(3)
+    expect(preset?.copy.faq.length).toBeGreaterThanOrEqual(1)
+    expect(preset?.copy.howTo).toHaveLength(3)
+  })
+
+  it("hashes the text preset's default without staging a file", async () => {
+    const result = await definition.run(
+      {
+        files: [],
+        values: values({ source: "text", text: "hello" }),
+        presetSlug: "hash-generator",
+      },
+      context(),
+    )
+    expect(result.primaryText).toContain("SHA-256 · text · 5 bytes")
+    expect(result.primaryText).toContain(
+      "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+    )
+  })
+
   it("hashes a staged file when auto chooses the file", async () => {
     const result = await run([textFile("hello.txt", "hello")], { text: "ignored" })
     expect(result.primaryText).toContain("SHA-256 · hello.txt · 5 bytes")

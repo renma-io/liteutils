@@ -154,6 +154,7 @@
 ["grocery-scaler","grocery scaler|shopping list multiplier|scale a recipe list|double ingredients|quantity multiplier"],
 ["halftone-generator","halftone generator|dot screen|print dots|comic texture|halftone pattern"],
 ["hash-generate","hash generator|sha256|sha512|checksum|hmac|file hash"],
+["hash-generator","text hash|sha256 text|hash online|string checksum|hmac text"],
 ["hashtag-formatter","hashtag formatter|hashtag generator|format hashtags|camel case hashtag"],
 ["heart-rate-zones","heart rate zones|karvonen calculator|max heart rate|training zones|zone 2 heart rate"],
 ["hex-decoder","hex decoder|hex to text|decode hex|hexadecimal converter|utf-8 hex"],

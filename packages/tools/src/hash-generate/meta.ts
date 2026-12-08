@@ -105,6 +105,34 @@ export const meta = defineMeta({
         ],
       },
     },
+    {
+      slug: "hash-generator",
+      name: "Text Hash Generator",
+      description:
+        "Hash typed text with SHA-1, SHA-256, SHA-384 or SHA-512 and copy the hex digest.",
+      category: "developer",
+      alsoIn: ["security"],
+      keywords: ["text hash", "sha256 text", "hash online", "string checksum", "hmac text"],
+      defaults: { source: "text", text: "hello" },
+      copy: {
+        example: "SHA-256 of “hello” → 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        howTo: [
+          "Type or paste the text to hash",
+          "Choose SHA-256 for most checks, or another digest when the receiver asks for it",
+          "Copy the hex digest; no file or text leaves the tab",
+        ],
+        faq: [
+          {
+            q: "Should I use a hash or an HMAC here?",
+            a: "Use a plain hash to compare file contents or short strings. Add a secret only when both sides share a key and expect an HMAC value.",
+          },
+          {
+            q: "What does the byte count mean?",
+            a: "It is the UTF-8 size of the text that was hashed, not the number of characters. Accents and emoji take more than one byte.",
+          },
+        ],
+      },
+    },
   ],
   legacyOptions: (options, _legacySlug) => ({
     source: sourceOption(options["source"]),
