@@ -505,6 +505,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-page-numbers/meta"),
     load: () => import("@liteutils/tools/pdf-page-numbers"),
   },
+  "pdf-page-ops": {
+    meta: () => import("@liteutils/tools/pdf-page-ops/meta"),
+    load: () => import("@liteutils/tools/pdf-page-ops"),
+  },
   "pdf-password": {
     meta: () => import("@liteutils/tools/pdf-password/meta"),
     load: () => import("@liteutils/tools/pdf-password"),
