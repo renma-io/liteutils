@@ -5,6 +5,7 @@ import {
   photoExtension,
   photoMime,
   photoReceipt,
+  startCamera,
   videoExtension,
   videoReceipt,
   type CapturedPhoto,
@@ -80,5 +81,26 @@ describe("recorder", () => {
     expect(videoReceipt({ ...video, hasAudio: false }, "webcam")).toContain("without audio")
     expect(photoReceipt(photo)).toContain("Took a 1280 × 720 px photo from the webcam.")
     expect(photoReceipt(photo)).toContain("Output: photo.png (1 KB)")
+  })
+
+  it("turns a blocked camera into a plain permission message", async () => {
+    const original = navigator.mediaDevices
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: () =>
+          Promise.reject(new DOMException("The camera is blocked.", "NotAllowedError")),
+      },
+    })
+    try {
+      await expect(startCamera({ audio: false })).rejects.toThrow(
+        "Camera access was blocked. Allow the camera in the site controls and press Start again.",
+      )
+    } finally {
+      Object.defineProperty(navigator, "mediaDevices", {
+        configurable: true,
+        value: original,
+      })
+    }
   })
 })
