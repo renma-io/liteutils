@@ -2153,3 +2153,27 @@ test("CSV to SQL writes one quoted INSERT per row and updates locally", async ({
   await expect(result).toContainText(`VALUES ('O''Reilly', 'it''s fine')`)
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("JSON diff ignores key order and still reports a changed value", async ({ page, request }) => {
+  const response = await request.get("/tools/json-diff")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("data-compute-result")
+  expect(html).toContain("JSON Diff")
+
+  await page.goto("/tools/json-diff")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("JSON Diff")
+  const result = page.locator("[data-compute-result]")
+  await expect(result).toContainText('+  "tools": 13')
+
+  await page.getByRole("textbox", { name: "Original" }).fill('{"b":2,"a":1}')
+  await page.getByRole("textbox", { name: "Revised" }).fill('{"a":1,"b":2}')
+  await expect(result).toContainText("No differences after sorting JSON keys.")
+
+  await page.getByRole("textbox", { name: "Revised" }).fill('{"a":1,"b":3}')
+  await expect(result).toContainText('"b": 2')
+  await expect(result).toContainText('"b": 3')
+  await expect(result).toContainText("1 added · 1 removed")
+  expect(await pipelineActivations(page)).toBe(0)
+})

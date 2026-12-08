@@ -1,4 +1,5 @@
 import { B, defineCompute, type DiffLine } from "@liteutils/toolkit"
+import { parseJson } from "../_shared/json.ts"
 import { meta } from "./meta.ts"
 
 type DiffKind = "equal" | "delete" | "insert"
@@ -11,6 +12,30 @@ interface DiffOperation {
 interface HunkRange {
   readonly start: number
   readonly end: number
+}
+
+const sortJson = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map((entry) => sortJson(entry))
+  if (typeof value === "object" && value !== null) {
+    const record = value as Readonly<Record<string, unknown>>
+    return Object.fromEntries(
+      Object.keys(record)
+        .sort()
+        .map((key) => [key, sortJson(record[key])] as const),
+    )
+  }
+  return value
+}
+
+/** Parse JSON, sort every object key recursively, and pretty-print it. */
+export const canonicalJson = (
+  source: string,
+):
+  | { readonly ok: true; readonly text: string }
+  | { readonly ok: false; readonly message: string } => {
+  const parsed = parseJson(source)
+  if (!parsed.ok) return { ok: false, message: parsed.message }
+  return { ok: true, text: JSON.stringify(sortJson(parsed.value), null, 2) }
 }
 
 const splitLines = (value: string): ReadonlyArray<string> =>
@@ -137,8 +162,38 @@ const blockLine = (operation: DiffOperation): DiffLine => ({
 
 export default defineCompute(meta, {
   compute: (values) => {
-    const before = splitLines(values.before)
-    const after = splitLines(values.after)
+    let beforeText = values.before
+    let afterText = values.after
+    if (values.mode === "json") {
+      const original = canonicalJson(values.before)
+      if (!original.ok) {
+        return {
+          blocks: [
+            B.notice(
+              "error",
+              "The original is not valid JSON.",
+              `${original.message} Fix the original pane, then compare again.`,
+            ),
+          ],
+        }
+      }
+      const revised = canonicalJson(values.after)
+      if (!revised.ok) {
+        return {
+          blocks: [
+            B.notice(
+              "error",
+              "The revised version is not valid JSON.",
+              `${revised.message} Fix the revised pane, then compare again.`,
+            ),
+          ],
+        }
+      }
+      beforeText = original.text
+      afterText = revised.text
+    }
+    const before = splitLines(beforeText)
+    const after = splitLines(afterText)
     if (before.length === 0 && after.length === 0) {
       return {
         blocks: [
@@ -151,7 +206,8 @@ export default defineCompute(meta, {
       }
     }
 
-    const operations = diffLines(before, after, values.ignoreWhitespace)
+    const ignoreWhitespace = values.mode === "json" ? false : values.ignoreWhitespace
+    const operations = diffLines(before, after, ignoreWhitespace)
     if (operations === undefined) {
       return {
         blocks: [
@@ -170,7 +226,10 @@ export default defineCompute(meta, {
     const diffBlock = B.diff(operations.map(blockLine))
 
     if (additions === 0 && deletions === 0) {
-      const text = `No differences${values.ignoreWhitespace ? " after ignoring whitespace" : ""}. ${before.length} line${before.length === 1 ? "" : "s"} compared.`
+      const text =
+        values.mode === "json"
+          ? `No differences in these JSON values. ${before.length} line${before.length === 1 ? "" : "s"} compared.`
+          : `No differences${ignoreWhitespace ? " after ignoring whitespace" : ""}. ${before.length} line${before.length === 1 ? "" : "s"} compared.`
       return {
         primaryText: text,
         blocks: [
@@ -183,12 +242,16 @@ export default defineCompute(meta, {
           ]),
           B.notice(
             "info",
-            values.ignoreWhitespace
-              ? "No differences after ignoring whitespace."
-              : "No differences.",
-            values.ignoreWhitespace
-              ? "Whitespace was trimmed and repeated spaces were collapsed before comparing."
-              : "Both versions contain the same lines in the same order.",
+            values.mode === "json"
+              ? "No differences after sorting JSON keys."
+              : ignoreWhitespace
+                ? "No differences after ignoring whitespace."
+                : "No differences.",
+            values.mode === "json"
+              ? "Object keys are sorted recursively before the comparison, so a different key order is not a change."
+              : ignoreWhitespace
+                ? "Whitespace was trimmed and repeated spaces were collapsed before comparing."
+                : "Both versions contain the same lines in the same order.",
           ),
         ],
       }
@@ -201,7 +264,7 @@ export default defineCompute(meta, {
       additions,
       deletions,
       ranges,
-      values.ignoreWhitespace,
+      ignoreWhitespace,
     )
     return {
       primaryText: text,

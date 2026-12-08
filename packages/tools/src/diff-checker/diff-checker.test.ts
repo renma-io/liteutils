@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { DiffBlock, NoticeBlock, StatsBlock } from "@liteutils/toolkit"
 import { computeWith, runPresetDefaults } from "@liteutils/toolkit/testing"
-import definition from "./index.ts"
+import definition, { canonicalJson } from "./index.ts"
 import { meta } from "./meta.ts"
 
 const diffOf = (blocks: ReadonlyArray<{ readonly kind: string }>): DiffBlock => {
@@ -25,7 +25,7 @@ const noticeOf = (blocks: ReadonlyArray<{ readonly kind: string }>): NoticeBlock
 describe("text-diff", () => {
   it("every preset produces an answer from its defaults", () => {
     const results = runPresetDefaults(definition)
-    expect(results).toHaveLength(1)
+    expect(results).toHaveLength(4)
     const result = results[0]
     if (result === undefined) throw new Error("the preset produced no result")
 
@@ -130,31 +130,75 @@ describe("text-diff", () => {
     expect(legacyOptions({}, "text-diff")).toEqual({
       before: "",
       after: "",
+      mode: "text",
       ignoreWhitespace: false,
     })
     expect(
       legacyOptions({ before: "one", after: "two", ignoreWhitespace: "true" }, "text-diff"),
-    ).toEqual({ before: "one", after: "two", ignoreWhitespace: true })
+    ).toEqual({ before: "one", after: "two", mode: "text", ignoreWhitespace: true })
     expect(
       legacyOptions({ before: "one", after: "two", ignoreWhitespace: "off" }, "text-diff"),
-    ).toEqual({ before: "one", after: "two", ignoreWhitespace: false })
+    ).toEqual({ before: "one", after: "two", mode: "text", ignoreWhitespace: false })
   })
 
-  it("ships the contract preset with complete copy and a chainable text output", () => {
+  it("declares the four inventory presets with exact categories and cross-listings", () => {
     expect(definition.meta).toBe(meta)
-    const preset = meta.presets[0]
-    expect(preset).toMatchObject({
-      slug: "text-diff",
-      name: "Text Diff",
-      category: "developer",
+    expect(
+      meta.presets.map((preset) => [preset.slug, preset.name, preset.category, preset.alsoIn]),
+    ).toEqual([
+      ["text-diff", "Text Diff", "text", []],
+      ["diff-checker", "Diff Checker", "developer", []],
+      ["json-diff", "JSON Diff", "data", ["developer"]],
+      ["markdown-diff", "Markdown Diff", "text", []],
+    ])
+    for (const preset of meta.presets) {
+      expect(preset.description.length).toBeGreaterThanOrEqual(20)
+      expect(preset.description.length).toBeLessThanOrEqual(120)
+      expect(preset.keywords.length).toBeGreaterThanOrEqual(3)
+      expect(preset.copy.faq.length).toBeGreaterThanOrEqual(1)
+      expect(preset.copy.howTo?.length ?? 0).toBeGreaterThanOrEqual(2)
+    }
+    expect(meta.presets.find((preset) => preset.slug === "json-diff")).toMatchObject({
+      locked: { mode: "json" },
     })
-    expect(preset.description.length).toBeGreaterThanOrEqual(20)
-    expect(preset.description.length).toBeLessThanOrEqual(120)
-    expect(preset.keywords.length).toBeGreaterThanOrEqual(3)
-    expect(preset.copy.faq.length).toBeGreaterThanOrEqual(1)
-    expect(preset.copy.howTo).toHaveLength(3)
+    expect(meta.presets.find((preset) => preset.slug === "markdown-diff")).toMatchObject({
+      locked: { mode: "text", ignoreWhitespace: true },
+    })
     expect(meta.output).toBe("text")
     expect(meta.fields.before).toMatchObject({ type: "text", multiline: true })
     expect(meta.fields.ignoreWhitespace).toMatchObject({ type: "toggle", default: false })
+  })
+
+  it("canonicalises JSON key order before comparing", () => {
+    const sorted = canonicalJson('{"b":2,"a":{"d":4,"c":3}}')
+    expect(sorted).toEqual({
+      ok: true,
+      text: JSON.stringify({ a: { c: 3, d: 4 }, b: 2 }, null, 2),
+    })
+    expect(canonicalJson("{")).toMatchObject({ ok: false })
+
+    const identical = computeWith(definition, {
+      mode: "json",
+      before: '{"b":2,"a":1}',
+      after: '{"a":1,"b":2}',
+    })
+    expect(identical.primaryText).toBe("No differences in these JSON values. 4 lines compared.")
+    expect(noticeOf(identical.blocks).title).toBe("No differences after sorting JSON keys.")
+
+    const changed = computeWith(definition, {
+      mode: "json",
+      before: '{"a":1,"b":2}',
+      after: '{"a":1,"b":3}',
+    })
+    expect(changed.primaryText).toContain('-  "b": 2')
+    expect(changed.primaryText).toContain('+  "b": 3')
+  })
+
+  it("returns parser notices for invalid JSON on either side", () => {
+    const original = computeWith(definition, { mode: "json", before: "{", after: "{}" })
+    expect(noticeOf(original.blocks)).toMatchObject({ tone: "error" })
+    expect(noticeOf(original.blocks).title).toBe("The original is not valid JSON.")
+    const revised = computeWith(definition, { mode: "json", before: "{}", after: "{" })
+    expect(noticeOf(revised.blocks).title).toBe("The revised version is not valid JSON.")
   })
 })
