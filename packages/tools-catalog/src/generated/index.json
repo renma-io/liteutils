@@ -7,6 +7,7 @@
 ["area-converter","Area Converter","Convert square metres, square feet, acres and hectares for rooms, plots and floor plans.","utilities","","","ruler","unit-converter"],
 ["ascii-converter","Text ⇄ ASCII Codes","Turn text into decimal ASCII codes and read a list of codes back as ordinary text.","developer","","","code","encoding-converter","","","t:text>t:text"],
 ["ascii-table","ASCII Table","Look up any ASCII code in decimal, hex, binary and character form with its standard name.","developer","","","list","reference"],
+["aspect-ratio","Aspect Ratio Calculator","Simplify an image or video aspect ratio and find the height that keeps the same shape.","design","","","ruler"],
 ["audio-cleanup","Audio Cleanup","Remove long silent gaps, level the peak, then trim the recording to the section you want.","media","","r","","","","video,audio","f:video,audio:one>f:audio:one","","","","","remove-silence,normalize-audio,audio-trimmer"],
 ["audio-converter","Audio Converter","Convert MP3, M4A, Ogg, FLAC or a video soundtrack into a plain 16-bit WAV.","media","","j","","","","","f:video,audio:one>f:audio:one","Convert"],
 ["audio-fade","Audio Fade In / Out","Ramp the start and end of an audio section from or to silence, then save the WAV.","media","","w","","audio-trimmer","","","f:audio,video:one>f:audio:one"],

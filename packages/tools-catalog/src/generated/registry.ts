@@ -9,6 +9,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/age-calculator/meta"),
     load: () => import("@liteutils/tools/age-calculator"),
   },
+  "aspect-ratio": {
+    meta: () => import("@liteutils/tools/aspect-ratio/meta"),
+    load: () => import("@liteutils/tools/aspect-ratio"),
+  },
   "audio-converter": {
     meta: () => import("@liteutils/tools/audio-converter/meta"),
     load: () => import("@liteutils/tools/audio-converter"),
