@@ -406,6 +406,7 @@
 ["sepia-filter","Sepia Filter","Give a photo a warm brown sepia tone at full strength or as a gentle mix.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["serving-planner","Serving Planner","Plan protein, starch, vegetables, sides, sauce and bread for a guest count, with a buffer for leftovers.","kitchen"],
 ["sharpen-image","Sharpen Image","Bring back crisp edges with an unsharp mask you can dial from subtle to strong.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
+["shuffle-lines","Shuffle Lines","Randomly reorder lines on every run, with an option to keep blank lines where they are.","text","","","shuffle","","","","t:text,markdown>t:text"],
 ["signature-extractor","Signature Extractor","Lift an ink signature off white paper, trim the empty margins and download a transparent PNG.","images","","j","eye-off","remove-background","business","","f:image,svg:one>f:image:one","Lift background"],
 ["sleep-calculator","Sleep Calculator","Find bedtimes from a wake time or wake times from a bedtime across 90-minute sleep cycles with a 15-minute buffer.","health","","","moon","","utilities"],
 ["slug-generator","Slug Generator","Turn a title or phrase into a clean URL slug, folding accents and choosing a hyphen or underscore.","developer","","","link","","","","t:text,markdown>t:text"],
