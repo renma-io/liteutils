@@ -313,6 +313,7 @@
 ["pin-generator","PIN Generator","Generate a numeric PIN of a chosen length with the browser's cryptographic random source.","security","","","key","password-generator"],
 ["pixel-art-maker","Pixelate Image","Break a photo into square blocks for pixel art, censorship or a low-resolution look.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["pizza-dough","Pizza Dough Calculator","Scale pizza dough by ball count and weight, with flour, water, salt and instant yeast for any hydration.","kitchen"],
+["placeholder-image","Placeholder Image Generator","Generate a local placeholder image at any size, with your own label, colours and guides.","images","","j","image","","developer,design","","f:any:one>f:image:one","Generate image",0],
 ["png-to-jpg","PNG to JPG","Convert a PNG to JPG and flatten transparent pixels onto a clean white background.","images","","j","shuffle","image-convert","","","f:image,svg:one>f:image:one","Convert"],
 ["png-to-webp","PNG to WebP","Convert a PNG to WebP, keeping transparency while making the file smaller.","images","","j","shuffle","image-convert","","","f:image,svg:one>f:image:one","Convert"],
 ["podcast-episode","Podcast Episode Prep","Trim a recording to the useful section, then level it to a steady peak for publishing.","media","","r","","","","video,audio","f:video,audio:one>f:audio:one","","","","","extract-audio,normalize-audio"],

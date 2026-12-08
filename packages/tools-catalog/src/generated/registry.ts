@@ -533,6 +533,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pizza-dough/meta"),
     load: () => import("@liteutils/tools/pizza-dough"),
   },
+  "placeholder-image": {
+    meta: () => import("@liteutils/tools/placeholder-image/meta"),
+    load: () => import("@liteutils/tools/placeholder-image"),
+  },
   "pregnancy-due-date": {
     meta: () => import("@liteutils/tools/pregnancy-due-date/meta"),
     load: () => import("@liteutils/tools/pregnancy-due-date"),
