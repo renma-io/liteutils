@@ -152,6 +152,7 @@
 ["github-url-parser","GitHub URL Parser","Extract the owner, repository, ref, path and useful clone, raw and archive links from a GitHub URL.","developer","","","code","git-tools"],
 ["gitignore-generator","Gitignore Generator","Combine .gitignore templates for languages, frameworks, editors and operating systems with custom rules.","developer","","","code","git-tools"],
 ["glassmorphism-generator","Glassmorphism Generator","Build a frosted glass card with a tinted background, backdrop blur, border and soft shadow.","design","","","","css-generator","","","n>t:css"],
+["golden-ratio","Golden Ratio Calculator","Find the matching short side, long side or split of a golden rectangle from one measurement.","developer","","","ruler"],
 ["gradient-generator","Gradient Generator","Build linear, radial and conic CSS gradients from color stops, with a copy-ready background declaration.","design","","","","","","","n>t:css"],
 ["grayscale-image","Grayscale Image","Turn a colour photo into a clean greyscale image, with a mix slider for a softer wash.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["green-screen-remover","Green Screen Remover","Key out a green screen by colour, ignoring lighting changes, and download a transparent PNG.","images","","j","eye-off","remove-background","","","f:image,svg:one>f:image:one","Lift background"],

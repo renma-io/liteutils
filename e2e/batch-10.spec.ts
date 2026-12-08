@@ -14,6 +14,17 @@ const runJob = async (page: Page): Promise<void> => {
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
 }
 
+test("Golden Ratio Calculator solves from either side or the total", async ({ page }) => {
+  await page.goto("/tools/golden-ratio")
+  await computeReady(page)
+  await expect(metric(page)).toContainText("618.03")
+  await page.getByRole("textbox", { name: "Known measurement" }).fill("2000")
+  await expect(metric(page)).toContainText("1,236.07")
+  await page.getByRole("button", { name: "Total of both sides" }).click()
+  await expect(metric(page)).toContainText("1,236.07")
+  await expect(page.locator("[data-compute-result]")).toContainText("Short side")
+})
+
 test("Cron Expression Helper describes a schedule and the next runs", async ({ page }) => {
   await page.goto("/tools/cron-helper")
   await computeReady(page)

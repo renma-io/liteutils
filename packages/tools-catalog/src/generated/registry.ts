@@ -273,6 +273,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/git-tools/meta"),
     load: () => import("@liteutils/tools/git-tools"),
   },
+  "golden-ratio": {
+    meta: () => import("@liteutils/tools/golden-ratio/meta"),
+    load: () => import("@liteutils/tools/golden-ratio"),
+  },
   "gradient-generator": {
     meta: () => import("@liteutils/tools/gradient-generator/meta"),
     load: () => import("@liteutils/tools/gradient-generator"),
