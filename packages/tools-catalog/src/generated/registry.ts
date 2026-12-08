@@ -89,6 +89,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/case-converter/meta"),
     load: () => import("@liteutils/tools/case-converter"),
   },
+  "chmod-calculator": {
+    meta: () => import("@liteutils/tools/chmod-calculator/meta"),
+    load: () => import("@liteutils/tools/chmod-calculator"),
+  },
   "clamp-generator": {
     meta: () => import("@liteutils/tools/clamp-generator/meta"),
     load: () => import("@liteutils/tools/clamp-generator"),

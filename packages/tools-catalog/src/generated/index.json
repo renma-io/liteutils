@@ -52,6 +52,7 @@
 ["caption-formatter","Caption Formatter","Tidy a social caption: collapse stray spaces, fix punctuation spacing and keep its paragraphs.","social","","","type","social-text","","","t:text>t:text"],
 ["case-converter","Case Converter","Switch text between upper, lower, title, sentence, camel, snake, kebab and constant case.","text","","","type","","","","t:text,markdown>t:text","","","",1],
 ["character-counter","Character Counter","Count characters with and without spaces, plus words, lines and sentences in one pass.","text","","","type","text-analyzer","","","t:text,markdown>t:text"],
+["chmod-calculator","chmod Calculator","Convert between octal and symbolic Unix permissions, with read, write and execute broken out by class.","developer","","","key"],
 ["cidr-splitter","Subnet Splitter","Split an IPv4 or IPv6 CIDR block into smaller equal subnets, with the network and host range for each.","developer","","","link","network-tools","","","t:>t:text"],
 ["circle-crop","Circle Crop","Crop an image to a centred square and mask it into a transparent circle PNG.","images","","j","crop","image-transform","","","f:image,svg:many>f:image,zip:one","Transform"],
 ["clamp-generator","CSS clamp() Generator","Turn a minimum and maximum font size into a fluid CSS clamp() rule with the exact slope worked out.","developer","","","type","","","","n>t:css"],

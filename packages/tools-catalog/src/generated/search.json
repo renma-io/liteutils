@@ -52,6 +52,7 @@
 ["caption-formatter","caption formatter|format caption|social caption|clean up caption"],
 ["case-converter","uppercase|lowercase|title case|camelcase|snake case|case converter"],
 ["character-counter","character counter|character count|letters|count characters"],
+["chmod-calculator","chmod calculator|unix permissions|octal permissions|file mode|chmod 755"],
 ["cidr-splitter","subnet splitter|cidr split|split subnet|vlsm calculator"],
 ["circle-crop","circle crop|round crop|circular image|profile picture crop|transparent png"],
 ["clamp-generator","css clamp generator|fluid typography|clamp calculator|responsive font size|css clamp font"],
