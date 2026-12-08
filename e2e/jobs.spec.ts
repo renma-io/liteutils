@@ -1556,3 +1556,23 @@ test("pattern generator paints a deterministic PNG with no input file", async ({
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
   )
 })
+
+test("the image captioner draws a caption band and downloads a PNG", async ({ page }) => {
+  await page.goto("/tools/add-caption")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("Size: 640 × 420")
+  await jobTextField(page, "text").fill("Summer sale")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Added a caption to sample.png (640 × 420).",
+  )
+  await expect(page.getByTestId("job-result")).toContainText("captioned.png")
+  await expect(page.getByTestId("job-result")).toContainText("Nothing was uploaded.")
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="captioned.png"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
+})

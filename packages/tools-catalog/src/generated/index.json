@@ -1,4 +1,6 @@
 [
+["add-caption","Add Caption to Image","Put a readable caption band on a photo, with the position, colour and size you choose.","images","","j","type","image-caption","social","","f:image:one>f:image:one","Add text"],
+["add-text-to-image","Add Text to Image","Place custom text anywhere on a photo with a chosen colour, size and optional background band.","images","","j","type","image-caption","","","f:image:one>f:image:one","Add text"],
 ["age-calculator","Age Calculator","Find an exact age in years, months and days, with total days and a next-birthday countdown.","utilities","","","clock","","health","","","","","",1],
 ["amount-in-words","Amount in Words (Cheque Writer)","Write a cheque amount in words with a currency and a two-digit cents fraction.","utilities","","","hash","number-tools","business","","t:>t:text"],
 ["app-icon-generator","App Icon Generator","Create 180, 192, 512 and 1024 px app icons from a logo and download them in one ZIP.","images","","j","square","favicon-generator","developer","","f:image,svg:one>f:zip:one","Generate icons",0],
@@ -202,6 +204,7 @@
 ["markdown-preview","Markdown Preview","Render Markdown as a sanitized page preview with headings, lists, tables, quotes and fenced code.","text","","","eye","","","","t:text,markdown>t:html"],
 ["markdown-to-html","Markdown to HTML","Convert Markdown into a complete, sanitized HTML document with readable page styles and a chosen title.","text","","","code","","","","t:text,markdown>t:html"],
 ["markdown-toc","Markdown TOC Generator","Build a linked Markdown table of contents from headings, with GitHub-style slugs and duplicate suffixes.","text","","","","markdown-tools","","","t:markdown,text>t:markdown"],
+["meme-generator","Meme Generator","Turn a photo into a meme with top and bottom text, a heavy outline and an uppercase style.","images","","j","type","image-caption","social","","f:image:one>f:image:one","Add text"],
 ["mesh-gradient-generator","Mesh Gradient Generator","Blend four seeded color blobs into a smooth mesh gradient background at any canvas size.","images","","j","palette","pattern-generator","","","f:any:one>f:image:one","Generate image",0],
 ["metronome","Metronome","Render a click track at a chosen tempo, beats per bar and bar count, with an accented first beat.","utilities","","j","waveform","tone-generator","","","f:any:one>f:audio:one","Generate audio",0],
 ["morse-code","Morse Code Translator","Translate text to Morse code and decode dots and dashes back into capitalised text.","developer","","","code","encoding-converter","","","t:text>t:text"],

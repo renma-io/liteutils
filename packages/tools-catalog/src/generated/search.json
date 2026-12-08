@@ -1,4 +1,6 @@
 [
+["add-caption","add caption to image|caption photo|text band on image|photo caption|image text overlay"],
+["add-text-to-image","add text to image|text on photo|write on image|photo text editor|overlay text"],
 ["age-calculator","age calculator|birthday calculator|age in days|date of birth|next birthday"],
 ["amount-in-words","amount in words|cheque writer|number to words for cheque|dollars and cents in words"],
 ["app-icon-generator","app icon generator|android icon|ios app icon|launcher icon|1024 icon"],
@@ -202,6 +204,7 @@
 ["markdown-preview","markdown preview|markdown viewer|render markdown|md preview|sanitized html"],
 ["markdown-to-html","markdown to html|markdown converter|md to html|html document|markdown export"],
 ["markdown-toc","markdown toc|table of contents|markdown headings|generate toc"],
+["meme-generator","meme generator|make a meme|meme text|top bottom text|image macro"],
 ["mesh-gradient-generator","mesh gradient|gradient generator|color blob background|mesh background"],
 ["metronome","metronome|click track|bpm click|practice tempo|drum metronome"],
 ["morse-code","morse code translator|morse encoder|morse decoder|dots and dashes|sos morse"],

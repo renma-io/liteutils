@@ -241,6 +241,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/http-client/meta"),
     load: () => import("@liteutils/tools/http-client"),
   },
+  "image-caption": {
+    meta: () => import("@liteutils/tools/image-caption/meta"),
+    load: () => import("@liteutils/tools/image-caption"),
+  },
   "image-compare": {
     meta: () => import("@liteutils/tools/image-compare/meta"),
     load: () => import("@liteutils/tools/image-compare"),
