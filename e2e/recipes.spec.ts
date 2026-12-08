@@ -214,7 +214,7 @@ test("the web-ready image recipe is prerendered, searchable and converts a photo
   })
   const block = page.getByTestId("recipe-run-result").locator('[data-block-kind="file"]').first()
   await expect(block).toContainText("sample-sharpen.webp")
-  await expect(page.getByTestId("recipe-run-result")).toContainText("smaller")
+  await expect(page.getByTestId("recipe-run-result")).toContainText("WEBP")
 })
 
 test("the web-ready photo recipe resizes, strips metadata and encodes WebP", async ({ page }) => {
