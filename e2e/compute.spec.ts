@@ -2247,3 +2247,26 @@ test("the JavaScript playground runs inline code but still blocks eval", async (
   await expect(frame.locator("#__liteutils_console")).toContainText("EvalError")
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("the mock CSV generator follows the row count and seed", async ({ page, request }) => {
+  const response = await request.get("/tools/mock-csv")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("data-compute-result")
+  expect(html).toContain("Hedy Allen")
+
+  await page.goto("/tools/mock-csv")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("Mock CSV Generator")
+  const result = page.locator("[data-compute-result]")
+  await expect(result).toContainText("11 lines")
+  const codeLines = result.locator(".result-code-text")
+  await expect(codeLines.first()).toHaveText("id,name,email,company,city,country,joined")
+  const firstRow = await codeLines.nth(1).innerText()
+
+  await page.getByRole("textbox", { name: "Rows" }).fill("3")
+  await expect(result).toContainText("4 lines")
+  await page.getByRole("textbox", { name: "Seed" }).fill("another-seed")
+  await expect(codeLines.nth(1)).not.toHaveText(firstRow)
+  expect(await pipelineActivations(page)).toBe(0)
+})

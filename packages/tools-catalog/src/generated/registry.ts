@@ -357,6 +357,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/markdown-tools/meta"),
     load: () => import("@liteutils/tools/markdown-tools"),
   },
+  "mock-data": {
+    meta: () => import("@liteutils/tools/mock-data/meta"),
+    load: () => import("@liteutils/tools/mock-data"),
+  },
   "mute-video": {
     meta: () => import("@liteutils/tools/mute-video/meta"),
     load: () => import("@liteutils/tools/mute-video"),
