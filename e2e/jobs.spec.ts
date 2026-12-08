@@ -1595,3 +1595,17 @@ test("the image combiner stitches two samples side by side", async ({ page }) =>
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
 })
+
+test("the SSH key generator creates an OpenSSH pair with no input file", async ({ page }) => {
+  await page.goto("/tools/ssh-key-generator")
+  await expect(page.getByTestId("job-header-run")).toBeEnabled()
+  await page.getByTestId("job-header-run").click()
+
+  const result = page.getByTestId("job-result")
+  await expect(result).toBeVisible({ timeout: 60_000 })
+  await expect(result).toContainText("BEGIN OPENSSH PRIVATE KEY")
+  await expect(result).toContainText("ssh-ed25519 ")
+  await expect(result).toContainText("SHA256:")
+  await expect(result).toContainText("The private key is not encrypted.")
+  expect(await workerStarts(page), "key generation must run in a pooled worker").toBeGreaterThan(0)
+})
