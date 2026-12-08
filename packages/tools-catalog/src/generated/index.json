@@ -155,6 +155,7 @@
 ["httpie-generator","HTTPie Command Generator","Generate a safely quoted HTTPie command with headers, body and Basic or Bearer auth.","developer","","","code","http-client"],
 ["hue-shift","Hue Shift","Rotate every hue and tune saturation in one pass, then download the recoloured image.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["image-border","Add Border & Frame","Add a solid border frame around one or many images and keep transparency inside a PNG.","images","","j","crop","image-transform","","","f:image,svg:many>f:image,zip:one","Transform"],
+["image-color-blindness","Image Color Blindness Check","Check the colours sampled from an image against four color-vision deficiencies.","images","","","eye","color-blindness-simulator","","","t:text>t:text"],
 ["image-combine","Image Combiner","Combine two or more images side by side or stacked, with a background, gap and margin you control.","images","","j","layers","","","","f:image:many>f:image:one","Combine",2],
 ["image-compare","Image Compare","Compare two images side by side or as an amplified difference image.","images","","j","diff","","","","f:image,svg:many>f:image:one","Compare"],
 ["image-compress","Image Compressor","Shrink PNG, JPEG or WebP images and see exactly how many bytes you saved.","images","","j","compress","","","","f:image,svg:one>f:image:one","Compress"],

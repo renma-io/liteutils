@@ -11,6 +11,27 @@ const errorTitle = (result: ReturnType<typeof computeWith>): string => {
 }
 
 describe("color-blindness-simulator", () => {
+  it("lists the original page and the image-palette check", () => {
+    expect(meta.presets.map((preset) => [preset.slug, preset.name, preset.category])).toEqual([
+      ["color-blindness-simulator", "Color Blindness Simulator", "design"],
+      ["image-color-blindness", "Image Color Blindness Check", "images"],
+    ])
+    const image = meta.presets[1]
+    expect(image).not.toHaveProperty("alsoIn")
+    expect(image?.description.length).toBeGreaterThanOrEqual(20)
+    expect(image?.description.length).toBeLessThanOrEqual(120)
+    expect(image?.keywords.length).toBeGreaterThanOrEqual(3)
+    expect(image?.copy.faq.length).toBeGreaterThanOrEqual(1)
+    expect(image?.copy.howTo?.length ?? 0).toBeGreaterThanOrEqual(2)
+    expect(image?.defaults).toEqual({ simulation: "all" })
+  })
+
+  it("runs every preset's defaults through all four types", () => {
+    const results = runPresetDefaults(definition)
+    expect(results).toHaveLength(2)
+    for (const result of results) expect(result.primaryText).toContain("Color blind preview")
+  })
+
   it("previews the default palette through all four types", () => {
     const result = runPresetDefaults(definition)[0]
     if (result === undefined) throw new Error("the preset produced no result")

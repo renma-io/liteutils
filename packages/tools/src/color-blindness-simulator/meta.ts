@@ -26,23 +26,20 @@ export const meta = defineMeta({
       acceptFiles: [".txt", ".css"],
       hint: "One colour per line, or comma separated. HEX, RGB, HSL, HSV and OKLCH are accepted.",
     }),
-    simulation: F.choice(
-      "Preview",
-      "all",
-      [
-        ["all", "All four types"],
-        ["protanopia", "Protanopia"],
-        ["deuteranopia", "Deuteranopia"],
-        ["tritanopia", "Tritanopia"],
-        ["achromatopsia", "Achromatopsia"],
-      ],
-    ),
+    simulation: F.choice("Preview", "all", [
+      ["all", "All four types"],
+      ["protanopia", "Protanopia"],
+      ["deuteranopia", "Deuteranopia"],
+      ["tritanopia", "Tritanopia"],
+      ["achromatopsia", "Achromatopsia"],
+    ]),
   },
   presets: [
     {
       slug: "color-blindness-simulator",
       name: "Color Blindness Simulator",
-      description: "Preview colours through protanopia, deuteranopia, tritanopia and achromatopsia.",
+      description:
+        "Preview colours through protanopia, deuteranopia, tritanopia and achromatopsia.",
       category: "design",
       alsoIn: ["health"],
       keywords: [
@@ -67,6 +64,39 @@ export const meta = defineMeta({
           {
             q: "Should colour alone carry meaning?",
             a: "No. Pair colour with text, icons or labels; this page helps you spot combinations that would otherwise merge.",
+          },
+        ],
+      },
+    },
+    {
+      slug: "image-color-blindness",
+      name: "Image Color Blindness Check",
+      description:
+        "Check the colours sampled from an image against four color-vision deficiencies.",
+      category: "images",
+      keywords: [
+        "image color blindness",
+        "color blind check",
+        "image accessibility",
+        "deuteranopia image",
+        "protanopia palette",
+      ],
+      defaults: { simulation: "all" },
+      copy: {
+        example: "a poster palette → #E76F51, #2A9D8F → protanopia and deuteranopia values",
+        howTo: [
+          "Run Color Extractor on the image, or paste its hex colours here",
+          "Choose all four deficiencies or a single one",
+          "Copy the simulated values and replace pairs that merge",
+        ],
+        faq: [
+          {
+            q: "Does this page read the image file?",
+            a: "No. It transforms the colour list; the image itself never leaves your browser. Use Color Extractor first to pull the image's hex values in one local pass, then this page checks that palette.",
+          },
+          {
+            q: "Is this a medical diagnosis?",
+            a: "No. The simulation applies a linear-RGB matrix approximation. Treat it as a design check and pair colour with text, icons or labels so meaning never depends on hue alone.",
           },
         ],
       },
