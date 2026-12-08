@@ -164,6 +164,8 @@
 ["image-flip","Image Flipper","Flip an image horizontally or vertically, or mirror it both ways, and download a PNG.","images","","j","crop","image-transform","","","f:image,svg:many>f:image,zip:one","Transform"],
 ["image-metadata","Image Metadata","Inspect camera, date, orientation, GPS and PNG text metadata from a photo as JSON.","images","","j","eye","","security","","f:image:one>t:json","Inspect"],
 ["image-palette","Palette from Image","Pull up to six dominant colors from a photo and copy the CSS.","images","","j","palette","","design","","f:image,svg:one>t:css","Pull palette"],
+["image-pixelate","Pixelate","Pixelate a chosen area of a photo or screenshot with an adjustable block size and download it as PNG.","images","","w","shield","image-redact","","image,svg","-"],
+["image-redact","Blur & Redact","Draw blur, solid or pixelated boxes over private details and export a clean PNG without uploading the image.","images","","w","shield","","security","image,svg","-"],
 ["image-resize","Image Resizer","Resize by pixels or percentage with the aspect ratio locked.","images","","j","resize","","","","f:image,svg:many>f:image:many","Resize","","",1],
 ["image-rotate","Image Rotator","Rotate a photo by any angle or flip it horizontally and vertically.","images","","j","rotate","","","","f:image,svg:one>f:image:one","Rotate"],
 ["image-to-base64","Image to Base64","Encode an image as a Base64 data URI plus a plain text copy.","images","","j","code","","developer","","f:image,svg:one>t:text","Encode"],

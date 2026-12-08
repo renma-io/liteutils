@@ -164,6 +164,8 @@
 ["image-flip","flip image|mirror image|horizontal flip|vertical flip|reverse photo"],
 ["image-metadata","image metadata|photo metadata viewer|exif inspector|gps in photo|png text chunks"],
 ["image-palette","image palette|color extractor|palette from photo|css colors"],
+["image-pixelate","pixelate image|pixelate photo|mosaic effect|censor pixels|blocky redaction"],
+["image-redact","blur image|redact image|hide private details|censor photo|pixelate face"],
 ["image-resize","resize image|image resizer|scale image|change image size"],
 ["image-rotate","rotate image|flip image|straighten photo|image rotation"],
 ["image-to-base64","image to base64|base64 image|data uri|encode image"],

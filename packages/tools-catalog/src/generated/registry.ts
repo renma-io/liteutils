@@ -293,6 +293,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/image-palette/meta"),
     load: () => import("@liteutils/tools/image-palette"),
   },
+  "image-redact": {
+    meta: () => import("@liteutils/tools/image-redact/meta"),
+    load: () => import("@liteutils/tools/image-redact"),
+  },
   "image-resize": {
     meta: () => import("@liteutils/tools/image-resize/meta"),
     load: () => import("@liteutils/tools/image-resize"),
