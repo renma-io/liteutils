@@ -537,6 +537,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/regex-tester/meta"),
     load: () => import("@liteutils/tools/regex-tester"),
   },
+  "regex-tools": {
+    meta: () => import("@liteutils/tools/regex-tools/meta"),
+    load: () => import("@liteutils/tools/regex-tools"),
+  },
   "remove-background": {
     meta: () => import("@liteutils/tools/remove-background/meta"),
     load: () => import("@liteutils/tools/remove-background"),
