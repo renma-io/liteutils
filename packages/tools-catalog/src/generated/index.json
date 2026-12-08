@@ -353,6 +353,7 @@
 ["sleep-calculator","Sleep Calculator","Find bedtimes from a wake time or wake times from a bedtime across 90-minute sleep cycles with a 15-minute buffer.","health","","","moon","","utilities"],
 ["slug-generator","Slug Generator","Turn a title or phrase into a clean URL slug, folding accents and choosing a hyphen or underscore.","developer","","","link","","","","t:text,markdown>t:text"],
 ["small-caps-text","Small Caps Text","Render text in small capital letters that look understated in headings and captions.","text","","","type","fancy-text","social","","t:text>t:text"],
+["social-card","Social Card","Turn one photo into a share-ready 1200 × 630 card, resize it for the feed and save a compact WebP.","social","","r","share","","","image,svg","f:image,svg:one>f:image:one","","","","","social-image-maker,image-resize,image-compress"],
 ["social-character-counter","Social Character Counter","Count characters, words, hashtags and mentions against the limit of a social network.","social","","","type","social-text","","","t:text>t:text"],
 ["social-image-maker","Social Image Maker","Build a social image at any size with wrapped text, a gradient or solid background and an optional photo.","social","","j","share","","","","f:image,svg:one>f:image:one","Generate image",0],
 ["solarize-image","Solarize","Invert only the bright parts of a photo for a surreal solarised poster effect.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],

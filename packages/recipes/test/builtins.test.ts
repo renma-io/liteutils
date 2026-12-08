@@ -3,7 +3,7 @@ import { BUILTIN_RECIPES, BUILTIN_RECIPE_SLUGS, getBuiltinRecipe } from "../src/
 
 describe("built-in recipes", () => {
   it("has one uniquely addressable definition per public recipe", () => {
-    expect(BUILTIN_RECIPES).toHaveLength(17)
+    expect(BUILTIN_RECIPES).toHaveLength(18)
     expect(new Set(BUILTIN_RECIPE_SLUGS).size).toBe(BUILTIN_RECIPES.length)
     for (const recipe of BUILTIN_RECIPES) {
       expect(getBuiltinRecipe(recipe.slug)).toBe(recipe)
@@ -77,6 +77,39 @@ describe("built-in recipes", () => {
     ])
     expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
     expect(recipe?.output).toEqual({ naming: "{name}.json" })
+    expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
+    expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it("chains the social card through generation, resize and WebP compression", () => {
+    const recipe = getBuiltinRecipe("social-card")
+    expect(recipe).toBeDefined()
+    expect(recipe?.name).toBe("Social Card")
+    expect(recipe?.category).toBe("social")
+    expect(recipe?.steps).toEqual([
+      {
+        tool: "social-image-maker",
+        values: expect.objectContaining({ width: 1200, height: 630 }),
+      },
+      {
+        tool: "image-resize",
+        mode: "each",
+        values: {
+          mode: "pixels",
+          width: 1080,
+          height: 1080,
+          percent: 50,
+          lockAspect: true,
+        },
+      },
+      {
+        tool: "image-compress",
+        mode: "each",
+        values: { format: "webp", quality: 82 },
+      },
+    ])
+    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
+    expect(recipe?.output).toEqual({ naming: "{name}.webp" })
     expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
     expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
   })

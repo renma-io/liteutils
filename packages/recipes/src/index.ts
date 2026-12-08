@@ -11,6 +11,7 @@ import privatePhotoPack from "./private-photo-pack.ts"
 import publishReadyScreenshot from "./publish-ready-screenshot.ts"
 import redactAndFlatten from "./redact-and-flatten.ts"
 import redactAndTidy from "./redact-and-tidy.ts"
+import socialCard from "./social-card.ts"
 import titleWorkshop from "./title-workshop.ts"
 import watermarkedPdf from "./watermarked-pdf.ts"
 import webReadyImage from "./web-ready-image.ts"
@@ -38,6 +39,7 @@ export const BUILTIN_RECIPES: ReadonlyArray<BuiltinRecipeDefinition> = [
   privatePhotoPack,
   photoAlbumPdf,
   watermarkedPdf,
+  socialCard,
   pdfPrintPack,
 ]
 
