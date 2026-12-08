@@ -465,6 +465,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pattern-generator/meta"),
     load: () => import("@liteutils/tools/pattern-generator"),
   },
+  "pdf-annotate": {
+    meta: () => import("@liteutils/tools/pdf-annotate/meta"),
+    load: () => import("@liteutils/tools/pdf-annotate"),
+  },
   "pdf-attachments": {
     meta: () => import("@liteutils/tools/pdf-attachments/meta"),
     load: () => import("@liteutils/tools/pdf-attachments"),

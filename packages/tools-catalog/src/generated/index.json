@@ -266,6 +266,7 @@
 ["password-generator","Password Generator","Generate a strong random password with selectable character sets and an entropy estimate.","security","","","key","","","","","","","",1],
 ["pattern-generator","Pattern Generator","Generate a dots, stripes or grid pattern in three colors for backgrounds, swatches and mockups.","images","","j","palette","","","","f:any:one>f:image:one","Generate image",0],
 ["pdf-add-date","Add Date to PDF","Stamp today's date, or a fixed date, on every page of a PDF in a corner you choose.","pdf","","j","stamp","pdf-stamp","","","f:pdf:one>f:pdf:one","Stamp"],
+["pdf-annotate","PDF Annotator","Stamp a wrapped text note on selected PDF pages, at a corner or the centre, and save a copy.","pdf","","j","pen","","","","f:pdf:one>f:pdf:one","Add note"],
 ["pdf-attachments","PDF Attachment Extractor","Extract files embedded in a PDF, keep safe original names and MIME types, and collect several files in one ZIP.","pdf","","j","archive","","","","f:pdf:one>f:any,zip:one","Extract"],
 ["pdf-bates","Bates Numbering","Add sequential Bates numbers to every PDF page with a prefix, start value and zero padding.","pdf","","j","stamp","pdf-stamp","","","f:pdf:one>f:pdf:one","Stamp"],
 ["pdf-booklet","PDF Booklet Maker","Impose a PDF as a saddle-stitch booklet with two pages per landscape sheet.","pdf","","j","layers","pdf-layout","","","f:pdf:many>f:pdf:one","Arrange"],

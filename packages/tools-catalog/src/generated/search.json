@@ -266,6 +266,7 @@
 ["password-generator","password generator|strong password|random password|entropy|security"],
 ["pattern-generator","pattern generator|dot pattern|stripe pattern|grid background"],
 ["pdf-add-date","add date to pdf|date stamp pdf|pdf date|timestamp pdf|pdf footer date"],
+["pdf-annotate","annotate pdf|add note to pdf|pdf text note|stamp note on pdf|pdf comment"],
 ["pdf-attachments","pdf attachments|extract pdf attachments|embedded files|pdf portfolio|pdf attachments zip"],
 ["pdf-bates","bates numbering|bates stamp|legal numbering|pdf exhibit numbers|sequential pdf numbers"],
 ["pdf-booklet","pdf booklet|booklet maker|saddle stitch|impose pdf|print booklet"],
