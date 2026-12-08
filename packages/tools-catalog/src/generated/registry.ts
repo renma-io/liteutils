@@ -681,6 +681,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/text-redactor/meta"),
     load: () => import("@liteutils/tools/text-redactor"),
   },
+  "text-repeats": {
+    meta: () => import("@liteutils/tools/text-repeats/meta"),
+    load: () => import("@liteutils/tools/text-repeats"),
+  },
   "text-to-pdf": {
     meta: () => import("@liteutils/tools/text-to-pdf/meta"),
     load: () => import("@liteutils/tools/text-to-pdf"),
