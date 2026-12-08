@@ -18,6 +18,7 @@ type PaletteValues = ValuesOf<typeof meta.fields>
 export interface PaletteSwatch {
   readonly hex: string
   readonly rgb: string
+  readonly hsl: string
   readonly share: number
   readonly count: number
   readonly variable: string
@@ -35,6 +36,26 @@ const hexOf = (red: number, green: number, blue: number): string =>
     .map((channel) => channel.toString(16).padStart(2, "0"))
     .join("")
     .toUpperCase()}`
+
+/** The swatch values designers paste into a design token file. */
+export const hslOf = (red: number, green: number, blue: number): string => {
+  const r = red / 255
+  const g = green / 255
+  const b = blue / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const lightness = (max + min) / 2
+  if (max === min) return `hsl(0, 0%, ${Math.round(lightness * 100)}%)`
+  const delta = max - min
+  const saturation = lightness > 0.5 ? delta / (2 - max - min) : delta / Math.max(0.0001, max + min)
+  let hue: number
+  if (max === r) hue = (g - b) / delta + (g < b ? 6 : 0)
+  else if (max === g) hue = (b - r) / delta + 2
+  else hue = (r - g) / delta + 4
+  return `hsl(${Math.round((hue / 6) * 360)}, ${Math.round(saturation * 100)}%, ${Math.round(
+    lightness * 100,
+  )}%)`
+}
 
 /**
  * The frozen bucket-and-threshold selection. Pixels below half alpha are
@@ -94,6 +115,7 @@ export const paletteFromPixels = (
   const swatches = selected.slice(0, limit).map((color, index) => ({
     hex: hexOf(color.r, color.g, color.b),
     rgb: `rgb(${color.r}, ${color.g}, ${color.b})`,
+    hsl: hslOf(color.r, color.g, color.b),
     share: (color.count / total) * 100,
     count: color.count,
     variable: `--palette-${index + 1}`,
@@ -140,6 +162,20 @@ const pullPalette = async (
           })),
         ),
         B.code("css", css, { fileName: "palette.css" }),
+        ...(input.values.include === "table"
+          ? [
+              B.table(
+                ["Color", "HEX", "RGB", "HSL", "Share"],
+                palette.swatches.map((swatch) => [
+                  swatch.variable.replace("--palette-", "Color "),
+                  swatch.hex,
+                  swatch.rgb,
+                  swatch.hsl,
+                  percentLabel(swatch.share),
+                ]),
+              ),
+            ]
+          : []),
       ],
       primaryText: css,
     }

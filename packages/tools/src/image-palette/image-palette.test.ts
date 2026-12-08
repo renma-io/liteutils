@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { decodeValues, type ValuesOf } from "@liteutils/toolkit"
-import definition, { paletteCss, paletteFromPixels } from "./index.ts"
+import definition, { hslOf, paletteCss, paletteFromPixels } from "./index.ts"
 import { meta } from "./meta.ts"
 
 type PaletteValues = ValuesOf<typeof meta.fields>
@@ -26,19 +26,36 @@ describe("image-palette", () => {
     })
     expect(meta.produces).toEqual({ type: "text", format: "css" })
     expect(meta.fields.colors).toMatchObject({ default: 6, min: 2, max: 6, step: 1 })
+    expect(meta.fields.include).toMatchObject({ type: "choice", default: "css" })
     expect(meta.sample).toBe("image")
     expect(meta.primaryAction).toBe("Pull palette")
+    expect(meta.presets.map((preset) => [preset.slug, preset.name, preset.category])).toEqual([
+      ["image-palette", "Palette from Image", "images"],
+      ["color-extractor", "Color Extractor", "images"],
+    ])
     expect(meta.presets[0]).toMatchObject({
       slug: "image-palette",
       name: "Palette from Image",
       category: "images",
       alsoIn: ["design"],
     })
+    expect(meta.presets[1]).toMatchObject({
+      alsoIn: ["design"],
+      defaults: { colors: 6, include: "table" },
+    })
+    for (const preset of meta.presets) {
+      expect(preset.description.length).toBeGreaterThanOrEqual(20)
+      expect(preset.description.length).toBeLessThanOrEqual(120)
+      expect(preset.keywords.length).toBeGreaterThanOrEqual(3)
+      expect(preset.copy.faq.length).toBeGreaterThanOrEqual(1)
+      expect(preset.copy.howTo?.length ?? 0).toBeGreaterThanOrEqual(2)
+    }
   })
 
-  it("decodes the preset defaults", () => {
-    expect(values()).toEqual({ colors: 6 })
-    expect(values({ colors: 2 })).toEqual({ colors: 2 })
+  it("decodes every preset's defaults", () => {
+    expect(values()).toEqual({ colors: 6, include: "css" })
+    expect(values({ colors: 2 })).toEqual({ colors: 2, include: "css" })
+    expect(values(meta.presets[1]?.defaults)).toEqual({ colors: 6, include: "table" })
   })
 
   it("counts colors by area and emits CSS-ready swatches", () => {
@@ -50,6 +67,7 @@ describe("image-palette", () => {
     expect(palette.swatches[0]).toMatchObject({
       hex: "#FF0000",
       rgb: "rgb(255, 0, 0)",
+      hsl: "hsl(0, 100%, 50%)",
       count: 2,
       variable: "--palette-1",
     })
@@ -57,12 +75,20 @@ describe("image-palette", () => {
     expect(palette.swatches[1]).toMatchObject({
       hex: "#0000FF",
       rgb: "rgb(0, 0, 255)",
+      hsl: "hsl(240, 100%, 50%)",
       count: 1,
       variable: "--palette-2",
     })
     expect(paletteCss(palette.swatches)).toBe(
       ":root {\n  --palette-1: #FF0000;\n  --palette-2: #0000FF;\n}",
     )
+  })
+
+  it("converts swatches to the HSL values shown in the extractor table", () => {
+    expect(hslOf(255, 255, 255)).toBe("hsl(0, 0%, 100%)")
+    expect(hslOf(0, 0, 0)).toBe("hsl(0, 0%, 0%)")
+    expect(hslOf(0, 128, 0)).toBe("hsl(120, 100%, 25%)")
+    expect(hslOf(42, 157, 143)).toBe("hsl(173, 58%, 39%)")
   })
 
   it("ignores transparent pixels and merges near-identical buckets", () => {
@@ -77,10 +103,11 @@ describe("image-palette", () => {
   it("maps every legacy option and clamps to 2–6", () => {
     const legacy = meta.legacyOptions
     if (legacy === undefined) throw new Error("image-palette must map legacy options")
-    expect(legacy({}, "image-palette")).toEqual({ colors: 6 })
-    expect(legacy({ colors: "3" }, "image-palette")).toEqual({ colors: 3 })
-    expect(legacy({ colors: "1" }, "image-palette")).toEqual({ colors: 2 })
-    expect(legacy({ colors: "99" }, "image-palette")).toEqual({ colors: 6 })
-    expect(legacy({ colors: "wide" }, "image-palette")).toEqual({ colors: 6 })
+    expect(legacy({}, "image-palette")).toEqual({ colors: 6, include: "css" })
+    expect(legacy({ colors: "3" }, "image-palette")).toEqual({ colors: 3, include: "css" })
+    expect(legacy({ colors: "1" }, "image-palette")).toEqual({ colors: 2, include: "css" })
+    expect(legacy({ colors: "99" }, "image-palette")).toEqual({ colors: 6, include: "css" })
+    expect(legacy({ colors: "wide" }, "image-palette")).toEqual({ colors: 6, include: "css" })
+    expect(legacy({ include: "table" }, "color-extractor")).toEqual({ colors: 6, include: "table" })
   })
 })

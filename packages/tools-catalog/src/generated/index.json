@@ -53,6 +53,7 @@
 ["code-point-converter","Text ⇄ Unicode Code Points","Write each Unicode character as its decimal code point, with emoji kept as one value.","developer","","","code","encoding-converter","","","t:text>t:text"],
 ["coffee-ratio","Coffee Ratio Calculator","Find the water or coffee weight for a brew ratio, with an optional water target and a cup-size guide.","kitchen","","","droplet"],
 ["color-blindness-simulator","Color Blindness Simulator","Preview colours through protanopia, deuteranopia, tritanopia and achromatopsia.","design","","","eye","","health","","t:text>t:text"],
+["color-extractor","Color Extractor","Extract the colors from an image as HEX, RGB and HSL values, with copy-ready CSS variables.","images","","j","palette","image-palette","design","","f:image,svg:one>t:css","Pull palette"],
 ["color-tools","Color Picker","Pick one color and read its HEX, RGB, HSL, HSV, OKLCH, alpha and CSS variables together.","design","","","","","developer","","","","","",1],
 ["colorize-image","Colorize Image","Tint a photo with one colour while keeping its original light, shadow and detail.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["compound-interest","Compound Interest","See savings grow year by year with regular deposits and any compounding schedule.","business","","","trending-up","","utilities","","","","","",1],

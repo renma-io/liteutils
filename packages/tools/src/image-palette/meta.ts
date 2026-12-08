@@ -8,6 +8,9 @@ const numberOption = (value: string | undefined, fallback: number): number => {
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
+const includeOption = (value: string | undefined): "css" | "table" =>
+  value === "table" ? "table" : "css"
+
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value))
 
@@ -27,6 +30,18 @@ export const meta = defineMeta({
       control: "slider",
       hint: "Up to six CSS-ready swatches.",
     }),
+    include: F.choice(
+      "Details",
+      "css",
+      [
+        ["css", "CSS variables"],
+        ["table", "CSS + value table"],
+      ],
+      {
+        control: "segmented",
+        hint: "The table adds each swatch's HEX, RGB, HSL and share of the image.",
+      },
+    ),
   },
   accepts: {
     tokens: ["image", "svg"],
@@ -65,8 +80,43 @@ export const meta = defineMeta({
         ],
       },
     },
+    {
+      slug: "color-extractor",
+      name: "Color Extractor",
+      description:
+        "Extract the colors from an image as HEX, RGB and HSL values, with copy-ready CSS variables.",
+      category: "images",
+      alsoIn: ["design"],
+      keywords: [
+        "color extractor",
+        "extract colors from image",
+        "image colors",
+        "hex rgb hsl",
+        "color palette",
+      ],
+      defaults: { colors: DEFAULT_COLORS, include: "table" },
+      copy: {
+        example: "beach.jpg → #0B3D5C, #E7D7B8, #F4A261 with RGB, HSL and area share",
+        howTo: [
+          "Drop the image you want to sample",
+          "Choose how many colors to extract",
+          "Copy the swatches, the value table or the CSS variables",
+        ],
+        faq: [
+          {
+            q: "What is the difference from Palette from Image?",
+            a: "Both sample the same dominant buckets. Color Extractor also lists each swatch as RGB and HSL with its share of the image, so a design handoff does not need a second conversion step.",
+          },
+          {
+            q: "Are transparent pixels counted?",
+            a: "No. Pixels below half alpha are ignored, so a cut-out logo reports the colours you can actually see.",
+          },
+        ],
+      },
+    },
   ],
   legacyOptions: (options, _legacySlug) => ({
     colors: Math.round(clamp(numberOption(options["colors"], DEFAULT_COLORS), 2, 6)),
+    include: includeOption(options["include"]),
   }),
 })
