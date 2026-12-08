@@ -30,7 +30,30 @@ describe("pdf-to-images", () => {
     })
     expect(meta.produces).toEqual({ type: "files", tokens: ["image"], arity: "many" })
     expect(meta.primaryAction).toBe("Render")
-    expect(meta.presets[0]?.slug).toBe("pdf-to-images")
+    expect(
+      meta.presets.map((preset) => [preset.slug, preset.name, preset.category, preset.alsoIn]),
+    ).toEqual([
+      ["pdf-to-images", "PDF to Images", "images", []],
+      ["pdf-to-jpg", "PDF to JPG", "pdf", []],
+      ["pdf-to-png", "PDF to PNG", "pdf", []],
+      ["pdf-to-webp", "PDF to WebP", "pdf", []],
+    ])
+    expect(meta.presets.find((preset) => preset.slug === "pdf-to-jpg")).toMatchObject({
+      locked: { format: "jpeg" },
+    })
+    expect(meta.presets.find((preset) => preset.slug === "pdf-to-png")).toMatchObject({
+      locked: { format: "png" },
+    })
+    expect(meta.presets.find((preset) => preset.slug === "pdf-to-webp")).toMatchObject({
+      locked: { format: "webp" },
+    })
+    for (const preset of meta.presets) {
+      expect(preset.keywords.length).toBeGreaterThanOrEqual(3)
+      expect(preset.copy.faq.length).toBeGreaterThanOrEqual(1)
+      expect(preset.copy.howTo?.length ?? 0).toBeGreaterThanOrEqual(2)
+      expect(preset.description.length).toBeGreaterThanOrEqual(20)
+      expect(preset.description.length).toBeLessThanOrEqual(120)
+    }
   })
 
   it("parses the frozen page list", () => {
@@ -70,6 +93,10 @@ describe("pdf-to-images", () => {
       prefix: "slide",
     })
     expect(legacy({ format: "webp", dpi: "10" }, "pdf-to-images")).toMatchObject({
+      format: "webp",
+      dpi: 36,
+    })
+    expect(legacy({ format: "avif", dpi: "10" }, "pdf-to-images")).toMatchObject({
       format: "png",
       dpi: 36,
     })

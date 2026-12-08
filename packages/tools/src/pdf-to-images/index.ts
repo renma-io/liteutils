@@ -12,6 +12,7 @@ import { meta } from "./meta.ts"
 
 const PNG_MIME = "image/png"
 const JPEG_MIME = "image/jpeg"
+const WEBP_MIME = "image/webp"
 
 /** Renders selected pages through pdf.js and encodes each canvas in turn. */
 export default defineJob(meta, {
@@ -21,7 +22,8 @@ export default defineJob(meta, {
     const source = input.files[0]
     if (source === undefined) throw new Error("Stage a PDF to render.")
     const file = requirePdfFile(source)
-    const format = input.values.format === "jpeg" ? "jpeg" : "png"
+    const format =
+      input.values.format === "jpeg" || input.values.format === "webp" ? input.values.format : "png"
     const dpi = input.values.dpi
     const quality = input.values.quality / 100
     const prefix =
@@ -37,8 +39,8 @@ export default defineJob(meta, {
       }
       const digits = Math.max(2, String(opened.document.numPages).length)
       const base = baseName(file.name) || "document"
-      const mime = format === "jpeg" ? JPEG_MIME : PNG_MIME
-      const extension = format === "jpeg" ? "jpg" : "png"
+      const mime = format === "jpeg" ? JPEG_MIME : format === "webp" ? WEBP_MIME : PNG_MIME
+      const extension = format === "jpeg" ? "jpg" : format === "webp" ? "webp" : "png"
       const files: File[] = []
       let totalBytes = 0
       for (const [index, page] of pages.entries()) {
@@ -48,11 +50,7 @@ export default defineJob(meta, {
           `Rendering page ${page + 1} of ${opened.document.numPages}`,
         )
         const rendered = await renderPdfPage(opened.document, page + 1, dpi)
-        const blob = await canvasBlob(
-          rendered.canvas,
-          mime,
-          format === "jpeg" ? quality : undefined,
-        )
+        const blob = await canvasBlob(rendered.canvas, mime, format === "png" ? undefined : quality)
         if (blob.type.length > 0 && blob.type !== mime) {
           throw new Error(`This browser encoded ${mime} as ${blob.type}. Try PNG instead.`)
         }

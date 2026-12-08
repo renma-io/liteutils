@@ -1291,6 +1291,26 @@ test("pdf to images renders the sample and downloads a page PNG", async ({ page 
   )
 })
 
+test("pdf to JPG renders the sample as JPEG pages", async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto("/tools/pdf-to-jpg")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("Pages: 3")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 150_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Rendered 3 pages from sample.pdf at 150 DPI as JPEG.",
+  )
+  await expect(page.getByTestId("job-result")).toContainText("sample-page-01.jpg")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="sample-page-01.jpg"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]))
+})
+
 test("pdf compare builds a summary report and downloads it", async ({ page }) => {
   test.setTimeout(180_000)
   await page.goto("/tools/pdf-compare")
