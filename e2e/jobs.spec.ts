@@ -1576,3 +1576,22 @@ test("the image captioner draws a caption band and downloads a PNG", async ({ pa
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
 })
+
+test("the image combiner stitches two samples side by side", async ({ page }) => {
+  await page.goto("/tools/image-combine")
+  await sample(page)
+  await dropSecondPng(page, "second.png")
+  await expect(page.getByTestId("job-file")).toHaveCount(2)
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Combined 2 images side by side into 641 × 420 px.",
+  )
+  await expect(page.getByTestId("job-result")).toContainText("combined.png")
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="combined.png"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
+})
