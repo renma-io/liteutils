@@ -25,7 +25,7 @@ const codeOf = (blocks: ReadonlyArray<{ readonly kind: string }>): CodeBlock => 
 describe("regex-tester", () => {
   it("every preset produces an answer from its defaults", () => {
     const results = runPresetDefaults(definition)
-    expect(results).toHaveLength(1)
+    expect(results).toHaveLength(2)
     const result = results[0]
     if (result === undefined) throw new Error("the preset produced no result")
 
@@ -50,6 +50,44 @@ describe("regex-tester", () => {
       code: "Built in [2024], shipped in [2026]. The [2025] draft stayed local.",
       fileName: "replaced.txt",
     })
+  })
+
+  it("ships the Regex Patterns library with an email starter and no rewrite", () => {
+    const preset = meta.presets.find((candidate) => candidate.slug === "regex-library")
+    expect(preset).toMatchObject({
+      name: "Regex Patterns",
+      category: "developer",
+      defaults: { library: "email", replacement: "" },
+    })
+    expect(preset?.description.length).toBeGreaterThanOrEqual(20)
+    expect(preset?.description.length).toBeLessThanOrEqual(120)
+    expect(preset?.keywords.length).toBeGreaterThanOrEqual(3)
+    expect(preset?.copy.faq.length).toBeGreaterThanOrEqual(1)
+    expect(preset?.copy.howTo).toHaveLength(3)
+
+    const results = runPresetDefaults(definition)
+    const library = results[1]
+    if (library === undefined) throw new Error("the library preset produced no result")
+    expect(library.primaryText).toContain("ada@example.com")
+    expect(library.primaryText).toContain("support@liteutils.site")
+    expect(metricOf(library.blocks).value).toBe("2")
+    expect(tableOf(library.blocks).rows.map((row) => row[3])).toEqual([
+      '"ada@example.com"',
+      '"support@liteutils.site"',
+    ])
+    expect(library.blocks.some((block) => block.kind === "code")).toBe(false)
+  })
+
+  it("switches to another library pattern and ignores the custom fields", () => {
+    const result = computeWith(definition, {
+      library: "url",
+      text: "See https://example.com/a and http://example.org/b.",
+      pattern: "never-used",
+      flags: "g",
+      replacement: "",
+    })
+    expect(metricOf(result.blocks).value).toBe("2")
+    expect(result.primaryText).toContain("https://example.com/a")
   })
 
   it("shows capture groups and supports group references in the replacement", () => {

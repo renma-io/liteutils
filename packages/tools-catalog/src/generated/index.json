@@ -375,6 +375,7 @@
 ["redact-and-flatten","Redact and Flatten a PDF","Find text in a PDF, burn it out for good, then flatten the pages so the words are gone.","pdf","","r","eye-off","","","pdf","f:pdf:one>f:pdf:one","","","","","pdf-redact,pdf-flatten"],
 ["redact-and-tidy","Redact and Tidy Text","Mask emails, phone numbers, card numbers and names, then clean up the spacing.","security","","r","eye-off","","","text,markdown","t:text,markdown>t:text","","","","","text-redactor,text-cleaner"],
 ["regex-escape","Regex Escape","Escape literal text so it can be pasted safely into a JavaScript regular expression.","developer","","","search","regex-tools","","","t:text,markdown,json,csv>t:text"],
+["regex-library","Regex Patterns","Pick a ready-made pattern for emails, URLs, phone numbers, dates or IDs and test it on your text.","developer","","","search","regex-tester","","","t:text,markdown,json,csv>t:text"],
 ["regex-match-extractor","Regex Match Extractor","List every match and capture group a JavaScript regular expression finds in your text.","developer","","","search","regex-tools","","","t:text,markdown,json,csv>t:text"],
 ["regex-splitter","Regex Splitter","Split text on a JavaScript regular expression and keep the pieces in order.","developer","","","search","regex-tools","","","t:text,markdown,json,csv>t:text"],
 ["regex-tester","Regex Tester","Test a JavaScript regular expression, inspect every match and capture group, and preview a replacement.","developer","","","search","","","","t:text,markdown,json,csv>t:text"],

@@ -1,5 +1,5 @@
 import { B, defineCompute } from "@liteutils/toolkit"
-import { meta } from "./meta.ts"
+import { REGEX_LIBRARY, meta } from "./meta.ts"
 
 const ALLOWED_FLAGS = "dgimsuvy"
 
@@ -56,7 +56,10 @@ const groupsOf = (entry: RegExpExecArray): string => {
 
 export default defineCompute(meta, {
   compute: (values) => {
-    const parsed = regexFrom(values.pattern, values.flags)
+    const selected = values.library === "custom" ? undefined : REGEX_LIBRARY[values.library]
+    const pattern = selected?.pattern ?? values.pattern
+    const flags = selected?.flags ?? values.flags
+    const parsed = regexFrom(pattern, flags)
     if (!parsed.ok) {
       return {
         blocks: [
@@ -91,7 +94,7 @@ export default defineCompute(meta, {
     })
     const blocks = [
       B.metric("Matches", String(matches.length), {
-        caption: `/${values.pattern}/${regex.flags} in ${values.text.length} characters`,
+        caption: `/${pattern}/${regex.flags} in ${values.text.length} characters`,
       }),
       ...(matches.length === 0
         ? [B.notice("info", "No matches.", "Try a simpler pattern or check the flags.")]

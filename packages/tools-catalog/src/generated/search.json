@@ -375,6 +375,7 @@
 ["redact-and-flatten","redact pdf locally|flatten pdf after redaction|remove pdf text"],
 ["redact-and-tidy","redact text|remove personal data|clean pasted text"],
 ["regex-escape","regex escape|escape regex|literal string regex|regex special characters"],
+["regex-library","regex patterns|email regex|url regex|phone regex|common regex"],
 ["regex-match-extractor","regex match extractor|extract regex matches|capture groups|find all matches"],
 ["regex-splitter","regex splitter|split regex|delimiter pattern|split text"],
 ["regex-tester","regex tester|regular expression|capture groups|pattern match|regex replace"],
