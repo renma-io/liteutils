@@ -48,6 +48,13 @@ export const meta = defineMeta({
       control: "slider",
       hint: "Lower quality makes a smaller file. PNG ignores this slider.",
     }),
+    maxSide: F.number("Maximum side", 0, {
+      min: 0,
+      max: 12_000,
+      step: 1,
+      unit: "px",
+      hint: "0 keeps the original size; otherwise the longer side is scaled down to this limit.",
+    }),
   },
   accepts: {
     tokens: ["image", "svg"],
@@ -85,9 +92,44 @@ export const meta = defineMeta({
         ],
       },
     },
+    {
+      slug: "image-optimizer",
+      name: "Image Optimizer",
+      description:
+        "Scale an image down to a maximum side, then encode a compact WebP at the quality you pick.",
+      category: "images",
+      keywords: [
+        "image optimizer",
+        "optimize image",
+        "webp compressor",
+        "resize and compress",
+        "max image width",
+      ],
+      defaults: { format: "webp", quality: 80, maxSide: 2560 },
+      locked: { format: "webp" },
+      copy: {
+        example: "a 6000 × 4000 photo at 2560 px and 80% → a much smaller WebP",
+        howTo: [
+          "Drop the image you want to optimise",
+          "Set the maximum long side and the WebP quality",
+          "Optimise, then compare the before and after sizes",
+        ],
+        faq: [
+          {
+            q: "Why does the format field disappear?",
+            a: "This preset always writes WebP, so the encoder is fixed. Use Image Compressor when you need PNG or JPEG instead.",
+          },
+          {
+            q: "What does a maximum side of 0 mean?",
+            a: "It keeps the original dimensions and only re-encodes. The preset starts at 2560 px, which is a practical long side for a web hero image.",
+          },
+        ],
+      },
+    },
   ],
   legacyOptions: (options, _legacySlug) => ({
     format: formatOption(options["format"], DEFAULT_FORMAT),
     quality: clamp(numberOption(options["quality"], DEFAULT_QUALITY), 10, 100),
+    maxSide: clamp(Math.round(numberOption(options["maxSide"], 0)), 0, 12_000),
   }),
 })

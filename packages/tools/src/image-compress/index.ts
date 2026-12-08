@@ -28,6 +28,22 @@ export const compressionChangeLabel = (sourceBytes: number, outputBytes: number)
 /** Whole-percent slider value → canvas quality fraction. */
 export const compressionQuality = (quality: number): number => clamp(quality, 1, 100) / 100
 
+/** Longest-side cap; 0 keeps the source dimensions. */
+export const optimizedSize = (
+  width: number,
+  height: number,
+  maxSide: number,
+): { readonly width: number; readonly height: number } => {
+  const side = Math.round(maxSide)
+  const longest = Math.max(width, height)
+  if (side <= 0 || longest <= side) return { width, height }
+  const scale = side / longest
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  }
+}
+
 const compress = async (
   input: { readonly files: ReadonlyArray<File>; readonly values: CompressValues },
   progress: (pct: number, stage: string) => void,
@@ -44,10 +60,11 @@ const compress = async (
   try {
     abortIfNeeded(signal)
     progress(45, "Encoding image")
+    const target = optimizedSize(decoded.width, decoded.height, input.values.maxSide)
     const canvas = canvasFromImage(
       decoded,
-      decoded.width,
-      decoded.height,
+      target.width,
+      target.height,
       format === "jpeg" ? "#FFFFFF" : undefined,
     )
     const encoded = await encodeCanvas(canvas, format, quality)
@@ -67,6 +84,7 @@ const compress = async (
           ["Before", formatBytes(file.size)],
           ["After", formatBytes(encoded.blob.size)],
           ["Change", changeLabel],
+          ["Dimensions", `${target.width} × ${target.height} px`],
         ]),
       ],
       primaryText: `${formatBytes(file.size)} → ${formatBytes(encoded.blob.size)} (${changeLabel}) · ${detail}.`,

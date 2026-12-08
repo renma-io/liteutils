@@ -97,6 +97,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/compound-interest/meta"),
     load: () => import("@liteutils/tools/compound-interest"),
   },
+  "contact-sheet": {
+    meta: () => import("@liteutils/tools/contact-sheet/meta"),
+    load: () => import("@liteutils/tools/contact-sheet"),
+  },
   "contrast-checker": {
     meta: () => import("@liteutils/tools/contrast-checker/meta"),
     load: () => import("@liteutils/tools/contrast-checker"),
