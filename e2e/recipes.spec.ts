@@ -198,6 +198,41 @@ test("the web-ready image recipe is prerendered, searchable and converts a photo
   await expect(page.getByTestId("recipe-run-result")).toContainText("WEBP")
 })
 
+test("the web-ready photo recipe resizes, strips metadata and encodes WebP", async ({ page }) => {
+  test.setTimeout(180_000)
+  const sitemap = readFileSync(path.resolve("apps/web/public/sitemap.xml"), "utf8")
+  expect(sitemap).toContain("<loc>https://liteutils.site/recipes/web-ready-photo</loc>")
+
+  await page.goto("/recipes/web-ready-photo")
+  await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
+  await expect(page.locator("h1")).toHaveText("Web-Ready Photo")
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://liteutils.site/recipes/web-ready-photo",
+  )
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    "Resize a photo, strip its camera metadata, then encode a lighter WebP for the web.",
+  )
+  const steps = page.locator("section[aria-labelledby='recipe-steps'] li")
+  await expect(steps).toHaveCount(3)
+  await expect(steps.nth(0)).toContainText("Image Resizer")
+  await expect(steps.nth(1)).toContainText("Remove Metadata")
+  await expect(steps.nth(2)).toContainText("Image Compressor")
+  await expect(page.getByTestId("recipe-faq")).toContainText(
+    "Why strip metadata before the WebP step?",
+  )
+
+  await page.getByTestId("recipe-run-file-input").setInputFiles(pngFile("sample.png"))
+  await page.getByTestId("recipe-run-button").click()
+  await expect(page.getByTestId("recipe-run-result")).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByTestId("recipe-run-progress")).toContainText("Done", {
+    timeout: 120_000,
+  })
+  const block = page.getByTestId("recipe-run-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText(".webp")
+})
+
 test("several files on a one-at-a-time recipe start a background stack", async ({ page }) => {
   test.setTimeout(120_000)
   await seedRecipes(page, [batchRecipe])

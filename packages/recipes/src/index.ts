@@ -14,6 +14,7 @@ import titleWorkshop from "./title-workshop.ts"
 import watermarkedPdf from "./watermarked-pdf.ts"
 import webReadyImage from "./web-ready-image.ts"
 import webReadyImages from "./web-ready-images.ts"
+import webReadyPhoto from "./web-ready-photo.ts"
 
 /**
  * The public built-in recipes, in library order. One file per recipe; the
@@ -31,6 +32,7 @@ export const BUILTIN_RECIPES: ReadonlyArray<BuiltinRecipeDefinition> = [
   podcastEpisode,
   webReadyImage,
   webReadyImages,
+  webReadyPhoto,
   pdfToSocialImages,
   privatePhotoPack,
   photoAlbumPdf,

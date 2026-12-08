@@ -370,6 +370,7 @@
 ["watermarked-pdf","watermark pdf|compress watermarked pdf|draft pdf"],
 ["web-ready-image","sharpen image for web|web-ready photo|sharpen then webp|optimize photo for website|crisp web image"],
 ["web-ready-images","optimize images for web|resize and convert webp|batch webp images"],
+["web-ready-photo","web ready photo|resize strip exif webp|optimize photo for website|remove metadata before upload"],
 ["webp-to-jpg","webp to jpg|webp to jpeg|convert webp|webp converter|jpg export"],
 ["webp-to-png","webp to png|convert webp|webp converter|lossless image conversion|transparent image"],
 ["week-number","week number|iso week|week of year|week date|day of year"],

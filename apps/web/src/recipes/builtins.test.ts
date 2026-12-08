@@ -150,4 +150,36 @@ describe("built-in recipe plans", () => {
     ])
     expect(entry?.io?.out).toEqual(planned.output)
   })
+
+  it("chains web-ready photo through resize, metadata removal and WebP compression", async () => {
+    const definition = BUILTIN_RECIPES.find((recipe) => recipe.slug === "web-ready-photo")
+    expect(definition).toBeDefined()
+    if (definition === undefined) return
+
+    const recipe = builtinToRecipe(definition)
+    expect(recipe.schema).toBe(2)
+    expect(recipe.steps.map((step) => ({ tool: step.tool, impl: step.impl, v: step.v }))).toEqual([
+      { tool: "image-resize", impl: "image-resize", v: 1 },
+      { tool: "remove-metadata", impl: "remove-metadata", v: 1 },
+      { tool: "image-compress", impl: "image-compress", v: 1 },
+    ])
+
+    const normalized = await normalizeRecipe(recipe, recipeCatalog)
+    expect(normalized.steps.map((step) => [step.tool, step.impl, step.v])).toEqual([
+      ["image-resize", "image-resize", 1],
+      ["remove-metadata", "remove-metadata", 1],
+      ["image-compress", "image-compress", 1],
+    ])
+    expect(normalized.steps.every((step) => step.impl !== "legacy")).toBe(true)
+
+    const first = getTool("image-resize")
+    expect(first?.io).not.toBeNull()
+    if (first === undefined || first.io === null) return
+    const planned = plan(normalized.steps, getTool, inputFor(first.io.in))
+    expect(planned.issues).toEqual([])
+    expect(planned.output).toEqual({ type: "files", tokens: ["image"], arity: "one" })
+    const entry = RECIPE_INDEX.find((candidate) => candidate.slug === "web-ready-photo")
+    expect(entry?.steps).toEqual(["image-resize", "remove-metadata", "image-compress"])
+    expect(entry?.io?.out).toEqual(planned.output)
+  })
 })

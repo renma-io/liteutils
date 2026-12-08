@@ -370,6 +370,7 @@
 ["watermarked-pdf","Watermarked Share Copy","Stamp a draft watermark on a PDF, then compress it into a lighter file for sending.","pdf","","r","stamp","","","pdf","f:pdf:one>f:pdf:one","","","","","pdf-watermark,pdf-compress"],
 ["web-ready-image","Web-Ready Image","Sharpen one photo with a light unsharp mask, then convert it to a compact WebP for a faster page.","images","","r","sparkles","","","image,svg","f:image,svg:one>f:image:one","","","","","image-effects,image-convert"],
 ["web-ready-images","Make Images Web-Ready","Resize photos to a sensible width and convert them to WebP for a faster page load.","images","","r","resize","","","image,svg","f:image,svg:many>f:image:one","","","","","image-resize,image-convert"],
+["web-ready-photo","Web-Ready Photo","Resize a photo, strip its camera metadata, then encode a lighter WebP for the web.","images","","r","resize","","","image,svg","f:image,svg:many>f:image:one","","","","","image-resize,remove-metadata,image-compress"],
 ["webp-to-jpg","WebP to JPG","Convert a WebP image to JPG for older editors, printers and upload forms that need it.","images","","j","shuffle","image-convert","","","f:image,svg:one>f:image:one","Convert"],
 ["webp-to-png","WebP to PNG","Convert a WebP image to lossless PNG with transparency and every decoded pixel kept.","images","","j","shuffle","image-convert","","","f:image,svg:one>f:image:one","Convert"],
 ["week-number","Week Number","Find the ISO week number, week date, day of year, quarter and Monday-to-Sunday bounds for a date.","utilities","","","clock","date-tools"],
