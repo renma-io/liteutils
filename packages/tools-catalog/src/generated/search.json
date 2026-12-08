@@ -257,6 +257,7 @@
 ["pdf-page-counter","pdf page count|count pdf pages|pdf page counter|how many pages|pdf size"],
 ["pdf-page-dimensions","pdf page size|pdf dimensions|pdf orientation|pdf paper size|pdf media box"],
 ["pdf-page-numbers","add page numbers|pdf page numbers|number pdf pages|page counter"],
+["pdf-print-pack","pdf print pack|confidential pdf|numbered pdf|print-ready pdf"],
 ["pdf-protect","protect pdf|password protect pdf|encrypt pdf|pdf password|aes 256"],
 ["pdf-redact","redact pdf|remove pdf text|black out pdf|flatten redaction|hide pdf text"],
 ["pdf-resize","resize pdf|change pdf page size|pdf to a4|scale pdf pages|pdf page dimensions"],

@@ -3,7 +3,7 @@ import { BUILTIN_RECIPES, BUILTIN_RECIPE_SLUGS, getBuiltinRecipe } from "../src/
 
 describe("built-in recipes", () => {
   it("has one uniquely addressable definition per public recipe", () => {
-    expect(BUILTIN_RECIPES).toHaveLength(16)
+    expect(BUILTIN_RECIPES).toHaveLength(17)
     expect(new Set(BUILTIN_RECIPE_SLUGS).size).toBe(BUILTIN_RECIPES.length)
     for (const recipe of BUILTIN_RECIPES) {
       expect(getBuiltinRecipe(recipe.slug)).toBe(recipe)
@@ -77,6 +77,44 @@ describe("built-in recipes", () => {
     ])
     expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
     expect(recipe?.output).toEqual({ naming: "{name}.json" })
+    expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
+    expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it("chains the PDF print pack through header, numbering and compression", () => {
+    const recipe = getBuiltinRecipe("pdf-print-pack")
+    expect(recipe).toBeDefined()
+    expect(recipe?.name).toBe("PDF Print Pack")
+    expect(recipe?.category).toBe("pdf")
+    expect(recipe?.steps).toEqual([
+      {
+        tool: "pdf-header-footer",
+        values: {
+          header: "Confidential · {date}",
+          footer: "",
+          fontSize: 9,
+          margin: 24,
+          color: "#211D17",
+          outputName: "stamped.pdf",
+        },
+      },
+      {
+        tool: "pdf-page-numbers",
+        values: {
+          format: "Page {page} of {pages}",
+          position: "bottom-center",
+          startPage: 1,
+          startNumber: 1,
+          fontSize: 10,
+          margin: 24,
+          color: "#211D17",
+          outputName: "numbered.pdf",
+        },
+      },
+      { tool: "pdf-compress", values: { level: "balanced", outputName: "print.pdf" } },
+    ])
+    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
+    expect(recipe?.output).toEqual({ naming: "{name}-print.pdf" })
     expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
     expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
   })

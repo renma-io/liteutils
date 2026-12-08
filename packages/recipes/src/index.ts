@@ -5,6 +5,7 @@ import docsToJson from "./docs-to-json.ts"
 import jsonHandoff from "./json-handoff.ts"
 import pdfToSocialImages from "./pdf-to-social-images.ts"
 import photoAlbumPdf from "./photo-album-pdf.ts"
+import pdfPrintPack from "./pdf-print-pack.ts"
 import podcastEpisode from "./podcast-episode.ts"
 import privatePhotoPack from "./private-photo-pack.ts"
 import publishReadyScreenshot from "./publish-ready-screenshot.ts"
@@ -37,6 +38,7 @@ export const BUILTIN_RECIPES: ReadonlyArray<BuiltinRecipeDefinition> = [
   privatePhotoPack,
   photoAlbumPdf,
   watermarkedPdf,
+  pdfPrintPack,
 ]
 
 const BY_SLUG = new Map(BUILTIN_RECIPES.map((recipe) => [recipe.slug, recipe]))
