@@ -11,6 +11,7 @@
 ["audio-converter","Audio Converter","Convert MP3, M4A, Ogg, FLAC or a video soundtrack into a plain 16-bit WAV.","media","","j","","","","","f:video,audio:one>f:audio:one","Convert"],
 ["audio-fade","Audio Fade In / Out","Ramp the start and end of an audio section from or to silence, then save the WAV.","media","","w","","audio-trimmer","","","f:audio,video:one>f:audio:one"],
 ["audio-inspector","Audio Inspector","Read an audio file's duration, channels, peak, RMS, DC offset, clipping and silent runs.","media","","j","","","","","f:audio:one>t:text","Inspect audio"],
+["audio-joiner","Audio Joiner","Join two or more audio files in order into one WAV, with an optional gap and peak normalisation.","media","","j","merge","","","","f:audio:many>f:audio:one","Join audio",2],
 ["audio-pitch","Pitch Shifter","Raise or lower the pitch by up to an octave while the clip keeps its original length.","media","","j","","audio-tools","","","f:video,audio:one>f:audio:one","Process audio"],
 ["audio-speed","Change Audio Speed","Play a clip faster or slower, with the pitch moving naturally along with the speed.","media","","j","","audio-tools","","","f:video,audio:one>f:audio:one","Process audio"],
 ["audio-tempo","Change Tempo (Keep Pitch)","Speed a clip up or slow it down while voices and instruments keep their original pitch.","media","","j","","audio-tools","","","f:video,audio:one>f:audio:one","Process audio"],
