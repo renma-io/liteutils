@@ -11300,3 +11300,199 @@ category 24 · kind 27 · extra catalog tools 1 (word-count)`.
   - The timer group is deliberately workspace-only: `chain: false` keeps a
     live clock out of recipes and stacks, and there is no file output.
   - The axe/Lighthouse baseline remains unavailable as noted above.
+
+## Phase 8.2 Batch 7: sign-off
+
+- **Date:** 2026-12-08. **Start:** `801721e` at **448 pages · 430 tools ·
+  189 implementations · 0 legacy · 18 recipes**, coverage **429 live · 134
+  uncovered**. **Finish:** `701702a` at **473 pages · 454 tools · 201
+  implementations · 0 legacy · 19 recipes**, coverage **453 live · 110
+  uncovered**. The batch added exactly **24 tool pages and one built-in
+  recipe** (25 pages); the ledger balances at
+  `563 = 453 live + 110 uncovered` and `473 = 454 tools + 19 recipes`.
+- **Groups shipped, in order:**
+  1. `clamp-generator`: **clamp-generator, responsive-font-calculator**. A CSS
+     `clamp()` declaration from a minimum/maximum size and viewport range,
+     with the linear value at common widths, a slope readout and validation
+     for backwards ranges and inverted sizes.
+  2. `dpi-calculator`: **dpi-calculator, resolution-calculator**. Print pixel
+     dimensions from a physical size and target DPI, plus the reverse
+     resolution and file-footprint checks.
+  3. `gif-maker`: **gif-maker, gif-maker-media**. A local animated GIF from
+     staged images with frame delay, loop and size controls; `gifenc` runs in
+     the worker and no frame leaves the browser.
+  4. `html-entities`: **html-entities, html-decode**. Named and numeric entity
+     encoding, and decoding back to text without executing markup.
+  5. `image-redact`: **image-redact, image-pixelate**. One workspace with a
+     region list, draggable placement, blur or pixelate effect, mask colour
+     and PNG export. It keeps the original image, hides no locked values and
+     deliberately has no batch (`chain: false`).
+  6. `office-to-pdf`: **docx-to-pdf, pptx-to-pdf**. One worker job reads a
+     `.docx` or `.pptx` OOXML package, keeps heading/paragraph/list or slide
+     order and lays the text out with `pdf-lib`. It is a reading copy, not a
+     visual Office renderer; no LibreOffice or browser engine is involved,
+     and every page states which formatting changes.
+  7. `pdf-viewer`: **pdf-viewer, pdf-screenshot**. One workspace with a local
+     pdf.js preview. The optional batch renders the chosen page to PNG, so the
+     implementation declares `produces: files image` without claiming a
+     whole-document raster export.
+  8. `ratio-calculator`: **ratio-calculator, proportion-calculator**. Ratio
+     simplification and unknown-term proportion solving, including the
+     integer and decimal cases.
+  9. `text-repeats`: **duplicate-word-finder, repeated-phrase-finder**. Word
+     and phrase frequencies with counts and positions, on the existing text
+     normalizer.
+  10. `timestamp-converter`: **timestamp-converter, unix-timestamp**. Unix
+      seconds/milliseconds, ISO and local forms, with auto/seconds/
+      milliseconds parsing. Both pages are `nondeterministic` because the
+      `unix-timestamp` default is `now`; the prerender carries a skeleton and
+      the answer is computed after mount.
+  11. `tip-calculator`: **tip-calculator, split-bill**. Tip, total and
+      per-person share with optional rounding and a party-size split.
+  12. `xml-formatter`: **xml-formatter, xml-validator**. One tokenizer,
+      nesting/attribute validator and indenter/minifier; malformed input
+      returns an issue table instead of a partial rewrite.
+- **Built-in recipe:** `office-handout` chains **Word to PDF → Add Page
+  Numbers → Compress PDF**. It converts a `.docx` to a text-laid-out PDF,
+  stamps `Page {page} of {pages}` and compresses the finished handout with
+  `{name}-handout.pdf` naming. The built-ins count moved from 18 to 19, the
+  page is in the sitemap, its unit test covers the three steps and output,
+  and the public-page E2E converts, numbers and downloads a Word file.
+- **Reclassifications and contract notes:**
+  - **image-pixelate, pdf-viewer, pdf-screenshot: job → workspace.** Each pair
+    shares one interactive surface; regional redaction and page-by-page PDF
+    inspection cannot honestly be one-shot file transforms. The kind drift
+    therefore moves from **27 to 30**; implementation drift stays **50**,
+    category drift stays **24**, and the extra catalog tool count stays **1
+    (word-count)**.
+  - **office-to-pdf** is one implementation for both presets. It detects the
+    package type from the extension, MIME and OOXML parts, so `docx-to-pdf`
+    and `pptx-to-pdf` share the same worker. The output is selectable text;
+    images, columns, table borders, headers, footers, speaker notes, colours
+    and exact Office fonts are not reproduced. The copy, FAQ and how-to say so
+    before a file is chosen.
+  - The sign-off exposed a chain-contract gap: declaring Office files as
+    `any` made the planner offer the converter as a bridge between unrelated
+    image and PDF steps. `AcceptToken` now has **docx** and **pptx**, the
+    catalog maps the OOXML MIME types and `.docx`/`.pptx` extensions to them,
+    and the Office presets declare exactly those inputs. This restores the
+    Images to PDF bridge and routes dropped Office files to the converter.
+    `CONTRACTS.md` records the two tokens.
+  - **timestamp-converter** is the only new `nondeterministic` compute. Its
+    first paint is deliberately a skeleton; the E2E asserts that no live
+    answer is present in the prerendered HTML.
+  - **image-redact** and **pdf-viewer** keep their batch behaviour explicit:
+    redaction has no batch, while the viewer's batch exports one page at a
+    time.
+- **Verification:**
+  - **Uncached check:** `TURBO_FORCE=true pnpm check` exited **0** with
+    **0 cached**: 15/15 typecheck tasks, lint and both guards passed, 20/20
+    test tasks and **2,154 tests** (tools 1,772 · web 194 · toolkit 85 · flow
+    36 · catalog 37 · machines 22 · recipes 8). Lint is warning-only.
+  - **Catalog:** `pnpm run catalog:check` printed **pages 473 ·
+    implementations 201 · legacy 0 · recipes 19**. `pnpm run
+catalog:coverage --check` printed the balanced ledger, `missing 0`,
+    status `preset 449 · compatibility 4 · host 9 · new 101 · missing 0`,
+    impls `shared 158 · catalog-only 43 · inventory-only 105`, and drift
+    `implementation 50 · category 24 · kind 30 · extra catalog tools 1
+(word-count)`.
+  - **Build and audit:** `TURBO_FORCE=true pnpm build` finalized **491
+    nested routes** and audited **492 exported pages, 1,211 JS chunks and 988
+    HTML pages**. `pnpm audit:build` passed. The CSP is identical on all 492
+    pages: `connect-src 'self'; wasm-unsafe-eval`. Every resource is local and
+    no third-party origin was added.
+  - **§8.3 budgets against §7 limits:**
+
+    | Check                           | Result                                     | Limit   | Status |
+    | ------------------------------- | ------------------------------------------ | ------- | ------ |
+    | Entry chunk                     | 18.0 KiB gzip                              | 20 KiB  | pass   |
+    | Eager catalog chunk             | 27.5 KiB gzip                              | 45 KiB  | pass   |
+    | Eager catalog, projected 578    | 33.3 KiB                                   | 45 KiB  | pass   |
+    | Eager catalog, projected 700    | 39.9 KiB                                   | 45 KiB  | pass   |
+    | Lazy search index               | 13.8 KiB for 473 pages                     | 45 KiB  | pass   |
+    | Lazy search, projected 700      | 20.5 KiB                                   | 45 KiB  | pass   |
+    | Home `index.html`               | 63.5 KB                                    | 120 KB  | pass   |
+    | Any tool `index.html`           | 58.8 KB max (`quote-generator`)            | 60 KB   | pass   |
+    | Batch 7 implementation chunk    | 6.11 KiB max (`image-redact` Workspace)    | 60 KiB  | pass   |
+    | Flow engine eager               | 5.72 KiB                                   | 8 KiB   | pass   |
+    | Stack tray                      | 2.74 KiB lazy                              | —       | pass   |
+    | Compute first block in HTML     | 14 deterministic pages; timestamp skeleton | present | pass   |
+    | 20-image main-thread long tasks | e2e test passed                            | <200 ms | pass   |
+
+    No budget was raised or redefined. The eager-catalog and search
+    projections are printed and enforced by `scripts/audit-build.mjs`.
+
+  - **Full e2e:** `pnpm e2e` passed **1,319 tests in 17.9 minutes** on
+    `701702a`, exit 0. Ports 4173 and 4174 were free before the run; the
+    Playwright `webServer` rebuilt and served its own e2e-mode preview on
+    :4173 (`reuseExistingServer: false`), so no stale preview was reused. The
+    run covered all **473 page contracts**, the new representative E2Es, the
+    `office-handout` recipe, shell, recipes, stacks, offline, PWA and the dev
+    renderer galleries.
+  - The first sign-off run exposed the Office-token bridge regression and
+    was fixed in `701702a`; the recipe bridge E2E then passed. The same
+    interrupted run recorded one timeout in the pre-existing
+    `pdf change-password` test; that test passed individually and in the
+    clean full run (3.8 s), so no product change was made for it.
+  - **UI_SPEC §6 and accessibility:** the full `shell.spec.ts` suite passed at
+    1440 px and 390 px, including the sidebar counts, workspace top ≤120 px,
+    one “nothing uploaded” proof per tool page, no legacy stamp or “Press
+    Run”, keyboard Tab/⌘K, the visible file picker and the first compute block
+    at 390 px. A representative pass covered **clamp-generator,
+    dpi-calculator, html-entities, duplicate-word-finder, timestamp-converter,
+    tip-calculator, xml-formatter, gif-maker, docx-to-pdf, pptx-to-pdf,
+    pdf-viewer, image-redact and the office-handout recipe** at both widths:
+    every tool page had one H1, exactly one “nothing uploaded” phrase, named
+    visible buttons, a workspace top of 57 px and a fully visible first
+    compute block or Choose files control at 390 px; the recipe page had one
+    H1 and a visible file input. The privacy strip can sit below the 900 px
+    fold on the tallest result columns (the three new compute pages and
+    pre-existing pages such as `quote-generator` and
+    `statistics-calculator`); the repository's automated §6 check is the
+    exactly-once phrase, which passes. The axe/Lighthouse baseline was not
+    rerun because neither is a repository dependency; that limitation is
+    unchanged.
+  - **Formatting:** every hand-written Batch 7 file passes `prettier
+--check`; generated catalog files are emitted by the catalog build. The
+    root `pnpm format:check` remains red on **91 pre-existing files** outside
+    this batch's paths; no unrelated file was reformatted.
+
+- **Other-session commits:** none arrived after `801721e` during this batch;
+  every commit below has the previous local commit as its parent. The working
+  tree was clean before the sign-off and after the runs.
+- **Commits in this batch, with parents:**
+
+  | Commit    | Parent    | Subject                                                         |
+  | --------- | --------- | --------------------------------------------------------------- |
+  | `bd5c770` | `801721e` | `feat(tools): add the clamp() and responsive font presets`      |
+  | `b54bdd6` | `bd5c770` | `feat(tools): add DPI and resolution calculator presets`        |
+  | `cd6099f` | `b54bdd6` | `feat(tools): add local GIF maker presets`                      |
+  | `8aa9b35` | `cd6099f` | `feat(tools): add HTML entity encoder and decoder presets`      |
+  | `23d101b` | `8aa9b35` | `feat(tools): add blur and pixelate redaction workspace`        |
+  | `016dba7` | `23d101b` | `feat(tools): add local Word and PowerPoint to PDF text layout` |
+  | `d5665a1` | `016dba7` | `feat(tools): add the local PDF viewer and page screenshot`     |
+  | `4d4956d` | `d5665a1` | `feat(tools): add ratio and proportion calculator presets`      |
+  | `a00f8bf` | `4d4956d` | `feat(tools): add duplicate word and phrase finder presets`     |
+  | `26af874` | `a00f8bf` | `feat(tools): add timestamp and Unix time converter presets`    |
+  | `a6527c9` | `26af874` | `feat(tools): add tip and split bill calculator presets`        |
+  | `98d9148` | `a6527c9` | `feat(tools): add XML formatter and validator presets`          |
+  | `bea768b` | `98d9148` | `feat(recipes): add the office handout recipe`                  |
+  | `57edbb2` | `bea768b` | `test(e2e): cover the Batch 7 tools and office handout`         |
+  | `701702a` | `57edbb2` | `fix(catalog): give Office documents their own chain tokens`    |
+  | docs      | `701702a` | `docs(plan): record the Batch 7 tools`                          |
+
+- **Residual risks and deferred work:**
+  - No assigned Batch 7 inventory row was deferred: all **24 rows** are live
+    presets and `missing 0` remains.
+  - The Office converter is a text layout, not a visual replica. Images,
+    columns, table borders, headers, footers, speaker notes, colours and exact
+    fonts are not reproduced; the original Office file is never changed.
+  - `image-redact` exports PNG only and has no batch. `pdf-viewer`'s batch
+    exports one selected page at a time, not every page.
+  - `timestamp-converter` depends on the visitor's clock for the default
+    `now` value and therefore keeps the live answer out of the prerender.
+  - The status strip on very tall compute pages can fall below the first
+    900 px, as it already does on existing long-result pages; the
+    exactly-once phrase check still passes and no shell layout was changed in
+    this batch.
+  - The axe/Lighthouse baseline remains unavailable as noted above.
