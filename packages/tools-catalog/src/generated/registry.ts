@@ -649,6 +649,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/text-to-pdf/meta"),
     load: () => import("@liteutils/tools/text-to-pdf"),
   },
+  timer: {
+    meta: () => import("@liteutils/tools/timer/meta"),
+    load: () => import("@liteutils/tools/timer"),
+  },
   "timezone-converter": {
     meta: () => import("@liteutils/tools/timezone-converter/meta"),
     load: () => import("@liteutils/tools/timezone-converter"),
