@@ -281,6 +281,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/gradient-generator/meta"),
     load: () => import("@liteutils/tools/gradient-generator"),
   },
+  "grid-calculator": {
+    meta: () => import("@liteutils/tools/grid-calculator/meta"),
+    load: () => import("@liteutils/tools/grid-calculator"),
+  },
   "grocery-scaler": {
     meta: () => import("@liteutils/tools/grocery-scaler/meta"),
     load: () => import("@liteutils/tools/grocery-scaler"),

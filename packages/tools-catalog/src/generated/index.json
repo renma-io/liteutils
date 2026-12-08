@@ -156,6 +156,7 @@
 ["gradient-generator","Gradient Generator","Build linear, radial and conic CSS gradients from color stops, with a copy-ready background declaration.","design","","","","","","","n>t:css"],
 ["grayscale-image","Grayscale Image","Turn a colour photo into a clean greyscale image, with a mix slider for a softer wash.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["green-screen-remover","Green Screen Remover","Key out a green screen by colour, ignoring lighting changes, and download a transparent PNG.","images","","j","eye-off","remove-background","","","f:image,svg:one>f:image:one","Lift background"],
+["grid-calculator","8px Grid Calculator","Snap a size to the nearest 8-pixel grid multiple, or round down or up and see the adjustment.","developer","","","grid"],
 ["grocery-scaler","Grocery Scaler","Scale a shopping list by any factor, keeping units and line breaks, with every quantity multiplied in place.","kitchen","","","list","","","","t:text,markdown>t:text"],
 ["halftone-generator","Halftone Generator","Rebuild a photo from dots at a chosen spacing and screen angle for a print look.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["hash-generate","Hash Generator","Hash text or a file with SHA-1, SHA-256, SHA-384 or SHA-512, optionally as HMAC.","developer","","j","hash","","security","","f:any:one>t:text","Hash",0,"",1],

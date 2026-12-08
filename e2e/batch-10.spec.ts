@@ -14,6 +14,18 @@ const runJob = async (page: Page): Promise<void> => {
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
 }
 
+test("8px Grid Calculator snaps a size in each rounding mode", async ({ page }) => {
+  await page.goto("/tools/grid-calculator")
+  await computeReady(page)
+  await expect(metric(page)).toContainText("104 px")
+  await page.getByRole("textbox", { name: "Size" }).fill("98")
+  await expect(metric(page)).toContainText("96 px")
+  await page.getByRole("button", { name: "Down" }).click()
+  await page.getByRole("textbox", { name: "Size" }).fill("100")
+  await expect(metric(page)).toContainText("96 px")
+  await expect(page.locator("[data-compute-result]")).toContainText("Adjustment")
+})
+
 test("Golden Ratio Calculator solves from either side or the total", async ({ page }) => {
   await page.goto("/tools/golden-ratio")
   await computeReady(page)
