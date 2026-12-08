@@ -685,6 +685,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/sourdough-hydration/meta"),
     load: () => import("@liteutils/tools/sourdough-hydration"),
   },
+  "spacing-calculator": {
+    meta: () => import("@liteutils/tools/spacing-calculator/meta"),
+    load: () => import("@liteutils/tools/spacing-calculator"),
+  },
   "sprite-sheet": {
     meta: () => import("@liteutils/tools/sprite-sheet/meta"),
     load: () => import("@liteutils/tools/sprite-sheet"),

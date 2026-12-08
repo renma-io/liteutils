@@ -393,6 +393,7 @@
 ["solarize-image","Solarize","Invert only the bright parts of a photo for a surreal solarised poster effect.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["sort-lines","Sort Lines","Put lines in alphabetical, natural, length or numeric order, ascending or descending.","text","","","list","","","","t:text,markdown>t:text"],
 ["sourdough-hydration","Sourdough Hydration Calculator","Work out total flour, water, salt and dough weight from your flour, target hydration and starter.","kitchen","","","droplet"],
+["spacing-calculator","Spacing Calculator","Build a spacing scale from a base unit and ratio, with CSS variables and a px and rem table.","design","","","ruler","","","","n>t:css"],
 ["speed-converter","Speed Converter","Convert kilometres per hour, miles per hour, metres per second, knots and feet per second.","utilities","","","ruler","unit-converter"],
 ["split-bill","Split Bill Calculator","Split a bill and tip between any number of people, with an optional round-up and a rate comparison.","utilities","","","banknote","tip-calculator"],
 ["sprite-sheet-generator","Sprite Sheet Generator","Pack images into one sprite sheet with fixed cells, padding and an optional JSON atlas.","images","","j","grid","sprite-sheet","developer,design","","f:image:many>f:image:one","Pack sprite sheet"],
