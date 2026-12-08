@@ -2177,3 +2177,22 @@ test("JSON diff ignores key order and still reports a changed value", async ({ p
   await expect(result).toContainText("1 added · 1 removed")
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("cheque writer spells an amount and switches currency", async ({ page, request }) => {
+  const response = await request.get("/tools/amount-in-words")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("One Thousand Two Hundred Thirty-Four Dollars and 56/100")
+  expect(html).toContain("data-compute-result")
+
+  await page.goto("/tools/amount-in-words")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("Amount in Words (Cheque Writer)")
+  const result = page.locator("[data-compute-result]")
+
+  await page.getByRole("textbox", { name: "Value" }).fill("1")
+  await page.getByRole("combobox", { name: "Currency" }).click()
+  await page.getByRole("option", { name: "Euros", exact: true }).click()
+  await expect(result).toContainText("One Euro and 00/100")
+  expect(await pipelineActivations(page)).toBe(0)
+})

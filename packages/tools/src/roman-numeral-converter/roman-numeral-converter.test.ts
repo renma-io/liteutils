@@ -19,7 +19,7 @@ const statsOf = (blocks: ReadonlyArray<{ readonly kind: string }>): StatsBlock =
 describe("roman-numeral-converter", () => {
   it("every preset produces an answer from its defaults", () => {
     const results = runPresetDefaults(definition)
-    expect(results).toHaveLength(1)
+    expect(results).toHaveLength(2)
     const result = results[0]
     if (result === undefined) throw new Error("the preset produced no result")
 
@@ -34,6 +34,27 @@ describe("roman-numeral-converter", () => {
       { label: "Range", value: "1–3999" },
       { label: "Standard form", value: "Yes" },
     ])
+  })
+
+  it("declares the inventory roman-numerals preset beside the existing page", () => {
+    expect(
+      meta.presets.map((preset) => [
+        preset.slug,
+        preset.name,
+        preset.category,
+        preset.alsoIn ?? [],
+      ]),
+    ).toEqual([
+      ["roman-numeral-converter", "Roman Numeral Converter", "utilities", []],
+      ["roman-numerals", "Roman Numerals", "utilities", []],
+    ])
+    const preset = meta.presets[1]
+    expect(preset?.keywords.length ?? 0).toBeGreaterThanOrEqual(3)
+    expect(preset?.copy.faq.length ?? 0).toBeGreaterThanOrEqual(1)
+    expect(preset?.copy.howTo?.length ?? 0).toBeGreaterThanOrEqual(2)
+    expect(preset?.description.length ?? 0).toBeLessThanOrEqual(120)
+    const results = runPresetDefaults(definition)
+    expect(results[1]?.primaryText).toBe("MCMXCIV")
   })
 
   it("handles the ends of the range and every subtractive pair", () => {

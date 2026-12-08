@@ -1,5 +1,6 @@
 [
 ["age-calculator","age calculator|birthday calculator|age in days|date of birth|next birthday"],
+["amount-in-words","amount in words|cheque writer|number to words for cheque|dollars and cents in words"],
 ["app-icon-generator","app icon generator|android icon|ios app icon|launcher icon|1024 icon"],
 ["area-converter","area converter|square metres to feet|acres to hectares|area calculator"],
 ["ascii-converter","ascii converter|text to ascii|ascii codes|ascii decoder|decimal codes"],
@@ -206,6 +207,7 @@
 ["noise-texture-generator","noise texture|grain texture|procedural noise|texture generator"],
 ["normalize-audio","normalize audio|audio peak level|raise volume|dbfs"],
 ["number-base-converter","number base converter|binary to decimal|hex converter|octal converter|base 36"],
+["number-to-words","number to words|spell a number|number in english|decimal number words"],
 ["octal-converter","text to octal|octal to text|octal converter|octal decoder|base 8"],
 ["og-image-maker","open graph image|og image|1200x630|link preview|social card"],
 ["one-rep-max","one rep max|1rm calculator|epley formula|brzycki formula|lifting max"],
@@ -284,6 +286,7 @@
 ["reverse-audio","reverse audio|play backwards|backwards audio|reverse wav"],
 ["roi-calculator","roi calculator|return on investment|annualized return|investment gain|holding period"],
 ["roman-numeral-converter","roman numeral converter|number to roman|roman to number|roman numerals|MMXXVI"],
+["roman-numerals","roman numerals|roman numeral translation|latin numbers|roman converter"],
 ["rot13","rot13|rot13 decoder|caesar cipher 13|letter shift|spoiler text"],
 ["rounded-corners","rounded corners|round image corners|corner radius|transparent corners|png"],
 ["salary-calculator","salary calculator|hourly to salary|annual salary|pay converter|weekly pay"],

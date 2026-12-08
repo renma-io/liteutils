@@ -353,6 +353,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/number-base-converter/meta"),
     load: () => import("@liteutils/tools/number-base-converter"),
   },
+  "number-tools": {
+    meta: () => import("@liteutils/tools/number-tools/meta"),
+    load: () => import("@liteutils/tools/number-tools"),
+  },
   "one-rep-max": {
     meta: () => import("@liteutils/tools/one-rep-max/meta"),
     load: () => import("@liteutils/tools/one-rep-max"),

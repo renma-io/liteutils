@@ -1,5 +1,6 @@
 [
 ["age-calculator","Age Calculator","Find an exact age in years, months and days, with total days and a next-birthday countdown.","utilities","","","clock","","health","","","","","",1],
+["amount-in-words","Amount in Words (Cheque Writer)","Write a cheque amount in words with a currency and a two-digit cents fraction.","utilities","","","hash","number-tools","business","","t:>t:text"],
 ["app-icon-generator","App Icon Generator","Create 180, 192, 512 and 1024 px app icons from a logo and download them in one ZIP.","images","","j","square","favicon-generator","developer","","f:image,svg:one>f:zip:one","Generate icons",0],
 ["area-converter","Area Converter","Convert square metres, square feet, acres and hectares for rooms, plots and floor plans.","utilities","","","ruler","unit-converter"],
 ["ascii-converter","Text ⇄ ASCII Codes","Turn text into decimal ASCII codes and read a list of codes back as ordinary text.","developer","","","code","encoding-converter","","","t:text>t:text"],
@@ -206,6 +207,7 @@
 ["noise-texture-generator","Noise Texture Generator","Create a deterministic colored noise texture for grain, clouds, displacement maps or backgrounds.","images","","j","palette","pattern-generator","","","f:any:one>f:image:one","Generate image",0],
 ["normalize-audio","Audio Normalizer","Raise or lower the whole track so its loudest peak lands on a target level.","media","","j","","","","","f:video,audio:one>f:audio:one","Normalize"],
 ["number-base-converter","Number Base Converter","Convert whole numbers between binary, octal, decimal, hexadecimal and any base from 2 to 36.","developer","","","hash"],
+["number-to-words","Number to Words","Spell a whole or decimal number in English words, including negative values and long digit strings.","utilities","","","hash","number-tools","","","t:>t:text"],
 ["octal-converter","Text ⇄ Octal","Convert UTF-8 text to three-digit octal bytes and decode octal values back to text.","developer","","","code","encoding-converter","","","t:text>t:text"],
 ["og-image-maker","Open Graph Image (1200×630)","Create a 1200 by 630 Open Graph image that gives shared links a clear title card.","developer","","j","share","social-image-maker","","","f:image,svg:one>f:image:one","Generate image",0],
 ["one-rep-max","One Rep Max Calculator","Estimate a one-rep max from a weight and rep count using Epley, Brzycki and Lombardi, plus training loads.","health","","","","","utilities"],
@@ -284,6 +286,7 @@
 ["reverse-audio","Reverse Audio","Play the whole recording backwards, sample for sample, and keep the original length.","media","","j","","audio-tools","","","f:video,audio:one>f:audio:one","Process audio"],
 ["roi-calculator","ROI Calculator","Calculate return on investment and annualized return from an initial value, final value and holding period.","business","","","trending-up","","utilities"],
 ["roman-numeral-converter","Roman Numeral Converter","Convert numbers from 1 to 3999 into Roman numerals and back, with a standard-form check.","utilities","","","type"],
+["roman-numerals","Roman Numerals","Translate between Arabic numbers and Roman numerals from 1 to 3999 in either direction.","utilities","","","type","roman-numeral-converter"],
 ["rot13","ROT13","Apply the ROT13 letter shift to hide a spoiler or undo a shifted message in one pass.","developer","","","code","encoding-converter","","","t:text>t:text"],
 ["rounded-corners","Rounded Corners","Round the corners of an image with an exact pixel radius while keeping the outside transparent.","images","","j","crop","image-transform","","","f:image,svg:many>f:image,zip:one","Transform"],
 ["salary-calculator","Salary Calculator","Convert an hourly rate to annual pay and back, with weekly and monthly amounts before deductions.","business","","","banknote","","utilities","","","","","salary-converter"],
