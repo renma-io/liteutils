@@ -529,6 +529,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/social-image-maker/meta"),
     load: () => import("@liteutils/tools/social-image-maker"),
   },
+  "social-text": {
+    meta: () => import("@liteutils/tools/social-text/meta"),
+    load: () => import("@liteutils/tools/social-text"),
+  },
   "sort-lines": {
     meta: () => import("@liteutils/tools/sort-lines/meta"),
     load: () => import("@liteutils/tools/sort-lines"),

@@ -2110,3 +2110,27 @@ test("HTML Minifier collapses block whitespace and keeps raw script content", as
   await expect(result).toContainText('<script>const x = "a  b";</script>')
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("caption formatter tidies spacing and keeps the paragraph break", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/caption-formatter")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("data-compute-result")
+  expect(html).toContain("Big news: our summer sale starts Friday!")
+
+  await page.goto("/tools/caption-formatter")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("Caption Formatter")
+  const result = page.locator("[data-compute-result]")
+  await expect(result).toContainText("shop, and free local delivery.")
+
+  await page
+    .getByRole("textbox", { name: "Post text" })
+    .fill("hello ,  world .\n\nsecond   line")
+  await expect(result.locator('[data-block-kind="text"]')).toContainText("hello, world.")
+  await expect(result.locator('[data-block-kind="text"]')).toContainText("second line")
+  expect(await pipelineActivations(page)).toBe(0)
+})
