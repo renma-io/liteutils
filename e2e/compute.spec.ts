@@ -2292,3 +2292,118 @@ test("the ASCII reference lists all codes and follows the filter", async ({ page
   await expect(result).not.toContainText("Latin capital letter A")
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("the regex match extractor follows the pattern and reports its matches", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/regex-match-extractor")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("Matches")
+  expect(html).toContain("data-compute-result")
+
+  await page.goto("/tools/regex-match-extractor")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("Regex Match Extractor")
+  const result = page.locator("[data-compute-result]")
+  await expect(result).toContainText("Matches")
+
+  await page.getByRole("textbox", { name: "Pattern" }).fill("Katherine")
+  await expect(result.locator('[data-block-kind="metric"]')).toContainText("1")
+  await expect(result).toContainText("Katherine")
+  expect(await pipelineActivations(page)).toBe(0)
+})
+
+test("the percentile calculator follows the pasted values", async ({ page, request }) => {
+  const response = await request.get("/tools/percentile-calculator")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("P90 percentile")
+  expect(html).toContain("data-compute-result")
+
+  await page.goto("/tools/percentile-calculator")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("Percentile Calculator")
+  const result = page.locator("[data-compute-result]")
+
+  await page.getByRole("textbox", { name: "Numbers" }).fill("1, 2, 3, 4")
+  await expect(result.locator('[data-block-kind="metric"]')).toContainText("3.7")
+  await expect(result.locator('[data-block-kind="metric"]')).toContainText("P90 percentile")
+  expect(await pipelineActivations(page)).toBe(0)
+})
+
+test("Markdown to PDF downloads a real PDF from the compute action", async ({ page }) => {
+  await page.goto("/tools/markdown-to-pdf")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("Markdown to PDF")
+  await expect(page.locator("[data-compute-result]")).toContainText("Document")
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByRole("button", { name: "Download PDF" }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toBe("document.pdf")
+  const bytes = await downloadBytes(download)
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+  expect(await pipelineActivations(page)).toBe(0)
+})
+
+test("the SVG viewer renders the source and reports its dimensions", async ({ page, request }) => {
+  const response = await request.get("/tools/svg-tools")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("Elements")
+  expect(html).toContain("data-compute-result")
+
+  await page.goto("/tools/svg-tools")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("SVG Viewer")
+  const result = page.locator("[data-compute-result]")
+  await expect(result.locator('[data-block-kind="svg"]')).toBeVisible()
+
+  await page
+    .getByRole("textbox", { name: "SVG" })
+    .fill(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20"/></svg>',
+    )
+  await expect(result).toContainText("40 × 20")
+  await expect(result).toContainText("No active content found")
+  expect(await pipelineActivations(page)).toBe(0)
+})
+
+test("the EMI calculator reprices the same loan at a new amount", async ({ page, request }) => {
+  const response = await request.get("/tools/emi-calculator")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("$1,798.65")
+
+  await page.goto("/tools/emi-calculator")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("EMI Calculator")
+  const result = page.locator("[data-compute-result]")
+  await expect(result).toContainText("$1,798.65")
+
+  await page.getByRole("textbox", { name: "Loan amount" }).fill("100000")
+  await expect(result.locator('[data-block-kind="metric"]')).toContainText("$599.55")
+  await expect(result).not.toContainText("$1,798.65")
+  expect(await pipelineActivations(page)).toBe(0)
+})
+
+test("the vCard QR preset builds a contact payload from its fields", async ({ page, request }) => {
+  const response = await request.get("/tools/vcard-qr")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("Contact card")
+  expect(html).toContain("data-compute-result")
+
+  await page.goto("/tools/vcard-qr")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("Contact QR Code (vCard)")
+  const result = page.locator("[data-compute-result]")
+  await expect(result.locator('[data-block-kind="svg"]')).toBeVisible()
+
+  await page.getByRole("textbox", { name: "Full name" }).fill("Grace Hopper")
+  await expect(result).toContainText("BEGIN:VCARD")
+  await expect(result).toContainText("Grace Hopper")
+  expect(await pipelineActivations(page)).toBe(0)
+})

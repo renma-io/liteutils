@@ -1646,3 +1646,54 @@ test("Bates numbering stamps a sequence on every page", async ({ page }) => {
   const bytes = await downloadBytes(await downloadPromise)
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
 })
+
+test("the video frame extractor downloads stills at the chosen interval", async ({ page }) => {
+  await page.goto("/tools/video-frames")
+  await sample(page)
+  await page.getByRole("textbox", { name: "Interval" }).fill("0.2")
+  await page.getByRole("textbox", { name: "Frames" }).fill("3")
+
+  await page.getByTestId("job-header-run").click()
+  const result = page.getByTestId("job-result")
+  await expect(result).toBeVisible({ timeout: 90_000 })
+  await expect(result).toContainText("Extracted")
+  await expect(result.locator('a[download$=".png"]').first()).toBeVisible()
+
+  const downloadPromise = page.waitForEvent("download")
+  await result.locator('a[download$=".png"]').first().click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
+})
+
+test("the image filters preset applies a chosen effect", async ({ page }) => {
+  await page.goto("/tools/image-filters")
+  await sample(page)
+  await page.getByRole("combobox", { name: "Effect" }).click()
+  await page.getByRole("option", { name: "Grayscale", exact: true }).click()
+
+  await page.getByTestId("job-header-run").click()
+  const result = page.getByTestId("job-result")
+  await expect(result).toBeVisible({ timeout: 60_000 })
+  await expect(result).toContainText("Applied Grayscale")
+  await expect(result).toContainText("sample-grayscale.png")
+
+  const downloadPromise = page.waitForEvent("download")
+  await result.locator('a[download="sample-grayscale.png"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
+})
+
+test("the PDF metadata remover keeps the PDF and downloads a clean copy", async ({ page }) => {
+  await page.goto("/tools/pdf-remove-metadata")
+  await sample(page)
+  await page.getByTestId("job-header-run").click()
+  const result = page.getByTestId("job-result")
+  await expect(result).toBeVisible({ timeout: 60_000 })
+  await expect(result).toContainText("no-metadata.pdf")
+  await expect(result).toContainText("cleared")
+
+  const downloadPromise = page.waitForEvent("download")
+  await result.locator('a[download="no-metadata.pdf"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+})

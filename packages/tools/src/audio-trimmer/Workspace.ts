@@ -332,10 +332,12 @@ export default Html.component({
           blocks.push(B.text(result.primaryText))
         }
         const next = { ...$.model, exporting: false, error: null }
+        const action =
+          next.mode === "fade" ? "Faded" : next.mode === "volume" ? "Adjusted" : "Trimmed"
         return $.set(next).emit(
           Events.OutputsReady({ blocks }),
           Events.ActionsChanged({ actions: [...actionsFor(next)] }),
-          Events.StatusChanged({ text: `Trimmed to ${name}`, tone: "done" }),
+          Events.StatusChanged({ text: `${action} to ${name}`, tone: "done" }),
         )
       }
       case "TrimFailed": {

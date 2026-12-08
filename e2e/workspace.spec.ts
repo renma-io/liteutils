@@ -431,3 +431,59 @@ test("the installed shell runs a tool offline", async ({ page, context }) => {
     await context.setOffline(false)
   }
 })
+
+test("the countdown timer runs down and reports that time is up", async ({ page }) => {
+  await page.goto("/tools/timer")
+  await expect(page.getByTestId("workspace-timer")).toBeVisible()
+  await page.getByTestId("workspace-timer-duration").fill("2")
+  await expect(page.getByTestId("workspace-timer-display")).toHaveText("00:02")
+
+  await page.getByTestId("workspace-timer-toggle").click()
+  await expect(page.getByTestId("workspace-timer-display")).toHaveText("00:00", {
+    timeout: 8_000,
+  })
+  await expect(page.getByTestId("status-line")).toContainText("Time is up")
+})
+
+test("the audio fade preset ramps the edges and downloads a WAV", async ({ page }) => {
+  await page.goto("/tools/audio-fade")
+  await expect(page.getByTestId("workspace-empty")).toBeVisible()
+  await page.getByTestId("workspace-sample").click()
+  await expect(page.getByTestId("workspace-waveform")).toBeVisible({ timeout: 60_000 })
+
+  await page.getByTestId("workspace-fade-in").fill("0.2")
+  await page.getByTestId("workspace-fade-out").fill("0.2")
+  await page.getByTestId("workspace-action-export").click()
+  const result = page.getByTestId("workspace-result")
+  await expect(result).toContainText("Faded sample.wav", { timeout: 60_000 })
+  await expect(result).toContainText("Fade in / out0.2 s / 0.2 s")
+  await expect(result).toContainText("sample-fade.wav")
+  await expect(page.getByTestId("status-line")).toContainText("Faded to sample-fade.wav")
+
+  const download = page.waitForEvent("download")
+  await result.getByRole("link", { name: "Download" }).click()
+  expect((await download).suggestedFilename()).toBe("sample-fade.wav")
+})
+
+test("the photo editor rotates and adjusts a photo before exporting", async ({ page }) => {
+  await page.goto("/tools/photo-editor")
+  await expect(page.getByTestId("workspace-empty")).toBeVisible()
+  await page.getByTestId("workspace-sample").click()
+  await expect(page.getByTestId("workspace-image-preview")).toBeVisible({ timeout: 60_000 })
+
+  await page.getByTestId("workspace-rotate").fill("90")
+  const contrast = page.getByTestId("workspace-contrast")
+  await contrast.focus()
+  await page.keyboard.press("End")
+  await page.getByTestId("workspace-action-export").click()
+
+  const result = page.getByTestId("workspace-result")
+  await expect(result).toContainText("Edited sample.png", { timeout: 60_000 })
+  await expect(result).toContainText("rotated 90°")
+  await expect(result).toContainText("sample-edit.png")
+  await expect(page.getByTestId("status-line")).toContainText("Exported")
+
+  const download = page.waitForEvent("download")
+  await result.getByRole("link", { name: "Download" }).click()
+  expect((await download).suggestedFilename()).toBe("sample-edit.png")
+})
