@@ -278,6 +278,7 @@
 ["pdf-delete-blank","remove pdf pages|delete pages from pdf|drop pdf pages|pdf range removal"],
 ["pdf-delete-pages","delete pdf pages|remove pages from pdf|pdf page remover|delete page from pdf"],
 ["pdf-duplicate","duplicate pdf pages|copy pdf pages|repeat pages|pdf page copies"],
+["pdf-editor","pdf editor|edit pdf pages|add note to pdf|reorder pdf|rotate pdf pages"],
 ["pdf-extract","extract pdf pages|pull pages from pdf|pdf page extractor|save pdf pages"],
 ["pdf-extract-odd-even","extract odd pages|extract even pages|odd even pdf|separate scanned pages"],
 ["pdf-flatten","flatten pdf|flatten form|lock pdf form|make pdf read only"],
