@@ -29,6 +29,18 @@ describe("home drop matching", () => {
     }
   })
 
+  it("routes a Word or PowerPoint package to the local Office converter", () => {
+    const docx = suggestToolsForMimes(TOOL_MANIFESTS, [
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ])
+    expect(docx[0]).toBe("docx-to-pdf")
+    const pptx = suggestToolsForMimes(TOOL_MANIFESTS, [
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ])
+    expect(pptx).toContain("docx-to-pdf")
+    expect(pptx).toContain("pptx-to-pdf")
+  })
+
   it("routes an image and keeps the wildcard tools behind concrete matches", () => {
     const suggestions = suggestToolsForMimes(TOOL_MANIFESTS, ["image/png"])
 

@@ -132,7 +132,11 @@ describe("office-to-pdf job", () => {
     expect(meta.kind).toBe("job")
     expect(definition.runsIn).toBe("worker")
     expect(meta.primaryAction).toBe("Convert")
-    expect(meta.accepts).toMatchObject({ multiple: false, min: 1 })
+    expect(meta.accepts).toMatchObject({
+      tokens: ["docx", "pptx"],
+      multiple: false,
+      min: 1,
+    })
     expect(meta.produces).toEqual({ type: "files", tokens: ["pdf"], arity: "one" })
     expect(meta.presets.map((preset) => [preset.slug, preset.name, preset.category])).toEqual([
       ["docx-to-pdf", "Word to PDF", "pdf"],

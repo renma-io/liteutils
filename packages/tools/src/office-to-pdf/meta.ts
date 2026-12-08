@@ -39,7 +39,7 @@ export const meta = defineMeta({
     }),
   },
   accepts: {
-    tokens: ["any"],
+    tokens: ["docx", "pptx"],
     mimes: [DOCX_MIME, PPTX_MIME],
     extensions: [".docx", ".pptx"],
     multiple: false,

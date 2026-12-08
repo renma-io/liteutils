@@ -32,6 +32,8 @@ export type AcceptToken =
   | "json"
   | "text"
   | "markdown"
+  | "docx"
+  | "pptx"
   | "any"
 
 export type Port =
@@ -93,6 +95,8 @@ export const TEXT_FORMAT_FOR_TOKEN: Readonly<Record<AcceptToken, TextFormat | nu
   json: "json",
   text: "text",
   markdown: "markdown",
+  docx: null,
+  pptx: null,
   any: null,
 }
 

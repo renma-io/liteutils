@@ -17,6 +17,8 @@ export const HOME_SUGGESTION_LIMIT = 8
 
 const EXACT_MIMES: ReadonlyArray<readonly [string, ReadonlyArray<AcceptToken>]> = [
   ["application/pdf", ["pdf"]],
+  ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", ["docx"]],
+  ["application/vnd.openxmlformats-officedocument.presentationml.presentation", ["pptx"]],
   ["application/json", ["json", "text"]],
   ["application/ld+json", ["json", "text"]],
   ["application/zip", ["zip"]],

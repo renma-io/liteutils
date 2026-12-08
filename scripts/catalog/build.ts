@@ -177,6 +177,8 @@ const ACCEPT_TOKEN_ORDER = [
   "json",
   "text",
   "markdown",
+  "docx",
+  "pptx",
   "any",
 ] as const satisfies ReadonlyArray<AcceptToken>
 
@@ -567,6 +569,8 @@ const MIME_TOKENS: ReadonlyArray<readonly [string, AcceptToken]> = [
   ["*/*", "any"],
   ["application/octet-stream", "any"],
   ["application/pdf", "pdf"],
+  ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"],
+  ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "pptx"],
   ["application/zip", "zip"],
   ["application/x-zip-compressed", "zip"],
   ["application/json", "json"],
@@ -579,6 +583,8 @@ const MIME_TOKENS: ReadonlyArray<readonly [string, AcceptToken]> = [
 
 const EXTENSION_TOKENS: Readonly<Record<string, AcceptToken>> = {
   ".pdf": "pdf",
+  ".docx": "docx",
+  ".pptx": "pptx",
   ".png": "image",
   ".jpg": "image",
   ".jpeg": "image",

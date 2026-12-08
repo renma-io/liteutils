@@ -33,8 +33,7 @@ export const normalizeStackPath = (value: string, fallback = "file"): string => 
 
 /** A folder pick's relative path, or the plain name for a loose file. */
 export const stackPathFor = (file: StackFileLike): string => {
-  const relative =
-    typeof file.webkitRelativePath === "string" ? file.webkitRelativePath.trim() : ""
+  const relative = typeof file.webkitRelativePath === "string" ? file.webkitRelativePath.trim() : ""
   return normalizeStackPath(relative.length > 0 ? relative : file.name, file.name || "file")
 }
 
@@ -68,6 +67,8 @@ const TOKEN_NOUNS: Readonly<Partial<Record<AcceptToken, readonly [string, string
   json: ["JSON file", "JSON files"],
   text: ["text file", "text files"],
   markdown: ["Markdown file", "Markdown files"],
+  docx: ["Word document", "Word documents"],
+  pptx: ["PowerPoint deck", "PowerPoint decks"],
   any: ["file", "files"],
 }
 

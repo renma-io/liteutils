@@ -364,6 +364,8 @@ export type AcceptToken =
   | "json"
   | "text"
   | "markdown"
+  | "docx"
+  | "pptx"
   | "any"
 
 export interface PresetCopy {

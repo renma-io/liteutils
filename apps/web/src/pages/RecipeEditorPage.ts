@@ -323,6 +323,10 @@ const tokenLabel = (token: string, plural: boolean): string => {
       return plural ? "JSON files" : "JSON file"
     case "zip":
       return plural ? "ZIP files" : "ZIP file"
+    case "docx":
+      return plural ? "Word documents" : "Word document"
+    case "pptx":
+      return plural ? "PowerPoint decks" : "PowerPoint deck"
     default:
       return plural ? "files" : "file"
   }
