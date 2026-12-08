@@ -96,12 +96,7 @@ describe("text-cleaner", () => {
   })
 
   it("handles empty input for every operation without a notice", () => {
-    for (const operation of [
-      "clean",
-      "trim",
-      "collapse-spaces",
-      "remove-blank-lines",
-    ] as const) {
+    for (const operation of ["clean", "trim", "collapse-spaces", "remove-blank-lines"] as const) {
       const result = computeWith(definition, { text: "", operation })
       expect(result.primaryText).toBe("")
       expect(result.blocks.some((block) => block.kind === "notice")).toBe(false)
