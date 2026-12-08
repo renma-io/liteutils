@@ -445,6 +445,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-redact/meta"),
     load: () => import("@liteutils/tools/pdf-redact"),
   },
+  "pdf-remove-metadata": {
+    meta: () => import("@liteutils/tools/pdf-remove-metadata/meta"),
+    load: () => import("@liteutils/tools/pdf-remove-metadata"),
+  },
   "pdf-sign": {
     meta: () => import("@liteutils/tools/pdf-sign/meta"),
     load: () => import("@liteutils/tools/pdf-sign"),

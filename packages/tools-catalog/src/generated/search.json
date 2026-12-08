@@ -267,6 +267,7 @@
 ["pdf-print-pack","pdf print pack|confidential pdf|numbered pdf|print-ready pdf"],
 ["pdf-protect","protect pdf|password protect pdf|encrypt pdf|pdf password|aes 256"],
 ["pdf-redact","redact pdf|remove pdf text|black out pdf|flatten redaction|hide pdf text"],
+["pdf-remove-metadata","remove pdf metadata|pdf metadata cleaner|strip pdf info|pdf privacy"],
 ["pdf-resize","resize pdf|change pdf page size|pdf to a4|scale pdf pages|pdf page dimensions"],
 ["pdf-restrict","restrict pdf|pdf permissions|prevent pdf printing|disable pdf copying|pdf owner password"],
 ["pdf-sign","sign pdf|add signature|pdf signature|type signature|fill and sign"],
