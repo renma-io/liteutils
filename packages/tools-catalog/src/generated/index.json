@@ -45,6 +45,7 @@
 ["bold-text-generator","Bold Text Generator","Turn plain text into bold Unicode letters and digits that stay bold when pasted anywhere.","text","","","type","fancy-text","social","","t:text>t:text"],
 ["border-radius","Border Radius","Set each corner of a border-radius, switch between pixels and percent, and copy a CSS-ready shape.","design","","","square","","","","n>t:css"],
 ["brine-calculator","Brine Calculator","Calculate salt for a wet or dry brine from water, salt percentage and food weight, with both brine styles.","kitchen","","","droplet"],
+["browser-info","Browser Info","See the browser, screen, language and privacy settings this tab reports, without sending anything.","developer","","","compass","","","","-"],
 ["browser-mockup","Browser Mockup","Place a screenshot in a browser window with traffic-light dots, an address pill and a soft shadow.","images","","w","","screenshot-studio","","","f:image,svg:one>f:image:one"],
 ["bubble-text","Bubble Text","Wrap letters and numbers in circled bubbles for playful bios, captions and usernames.","text","","","type","fancy-text","social","","t:text>t:text"],
 ["butter-converter","Butter Converter","Convert butter between US sticks, cups, grams and tablespoons, with every equivalent in one conversion.","kitchen"],
