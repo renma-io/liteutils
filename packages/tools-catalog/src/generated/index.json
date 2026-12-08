@@ -273,6 +273,7 @@
 ["pdf-flatten","Flatten PDF Form","Turn filled-in form fields into fixed page content so the form no longer changes.","pdf","","j","layers","","","","f:pdf:one>f:pdf:one","Flatten"],
 ["pdf-fonts","PDF Font Inspector","Show every font a PDF uses, whether it is embedded, its encoding and the pages it appears on.","pdf","","j","layers","pdf-structure","","","f:pdf:one>t:text","Inspect"],
 ["pdf-header-footer","PDF Header & Footer","Add a running header and footer with page numbers, the date or the document title on every page.","pdf","","j","stamp","pdf-stamp","","","f:pdf:one>f:pdf:one","Stamp"],
+["pdf-images","Extract PDF Images","Pull the embedded raster images out of a PDF and save each one as a PNG or JPEG.","images","","j","image","","","","f:pdf:one>f:image:many","Extract images"],
 ["pdf-inspector","PDF Metadata","Read a PDF's title, author, dates, page sizes, tags and embedded attachments as JSON.","pdf","","j","search","","","","f:pdf:one>t:json","Inspect"],
 ["pdf-interleave","Merge Front & Back Scans","Interleave two PDFs, putting each front scan next to its back scan.","pdf","","j","layers","pdf-layout","","","f:pdf:many>f:pdf:one","Arrange"],
 ["pdf-margins","Add Margins to PDF","Add an even white margin around every page without shrinking its content.","pdf","","j","layers","pdf-layout","","","f:pdf:many>f:pdf:one","Arrange"],

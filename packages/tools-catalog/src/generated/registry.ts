@@ -457,6 +457,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-flatten/meta"),
     load: () => import("@liteutils/tools/pdf-flatten"),
   },
+  "pdf-images": {
+    meta: () => import("@liteutils/tools/pdf-images/meta"),
+    load: () => import("@liteutils/tools/pdf-images"),
+  },
   "pdf-inspector": {
     meta: () => import("@liteutils/tools/pdf-inspector/meta"),
     load: () => import("@liteutils/tools/pdf-inspector"),

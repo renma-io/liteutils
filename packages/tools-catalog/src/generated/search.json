@@ -273,6 +273,7 @@
 ["pdf-flatten","flatten pdf|flatten form|lock pdf form|make pdf read only"],
 ["pdf-fonts","pdf fonts|pdf font inspector|embedded fonts|pdf font list|pdf unicode"],
 ["pdf-header-footer","pdf header footer|add header to pdf|pdf page numbers|pdf running header|pdf footer text"],
+["pdf-images","extract pdf images|pdf to images|pdf pictures|save images from pdf|pdf image extractor"],
 ["pdf-inspector","pdf metadata|pdf properties|read pdf info|pdf author|pdf inspector"],
 ["pdf-interleave","interleave pdf|front and back scans|merge scans|duplex scan|alternate pages"],
 ["pdf-margins","add margins to pdf|pdf margins|increase pdf margins|printable margin|pad pdf"],
