@@ -77,6 +77,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/brine-calculator/meta"),
     load: () => import("@liteutils/tools/brine-calculator"),
   },
+  "browser-info": {
+    meta: () => import("@liteutils/tools/browser-info/meta"),
+    load: () => import("@liteutils/tools/browser-info"),
+  },
   "butter-converter": {
     meta: () => import("@liteutils/tools/butter-converter/meta"),
     load: () => import("@liteutils/tools/butter-converter"),
