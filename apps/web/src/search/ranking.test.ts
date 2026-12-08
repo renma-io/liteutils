@@ -47,7 +47,8 @@ describe("search ranking", () => {
   })
 
   it("requires every token to match and ranks categories after tools", () => {
-    expect(slugs("json pdf").length).toBe(0)
+    const onlyJson = [tool({ slug: "json-formatter", name: "JSON Formatter" })]
+    expect(syntheticSlugs(onlyJson, "json pdf")).toEqual([])
     expect(rankCategories("pdf")[0]?.id).toBe("pdf")
     expect(rankCategories("")).toEqual([])
   })

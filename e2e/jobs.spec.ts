@@ -1609,3 +1609,22 @@ test("the SSH key generator creates an OpenSSH pair with no input file", async (
   await expect(result).toContainText("The private key is not encrypted.")
   expect(await workerStarts(page), "key generation must run in a pooled worker").toBeGreaterThan(0)
 })
+
+test("the PDF inspector reports metadata and a stream-size breakdown", async ({ page }) => {
+  await page.goto("/tools/pdf-inspector")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("Pages: 3")
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText('"name": "sample.pdf"')
+  await expect(page.getByTestId("job-result")).toContainText('"count": 3')
+  expect(await workerStarts(page), "inspection must run in a pooled worker").toBeGreaterThan(0)
+
+  await page.goto("/tools/pdf-size-analyzer")
+  await sample(page)
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("File size")
+  await expect(page.getByTestId("job-result")).toContainText("Page content")
+  await expect(page.getByTestId("job-result").locator('a[download="pdf-size.json"]')).toBeVisible()
+})
