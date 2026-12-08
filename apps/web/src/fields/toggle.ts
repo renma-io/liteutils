@@ -33,7 +33,14 @@ export const ToggleControl = <Msg>(h: Html.H<Msg>, options: ToggleOptions<Msg>) 
                 .children(
                   field.label(h.label.class(labelClass)).children(options.spec.label),
                   parts
-                    .root(field.control(h.button.class("switch switch-md").attr("type", "button")))
+                    .root(
+                      field.control(
+                        h.button
+                          .class("switch switch-md")
+                          .attr("type", "button")
+                          .attr("aria-label", options.spec.label),
+                      ),
+                    )
                     .children(parts.thumb(h.span.class("switch-thumb switch-thumb-md"))),
                 ),
               options.spec.hint === undefined

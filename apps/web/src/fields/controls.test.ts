@@ -69,6 +69,7 @@ describe("field controls", () => {
     expect(html).not.toContain('for="_1b_')
     expect(html).toContain('name="quality"')
     expect(html).toContain('aria-label="Ink color picker"')
+    expect(html).toContain('aria-label="Trim leading spaces"')
     expect(html).toContain('aria-label="Reorder Line 1"')
     expect(html).toContain('aria-label="Remove Line 1"')
     expect(html).toContain('aria-label="Add line"')
