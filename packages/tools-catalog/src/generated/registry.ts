@@ -21,6 +21,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/audio-joiner/meta"),
     load: () => import("@liteutils/tools/audio-joiner"),
   },
+  "audio-spectrogram": {
+    meta: () => import("@liteutils/tools/audio-spectrogram/meta"),
+    load: () => import("@liteutils/tools/audio-spectrogram"),
+  },
   "audio-tools": {
     meta: () => import("@liteutils/tools/audio-tools/meta"),
     load: () => import("@liteutils/tools/audio-tools"),

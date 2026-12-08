@@ -13,6 +13,7 @@
 ["audio-inspector","audio inspector|audio metadata|check audio levels|peak rms|silence detection"],
 ["audio-joiner","audio joiner|join audio|merge audio files|combine mp3|concatenate audio"],
 ["audio-pitch","pitch shifter|change pitch|semitones|shift key|audio pitch"],
+["audio-spectrogram","audio spectrogram|spectrogram generator|audio frequency image|stft visualizer|sound spectrum"],
 ["audio-speed","change audio speed|speed up audio|slow down audio|playback rate"],
 ["audio-tempo","change tempo|time stretch|keep pitch|speed without pitch"],
 ["audio-trimmer","trim audio|cut audio|audio trimmer|trim wav|clip audio"],
