@@ -311,6 +311,7 @@
 ["pdf-to-jpg","PDF to JPG","Render each PDF page as a JPEG at your chosen DPI, with a page list and a file prefix.","pdf","","j","image","pdf-to-images","","","f:pdf:one>f:image:many","Render"],
 ["pdf-to-png","PDF to PNG","Render PDF pages as lossless PNG images with transparency-free white backgrounds.","pdf","","j","image","pdf-to-images","","","f:pdf:one>f:image:many","Render"],
 ["pdf-to-social-images","PDF Pages to Shareable Images","Render each PDF page as an image, resize it for social posts and convert it to JPEG.","pdf","","r","image","","","pdf","f:pdf:one>f:image:one","","","","","pdf-to-images,image-resize,image-convert"],
+["pdf-to-text","PDF to Text","Extract the text layer of a PDF into plain text, with the page separator you choose.","pdf","","j","text","","text","","f:pdf:one>t:text","Extract text"],
 ["pdf-to-webp","PDF to WebP","Render PDF pages as compact WebP images for the web, at a DPI and quality you choose.","pdf","","j","image","pdf-to-images","","","f:pdf:one>f:image:many","Render"],
 ["pdf-unlock","Unlock PDF","Remove standard PDF encryption when you know the current user or owner password.","pdf","","j","lock","pdf-password","security","pdf","-","Process"],
 ["pdf-version","PDF Version Checker","Read a PDF's header and catalog version, spot version overrides and see whether the file is linearized.","pdf","","j","layers","pdf-structure","","","f:pdf:one>t:text","Inspect"],

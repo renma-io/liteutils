@@ -311,6 +311,7 @@
 ["pdf-to-jpg","pdf to jpg|pdf to jpeg|pdf page to photo|convert pdf to image"],
 ["pdf-to-png","pdf to png|pdf to image|lossless pdf render|pdf page png"],
 ["pdf-to-social-images","pdf to jpeg pages|pdf to social images|export pdf pages"],
+["pdf-to-text","pdf to text|extract pdf text|pdf text converter|copy text from pdf|pdf plain text"],
 ["pdf-to-webp","pdf to webp|webp pdf pages|pdf image webp|render pdf webp"],
 ["pdf-unlock","unlock pdf|remove pdf password|decrypt pdf|pdf password remover|unlock protected pdf"],
 ["pdf-version","pdf version|pdf version checker|pdf 1.7|pdf linearized|pdf header"],
