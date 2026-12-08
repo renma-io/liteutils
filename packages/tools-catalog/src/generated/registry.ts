@@ -709,6 +709,14 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/video-editor/meta"),
     load: () => import("@liteutils/tools/video-editor"),
   },
+  "video-frames": {
+    meta: () => import("@liteutils/tools/video-frames/meta"),
+    load: () => import("@liteutils/tools/video-frames"),
+  },
+  "video-inspector": {
+    meta: () => import("@liteutils/tools/video-inspector/meta"),
+    load: () => import("@liteutils/tools/video-inspector"),
+  },
   "video-resize": {
     meta: () => import("@liteutils/tools/video-resize/meta"),
     load: () => import("@liteutils/tools/video-resize"),
