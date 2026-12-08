@@ -11703,3 +11703,240 @@ catalog:coverage --check` printed the balanced ledger, `missing 0`,
   - `file-size-analyzer` uses the metadata the browser exposes; it does not
     read, hash or upload file contents.
   - The axe/Lighthouse baseline remains unavailable as noted above.
+
+## Phase 8.2 Batch 9: sign-off
+
+- **Date:** 2026-12-09. **Start:** `4efffbb` at **494 pages · 474 tools ·
+  216 implementations · 0 legacy · 20 recipes**, coverage **473 live · 90
+  uncovered**. **Finish:** `5204b1f` at **521 pages · 500 tools · 229
+  implementations · 0 legacy · 21 recipes**, coverage **499 live · 64
+  uncovered**. The batch added exactly **26 tool pages and one built-in
+  recipe** (27 pages); the ledger balances at `563 = 499 live + 64 uncovered`
+  and `521 = 500 tools + 21 recipes`. The final commit is a formatting-only
+  change to one unit test; the final full e2e ran on `32dc2db`.
+- **Rows shipped, grouped by commit:**
+  1. `pdf-to-html`: **PDF to HTML**, a new `pdf-text-stats` job. It renders the
+     text layer as one escaped HTML section per page, with page selection,
+     layout, page headings and a keep-empty option; the document source is also
+     available as a code block.
+  2. `pdf-rotate`: **Rotate Pages**, a `pdf-page-ops` preset for 90, 180 or 270
+     degrees on all or selected pages.
+  3. `pdf-reverse`: **Reverse Pages**, the same job with the last page first.
+  4. `pdf-duplicate`: **Duplicate Pages**, the same job with copies per page and
+     a beside-the-original or at-the-end placement.
+  5. `pdf-delete-pages`: **Delete Pages**, a `pdf-split` preset locked to
+     `remove`; it writes a new PDF with the named ranges removed.
+  6. `pdf-to-text`: **PDF to Text**, a new job with page selection, a separator
+     between pages, edge trimming and a download name.
+  7. `pdf-presentation`: **PDF Presentation Mode**, a display-only workspace
+     with Previous/Next, arrow keys and full screen; it exports nothing.
+  8. `pdf-reorder`: **Reorder Pages**, a `pdf-organizer` workspace preset with
+     the drag grid, reset, and the same page list for recipes and stacks.
+  9. `pdf-annotate`: **PDF Annotator**, a new job that stamps a wrapped note at
+     one of nine positions on selected pages and saves a new PDF.
+  10. `pdf-editor`: **PDF Editor**, a workspace for one PDF: click the preview
+      to place a note, move, rotate, duplicate or delete page cards, then export.
+  11. `pdf-studio`: **PDF Studio**, a workspace for several PDFs: arrange the
+      combined page cards, rotate, duplicate or delete, then export one file.
+  12. `extract-emails`: **Extract Emails**, a `text-extract` preset.
+  13. `extract-hashtags`: **Extract Hashtags**, the same compute host with the
+      `#` marker toggle.
+  14. `extract-mentions`: **Extract Mentions**, the same host with the `@`
+      marker toggle.
+  15. `extract-numbers`: **Extract Numbers**, the same host for integers,
+      decimals and thousands separators.
+  16. `extract-phone-numbers`: **Extract Phone Numbers**, the same host with its
+      phone-shaped pattern.
+  17. `extract-urls`: **Extract URLs**, the same host for http(s) links.
+  18. `remove-empty-lines`: **Remove Empty Lines**, a `text-cleaner` preset
+      locked to `remove-blank-lines`.
+  19. `remove-extra-spaces`: **Remove Extra Spaces**, the same host locked to
+      `collapse-spaces`.
+  20. `trim-whitespace`: **Trim Whitespace**, the same host locked to `trim`
+      with `trimEachLine: true`.
+  21. `line-numbers`: **Line Numbers**, a `line-tools` preset with a start value,
+      separator and equal-width padding.
+  22. `reverse-lines`: **Reverse Lines**, the same host with the line order
+      flipped.
+  23. `shuffle-lines`: **Shuffle Lines**, a new nondeterministic compute page
+      that redraws the order on every recompute and can pin blank lines.
+  24. `smart-quotes`: **Smart Quotes to Straight**, a new compute page for curly
+      quotes and apostrophes, with dash and ellipsis cleanup off by default.
+  25. `strip-html-tags`: **Strip HTML Tags**, a new compute page that removes
+      scripts and styles, decodes entities and keeps optional line breaks.
+  26. `markdown-editor`: **Markdown Editor**, a compute page that keeps the
+      Markdown source with consistent line endings and shows a sanitised
+      preview as the second block.
+- **Built-in recipe:** `pdf-email-extractor` chains **PDF to Text → Extract
+  Emails**. It reads the text layer, collects one copy of each email address and
+  downloads `{name}-emails.txt`. The built-ins count moved from 20 to 21, the
+  public page is in the sitemap, its unit test covers both steps and the output
+  naming, and the E2E uses `e2e/fixtures/pdf-emails.pdf` (two pages, three
+  addresses) to run the real chain and download the list. No second recipe was
+  added: the other new jobs are single-file transforms, and the page-operation
+  and cleanup presets are already composable through Then →.
+- **Reclassifications and contract notes:**
+  - **pdf-annotate: workspace → job.** The note text, position, page selection,
+    size and background are fields, so the page is a one-shot file transform and
+    can run in a recipe or stack. Clicking an exact spot remains the PDF
+    Editor's job.
+  - **pdf-presentation: job → workspace (`chain: false`).** The page is a
+    slideshow with continuous keyboard/full-screen navigation and no output
+    file, so it cannot honestly be a one-shot job.
+  - **pdf-editor and pdf-studio remain workspaces (`chain: false`).** Page-card
+    editing and click-placed notes cannot be expressed as fields, and Studio
+    combines several files. The editor takes **one** PDF; the CSV's
+    `multiple_files=yes` contract for `pdf-editor` is served by `pdf-studio`
+    instead.
+  - **Five rows are presets on existing hosts, not new implementations.**
+    `pdf-delete-pages` extends `pdf-split`; `pdf-reorder` extends
+    `pdf-organizer`; `remove-empty-lines`, `remove-extra-spaces` and
+    `trim-whitespace` extend `text-cleaner`. Each preset locks the operation and
+    hides the irrelevant fields. The cleaner keeps its four-button action
+    control; `trim-whitespace` adds the `trimEachLine` toggle rather than a fifth
+    operation, so the pinned Text Cleaner contract still passes.
+  - **pdf-page-ops groups three rows.** One `mode` field selects rotate, reverse
+    or duplicate; the three public presets lock it and expose only the angle,
+    page range, copies or placement they need.
+  - **text-extract groups six rows.** One `mode` field selects emails, hashtags,
+    mentions, numbers, phone numbers or URLs; the shared text, duplicate, sort
+    and marker controls stay visible.
+  - **line-tools groups two rows.** One `mode` selects numbering or reversal;
+    both presets keep the same line editor.
+  - **pdf-to-html uses the CSV's proposed `pdf-text-stats` implementation id.**
+    The existing `pdf-word-counter` implementation is untouched.
+  - **markdown-editor stays compute.** It outputs Markdown source (with the
+    sanitised preview as a second block), which is distinct from
+    `markdown-preview`, whose answer is HTML.
+  - **Inventory naming mismatch:** the CSV slug is `pdf-presentation` and its
+    proposed implementation is `pdf-present`. The live slug is
+    `pdf-presentation`; the row's page name is "PDF Presentation Mode". No other
+    assigned slug differed from its page.
+  - **Kind drift moves from 32 to 34** (the two reclassifications above);
+    **implementation drift moves from 52 to 69** (+17: six PDF presets on shared
+    hosts, six extract presets, two line presets and three cleanup presets);
+    category drift stays **24**; the extra catalog tool count stays **1
+    (word-count)**.
+- **Verification:**
+  - **Uncached check:** `TURBO_FORCE=true pnpm check` exited **0** with
+    **20/20 tasks** and **0 cached**. All **15/15 typecheck tasks**, the
+    XState/Effect inline-effect guard and the toolkit boundary guard (10 toolkit
+    files, 229 meta files) passed. The suite ran **2,331 tests** (tools 1,947 ·
+    web 194 · toolkit 85 · catalog 37 · flow 36 · machines 22 · recipes 10).
+    Lint is warning-only.
+  - **Catalog:** `pnpm run catalog:check` printed **pages 521 ·
+    implementations 229 · legacy 0 · recipes 21**. `pnpm run
+catalog:coverage --check` printed the balanced ledger, `missing 0`, status
+    `preset 495 · compatibility 4 · host 7 · new 57 · missing 0`, impls `shared
+182 · catalog-only 47 · inventory-only 81`, and drift `implementation 69 ·
+category 24 · kind 34 · extra catalog tools 1 (word-count)`. The 26 assigned
+    rows moved from `new` to `preset`; coverage moved from 473 live/90 uncovered
+    to 499 live/64 uncovered.
+  - **Build and audit:** `TURBO_FORCE=true pnpm build` finalized **539 nested
+    routes** and audited **540 exported pages, 1,362 JS chunks and 1,084 HTML
+    pages**. `pnpm audit:build` passed. The CSP is identical on all 540 pages:
+    `connect-src 'self'; wasm-unsafe-eval`. Every resource is local and no
+    third-party origin was added.
+  - **§8.3 budgets against §7 limits:**
+
+    | Check                           | Result                                          | Limit   | Status |
+    | ------------------------------- | ----------------------------------------------- | ------- | ------ |
+    | Entry chunk                     | 18.0 KiB gzip                                   | 20 KiB  | pass   |
+    | Eager catalog chunk             | 29.9 KiB gzip                                   | 45 KiB  | pass   |
+    | Eager catalog, projected 578    | 33.0 KiB                                        | 45 KiB  | pass   |
+    | Eager catalog, projected 700    | 39.6 KiB                                        | 45 KiB  | pass   |
+    | Lazy search index               | 15.2 KiB for 521 pages                          | 45 KiB  | pass   |
+    | Lazy search, projected 700      | 20.4 KiB                                        | 45 KiB  | pass   |
+    | Home `index.html`               | 63.5 KB                                         | 120 KB  | pass   |
+    | Any tool `index.html`           | 58.8 KB max (`quote-generator`)                 | 60 KB   | pass   |
+    | Batch 9 implementation chunk    | 6.34 KiB max (`pdf-editor` workspace)           | 60 KiB  | pass   |
+    | Flow engine eager               | 5.59 KiB (5,725 bytes); no engine source change | 8 KiB   | pass   |
+    | Stack tray                      | 2.69 KiB lazy (2,756 bytes)                     | —       | pass   |
+    | Compute first block in HTML     | 14 deterministic pages; Shuffle is random       | present | pass   |
+    | 20-image main-thread long tasks | full e2e stack test passed                      | <200 ms | pass   |
+
+    No budget was raised or redefined. The eager-catalog and search
+    projections are printed and enforced by `scripts/audit-build.mjs`. The
+    largest shared vendor chunk is `vendor-effect` at 175.3 KB gzip; it is not
+    an implementation chunk and is reported separately.
+
+  - **Full e2e:** `pnpm e2e` passed **1,451 tests in 19.6 minutes**, exit 0.
+    Ports 4173 and 4174 were free before the run; the Playwright `webServer`
+    rebuilt and served its own e2e-mode preview on :4173
+    (`reuseExistingServer: false`), so no stale preview was reused. The run
+    covered all **521 page contracts**, the new **17 batch-9 E2Es** (one
+    representative flow per implementation plus the recipe), shell, recipes,
+    stacks, offline, PWA and the dev renderer galleries. The first full run
+    caught the Text Cleaner action-control regression and a pre-hydration
+    sample click; both were fixed in `bb4a83a` and `32dc2db` before the final
+    run. One existing dev cancellation test failed once in that first run and
+    passed on its own rerun and in the final run; no source change was made for
+    it.
+  - **UI_SPEC §6 and accessibility:** the full `shell.spec.ts` suite passed at
+    1440 px and 390 px, including the sidebar counts, workspace top ≤120 px,
+    one "nothing uploaded" proof per tool page, no legacy stamp or "Press
+    Run", keyboard Tab/⌘K, the visible file picker and the first compute block
+    at 390 px. A representative sweep covered **all 26 Batch 9 slugs** at both
+    widths: **52 checks, 0 failures**. Every page had exactly one H1, exactly
+    one "nothing uploaded" phrase, named visible buttons and labelled visible
+    controls, no horizontal overflow and no legacy stamp. At 1440 px the
+    workspace top was 57 px; at 390 px it was 159 px, every job/workspace file
+    control was visible, and every compute first block fitted inside the
+    844 px viewport.
+  - **Formatting:** every hand-written Batch 9 file passes `prettier --check`;
+    generated catalog files are emitted by the catalog build. The root
+    `pnpm format:check` remains red on **87 pre-existing files** outside this
+    batch's paths. No unrelated file was reformatted.
+
+- **Other-session commits:** none arrived after `4efffbb` during this batch;
+  every commit below has the previous local commit as its parent. The working
+  tree was clean before the sign-off and after the runs.
+- **Commits in this batch, with parents:**
+
+  | Commit    | Parent    | Subject                                                        |
+  | --------- | --------- | -------------------------------------------------------------- |
+  | `47227d8` | `4efffbb` | `feat(tools): add PDF to HTML conversion`                      |
+  | `6abe844` | `47227d8` | `feat(tools): add PDF page rotation, reversal and duplication` |
+  | `23a4a69` | `6abe844` | `feat(tools): add the Delete Pages preset`                     |
+  | `5335beb` | `23a4a69` | `feat(tools): add PDF to text extraction`                      |
+  | `d70cb5d` | `5335beb` | `feat(tools): add PDF presentation mode`                       |
+  | `263bf7b` | `d70cb5d` | `feat(tools): add the Reorder Pages preset`                    |
+  | `0e60d00` | `263bf7b` | `feat(tools): add field-based PDF annotation`                  |
+  | `2504ff7` | `0e60d00` | `feat(tools): add the PDF editor workspace`                    |
+  | `644459d` | `2504ff7` | `feat(tools): add the PDF studio workspace`                    |
+  | `8b9b8aa` | `644459d` | `feat(tools): add text extraction presets`                     |
+  | `24d575d` | `8b9b8aa` | `feat(tools): add dedicated text cleanup presets`              |
+  | `dcc3862` | `24d575d` | `feat(tools): add line numbering and reversal`                 |
+  | `f625026` | `dcc3862` | `feat(tools): add line shuffling`                              |
+  | `c89e06f` | `f625026` | `feat(tools): add smart quote conversion`                      |
+  | `3d89208` | `c89e06f` | `feat(tools): add HTML tag stripping`                          |
+  | `d14252b` | `3d89208` | `feat(tools): add the Markdown editor`                         |
+  | `8e639ba` | `d14252b` | `feat(recipes): add the PDF email extractor`                   |
+  | `86ba8f6` | `8e639ba` | `test(e2e): cover the batch 9 tools and recipe`                |
+  | `bb4a83a` | `86ba8f6` | `fix(tools): keep the text cleaner action control`             |
+  | `32dc2db` | `bb4a83a` | `test(e2e): wait for hydration before sample clicks`           |
+  | `5204b1f` | `32dc2db` | `style(tools): format the text cleaner test`                   |
+  | docs      | `5204b1f` | `docs(plan): record the Batch 9 tools`                         |
+
+  The generated `index.json` and `search.json` landed with each source commit;
+  no generated file was hand-edited. No commit was amended, rebased or reset.
+
+- **Residual risks and deferred work:**
+  - No assigned Batch 9 inventory row was deferred: all **26 rows** are live
+    pages and `missing 0` remains.
+  - `pdf-editor` accepts one PDF by design; use `pdf-studio` to combine several
+    files before editing. Both workspaces add notes as page content rather than
+    real PDF comments, cannot rewrite existing text, and treat a scan as images
+    without OCR.
+  - `pdf-annotate` relies on the built-in Helvetica font; emoji and scripts
+    outside its coverage return a notice instead of a broken note.
+  - `pdf-presentation` is display-only, has no batch and `chain: false`. It can
+    only render a PDF it can open without a password.
+  - `pdf-to-html` and `pdf-to-text` do not run OCR; a scanned PDF has no text
+    layer to convert. The HTML preview renders in a sandboxed iframe and the
+    source block is escaped.
+  - `shuffle-lines` is deliberately nondeterministic, so it is never
+    prerendered and its result is not stable in a URL.
+  - `markdown-editor` is not a WYSIWYG editor: the source is the answer and the
+    preview is sanitised read-only HTML.
+  - The axe/Lighthouse baseline remains unavailable as noted above.
