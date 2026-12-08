@@ -793,6 +793,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/word-count/meta"),
     load: () => import("@liteutils/tools/word-count"),
   },
+  "xml-formatter": {
+    meta: () => import("@liteutils/tools/xml-formatter/meta"),
+    load: () => import("@liteutils/tools/xml-formatter"),
+  },
   "zip-browser": {
     meta: () => import("@liteutils/tools/zip-browser/meta"),
     load: () => import("@liteutils/tools/zip-browser"),

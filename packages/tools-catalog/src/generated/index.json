@@ -464,6 +464,8 @@
 ["working-days","Working Days Calculator","Count business days between two dates, skip holidays, and add or subtract working days from a start.","utilities","","","clock","date-tools"],
 ["x-header-image","X / Twitter Header (1500×500)","Create a 1500 by 500 X header with a concise line and room for your profile photo.","social","","j","share","social-image-maker","","","f:image,svg:one>f:image:one","Generate image",0],
 ["x-post-image","X / Twitter Post Image (1600×900)","Make a 1600 by 900 X post image that fills the timeline with one clear idea.","social","","j","share","social-image-maker","","","f:image,svg:one>f:image:one","Generate image",0],
+["xml-formatter","XML Formatter","Indent or minify XML while checking tag nesting, attributes and the single-root rule before it changes the text.","developer","","","code","","","","t:text>t:xml"],
+["xml-validator","XML Validator","Check XML well-formedness locally and list every nesting, attribute or entity error with a line and column.","developer","","","code","xml-formatter","","","t:text>t:xml"],
 ["youtube-banner-image","YouTube Banner (2560×1440)","Design a 2560 by 1440 YouTube channel banner with centred copy and an optional photo.","social","","j","share","social-image-maker","","","f:image,svg:one>f:image:one","Generate image",0],
 ["youtube-thumbnail-image","YouTube Thumbnail (1280×720)","Build a 1280 by 720 YouTube thumbnail with a bold headline, wrapped text and a photo background.","social","","j","share","social-image-maker","","","f:image,svg:one>f:image:one","Generate image",0],
 ["zip-browser","Archive Browser","Look inside a ZIP as a folder tree, including one level of nested archives.","files","","j","archive","","","","f:zip:one>t:text","Browse"],

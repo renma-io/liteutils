@@ -464,6 +464,8 @@
 ["working-days","working days|business days|weekdays|holidays|workday calculator"],
 ["x-header-image","x header|twitter header|1500x500|profile banner|social image"],
 ["x-post-image","x post image|twitter image|1600x900|timeline card|social image"],
+["xml-formatter","xml formatter|format xml|xml beautifier|xml minifier|pretty print xml"],
+["xml-validator","xml validator|validate xml|xml syntax checker|xml well formed|xml error checker"],
 ["youtube-banner-image","youtube banner|2560x1440|channel art|youtube header|social image"],
 ["youtube-thumbnail-image","youtube thumbnail|1280x720|video thumbnail|thumbnail maker|social image"],
 ["zip-browser","zip browser|archive viewer|inspect zip|zip contents"],
