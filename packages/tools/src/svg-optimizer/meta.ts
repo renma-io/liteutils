@@ -27,6 +27,16 @@ export const meta = defineMeta({
   output: "svg",
   accepts: ["svg", "text"],
   fields: {
+    mode: F.choice(
+      "Mode",
+      "optimize",
+      [
+        ["optimize", "Optimize"],
+        ["inspect", "Inspect"],
+        ["view", "View"],
+      ],
+      { control: "select" },
+    ),
     text: F.text("SVG", SAMPLE_SVG, {
       primary: true,
       multiline: true,
@@ -35,6 +45,7 @@ export const meta = defineMeta({
       placeholder: "Paste SVG source, or drop an .svg file",
     }),
     stripMetadata: F.toggle("Strip editor metadata", true, {
+      visibleWhen: { field: "mode", is: ["optimize"] },
       hint: "Comments, <metadata>, and editor-only attributes are removed.",
     }),
   },
@@ -46,6 +57,7 @@ export const meta = defineMeta({
       category: "design",
       alsoIn: ["developer"],
       keywords: ["svg optimizer", "minify svg", "compress svg", "clean svg"],
+      locked: { mode: "optimize" },
       copy: {
         example: "48 KB exported SVG → 31 KB with comments and editor data removed",
         howTo: [
@@ -65,11 +77,70 @@ export const meta = defineMeta({
         ],
       },
     },
+    {
+      slug: "svg-inspector",
+      name: "SVG Inspector",
+      description:
+        "Read an SVG's size, viewBox, element counts and active-content risks without uploading it.",
+      category: "design",
+      keywords: [
+        "svg inspector",
+        "svg dimensions",
+        "svg viewbox",
+        "count svg elements",
+        "svg check",
+      ],
+      locked: { mode: "inspect" },
+      copy: {
+        example: "logo.svg → 512 × 512, 47 elements, 18 paths, no scripts",
+        howTo: [
+          "Paste the SVG source or drop an .svg file",
+          "Read the size, viewBox and element counts",
+          "Check the active-content warning before using a third-party file",
+        ],
+        faq: [
+          {
+            q: "What does active content mean?",
+            a: "Scripts, foreignObject blocks and event attributes such as onclick can run code when an SVG is embedded in a page. This inspector lists them so you can remove them before sharing the file.",
+          },
+          {
+            q: "Does inspecting change the file?",
+            a: "No. The source is read in this tab and never rewritten. Use SVG Optimizer when you want a compact copy.",
+          },
+        ],
+      },
+    },
+    {
+      slug: "svg-tools",
+      name: "SVG Viewer",
+      description:
+        "Preview an SVG at a readable size and see its dimensions, viewBox and element count.",
+      category: "design",
+      keywords: ["svg viewer", "view svg", "preview svg", "open svg", "svg preview"],
+      locked: { mode: "view" },
+      copy: {
+        example: "paste an icon → a live preview beside its dimensions",
+        howTo: [
+          "Paste the SVG source or drop an .svg file",
+          "Look at the preview and the size details",
+          "Copy the source or use SVG to PNG when you need a raster image",
+        ],
+        faq: [
+          {
+            q: "Why does the preview look different from my editor?",
+            a: "The browser renders the SVG with its own font and filter support. External images, fonts and stylesheets are not fetched, so a file that depends on network resources may look incomplete.",
+          },
+          {
+            q: "Can I download the preview?",
+            a: "The viewer shows the source; use the SVG to PNG page for a raster download or the SVG Optimizer page for a cleaned-up SVG file.",
+          },
+        ],
+      },
+    },
   ],
   legacyOptions: (options, _legacySlug) => ({
-    stripMetadata: booleanOption(
-      options["stripMetadata"] ?? options["removeMetadata"],
-      true,
-    ),
+    mode:
+      options["mode"] === "inspect" || options["mode"] === "view" ? options["mode"] : "optimize",
+    stripMetadata: booleanOption(options["stripMetadata"] ?? options["removeMetadata"], true),
   }),
 })

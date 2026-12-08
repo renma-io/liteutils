@@ -1,5 +1,6 @@
 import { B, defineCompute, fmt } from "@liteutils/toolkit"
 import { minifySvg } from "../_shared/svg.ts"
+import { inspectSvg } from "./inspect.ts"
 import { meta } from "./meta.ts"
 
 const TEXT_ENCODER = new TextEncoder()
@@ -18,6 +19,59 @@ export default defineCompute(meta, {
             "Include a root <svg> element, or drop an .svg file.",
           ),
         ],
+      }
+    }
+    if (values.mode === "inspect" || values.mode === "view") {
+      const inspection = inspectSvg(source)
+      const size = `${inspection.width} × ${inspection.height}`
+      const stats = B.stats([
+        ["File", fmt.bytes(inspection.bytes)],
+        ["Size", size],
+        ["viewBox", inspection.viewBox],
+        ["Elements", String(inspection.elements)],
+        ["Paths", String(inspection.paths)],
+        ["Groups", String(inspection.groups)],
+        ["Text", String(inspection.text)],
+        ...(inspection.title.length > 0 ? ([["Title", inspection.title]] as const) : []),
+      ])
+      const table = B.table(
+        ["Tag", { label: "Count", align: "end" }],
+        inspection.tags.map((entry) => [entry.tag, String(entry.count)]),
+        { title: "Elements by tag", csvName: "svg-elements.csv" },
+      )
+      const risk =
+        inspection.hasScript || inspection.hasForeignObject || inspection.eventAttributes > 0
+      const safety = B.notice(
+        risk ? "warn" : "info",
+        risk ? "Active content found" : "No active content found",
+        risk
+          ? [
+              inspection.hasScript ? "a <script> element" : "",
+              inspection.hasForeignObject ? "a foreignObject block" : "",
+              inspection.eventAttributes > 0
+                ? `${inspection.eventAttributes} event attribute${inspection.eventAttributes === 1 ? "" : "s"}`
+                : "",
+            ]
+              .filter((part) => part.length > 0)
+              .join(", ") + ". Remove these before sharing the SVG in a page."
+          : "No scripts, foreignObject blocks or event attributes were seen in the source.",
+      )
+      if (values.mode === "view") {
+        return {
+          primaryText: source,
+          blocks: [
+            B.svg(source, inspection.title.length > 0 ? inspection.title : "SVG preview", {
+              fileName: "preview.svg",
+            }),
+            stats,
+            table,
+            safety,
+          ],
+        }
+      }
+      return {
+        primaryText: source,
+        blocks: [stats, table, safety],
       }
     }
     const before = bytesOf(source)
