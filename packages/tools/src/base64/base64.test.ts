@@ -24,6 +24,22 @@ describe("base64", () => {
     )
   })
 
+  it("ships a decode preset that starts from readable Base64 and hides encode controls", () => {
+    const preset = meta.presets.find((candidate) => candidate.slug === "base64-decode")
+    expect(preset).toMatchObject({
+      name: "Base64 Decoder",
+      category: "developer",
+      locked: { mode: "decode", urlSafe: false, dataUrl: false },
+    })
+    expect(preset?.description.length).toBeGreaterThanOrEqual(20)
+    expect(preset?.description.length).toBeLessThanOrEqual(120)
+    expect(preset?.keywords.length).toBeGreaterThanOrEqual(3)
+    expect(preset?.copy.faq.length).toBeGreaterThanOrEqual(1)
+    expect(preset?.copy.howTo).toHaveLength(3)
+    const result = runPresetDefaults(definition)[1]
+    expect(result?.primaryText).toBe("hello, world!")
+  })
+
   it("decodes standard, URL-safe, missing padding and data URL values", () => {
     expect(computeWith(definition, { mode: "decode", text: "aGVsbG8=" }).primaryText).toBe("hello")
     expect(computeWith(definition, { mode: "decode", text: "aGVsbG8" }).primaryText).toBe("hello")

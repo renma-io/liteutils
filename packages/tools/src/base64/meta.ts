@@ -72,6 +72,34 @@ export const meta = defineMeta({
         ],
       },
     },
+    {
+      slug: "base64-decode",
+      name: "Base64 Decoder",
+      description:
+        "Turn a Base64 string back into readable text, including URL-safe values and data URLs.",
+      category: "developer",
+      keywords: ["base64 decoder", "decode base64", "base64 to text", "data url decode"],
+      defaults: { text: "aGVsbG8sIHdvcmxkIQ==" },
+      locked: { mode: "decode", urlSafe: false, dataUrl: false },
+      copy: {
+        example: "aGVsbG8sIHdvcmxkIQ== → hello, world!",
+        howTo: [
+          "Paste the Base64 string, with or without padding",
+          "The decoder accepts the standard and URL-safe alphabets",
+          "Copy the decoded text; nothing is sent anywhere",
+        ],
+        faq: [
+          {
+            q: "Why does the decoded text look broken?",
+            a: "Base64 can carry any bytes, not only text. If the bytes are not valid UTF-8, the decoder stops and says so instead of showing replacement characters.",
+          },
+          {
+            q: "Does it decode data URLs?",
+            a: "Yes. A data:text/plain;charset=utf-8;base64 payload is split at the comma and decoded; a plain percent-encoded data URL is decoded as a URL component.",
+          },
+        ],
+      },
+    },
   ],
   legacyOptions: (options, _legacySlug) => ({
     mode: modeOption(options["mode"]),

@@ -28,6 +28,7 @@
 ["barcode-generator","barcode generator|make a barcode|code 128|ean 13|upc a|barcode svg"],
 ["base32-encoder","base32 encoder|base32 decoder|rfc 4648|base32 converter|case insensitive"],
 ["base64","base64 encode|base64 decode|data url|base64 converter"],
+["base64-decode","base64 decoder|decode base64|base64 to text|data url decode"],
 ["batch-compress","batch compress images|bulk image compressor|compress folder of photos|webp batch"],
 ["batch-convert","batch image converter|convert images in bulk|png to webp batch|jpeg folder converter"],
 ["batch-crop","batch crop|crop to ratio|bulk crop images|aspect ratio crop|image zip"],

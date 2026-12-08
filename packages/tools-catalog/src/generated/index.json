@@ -28,6 +28,7 @@
 ["barcode-generator","Barcode Generator","Turn text or digits into a crisp Code 128, EAN-13 or UPC-A SVG barcode locally.","utilities","","","grid","","business","","n>t:svg"],
 ["base32-encoder","Base32 Encode / Decode","Encode text as RFC 4648 Base32 or decode a Base32 string back to readable UTF-8 text.","developer","","","code","encoding-converter","","","t:text>t:text"],
 ["base64","Base64 Encoder","Encode text as Base64 or decode a Base64 string back to readable text.","developer","","","code","","data,text","","t:text,json,csv>t:text","","","",1],
+["base64-decode","Base64 Decoder","Turn a Base64 string back into readable text, including URL-safe values and data URLs.","developer","","","code","base64","","","t:text,json,csv>t:text"],
 ["batch-compress","Batch Compressor","Re-encode a folder of images as compact WebP files without changing their pixel dimensions.","images","","j","archive","batch-images","","","f:image,svg:many>f:zip:one","Process"],
 ["batch-convert","Batch Converter","Convert a whole folder of images to WebP, JPEG or PNG and download one organised ZIP.","images","","j","archive","batch-images","","","f:image,svg:many>f:zip:one","Process"],
 ["batch-crop","Batch Crop to Ratio","Crop a batch of images to one exact ratio, choose the focal offset and download every result in a ZIP.","images","","j","crop","image-transform","","","f:image,svg:many>f:image,zip:one","Transform"],
