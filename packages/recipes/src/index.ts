@@ -3,6 +3,7 @@ import audioCleanup from "./audio-cleanup.ts"
 import cleanDataset from "./clean-dataset.ts"
 import docsToJson from "./docs-to-json.ts"
 import jsonHandoff from "./json-handoff.ts"
+import officeHandout from "./office-handout.ts"
 import pdfToSocialImages from "./pdf-to-social-images.ts"
 import photoAlbumPdf from "./photo-album-pdf.ts"
 import pdfPrintPack from "./pdf-print-pack.ts"
@@ -29,6 +30,7 @@ export const BUILTIN_RECIPES: ReadonlyArray<BuiltinRecipeDefinition> = [
   redactAndTidy,
   titleWorkshop,
   jsonHandoff,
+  officeHandout,
   publishReadyScreenshot,
   redactAndFlatten,
   podcastEpisode,

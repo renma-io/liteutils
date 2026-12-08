@@ -3,7 +3,7 @@ import { BUILTIN_RECIPES, BUILTIN_RECIPE_SLUGS, getBuiltinRecipe } from "../src/
 
 describe("built-in recipes", () => {
   it("has one uniquely addressable definition per public recipe", () => {
-    expect(BUILTIN_RECIPES).toHaveLength(18)
+    expect(BUILTIN_RECIPES).toHaveLength(19)
     expect(new Set(BUILTIN_RECIPE_SLUGS).size).toBe(BUILTIN_RECIPES.length)
     for (const recipe of BUILTIN_RECIPES) {
       expect(getBuiltinRecipe(recipe.slug)).toBe(recipe)
@@ -110,6 +110,45 @@ describe("built-in recipes", () => {
     ])
     expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
     expect(recipe?.output).toEqual({ naming: "{name}.webp" })
+    expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
+    expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it("chains a Word handout through conversion, numbering and compression", () => {
+    const recipe = getBuiltinRecipe("office-handout")
+    expect(recipe).toBeDefined()
+    expect(recipe?.name).toBe("Office Handout")
+    expect(recipe?.category).toBe("pdf")
+    expect(recipe?.steps).toEqual([
+      {
+        tool: "docx-to-pdf",
+        values: {
+          pageSize: "a4",
+          margin: 54,
+          fontSize: 11,
+          outputName: "handout.pdf",
+        },
+      },
+      {
+        tool: "pdf-page-numbers",
+        values: {
+          format: "Page {page} of {pages}",
+          position: "bottom-center",
+          startPage: 1,
+          startNumber: 1,
+          fontSize: 10,
+          margin: 24,
+          color: "#211D17",
+          outputName: "numbered.pdf",
+        },
+      },
+      {
+        tool: "pdf-compress",
+        values: { level: "balanced", outputName: "handout.pdf" },
+      },
+    ])
+    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
+    expect(recipe?.output).toEqual({ naming: "{name}-handout.pdf" })
     expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
     expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
   })
