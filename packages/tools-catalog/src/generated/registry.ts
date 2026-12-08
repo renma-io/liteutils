@@ -237,6 +237,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/font-inspector/meta"),
     load: () => import("@liteutils/tools/font-inspector"),
   },
+  "font-pairing": {
+    meta: () => import("@liteutils/tools/font-pairing/meta"),
+    load: () => import("@liteutils/tools/font-pairing"),
+  },
   "fuel-economy-converter": {
     meta: () => import("@liteutils/tools/fuel-economy-converter/meta"),
     load: () => import("@liteutils/tools/fuel-economy-converter"),

@@ -127,6 +127,7 @@
 ["flashcards","Study Cards","Turn one question and answer per line into a clean study deck preview with a skipped-line count.","text","","","copy","","","","t:text,markdown>t:text"],
 ["folder-inspector","Folder Overview","Count files by type across a dropped folder, with sizes and share of the total.","files","","j","folder","","utilities","","f:any:many>t:text","Map folder"],
 ["font-inspector","Font Preview","Preview a local font file at any size and read its family, weight, glyph count and metrics.","design","","j","type","","","","f:font:one>f:image:one","Preview font"],
+["font-pairing","Font Pairing","Preview three heading and body font pairings for a chosen mood, with copy-ready CSS stacks.","design","","","type"],
 ["frequency-sweep","Frequency Sweep","Sweep a sine wave from one frequency to another, linearly or exponentially, for speaker and room tests.","media","","j","","tone-generator","","","f:any:one>f:audio:one","Generate audio",0],
 ["fuel-economy-converter","Fuel Economy Converter","Convert US mpg, UK mpg, L/100 km and km/L, and estimate the fuel and cost for a trip.","utilities"],
 ["gamma-correction","Gamma Correction","Lift or deepen the midtones of an image with a precise gamma curve.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
