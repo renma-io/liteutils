@@ -701,6 +701,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/timezone-converter/meta"),
     load: () => import("@liteutils/tools/timezone-converter"),
   },
+  "tip-calculator": {
+    meta: () => import("@liteutils/tools/tip-calculator/meta"),
+    load: () => import("@liteutils/tools/tip-calculator"),
+  },
   "tip-split": {
     meta: () => import("@liteutils/tools/tip-split/meta"),
     load: () => import("@liteutils/tools/tip-split"),
