@@ -1,5 +1,6 @@
 [
 ["age-calculator","Age Calculator","Find an exact age in years, months and days, with total days and a next-birthday countdown.","utilities","","","clock","","health","","","","","",1],
+["app-icon-generator","App Icon Generator","Create 180, 192, 512 and 1024 px app icons from a logo and download them in one ZIP.","images","","j","square","favicon-generator","developer","","f:image,svg:one>f:zip:one","Generate icons",0],
 ["area-converter","Area Converter","Convert square metres, square feet, acres and hectares for rooms, plots and floor plans.","utilities","","","ruler","unit-converter"],
 ["ascii-converter","Text ⇄ ASCII Codes","Turn text into decimal ASCII codes and read a list of codes back as ordinary text.","developer","","","code","encoding-converter","","","t:text>t:text"],
 ["audio-cleanup","Audio Cleanup","Remove long silent gaps, level the peak, then trim the recording to the section you want.","media","","r","","","","video,audio","f:video,audio:one>f:audio:one","","","","","remove-silence,normalize-audio,audio-trimmer"],
@@ -144,6 +145,7 @@
 ["image-resize","Image Resizer","Resize by pixels or percentage with the aspect ratio locked.","images","","j","resize","","","","f:image,svg:many>f:image:many","Resize","","",1],
 ["image-rotate","Image Rotator","Rotate a photo by any angle or flip it horizontally and vertically.","images","","j","rotate","","","","f:image,svg:one>f:image:one","Rotate"],
 ["image-to-base64","Image to Base64","Encode an image as a Base64 data URI plus a plain text copy.","images","","j","code","","developer","","f:image,svg:one>t:text","Encode"],
+["image-to-ico","Image to ICO","Turn a PNG, JPEG or SVG into a multi-size favicon.ico file ready to upload.","images","","j","square","favicon-generator","","","f:image,svg:one>f:zip:one","Generate icons",0],
 ["image-transform","Rotate, Flip & Crop (Batch)","Rotate, flip and crop images in one local batch, with a selector for each operation.","images","","j","crop","","","","f:image,svg:many>f:image,zip:one","Transform"],
 ["image-watermark","Image Watermark","Stamp text on a photo at the corner, opacity and size you pick.","images","","j","stamp","","","","f:image,svg:one>f:image:one","Stamp"],
 ["images-to-pdf","Images to PDF","Combine photos and images into one PDF with your page size, orientation and fit.","pdf","","j","image","","","","f:image,svg:many>f:pdf:one","Combine"],
@@ -318,6 +320,7 @@
 ["text-analyzer","Text Analyzer","Read characters, words, lines, sentences, paragraphs and reading time from one piece of text.","text","","","type","","","","t:text,markdown>t:text"],
 ["text-cleaner","Text Cleaner","Trim edges, drop blank lines, straighten quotes and dashes, collapse spaces and dedupe lines.","text","","","sparkles","","","","t:text,markdown,csv>t:text"],
 ["text-diff","Text Diff","Compare two versions of text or code line by line and copy a unified diff of what changed.","text","","","diff","diff-checker"],
+["text-favicon","Letter / Emoji Favicon","Draw a letter or emoji favicon on a coloured shape and download the complete set.","images","","j","square","favicon-generator","design","","f:image,svg:one>f:zip:one","Generate icons",0],
 ["text-redactor","Text Redactor","Black out emails, phone numbers, card numbers and personal names before sharing a piece of text.","security","","","eye-off","","","","t:text,markdown>t:text"],
 ["text-shadow-generator","Text Shadow Generator","Stack layered text shadows with controlled offsets, blur and a fading shadow color.","design","","","","css-generator","","","n>t:css"],
 ["threshold-image","Black & White Threshold","Split a photo into pure black and white at a brightness threshold you choose.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],

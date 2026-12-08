@@ -20,8 +20,17 @@ import { zipBytes } from "../_shared/zip.ts"
 
 type FaviconValues = ValuesOf<typeof meta.fields>
 
-const ICON_SIZES = [16, 32, 48, 192, 512] as const
+const FAVICON_SIZES = [16, 32, 48, 192, 512] as const
 const DEFAULT_BACKGROUND = "#E4572E"
+
+export type IconOutput = "all" | "app" | "ico"
+
+/** The pixel sizes rendered for each output contract. */
+export const iconSizesFor = (output: IconOutput): ReadonlyArray<number> => {
+  if (output === "app") return [180, 192, 512, 1024]
+  if (output === "ico") return [16, 32, 48]
+  return FAVICON_SIZES
+}
 
 /** The first Unicode character of the fallback letter, or L. */
 export const iconGlyph = (letter: string): string => Array.from(letter.trim())[0] ?? "L"
@@ -29,6 +38,9 @@ export const iconGlyph = (letter: string): string => Array.from(letter.trim())[0
 /** The frozen ZIP name: the source/stem plus `-icons.zip`. */
 export const iconArchiveName = (fileName: string | undefined, letter: string): string =>
   withSuffix(fileName ?? `letter-${iconGlyph(letter)}`, "-icons", "zip")
+
+export const appIconArchiveName = (fileName: string | undefined, letter: string): string =>
+  withSuffix(fileName ?? `letter-${iconGlyph(letter)}`, "-app-icons", "zip")
 
 /** The frozen web manifest, formatted with two spaces. */
 export const iconManifest = (): string =>
@@ -53,16 +65,22 @@ const generateIcons = async (
   const glyph = iconGlyph(letter)
   const background = normalizeHexColor(input.values.background, DEFAULT_BACKGROUND)
   const shape = input.values.shape
+  const source = input.values.source
+  const output = input.values.output
+  if (source === "image" && file === undefined) {
+    throw new ImageInputError("Drop a PNG, JPEG or SVG to make an ICO.")
+  }
   if (file !== undefined) requireImageFile(file)
   abortIfNeeded(signal)
   progress(8, "Reading source")
   let decoded: Awaited<ReturnType<typeof decodeImage>> | undefined
   try {
-    if (file !== undefined) decoded = await decodeImage(file)
+    if (source !== "letter" && file !== undefined) decoded = await decodeImage(file)
+    const sizes = iconSizesFor(output)
     const pngs = new Map<number, Uint8Array>()
-    for (const [index, size] of ICON_SIZES.entries()) {
+    for (const [index, size] of sizes.entries()) {
       abortIfNeeded(signal)
-      progress(15 + Math.round((index / ICON_SIZES.length) * 60), `Drawing ${size}px icon`)
+      progress(15 + Math.round((index / sizes.length) * 60), `Drawing ${size}px icon`)
       const canvas = createCanvas(size, size)
       const context = context2d(canvas)
       if (decoded === undefined) {
@@ -78,8 +96,58 @@ const generateIcons = async (
       if (value === undefined) throw new ImageInputError(`Could not render the ${size}px icon.`)
       return value
     }
+    const sourceLabel =
+      decoded === undefined ? `the letter ${glyph}` : (file?.name ?? "the source image")
     abortIfNeeded(signal)
+
+    if (output === "ico") {
+      const ico = buildIco([16, 32, 48], [png(16), png(32), png(48)])
+      progress(100, "Done")
+      return {
+        blocks: [
+          B.file(
+            "favicon.ico",
+            "image/x-icon",
+            new File([Uint8Array.from(ico)], "favicon.ico", { type: "image/x-icon" }),
+          ),
+          B.stats([
+            ["Icons", "16 / 32 / 48 px"],
+            ["Source", decoded === undefined ? `Letter ${glyph}` : sourceLabel],
+            ["File", `${(ico.byteLength / 1024).toFixed(1)} KB`],
+          ]),
+        ],
+        primaryText: `Generated favicon.ico from ${sourceLabel}.`,
+      }
+    }
+
     progress(80, "Packing icons")
+    if (output === "app") {
+      const zipped = await zipBytes([
+        { name: "apple-touch-icon-180.png", bytes: png(180) },
+        { name: "icon-192.png", bytes: png(192) },
+        { name: "icon-512.png", bytes: png(512) },
+        { name: "icon-1024.png", bytes: png(1024) },
+      ])
+      abortIfNeeded(signal)
+      const archiveName = appIconArchiveName(file?.name, letter)
+      progress(100, "Done")
+      return {
+        blocks: [
+          B.file(
+            archiveName,
+            "application/zip",
+            new File([Uint8Array.from(zipped)], archiveName, { type: "application/zip" }),
+          ),
+          B.stats([
+            ["Icons", "180 / 192 / 512 / 1024 px"],
+            ["Source", decoded === undefined ? `Letter ${glyph}` : sourceLabel],
+            ["ZIP", `${(zipped.byteLength / 1024).toFixed(1)} KB`],
+          ]),
+        ],
+        primaryText: `Generated apple-touch-icon-180.png and icon-192/512/1024.png from ${sourceLabel}.`,
+      }
+    }
+
     const ico = buildIco([16, 32, 48], [png(16), png(32), png(48)])
     const manifest = new TextEncoder().encode(iconManifest())
     const zipped = await zipBytes([
@@ -93,9 +161,6 @@ const generateIcons = async (
     ])
     abortIfNeeded(signal)
     const archiveName = iconArchiveName(file?.name, letter)
-    const source =
-      decoded === undefined ? `the letter ${glyph}` : (file?.name ?? "the source image")
-    const primaryText = `Generated favicon-16/32/48.png, icon-192/512.png, favicon.ico, and site.webmanifest from ${source}.`
     progress(100, "Done")
     return {
       blocks: [
@@ -106,11 +171,11 @@ const generateIcons = async (
         ),
         B.stats([
           ["Icons", "16 / 32 / 48 / 192 / 512 px"],
-          ["Source", decoded === undefined ? `Letter ${glyph}` : source],
+          ["Source", decoded === undefined ? `Letter ${glyph}` : sourceLabel],
           ["ZIP", `${(zipped.byteLength / 1024).toFixed(1)} KB`],
         ]),
       ],
-      primaryText,
+      primaryText: `Generated favicon-16/32/48.png, icon-192/512.png, favicon.ico, and site.webmanifest from ${sourceLabel}.`,
     }
   } finally {
     decoded?.close()

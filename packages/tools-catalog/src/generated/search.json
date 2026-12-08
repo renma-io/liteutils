@@ -1,5 +1,6 @@
 [
 ["age-calculator","age calculator|birthday calculator|age in days|date of birth|next birthday"],
+["app-icon-generator","app icon generator|android icon|ios app icon|launcher icon|1024 icon"],
 ["area-converter","area converter|square metres to feet|acres to hectares|area calculator"],
 ["ascii-converter","ascii converter|text to ascii|ascii codes|ascii decoder|decimal codes"],
 ["audio-cleanup","clean up audio|remove silence|normalize audio|trim recording|podcast"],
@@ -144,6 +145,7 @@
 ["image-resize","resize image|image resizer|scale image|change image size"],
 ["image-rotate","rotate image|flip image|straighten photo|image rotation"],
 ["image-to-base64","image to base64|base64 image|data uri|encode image"],
+["image-to-ico","image to ico|png to ico|make favicon.ico|svg to ico"],
 ["image-transform","image transform|rotate flip crop|batch image editor|photo transformer|crop rotate flip"],
 ["image-watermark","watermark image|add watermark|photo watermark|stamp photo"],
 ["images-to-pdf","images to pdf|jpg to pdf|photo to pdf|png to pdf"],
@@ -318,6 +320,7 @@
 ["text-analyzer","text analyzer|text statistics|readability counts|text analysis"],
 ["text-cleaner","clean text|remove blank lines|collapse spaces|smart quotes|tidy text"],
 ["text-diff","text diff|compare text|code diff|unified diff|find changes"],
+["text-favicon","letter favicon|emoji favicon|text icon|initial favicon"],
 ["text-redactor","text redactor|redact email|hide phone number|mask card number|remove names"],
 ["text-shadow-generator","text shadow|css text shadow|layered shadow|css typography|text effect"],
 ["threshold-image","threshold image|black and white threshold|binary image|high contrast|stencil"],

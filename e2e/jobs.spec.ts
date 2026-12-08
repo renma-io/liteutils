@@ -584,6 +584,27 @@ test("favicon generator builds a sample icon ZIP and downloads it", async ({ pag
   ])
 })
 
+test("image to ICO packs the sample into one favicon.ico", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/image-to-ico")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("640 × 420")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Generated favicon.ico from sample.png.",
+  )
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("favicon.ico")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="favicon.ico"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.readUInt16LE(0)).toBe(0)
+  expect(bytes.readUInt16LE(2)).toBe(1)
+  expect(bytes.readUInt16LE(4)).toBe(3)
+})
+
 test("tone generator synthesizes a WAV with no input file", async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto("/tools/tone-generator")
