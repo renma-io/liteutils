@@ -19,6 +19,9 @@ const downloadBytes = async (download: Download): Promise<Buffer> => {
 }
 
 const sample = async (page: Page): Promise<void> => {
+  // The sample button is server-rendered; wait for hydration before the first
+  // client-side click so a slow page load cannot swallow it.
+  await page.waitForLoadState("networkidle")
   await page.getByTestId("job-sample").click()
   await expect(page.getByTestId("job-file")).toHaveCount(1)
 }
@@ -29,6 +32,7 @@ const runJob = async (page: Page): Promise<void> => {
 }
 
 const workspaceSample = async (page: Page): Promise<void> => {
+  await page.waitForLoadState("networkidle")
   await page.getByTestId("workspace-sample").click()
 }
 
