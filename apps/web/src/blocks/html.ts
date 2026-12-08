@@ -23,6 +23,6 @@ export const HtmlBlockView = <Msg>(
       h.iframe
         .class("h-[24rem] w-full border-0 bg-white")
         .attr("title", "Sandboxed HTML result preview")
-        .attr("sandbox", "")
+        .attr("sandbox", block.allowScripts === true ? "allow-scripts" : "")
         .attr("srcdoc", block.html),
     )

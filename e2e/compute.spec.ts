@@ -2218,3 +2218,32 @@ test("the barcode generator draws an EAN-13 SVG and follows the data field", asy
   await expect(result.locator('[data-block-kind="svg"]')).toBeVisible()
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("the JavaScript playground runs inline code but still blocks eval", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/javascript-playground")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("data-compute-result")
+  expect(html).toContain("Hello from the offline playground")
+
+  await page.goto("/tools/javascript-playground")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("JavaScript Playground")
+  const frame = page.frameLocator('[data-compute-result] [data-block-kind="html"] iframe')
+  await expect(frame.locator("#__liteutils_console")).toContainText(
+    "Hello from the offline playground",
+  )
+
+  await page
+    .getByRole("textbox", { name: "JavaScript" })
+    .fill('console.log("playground e2e"); document.body.dataset.ran = "yes"')
+  await expect(frame.locator("body")).toHaveAttribute("data-ran", "yes")
+  await expect(frame.locator("#__liteutils_console")).toContainText("playground e2e")
+
+  await page.getByRole("textbox", { name: "JavaScript" }).fill('eval("1 + 1")')
+  await expect(frame.locator("#__liteutils_console")).toContainText("EvalError")
+  expect(await pipelineActivations(page)).toBe(0)
+})

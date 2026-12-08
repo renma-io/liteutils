@@ -148,6 +148,12 @@ describe("B block constructors", () => {
 
   it("builds a sanitized html block", () => {
     expect(B.html("<p>hi</p>")).toEqual({ kind: "html", html: "<p>hi</p>", sanitized: true })
+    expect(B.html("<p>hi</p>", { allowScripts: true })).toEqual({
+      kind: "html",
+      html: "<p>hi</p>",
+      sanitized: true,
+      allowScripts: true,
+    })
   })
 
   it("builds a file block", () => {

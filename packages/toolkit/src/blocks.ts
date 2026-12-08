@@ -133,6 +133,12 @@ export interface HtmlBlock {
   readonly kind: "html"
   readonly html: string
   readonly sanitized: true
+  /**
+   * The preview is still sandboxed with an opaque origin, but inline scripts
+   * are allowed. Only a tool that generates the whole document itself (the
+   * code playground) opts in; the default stays script-free.
+   */
+  readonly allowScripts?: true
 }
 
 export interface FileBlock {
@@ -179,6 +185,7 @@ export type CodeOptions = Omit<CodeBlock, "kind" | "language" | "code">
 export type TextOptions = Omit<TextBlock, "kind" | "text">
 export type FileOptions = Omit<FileBlock, "kind" | "name" | "mime" | "data">
 export type SvgOptions = Omit<SvgBlock, "kind" | "svg" | "alt">
+export type HtmlOptions = { readonly allowScripts?: true }
 export type ChartSpec = Omit<ChartBlock, "kind">
 
 export type StatInput =
@@ -270,7 +277,12 @@ export const B = {
     ...opts,
   }),
 
-  html: (html: string): HtmlBlock => ({ kind: "html", html, sanitized: true }),
+  html: (html: string, opts?: HtmlOptions): HtmlBlock => ({
+    kind: "html",
+    html,
+    sanitized: true,
+    ...opts,
+  }),
 
   file: (name: string, mime: string, data: Blob, opts?: FileOptions): FileBlock => ({
     kind: "file",
