@@ -1,4 +1,4 @@
-import { B, defineJob, fmt } from "@liteutils/toolkit"
+import { B, defineJob, fmt, type Result } from "@liteutils/toolkit"
 import { extensionOf, relativePathOf } from "../_shared/files.ts"
 import { meta } from "./meta.ts"
 
@@ -50,11 +50,85 @@ const cell = (value: string, width: number): string =>
 const plural = (count: number, singular: string): string =>
   `${count} ${count === 1 ? singular : `${singular}s`}`
 
+const mimeFor = (file: File): string => {
+  const extension = extensionOf(file.name) || "(none)"
+  if (file.type.length > 0 && file.type !== "application/octet-stream") return file.type
+  return MIME_BY_EXTENSION[extension] ?? "application/octet-stream"
+}
+
+const listFiles = (files: ReadonlyArray<File>, sortBy: string): Result => {
+  if (files.length === 0) {
+    return {
+      blocks: [
+        B.notice(
+          "error",
+          "Choose files to analyse",
+          "Drop files or a folder onto the page. The browser reports their sizes locally.",
+        ),
+      ],
+      primaryText: "File Size Analyzer needs at least one file.",
+    }
+  }
+  const totalBytes = files.reduce((sum, file) => sum + file.size, 0)
+  const sorted = [...files].sort((left, right) => {
+    if (sortBy === "name") return left.name.localeCompare(right.name)
+    return right.size - left.size || left.name.localeCompare(right.name)
+  })
+  const largest = sorted[0]
+  const smallest = sorted.at(-1)
+  const types = new Set(sorted.map((file) => extensionOf(file.name) || "(none)"))
+  const lines = sorted.map((file) => {
+    const share = totalBytes === 0 ? 0 : (file.size / totalBytes) * 100
+    return `${file.name.padEnd(28)}  ${mimeFor(file).padEnd(24)}  ${fmt
+      .bytes(file.size)
+      .padStart(9)}  ${`${share.toFixed(1)}%`.padStart(6)}`
+  })
+  const text = [
+    "File Size Analyzer",
+    `${plural(files.length, "file")} · ${fmt.bytes(totalBytes)} total · ${plural(types.size, "type")}`,
+    "",
+    `${"File".padEnd(28)}  ${"Type".padEnd(24)}  ${"Size".padStart(9)}  ${"Share".padStart(6)}`,
+    `${"-".repeat(28)}  ${"-".repeat(24)}  ${"-".repeat(9)}  ${"-".repeat(6)}`,
+    ...lines,
+    "",
+    "Sizes and types come from the browser's file metadata; no file contents were read.",
+  ].join("\n")
+  return {
+    blocks: [
+      B.stats([
+        ["Files", String(files.length)],
+        ["Total", fmt.bytes(totalBytes)],
+        ["Largest", largest === undefined ? "—" : `${largest.name} · ${fmt.bytes(largest.size)}`],
+        [
+          "Smallest",
+          smallest === undefined ? "—" : `${smallest.name} · ${fmt.bytes(smallest.size)}`,
+        ],
+        ["Average", fmt.bytes(totalBytes / Math.max(1, files.length))],
+      ]),
+      B.table(
+        ["File", "Type", "Size", "Share"],
+        sorted.map((file) => [
+          file.name,
+          mimeFor(file),
+          fmt.bytes(file.size),
+          totalBytes === 0 ? "0%" : `${((file.size / totalBytes) * 100).toFixed(1)}%`,
+        ]),
+        { title: "Files by size", csvName: "file-sizes.csv" },
+      ),
+    ],
+    primaryText: text,
+  }
+}
+
 /** Counts names, types and relative paths only; file contents are never read. */
 export default defineJob(meta, {
   runsIn: "main",
   run: async (input, ctx) => {
     const files = input.files
+    if (input.values.view === "files") {
+      ctx.progress(100, "Done")
+      return listFiles(files, input.values.sortBy)
+    }
     if (files.length === 0) {
       return {
         primaryText: [

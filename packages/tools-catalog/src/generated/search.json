@@ -121,6 +121,7 @@
 ["file-compare","compare files|file diff|same file|binary compare"],
 ["file-hash","file hash|checksum|sha256|verify download"],
 ["file-inspector","file inspector|file type|magic bytes|file metadata"],
+["file-size-analyzer","file size analyzer|largest files|file size report|disk usage|sort files by size"],
 ["file-type-detector","file type detector|identify file|magic bytes|mime detector"],
 ["film-grain","film grain|add grain|photo noise|analog texture|grain overlay"],
 ["find-replace","find and replace|replace text|regex replace|search and replace|substitution"],

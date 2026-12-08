@@ -121,6 +121,7 @@
 ["file-compare","File Compare","Check whether two files are byte-for-byte identical and find the first difference.","files","","j","diff","","","","f:any:many>t:text","Compare"],
 ["file-hash","File Hash","Compute SHA-256, SHA-384, SHA-512 or SHA-1 checksums for any file.","files","","j","hash","","","","f:any:many>t:text","Hash"],
 ["file-inspector","File Inspector","Read a file's signature, MIME type, size and magic bytes without guessing.","files","","j","eye","","","","f:any:many>t:text","Inspect"],
+["file-size-analyzer","File Size Analyzer","List staged files from largest to smallest, with totals, shares and the largest item first.","files","","j","folder","folder-inspector","","","f:any:many>t:text","Map folder"],
 ["file-type-detector","File Type Detector","Identify several files by their contents, even when the names have no extension.","files","","j","eye","file-inspector","","","f:any:many>t:text","Inspect"],
 ["film-grain","Film Grain","Add repeatable monochrome grain to a photo at a strength that suits the scene.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["find-replace","Find & Replace","Replace text literally or with a regular expression, one match at a time or every match.","text","","","replace","","","","t:text,markdown>t:text"],
