@@ -31,7 +31,11 @@ const tableOf = (blocks: ReadonlyArray<{ readonly kind: string }>): TableBlock =
 describe("loan-calculator", () => {
   it("every preset produces an answer from its defaults", () => {
     const results = runPresetDefaults(definition)
-    expect(results).toHaveLength(1)
+    expect(results).toHaveLength(3)
+    for (const result of results) {
+      expect(result.primaryText).toBe("$1,798.65")
+      expect(metricOf(result.blocks).value).toBe("$1,798.65")
+    }
     const result = results[0]
     if (result === undefined) throw new Error("the preset produced no result")
 
@@ -133,6 +137,33 @@ describe("loan-calculator", () => {
     expect(
       legacyOptions({ principal: "abc", annualRate: "x", years: "" }, "loan-calculator"),
     ).toEqual({ principal: 300_000, annualRate: 6, years: 30, extraPayment: 0 })
+  })
+
+  it("adds the EMI and mortgage inventory presets", () => {
+    expect(meta.presets.map((preset) => preset.slug)).toEqual([
+      "loan-calculator",
+      "emi-calculator",
+      "mortgage-calculator",
+    ])
+    expect(meta.presets.map((preset) => preset.name)).toEqual([
+      "Loan Calculator",
+      "EMI Calculator",
+      "Mortgage Calculator",
+    ])
+    expect(meta.presets.map((preset) => preset.category)).toEqual([
+      "business",
+      "utilities",
+      "utilities",
+    ])
+    expect(meta.presets[2]?.alsoIn).toEqual(["business"])
+    for (const preset of meta.presets) {
+      expect(preset.description.length).toBeGreaterThanOrEqual(20)
+      expect(preset.description.length).toBeLessThanOrEqual(120)
+      expect(preset.keywords.length).toBeGreaterThanOrEqual(3)
+      expect(preset.copy.faq.length).toBeGreaterThanOrEqual(1)
+    }
+    expect(meta.presets[1]?.copy.howTo).toHaveLength(3)
+    expect(meta.presets[2]?.copy.howTo).toHaveLength(3)
   })
 
   it("ships the contract preset with complete copy and a chainable text output", () => {
