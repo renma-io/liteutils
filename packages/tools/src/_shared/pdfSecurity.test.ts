@@ -51,9 +51,7 @@ const pdfText = async (bytes: Uint8Array, password?: string): Promise<string> =>
     for (let index = 1; index <= document.numPages; index += 1) {
       const page = await document.getPage(index)
       const content = await page.getTextContent()
-      text += content.items
-        .flatMap((item) => ("str" in item ? [item.str] : []))
-        .join(" ")
+      text += content.items.flatMap((item) => ("str" in item ? [item.str] : [])).join(" ")
       text += "\n"
     }
     return text
@@ -483,11 +481,9 @@ describe("pdfSecurity interop", () => {
       },
     ]
     for (const entry of cases) {
-      const encrypted = await nodePdfEngine.run(
-        entry.args,
-        new Map([["/input.pdf", input]]),
-        ["/out.pdf"],
-      )
+      const encrypted = await nodePdfEngine.run(entry.args, new Map([["/input.pdf", input]]), [
+        "/out.pdf",
+      ])
       expect(encrypted.exitCode, entry.label).toBe(0)
       const bytes = encrypted.outputs.get("/out.pdf")
       expect(bytes, entry.label).toBeDefined()

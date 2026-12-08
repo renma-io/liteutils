@@ -57,9 +57,10 @@ tool, recipe or Desk selection (§3.1, Phase 6).
 
 ### Rules that hold in every phase
 
-- **Local-only stays true.** No network requests at runtime. Keep
-  `connect-src 'none'` and the offline tests green. New libraries must be
-  bundled, never loaded from a CDN.
+- **Local-only stays true.** No third-party requests at runtime. Keep the CSP
+  at `connect-src 'self'` (the one same-origin PDF-engine wasm allowance,
+  Phase 8.2) and the offline tests green. New libraries must be bundled,
+  never loaded from a CDN.
 - **UI on `effect/ui/kit` first**, per `.opencode/skills/effect-ui-components/SKILL.md`.
 - **XState rules** in `docs/ARCHITECTURE.md` and
   `scripts/check-xstate-patterns.mjs` still apply to every machine you touch.

@@ -72,7 +72,7 @@ per-drawer form configuration in `scripts/catalog-data/*.mjs` and writes
 | **Desk**             | `/desk`                         | IndexedDB metadata + bytes with an OPFS mirror; rename, pin, download, delete, clear; survives reloads |
 | **Stacks**           | `/stacks`                       | One tool across many files with per-file status and a single downloadable ZIP                          |
 | **Recipes**          | `/recipes`                      | Saved chains with tool, transform, and output-file steps, import/export, share links                   |
-| **Local-only proof** | CSP + header stamps             | `connect-src 'none'`, `LOCAL`, `0 REQUESTS`, `OFFLINE READY`, runtime external-request assertion       |
+| **Local-only proof** | CSP + header stamps             | `connect-src 'self'`, `LOCAL`, `0 REQUESTS`, `OFFLINE READY`, runtime external-request assertion       |
 | **Offline shell**    | Workbox service worker          | Precache, navigation fallback, and offline tool runs after the first visit                             |
 | **Static export**    | `apps/web/dist`                 | 161 HTML pages, prerendered content, sitemap, robots, COOP/COEP isolation headers                      |
 
@@ -81,11 +81,13 @@ per-drawer form configuration in `scripts/catalog-data/*.mjs` and writes
 - Every tool implementation runs in the tab; there is no API, account, upload
   endpoint, telemetry call, or cloud AI.
 - The production HTML carries
-  `Content-Security-Policy: default-src 'self'; connect-src 'none'; ...`.
+  `Content-Security-Policy: default-src 'self'; connect-src 'self'; ...`.
+  `'self'` is limited to this site's own assets; the only runtime request is
+  the lazy PDF-security wasm. Every third-party origin remains blocked.
 - `_headers` repeats the policy and the COOP/COEP isolation headers on static
   hosts.
-- Playwright asserts that a probe `fetch()` is rejected and that the page loads
-  no third-party resources.
+- Playwright asserts that a cross-origin `fetch()` is rejected and that the
+  page loads no third-party resources.
 - The service worker lets `/tools/json-format` reload and run with the browser
   offline, using the same local code path.
 

@@ -108,8 +108,7 @@ describe("share codec", () => {
       encodeShare(withSecret, {
         includeTextValues: true,
         privateFields: () => [],
-        secretFields: (step) =>
-          Object.keys(step.values).filter((key) => key === "userPassword"),
+        secretFields: (step) => Object.keys(step.values).filter((key) => key === "userPassword"),
       }),
     )
     if (decoded?.format !== "r2") throw new Error("not an r2 recipe")

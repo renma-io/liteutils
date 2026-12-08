@@ -133,7 +133,8 @@ export const meta = defineMeta({
     {
       slug: "pdf-unlock",
       name: "Unlock PDF",
-      description: "Remove standard PDF encryption when you know the current user or owner password.",
+      description:
+        "Remove standard PDF encryption when you know the current user or owner password.",
       category: "pdf",
       alsoIn: ["security"],
       keywords: [

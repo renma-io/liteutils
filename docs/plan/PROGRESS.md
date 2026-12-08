@@ -10589,10 +10589,10 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
   - `pdf-delete-blank` keeps the inventory name **Remove Pages by Range** and
     removes the named ranges; it does not guess blank pages from an empty text
     layer, which would be unsafe for scans.
-- **Deferred:** the four `pdf-password` rows are still blocked on the
-  dependency decision and were not touched: **pdf-change-password,
-  pdf-protect, pdf-restrict, pdf-unlock**. `office-to-pdf` was excluded as
-  instructed, so **docx-to-pdf** and **pptx-to-pdf** remain deferred too.
+- **Deferred:** the four `pdf-password` rows were blocked on the dependency
+  decision in Batch 4. They are implemented in the Phase 8.2 PDF password
+  section below, so they are no longer deferred. `office-to-pdf` was excluded
+  as instructed, so **docx-to-pdf** and **pptx-to-pdf** remain deferred too.
 - **Uncached check:** `TURBO_FORCE=true pnpm check` rebuilt every task with
   **0 cached**: 15/15 typecheck tasks, lint and both guards passed, 20/20 test
   tasks and **1,908 tests** (toolkit 85, recipes 5, flow 35, machines 22, tools
@@ -10664,3 +10664,283 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
   | `c060225` | `a5f1f72` | `feat(tools): add PDF page operation presets` |
   | `81b3f4f` | `c060225` | `feat(tools): add PDF image format presets` |
   | `c3818f2` | `81b3f4f` | `feat(recipes): add web-ready photo built-in` |
+
+## Phase 8.2: PDF password tools (the four Batch 4 deferred rows)
+
+- **Date:** 2026-12-08. **Starting point:** `dcab3ae` at **387 pages · 371
+  tools · 171 implementations · 0 legacy · 16 recipes**, coverage **370 live ·
+  193 uncovered**. This work clears the four `pdf-password` rows that Batch 4
+  left deferred: **pdf-change-password, pdf-protect, pdf-restrict,
+  pdf-unlock**. `office-to-pdf` remains out of scope.
+
+### Dependency audit: `@wasm-zoo/qpdf@0.1.2`
+
+The user approved auditing this exact package (qpdf 12.4.3) and forbade
+substituting the RC4-era wrapper `@mssio/qpdf-wasm@1.1.0`. The audit was done
+against the registry and the downloaded tarball, not the package's claims:
+
+- **Registry state:** `0.1.2` is `latest`; published `2026-12-07T16:48:23.959Z`,
+  three versions total. Tarball `qpdf-0.1.2.tgz` is **725,932 B**, shasum
+  `1c63ab2ef2566c54e993065b3e8c343f5028215b`, integrity
+  `sha512-Jbl2dfNd8To4lSidJ61afrRebFLMesZP/Ril1gR1JzW2hJzNdVZMREtDLsTxvU5yA7sdSIINhiLAzln8M+aNfw==`.
+  The registry reports 20 files and **2,331,119 B unpacked**; both match the
+  tarball. `npm audit signatures` was not needed: the npm attestation bundle
+  was fetched and its subject `sha512` is
+  `25b97675f35df13a3895289d27ad5a7eb45e6c52cc7ac64ffd18a5d604752735b6849ccd75564c444b432ec4f1bd4e7203bb1d48820d8622c0ce59fc33e68d7f`,
+  which is exactly the SHA-512 of the downloaded tarball.
+- **Publisher and provenance:** maintainer `ttomohisa
+<brotherhood.tom@gmail.com>`, repository
+  `github.com/ttomohisa/wasm-zoo`, npm trusted publisher **GitHub Actions**
+  (OIDC, not a long-lived token). Two attestations are present: a publish
+  attestation and SLSA build provenance v1. The provenance names
+  `.github/workflows/publish-npm.yml` in `ttomohisa/wasm-zoo` at commit
+  `65473aad8f9ccd4738fe173b342f123f25ac11e6`, run `47869592962`. The package's
+  own `provenance.json` names the internal asset build run `47868666963` and
+  qpdf commit `ef1d5e746fff340928cbc8ee4dffe82074abbbc7`. This is an
+  **unofficial wrapper**, not a qpdf-upstream publisher; that residual trust is
+  recorded below.
+- **Version actually inside the wasm:** running the module prints
+  `qpdf version 12.4.3`. `BUILDINFO.txt`, `manifest.json`, `features.json` and
+  the CycloneDX SBOM all name 12.4.3; exactly one `12.4.3` string exists in the
+  wasm. The Emscripten glue and wasm SHA-256s match `manifest.json`
+  (`qpdf-core.wasm` `9d44c99cc46f95f8f6aac5d5a370123218ad534f9ad4d656aae87e679785b40d`).
+- **Licences:** the wrapper is **MIT** (`LICENSE.wasm-zoo.txt`, Copyright 2026
+  Tomohisa Takagi); qpdf is **Apache-2.0** with `LICENSES/QPDF-LICENSE.txt` and
+  `LICENSES/QPDF-NOTICE.md`; zlib 1.3.2 (zlib licence) and libjpeg 9f (IJG
+  terms) are the only linked components. All are permissive and
+  AGPL-compatible; the Apache NOTICE is bundled. No copyleft component.
+- **Install and dependency surface:** `package.json` has **no scripts**, no
+  `bin`, no dependencies, peers or optional dependencies; the tarball has no
+  install hooks. The JS contains no `http(s)://` URL. The wrapper's only
+  requests are `fetch(<same-origin wasmUrl>)` and `importScripts(<same-origin
+coreJsUrl>)`; both default to same-origin URLs. It needs `Worker` and
+  `WebAssembly`, uses a single-threaded outer worker and MEMFS, has no
+  `SharedArrayBuffer`, pthreads or network API, and builds the encryption
+  randomness with `crypto.getRandomValues`.
+- **Advisories:** three public qpdf advisories exist as of 2026-12-08.
+  **GHSA-xx67-gh88-599v** (PNG predictor heap read, introduced in 12.4.0) and
+  **GHSA-248r-xqc3-9538** (linearization hint allocation) are fixed in
+  **12.4.3** by qpdf commits `42e2c965…` and `1894bd5a…`;
+  **GHSA-32m2-2vwh-qvhw** (linearization recursion) was fixed in 12.4.1. No
+  advisory affects 12.4.3, and the OSV Debian/Ubuntu records list only older
+  CVEs (for example CVE-2024-24246, fixed by 11.9.0). The release notes for
+  12.4.3 name the two fixes directly.
+- **Capability, proven locally:** the wasm encrypts and decrypts **AES-256
+  (R=6)**, **AES-128 (R=4)**, **RC4-128 (R=3)** and **RC4-40 (R=2)**.
+  qpdf deliberately **refuses to write RC4** without `--allow-weak-crypto`;
+  the tool never offers RC4 writes, but it reads and decrypts RC4 files. A
+  restricted AES-256 file reports `P = -3392`, with print/copy/modify denied
+  and accessibility allowed. The 127-byte boundary is real: a 128-byte
+  password encrypts but cannot be decrypted with the same password (qpdf
+  truncates it), so the tool rejects anything over **127 UTF-8 bytes** and
+  never silently trims. Non-ASCII, spaces and leading dashes round-trip.
+- **Size:** wasm **2,200,791 B raw**; **676,198 B (660.4 KiB, 676.2 kB) gzip**
+  in the package manifest, **676,222 B (660.4 KiB)** with system `gzip -9`, and
+  **690,293 B (674.1 KiB, 690.3 kB)** with Node `gzipSync` at its default level
+  (the number Vite prints). The core JS is 63,423 B raw / 17,770 B gzip.
+  Licence, size, offline, CSP and correctness gates all passed, so the
+  dependency was accepted.
+- **Residual metadata:** the package README's first line calls the upstream
+  CLI "12.4.2" even though the rest of the package, the binary and the
+  SBOM say 12.4.3; the SBOM's libjpeg component has version `6.0.8` while its
+  description says libjpeg 9f. Neither changes the binary; both are recorded
+  as upstream packaging nits, not capability failures.
+
+### CSP change
+
+The production policy changed in exactly two directives:
+
+```diff
+-connect-src 'none'
++connect-src 'self'
+-script-src 'self' 'unsafe-inline'
++script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'
+```
+
+`default-src 'self'`, `style-src`, `img-src`, `media-src`, `font-src`,
+`worker-src 'self' blob:`, `frame-src`, `object-src 'none'`, `base-uri` and
+`form-action` are unchanged. Third-party connections remain forbidden:
+`'self'` is the only origin in `connect-src`, and `'unsafe-eval'` was **not**
+added. `'wasm-unsafe-eval'` is the narrow WebAssembly compile permission. The
+same-origin wasm fetch is the only new runtime request; it is served from the
+service worker's `liteutils-wasm-v1` cache after the first load.
+
+`apps/web/public/_headers` now carries the exact same policy as every exported
+`<meta>` tag; it previously lacked `frame-src` and `form-action`, so those were
+added to make the two copies identical. `scripts/audit-build.mjs` now fails the
+build if any exported page or `_headers` differs from the home policy, if
+`connect-src 'none'`/`'unsafe-eval'`/an `http(s):` origin appears, or if a
+required directive is missing. The privacy page, home stamp and app description
+describe `connect-src 'self'` and the same-origin-only wasm.
+
+### Implementation
+
+`packages/tools/src/pdf-password` is one `job` with `runsIn: "worker"` and
+**one shared adapter** at `packages/tools/src/_shared/pdfSecurity.ts`. The four
+inventory presets are exact:
+
+| Slug                  | Name                     | Category | Also in    | Locked mode |
+| --------------------- | ------------------------ | -------- | ---------- | ----------- |
+| `pdf-protect`         | Protect PDF              | `pdf`    | `security` | `protect`   |
+| `pdf-unlock`          | Unlock PDF               | `pdf`    | `security` | `unlock`    |
+| `pdf-change-password` | Change PDF Password      | `pdf`    | `security` | `change`    |
+| `pdf-restrict`        | Restrict PDF Permissions | `pdf`    | `security` | `restrict`  |
+
+- **Protect** uses AES-256 and requires both a non-empty user password and an
+  explicit non-empty owner password. It never generates an owner password.
+- **Unlock** requires the current user or owner password twice; it removes
+  standard encryption, refuses a file that is not encrypted, and warns that
+  digital signatures are invalidated. It is not a cracker.
+- **Change** requires the current **owner** password twice (`--show-encryption`
+  distinguishes owner from user), then sets new user and owner passwords and
+  the permission flags, rewriting as AES-256.
+- **Restrict** uses an empty user password and a required owner password plus
+  print/edit/copy toggles. The copy says anyone can open the file and that the
+  flags are advisory, not DRM. Accessibility is deliberately not exposed;
+  qpdf ignores it for modern encryption.
+- **Validation:** passwords are used exactly as typed (no trim, no
+  normalisation), max 127 UTF-8 bytes, NUL rejected. Field errors map from qpdf
+  status to the password/file field and are shown as error notices; there is no
+  password recovery copy or flow. Malformed PDFs, wrong passwords, owner-only
+  checks, empty user passwords, cancelled runs and unsupported browsers all
+  fail visibly, never silently.
+- **Isolation:** the engine runs in the existing pooled job worker. qpdf's
+  synchronous CLI runs there, so a cancel terminates that worker (the existing
+  `cancelJob` path) and a retry gets a fresh one. Input bytes are copied before
+  MEMFS. The qpdf core and wasm are loaded lazily only by this implementation;
+  the entry, home and eager catalog budgets are untouched.
+- **Secrets:** password fields are `secret: true`: the UI renders
+  `type="password"`, and share links omit them even when "Include text values"
+  is on. The four presets set `chain: false`, so they do not appear in the
+  recipe editor or chain bar and cannot be stacked; the JobHost refuses a
+  multi-file run with "This tool handles one file at a time." Passwords are
+  never put in URL state, logs, receipts, Desk metadata, localStorage or
+  IndexedDB by these paths. The generated catalog contains field definitions
+  only, with empty defaults.
+- **Outputs:** automatic suffixes `-protected`, `-unlocked`, `-changed`,
+  `-restricted`; a custom output name is honoured. The first block is the
+  output file, followed by encryption/permission stats and the mode's warning
+  notice. Receipts contain file names and sizes, never passwords.
+
+### Verification
+
+```sh
+pnpm --filter @liteutils/tools exec vitest run src/pdf-password src/_shared/pdfSecurity.test.ts
+# 2 files, 33 tests passed (17 adapter + 16 tool)
+
+pnpm --filter @liteutils/flow test
+# 4 files, 36 tests passed (6 share tests, including the secret-field case)
+
+pnpm e2e e2e/pdf-password.spec.ts
+# 6 passed: protect, no-stack/no-recipe, unlock, change, restrict, cancellation
+
+pnpm e2e e2e/pdf-password-offline.spec.ts
+# 1 passed: wasm cached by the service worker, offline protect succeeds
+
+pnpm check
+# 20/20 tasks, 1,942 tests (tools 1,565 · web 192 · toolkit 85 · flow 36 ·
+# catalog 37 · machines 22 · recipes 5), 0 errors
+
+pnpm catalog:check
+# pages 391 · implementations 172 · legacy 0 · recipes 16
+pnpm catalog:coverage --check
+# ledger balanced · 563 inventory pages · 374 live · 189 uncovered
+```
+
+The interop fixtures are generated with pdf-lib and read with **pdf.js
+6.5.438** (an independent reader): AES-256, AES-128 and both RC4 revisions
+open with the right password and fail with the wrong one; unlock preserves the
+text; change makes the old password fail and the new one work; restrict sets
+`print`, `extract` and `modify` flags. Poppler `pdftotext` was also used
+manually on AES-256, AES-128 and RC4 outputs and extracted the same text. The
+regression cases cover wrong password, empty user password, owner-only unlock,
+signed-PDF warning, linearized input, non-ASCII/spaces/dashes, the 127-byte
+boundary (128 rejected), malformed/empty/non-PDF input and cancellation.
+
+### Catalog, coverage and budgets
+
+`pnpm run catalog` printed **391 pages · 172 implementations · 0 legacy · 16
+recipes**. Coverage moved from **370 live / 193 uncovered** to **374 live / 189
+uncovered**, status `preset 370 · compatibility 4 · host 15 · new 174 ·
+missing 0`, and the ledger balances at `563 = 374 + 189` and
+`391 = 375 tools + 16 recipes`.
+
+`pnpm build` passed the static audit: **414 prerender paths** (375 tools · 16
+recipes · 14 categories), **409 nested routes finalized**, **1,057 JS chunks
+and 824 HTML pages audited**, **1,084 precache entries (6,963.94 KiB)**, and:
+
+| Check                           | Result                                                                                                          | Limit  | Status |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------ | ------ |
+| Entry chunk                     | 18.0 KiB gzip                                                                                                   | 20 KiB | pass   |
+| Eager catalog chunk             | 23.1 KiB gzip                                                                                                   | 45 KiB | pass   |
+| Eager catalog, projected 578    | 33.2 KiB                                                                                                        | 45 KiB | pass   |
+| Eager catalog, projected 700    | 39.9 KiB                                                                                                        | 45 KiB | pass   |
+| Lazy search index               | 11.4 KiB gzip actual; 20.5 KiB projected at 700                                                                 | 45 KiB | pass   |
+| Home `index.html`               | 63.5 KB                                                                                                         | 120 KB | pass   |
+| Any tool `index.html`           | 58.8 KB max (`quote-generator`)                                                                                 | 60 KB  | pass   |
+| Implementation chunk            | 4.34 kB gzip (`pdf-password`, Vite; 4,369 B with `gzip -9`); qpdf glue 14.18 kB (Vite; 14,048 B with `gzip -9`) | 60 KiB | pass   |
+| PDF engine wasm (lazy)          | 676,222 B (660.4 KiB) with `gzip -9`; 2,200,791 B raw; fetched on first use only                                | —      | pass   |
+| Flow engine eager               | 5.58 KiB, unchanged                                                                                             | 8 KiB  | pass   |
+| Stack tray                      | 2.68 KiB lazy, unchanged                                                                                        | —      | pass   |
+| 20-image main-thread long tasks | `stacks.spec.ts` passed (< 200 ms asserted)                                                                     | <200ms | pass   |
+| Largest chunk (informational)   | 175.2 KiB gzip (`vendor-effect`); no §7 limit                                                                   | —      | —      |
+| CSP consistency                 | identical on all 410 exported pages and `_headers`                                                              | —      | pass   |
+
+No compute page was added, so the §7 "first block in HTML" budget is unchanged
+from Batch 4. The wasm is **not** in the Workbox precache; it is fetched once
+and cached by the existing `liteutils-wasm-v1` rule, so first visits do not
+download it. The offline E2E proves the second run works with the network off.
+
+### Full end-to-end suite
+
+`pnpm e2e` ran on a fresh **e2e-mode** build served by Playwright's own
+`webServer` (`pnpm --filter @liteutils/web build --mode e2e && vite preview
+--port 4173 --host 127.0.0.1 --strictPort`, `reuseExistingServer: false`), so
+no earlier production preview was reused.
+
+- **First run:** **1,109 passed, 1 failed (15.1 minutes)**. The failure was
+  `e2e/pwa.spec.ts:62 PWA home stamp explains 0 REQUESTS`: the new home-page
+  copy said "this site's own assets" while the assertion (and the privacy page)
+  said "same-origin". The copy was corrected in `d42a1fb`
+  (`fix(web): say same-origin in the home privacy stamp`); the focused
+  `pnpm e2e e2e/pwa.spec.ts` run then passed **3/3 in 31.7 s**.
+- **Final run after the fix:** **1,110 passed, 0 failed (15.3 minutes)**, exit
+  code 0, including all six PDF-password tests, the offline wasm test, the
+  CSP/PWA checks and the 20-image long-task assertion. Nothing was skipped or
+  reported flaky; the only diagnostic was Playwright's slow-file note for
+  `catalog.spec.ts` (5.7m).
+
+### Commits
+
+| Commit    | Parent    | Subject                                                          |
+| --------- | --------- | ---------------------------------------------------------------- |
+| `890b1ee` | `dcab3ae` | `feat(build): add the local PDF security engine foundation`      |
+| `4d498ee` | `890b1ee` | `feat(tools): add password protect, unlock, change and restrict` |
+| `d42a1fb` | `4d498ee` | `fix(web): say same-origin in the home privacy stamp`            |
+| docs      | `d42a1fb` | `docs(plan): record the PDF password tools`                      |
+
+**Other-session commits:** none. HEAD stayed at `dcab3ae` until `890b1ee`,
+and every local commit's parent is the previous local commit. `d42a1fb` is
+the only addition to the planned three commits; the first full e2e run
+required it. The docs commit also carries **Prettier-only** changes to the
+seven earlier code/test files (`pdfSecurity.ts`, `pdfSecurity.test.ts`,
+`meta.ts`, `pdf-password.test.ts`, `share.test.ts`, `catalog.ts`,
+`e2e/pdf-password.spec.ts`). README and this file are content edits; this
+file was already outside Prettier's clean set at HEAD, so it was not
+reformatted wholesale. The root `pnpm format:check` remains red on the
+pre-existing files outside this scope (91 files; 92 `[warn]` lines including
+Prettier's summary); no unrelated file was reformatted.
+
+### Residual risks and deferred work
+
+- The wrapper is **unofficial**; npm provenance attests the wrapper's build
+  workflow and the tarball digest, but not a reproducible qpdf binary from
+  upstream source. The binary does report 12.4.3 and passes the behavioural
+  tests above.
+- The package README's first line says "12.4.2" and the SBOM's libjpeg version
+  field says "6.0.8"; both are metadata nits in an otherwise consistent
+  package. Recorded, not patched.
+- PDF permissions are advisory by design; the copy says so and the E2E shows a
+  restricted file opening without a password.
+- `docx-to-pdf` and `pptx-to-pdf` remain deferred with `office-to-pdf`; no
+  Batch 5 work was started.

@@ -71,14 +71,16 @@ const fieldsOf = async (
 ): Promise<Readonly<Record<string, { readonly type?: string; readonly secret?: boolean }>>> => {
   const meta = await loadRecipeMeta(step.impl)
   return (
-    meta as
-      | {
-          readonly fields?: Readonly<
-            Record<string, { readonly type?: string; readonly secret?: boolean }>
-          >
-        }
-      | undefined
-  )?.fields ?? {}
+    (
+      meta as
+        | {
+            readonly fields?: Readonly<
+              Record<string, { readonly type?: string; readonly secret?: boolean }>
+            >
+          }
+        | undefined
+    )?.fields ?? {}
+  )
 }
 
 export const privateFieldsFor = async (step: RecipeStep): Promise<ReadonlyArray<string>> => {

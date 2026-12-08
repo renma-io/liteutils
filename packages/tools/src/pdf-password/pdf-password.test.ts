@@ -39,11 +39,7 @@ const valuesFor = (slug: string, overrides: Partial<PdfPasswordValues> = {}): Pd
 }
 
 const run = (slug: string, file: File, overrides: Partial<PdfPasswordValues> = {}) =>
-  runPdfPasswordJob(
-    { files: [file], values: valuesFor(slug, overrides) },
-    context(),
-    nodePdfEngine,
-  )
+  runPdfPasswordJob({ files: [file], values: valuesFor(slug, overrides) }, context(), nodePdfEngine)
 
 const pdfText = async (bytes: Uint8Array, password?: string): Promise<string> => {
   const task = getDocument({
@@ -172,9 +168,7 @@ describe("pdf-password meta", () => {
     expect(meta.fields.allowExtract.type).toBe("toggle")
     for (const preset of meta.presets) {
       const values = valuesFor(preset.slug)
-      expect(values.mode, preset.slug).toBe(
-        (preset.locked as { readonly mode: string }).mode,
-      )
+      expect(values.mode, preset.slug).toBe((preset.locked as { readonly mode: string }).mode)
     }
   })
 
@@ -191,9 +185,7 @@ describe("pdf-password meta", () => {
       ]),
     )
     expect(meta.presets.find((preset) => preset.slug === "pdf-restrict")?.copy.faq).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ q: expect.stringMatching(/copying/i) }),
-      ]),
+      expect.arrayContaining([expect.objectContaining({ q: expect.stringMatching(/copying/i) })]),
     )
   })
 })
@@ -419,10 +411,14 @@ describe("pdf-password results", () => {
     const signed = new File([withMarker], "signed.pdf", { type: "application/pdf" })
     const encrypted = await protect(signed)
     const protectedFileBytes = await bytesOf(fileBlockOf(encrypted))
-    const result = await run("pdf-unlock", new File([protectedFileBytes.slice().buffer], "signed.pdf", { type: "application/pdf" }), {
-      password: "user-password",
-      confirmPassword: "user-password",
-    })
+    const result = await run(
+      "pdf-unlock",
+      new File([protectedFileBytes.slice().buffer], "signed.pdf", { type: "application/pdf" }),
+      {
+        password: "user-password",
+        confirmPassword: "user-password",
+      },
+    )
     const notice = noticeOf(result)
     expect(notice.title).toContain("signatures")
     expect(JSON.stringify(result.primaryText)).not.toContain("user-password")
@@ -457,7 +453,11 @@ describe("pdf-password result helpers", () => {
 
   it("renders an error notice for a field error", () => {
     const result = failure(
-      new PdfSecurityError("ownerPassword", "Enter the owner password", "The owner password is required."),
+      new PdfSecurityError(
+        "ownerPassword",
+        "Enter the owner password",
+        "The owner password is required.",
+      ),
     )
     expect(result.blocks).toHaveLength(1)
     expect(result.blocks[0]).toMatchObject({ kind: "notice", tone: "error" })

@@ -96,8 +96,9 @@ category.
 **Favorites `/favorites`, Recent `/recent`**: localStorage-backed lists. Keep
 them small modules next to `historyStore.ts`.
 
-**Privacy `/privacy`**: today's proof copy, the `connect-src 'none'`
-explanation, offline behaviour, and what Desk stores and where.
+**Privacy `/privacy`**: today's proof copy, the `connect-src 'self'`
+explanation (this site's own assets only), offline behaviour, and what Desk
+stores and where.
 
 **Search palette (⌘K)**: results are grouped "Tools" then "Categories".
 Ranking, highest first:

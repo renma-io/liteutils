@@ -181,8 +181,9 @@ of the contract.
 ### D. Proof — offline and zero-request
 
 The PWA installs. The shell and used tools work offline. Local-only tool pages
-ship with `connect-src 'none'` and a visible **0 REQUESTS** stamp. The claim is
-not a badge we bought; it is a network rule we enforce.
+ship with `connect-src 'self'` (this site's own assets only) and a visible
+**0 REQUESTS** stamp. The claim is not a badge we bought; it is a network rule
+we enforce.
 
 ### E. The Catalog — 144 tools, 12 drawers
 
@@ -913,8 +914,8 @@ Scope:
 - PWA install prompt and update flow.
 - Service worker precaches the shell and caches tool chunks on first use.
 - Offline route for saved tools; no dead offline page.
-- `connect-src 'none'` on local-only pages; no analytics or fonts from third
-  parties.
+- `connect-src 'self'` for this site's own assets only; no analytics or fonts
+  from third parties.
 - Visible **0 REQUESTS** stamp with a details popover explaining what is
   blocked.
 - CI network audit: fail if a local-only page requests an external origin.
@@ -1056,7 +1057,7 @@ Catalog:
 Privacy and trust:
 
 - 0 external requests on local-only tool pages.
-- `connect-src 'none'` enforced and tested.
+- `connect-src 'self'` (same-origin assets only) enforced and tested.
 - No file bytes in any network request.
 - The **0 REQUESTS** stamp is visible and accurate.
 

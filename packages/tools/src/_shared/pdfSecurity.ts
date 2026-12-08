@@ -104,9 +104,14 @@ export const passwordIssue = (value: string): string | undefined => {
 
 const requiredPassword = (field: SecurityField, label: string, value: string): void => {
   const issue = passwordIssue(value)
-  if (issue !== undefined) throw new PdfSecurityError(field, `Check the ${label.toLowerCase()}`, issue)
+  if (issue !== undefined)
+    throw new PdfSecurityError(field, `Check the ${label.toLowerCase()}`, issue)
   if (value.length === 0) {
-    throw new PdfSecurityError(field, `Enter the ${label.toLowerCase()}`, `The ${label.toLowerCase()} is required.`)
+    throw new PdfSecurityError(
+      field,
+      `Enter the ${label.toLowerCase()}`,
+      `The ${label.toLowerCase()} is required.`,
+    )
   }
 }
 
@@ -117,9 +122,14 @@ const matchingConfirmation = (
   confirmation: string,
 ): void => {
   const issue = passwordIssue(confirmation)
-  if (issue !== undefined) throw new PdfSecurityError(field, `Check the ${label.toLowerCase()}`, issue)
+  if (issue !== undefined)
+    throw new PdfSecurityError(field, `Check the ${label.toLowerCase()}`, issue)
   if (password !== confirmation) {
-    throw new PdfSecurityError(field, "Passwords do not match", `Passwords do not match. Type the ${label.toLowerCase()} again exactly.`)
+    throw new PdfSecurityError(
+      field,
+      "Passwords do not match",
+      `Passwords do not match. Type the ${label.toLowerCase()} again exactly.`,
+    )
   }
 }
 
@@ -224,10 +234,7 @@ const failure = (field: SecurityField | null, title: string, message: string): n
  * Turn qpdf's exit/status text into a field-aware error. No engine text is
  * copied into the message, so a password can never leak through a diagnostic.
  */
-export const classifyEngineFailure = (
-  result: PdfEngineResult,
-  mode: SecurityMode,
-): never => {
+export const classifyEngineFailure = (result: PdfEngineResult, mode: SecurityMode): never => {
   const text = stderrOf(result)
   if (/invalid password|incorrect password/iu.test(text)) {
     if (mode === "change") {
@@ -301,11 +308,7 @@ const inspect = async (
   mode: SecurityMode,
 ): Promise<EncryptionInfo> => {
   if (password.includes("\u0000")) {
-    return failure(
-      null,
-      "Check the password",
-      "Passwords cannot contain a NUL character.",
-    )
+    return failure(null, "Check the password", "Passwords cannot contain a NUL character.")
   }
   const args = [
     "--show-encryption",

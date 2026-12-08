@@ -33,7 +33,10 @@ const dropBytes = async (page: Page, name: string, bytes: Buffer): Promise<void>
 const field = (page: Page, path: string) => page.locator(`[data-field-path="${path}"] input`)
 
 const downloadFirstFile = async (page: Page): Promise<{ name: string; bytes: Buffer }> => {
-  const link = page.getByTestId("job-result").locator('[data-block-kind="file"] a[download]').first()
+  const link = page
+    .getByTestId("job-result")
+    .locator('[data-block-kind="file"] a[download]')
+    .first()
   const name = (await link.getAttribute("download")) ?? ""
   const [download] = await Promise.all([page.waitForEvent("download"), link.click()])
   return { name, bytes: await downloadBytes(download) }
@@ -154,18 +157,15 @@ test("pdf-password opts out of recipes and multi-file stacks", async ({ page }) 
   await page.goto("/tools/pdf-protect")
   await expect(page.getByTestId("chain-save-recipe")).toHaveCount(0)
   await page.getByTestId("job-sample").click()
-  await page.locator('[data-testid="tool-workspace"]').evaluate(
-    (target, payload) => {
-      const binary = atob(payload)
-      const data = Uint8Array.from(binary, (character) => character.charCodeAt(0))
-      const transfer = new DataTransfer()
-      transfer.items.add(new File([data], "second.pdf", { type: "application/pdf" }))
-      target.dispatchEvent(
-        new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }),
-      )
-    },
-    protectedBytes.toString("base64"),
-  )
+  await page.locator('[data-testid="tool-workspace"]').evaluate((target, payload) => {
+    const binary = atob(payload)
+    const data = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+    const transfer = new DataTransfer()
+    transfer.items.add(new File([data], "second.pdf", { type: "application/pdf" }))
+    target.dispatchEvent(
+      new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }),
+    )
+  }, protectedBytes.toString("base64"))
   await expect(page.getByTestId("job-file")).toHaveCount(2)
   await page.getByTestId("job-header-run").click()
   await expect(page.getByTestId("job-notice")).toContainText("handles one file at a time")

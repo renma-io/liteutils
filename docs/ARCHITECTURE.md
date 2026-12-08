@@ -126,8 +126,11 @@ system.
 
 ## Offline and local-only enforcement
 
-- The production build injects `connect-src 'none'` into every HTML page and
-  repeats the policy in `public/_headers` alongside COOP/COEP.
+- The production build injects the same Content-Security-Policy into every
+  HTML page and repeats it in `public/_headers` alongside COOP/COEP. The policy
+  uses `connect-src 'self'`: a page may read this site's own assets, including
+  the lazy PDF-security wasm, but never another origin. `script-src` adds
+  `'wasm-unsafe-eval'` for WebAssembly; `'unsafe-eval'` is still absent.
 - `vite-plugin-pwa` precaches the shell, assets, and fonts; Workbox uses
   `index.html` as the navigation fallback so a deep tool URL can reload offline
   and let the client router render the requested page.
