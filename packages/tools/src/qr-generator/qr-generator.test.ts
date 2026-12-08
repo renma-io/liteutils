@@ -13,6 +13,11 @@ const BASE_VALUES = {
   wifiPassword: "local-only",
   wifiSecurity: "WPA" as const,
   wifiHidden: false,
+  vcardName: "Ada Lovelace",
+  vcardOrg: "Analytical Engines",
+  vcardPhone: "+1 555 0100",
+  vcardEmail: "ada@example.com",
+  vcardUrl: "https://example.com",
   size: 512,
   errorCorrection: "M" as const,
 }
@@ -44,7 +49,7 @@ const noticeTitle = (result: ReturnType<typeof computeWith>): string => {
 describe("qr-generator", () => {
   it("every preset produces a deterministic SVG answer from its defaults", () => {
     const results = runPresetDefaults(definition, { random: () => 0.5 })
-    expect(results).toHaveLength(1)
+    expect(results).toHaveLength(3)
     const result = results[0]
     if (result === undefined) throw new Error("the preset produced no result")
 
@@ -117,6 +122,42 @@ describe("qr-generator", () => {
     expect(open.primaryText).toBe("WIFI:T:nopass;S:Library;P:;H:false;;")
   })
 
+  it("builds a vCard payload and escapes separators", () => {
+    const result = computeWith(definition, {
+      mode: "vcard",
+      vcardName: "Ada; Lovelace",
+      vcardOrg: "Analytical, Engines",
+      vcardPhone: "+1 555 0100",
+      vcardEmail: "ada@example.com",
+      vcardUrl: "https://example.com",
+    })
+    expect(result.primaryText).toBe(
+      [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        "FN:Ada\\; Lovelace",
+        "ORG:Analytical\\, Engines",
+        "TEL;TYPE=CELL:+1 555 0100",
+        "EMAIL:ada@example.com",
+        "URL:https://example.com",
+        "END:VCARD",
+      ].join("\n"),
+    )
+    expect(svgOf(result).alt).toBe("Contact card QR code")
+    const minimal = computeWith(definition, {
+      mode: "vcard",
+      vcardName: "Grace Hopper",
+      vcardOrg: "",
+      vcardPhone: "",
+      vcardEmail: "",
+      vcardUrl: "",
+    })
+    expect(minimal.primaryText).toBe("BEGIN:VCARD\nVERSION:3.0\nFN:Grace Hopper\nEND:VCARD")
+    expect(noticeTitle(computeWith(definition, { mode: "vcard", vcardName: "" }))).toBe(
+      "Enter the full name for the contact card.",
+    )
+  })
+
   it("keeps text and URL trimming and the old empty-input notices", () => {
     expect(computeWith(definition, { mode: "text", text: "  hello  " }).primaryText).toBe("hello")
     expect(
@@ -168,6 +209,11 @@ describe("qr-generator", () => {
       wifiPassword: "local-only",
       wifiSecurity: "WPA",
       wifiHidden: false,
+      vcardName: "Ada Lovelace",
+      vcardOrg: "Analytical Engines",
+      vcardPhone: "+1 555 0100",
+      vcardEmail: "ada@example.com",
+      vcardUrl: "https://example.com",
       size: 512,
       errorCorrection: "M",
     })
@@ -194,6 +240,11 @@ describe("qr-generator", () => {
       wifiPassword: "secret",
       wifiSecurity: "WEP",
       wifiHidden: true,
+      vcardName: "Ada Lovelace",
+      vcardOrg: "Analytical Engines",
+      vcardPhone: "+1 555 0100",
+      vcardEmail: "ada@example.com",
+      vcardUrl: "https://example.com",
       size: 256,
       errorCorrection: "H",
     })
@@ -229,7 +280,7 @@ describe("qr-generator", () => {
     expect(meta).not.toHaveProperty("accepts")
     expect(definition.actions).toBeUndefined()
     expect(definition.view).toBeUndefined()
-    expect(meta.presets).toHaveLength(1)
+    expect(meta.presets).toHaveLength(3)
     expect(Object.keys(meta.fields)).toEqual([
       "mode",
       "text",
@@ -238,11 +289,24 @@ describe("qr-generator", () => {
       "wifiPassword",
       "wifiSecurity",
       "wifiHidden",
+      "vcardName",
+      "vcardOrg",
+      "vcardPhone",
+      "vcardEmail",
+      "vcardUrl",
       "size",
       "errorCorrection",
     ])
     expect(meta.fields.text).toMatchObject({ type: "text", multiline: true })
     expect(meta.fields.text).not.toHaveProperty("primary")
+    expect(meta.presets.map((preset) => preset.slug)).toEqual([
+      "qr-generator",
+      "vcard-qr",
+      "wifi-qr",
+    ])
+    expect(
+      meta.presets.map((preset) => ("locked" in preset ? preset.locked?.mode : undefined)),
+    ).toEqual([undefined, "vcard", "wifi"])
 
     const preset = meta.presets[0]
     expect(preset).toMatchObject({
