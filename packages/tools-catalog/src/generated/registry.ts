@@ -549,6 +549,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-structure/meta"),
     load: () => import("@liteutils/tools/pdf-structure"),
   },
+  "pdf-studio": {
+    meta: () => import("@liteutils/tools/pdf-studio/meta"),
+    load: () => import("@liteutils/tools/pdf-studio"),
+  },
   "pdf-text-stats": {
     meta: () => import("@liteutils/tools/pdf-text-stats/meta"),
     load: () => import("@liteutils/tools/pdf-text-stats"),

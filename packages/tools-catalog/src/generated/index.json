@@ -310,6 +310,7 @@
 ["pdf-size-analyzer","PDF Size Analyzer","See what makes a PDF large: page content, images, fonts, attachments and file overhead.","pdf","","j","search","pdf-inspector","","","f:pdf:one>t:json","Inspect"],
 ["pdf-split","Split PDF","Break one PDF into separate files by page range, single page or fixed chunks.","pdf","","j","split","","","","f:pdf:one>f:pdf:many","Split","","",1],
 ["pdf-structure","PDF Structure Inspector","Inspect a PDF's pages, metadata, fonts, images, attachments, forms and document features in one report.","pdf","","j","layers","","","","f:pdf:one>t:text","Inspect"],
+["pdf-studio","PDF Studio","Combine several PDFs, reorder, rotate, duplicate or delete pages, then export one document.","pdf","","w","layers","","","pdf","-"],
 ["pdf-to-html","PDF to HTML","Turn a PDF text layer into a clean, script-free HTML document with one section per page.","pdf","","j","code","pdf-text-stats","","","f:pdf:one>t:html","Convert to HTML"],
 ["pdf-to-images","PDF to Images","Render PDF pages to PNG or JPEG at any DPI, with a page range and file prefix.","images","","j","image","","","","f:pdf:one>f:image:many","Render"],
 ["pdf-to-jpg","PDF to JPG","Render each PDF page as a JPEG at your chosen DPI, with a page list and a file prefix.","pdf","","j","image","pdf-to-images","","","f:pdf:one>f:image:many","Render"],
