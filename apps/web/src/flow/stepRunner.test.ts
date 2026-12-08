@@ -103,7 +103,7 @@ const runWithProgress = (
 }
 
 describe("job StepRunner", () => {
-  it("routes a worker job through the pool and turns its result into items", async () => {
+  it("routes a worker job through the pool and forwards only its file output", async () => {
     const requests: Array<Parameters<JobPoolApi["run"]>[0]> = []
     const lanes: Array<Parameters<JobPoolApi["run"]>[1]> = []
     const output = new File(["resized"], "photo-1600x1200.png", { type: "image/png" })
@@ -156,17 +156,14 @@ describe("job StepRunner", () => {
     expect(lanes).toEqual(["foreground"])
     expect(progress).toEqual([[40, "Resizing"]])
     expect(value.result.blocks).toHaveLength(1)
-    expect(value.items).toHaveLength(2)
+    expect(value.result.primaryText).toBe("Resized photo.png.")
+    // The receipt stays on the result; only the declared file output travels,
+    // otherwise an "each" step would also run on the receipt.
+    expect(value.items).toHaveLength(1)
     expect(value.items[0]).toMatchObject({
       type: "file",
       path: "photo-1600x1200.png",
       source: "stack-1",
-    })
-    expect(value.items[1]).toMatchObject({
-      type: "text",
-      text: "Resized photo.png.",
-      source: "stack-1",
-      path: "photo.txt",
     })
   })
 

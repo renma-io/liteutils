@@ -171,6 +171,17 @@ const itemsOfJobResult = (
   const firstText = items.find((item) => item.type === "text")
   const firstFile = items.find((item) => item.type === "file")
   const produces = definition.meta.produces
+  // A file job's receipt is for the result block, not for the next step: if it
+  // travelled beside the file, an "each" step would run again on the receipt
+  // and report a missing input. A file job that produced no file (a notice)
+  // keeps its text. Conversely a text job's stray file block must not travel.
+  const fileBlocks = result.blocks.filter((block) => block.kind === "file")
+  const forwarded: Result =
+    produces?.type === "files" && fileBlocks.length > 0
+      ? { blocks: fileBlocks }
+      : produces?.type === "text"
+        ? { ...result, blocks: result.blocks.filter((block) => block.kind !== "file") }
+        : result
   const format =
     firstText?.type === "text"
       ? firstText.format
@@ -183,7 +194,7 @@ const itemsOfJobResult = (
       : firstFile?.type === "file"
         ? `${pathStem(firstFile.path)}.${extensionForFormat(format)}`
         : undefined
-  return itemsFromResult(result, {
+  return itemsFromResult(forwarded, {
     source,
     format,
     ...(path === undefined ? {} : { path }),

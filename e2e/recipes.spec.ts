@@ -9,6 +9,25 @@ const png = Buffer.from(
 
 const pngFile = (name: string) => ({ name, mimeType: "image/png", buffer: png })
 
+const pdfFile = (name: string) => ({
+  name,
+  mimeType: "application/pdf",
+  buffer: Buffer.from(`%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] >>
+endobj
+trailer
+<< /Root 1 0 R >>
+%%EOF
+`),
+})
+
 const seedRecipes = async (page: Page, recipes: ReadonlyArray<unknown>): Promise<void> => {
   await page.addInitScript((value) => {
     localStorage.setItem("liteutils-recipes-v2", JSON.stringify(value))
@@ -231,6 +250,31 @@ test("the web-ready photo recipe resizes, strips metadata and encodes WebP", asy
   })
   const block = page.getByTestId("recipe-run-result").locator('[data-block-kind="file"]').first()
   await expect(block).toContainText(".webp")
+})
+
+test("the PDF print pack stamps a header, numbers the page and compresses it", async ({ page }) => {
+  test.setTimeout(180_000)
+  const sitemap = readFileSync(path.resolve("apps/web/public/sitemap.xml"), "utf8")
+  expect(sitemap).toContain("<loc>https://liteutils.site/recipes/pdf-print-pack</loc>")
+
+  await page.goto("/recipes/pdf-print-pack")
+  await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
+  await expect(page.locator("h1")).toHaveText("PDF Print Pack")
+  const steps = page.locator("section[aria-labelledby='recipe-steps'] li")
+  await expect(steps).toHaveCount(3)
+  await expect(steps.nth(0)).toContainText("PDF Header & Footer")
+  await expect(steps.nth(1)).toContainText("Add Page Numbers")
+  await expect(steps.nth(2)).toContainText("Compress PDF")
+
+  await page.getByTestId("recipe-run-file-input").setInputFiles(pdfFile("pack.pdf"))
+  await page.getByTestId("recipe-run-button").click()
+  await expect(page.getByTestId("recipe-run-result")).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByTestId("recipe-run-progress")).toContainText("Done", {
+    timeout: 120_000,
+  })
+  const block = page.getByTestId("recipe-run-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("print.pdf")
+  await expect(block).toContainText("PDF")
 })
 
 test("several files on a one-at-a-time recipe start a background stack", async ({ page }) => {
