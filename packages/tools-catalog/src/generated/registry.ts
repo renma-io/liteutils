@@ -645,6 +645,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/text-redactor/meta"),
     load: () => import("@liteutils/tools/text-redactor"),
   },
+  "text-to-pdf": {
+    meta: () => import("@liteutils/tools/text-to-pdf/meta"),
+    load: () => import("@liteutils/tools/text-to-pdf"),
+  },
   "timezone-converter": {
     meta: () => import("@liteutils/tools/timezone-converter/meta"),
     load: () => import("@liteutils/tools/timezone-converter"),
