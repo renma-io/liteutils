@@ -1628,3 +1628,21 @@ test("the PDF inspector reports metadata and a stream-size breakdown", async ({ 
   await expect(page.getByTestId("job-result")).toContainText("Page content")
   await expect(page.getByTestId("job-result").locator('a[download="pdf-size.json"]')).toBeVisible()
 })
+
+test("Bates numbering stamps a sequence on every page", async ({ page }) => {
+  await page.goto("/tools/pdf-bates")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("Pages: 3")
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Stamped 3 pages from sample.pdf with “BATES-000001” … “BATES-000003” at bottom right.",
+  )
+  expect(await workerStarts(page), "stamping must run in a pooled worker").toBeGreaterThan(0)
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="bates.pdf"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-")
+})
