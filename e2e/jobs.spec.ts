@@ -1347,6 +1347,35 @@ test("exif viewer reads the sample and exif remover writes a clean copy", async 
   )
 })
 
+test("image metadata reads the sample and reports dimensions", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/image-metadata")
+  await sample(page)
+  await expect(page.getByTestId("job-file")).toContainText("640 × 420")
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText('"file": "sample.png"')
+  await expect(page.getByTestId("job-result")).toContainText('"width": 640')
+  await expect(page.getByTestId("job-result")).toContainText("Dimensions")
+})
+
+test("remove metadata cleans the sample without re-encoding", async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto("/tools/remove-metadata")
+  await sample(page)
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText(
+    "Cleaned 1 of 1 files without re-encoding.",
+  )
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByTestId("job-result").locator('a[download="sample-clean.png"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 8)).toEqual(
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  )
+})
+
 test("qr scanner reads a generated test payload", async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto("/tools/qr-scanner")

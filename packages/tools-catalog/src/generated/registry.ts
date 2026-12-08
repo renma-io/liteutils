@@ -253,6 +253,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/image-effects/meta"),
     load: () => import("@liteutils/tools/image-effects"),
   },
+  "image-metadata": {
+    meta: () => import("@liteutils/tools/image-metadata/meta"),
+    load: () => import("@liteutils/tools/image-metadata"),
+  },
   "image-palette": {
     meta: () => import("@liteutils/tools/image-palette/meta"),
     load: () => import("@liteutils/tools/image-palette"),
@@ -492,6 +496,10 @@ export const TOOL_REGISTRY = {
   "remove-duplicate-lines": {
     meta: () => import("@liteutils/tools/remove-duplicate-lines/meta"),
     load: () => import("@liteutils/tools/remove-duplicate-lines"),
+  },
+  "remove-metadata": {
+    meta: () => import("@liteutils/tools/remove-metadata/meta"),
+    load: () => import("@liteutils/tools/remove-metadata"),
   },
   "roi-calculator": {
     meta: () => import("@liteutils/tools/roi-calculator/meta"),
