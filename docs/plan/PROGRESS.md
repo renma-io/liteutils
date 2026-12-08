@@ -10529,3 +10529,138 @@ catalog:check` reports **255 pages · 150 implementations · 0 legacy ·
   | `63616ae` | `6308bd4` | `feat(tools): add random generator presets` |
   | `474bd61` | `63616ae` | `feat(tools): add CSS and HTML format presets` |
   | `2a8aa3d` | `474bd61` | `feat(recipes): add docs to JSON built-in` |
+
+## Phase 8.2 Batch 4: sign-off
+
+- **Date:** 2026-12-08. **Start:** `059b0a5` at **354 pages · 339 tools ·
+  166 implementations · 0 legacy · 15 recipes**, coverage **338 live · 225
+  uncovered**. **Finish:** `c3818f2` at **387 pages · 371 tools · 171
+  implementations · 0 legacy · 16 recipes**, coverage **370 live · 193
+  uncovered**. The batch added exactly **32 tool pages and one built-in
+  recipe**; the ledger balances at `563 = 370 live + 193 uncovered` and
+  `387 = 371 tools + 16 recipes`.
+- **Groups shipped, in order:**
+  1. `social-text`: **caption-formatter, hashtag-formatter,
+     line-break-formatter, social-character-counter**.
+  2. `sql-tools`: **csv-to-sql, json-to-sql, sql-in-clause,
+     sql-insert-generator**.
+  3. `image-metadata`: **image-dimensions, image-metadata**, plus the split
+     **remove-metadata** job.
+  4. `background-remover`: **green-screen-remover, remove-white-background,
+     signature-extractor**; existing **remove-background** gained the mode,
+     colour and trim fields.
+  5. `batch-images`: **batch-compress, batch-convert, batch-resize** on the
+     existing batch job.
+  6. `diff-checker`: **diff-checker, json-diff, markdown-diff**; existing
+     **text-diff** gained JSON-aware comparison.
+  7. `favicon-generator`: **app-icon-generator, image-to-ico, text-favicon**
+     on the existing icon job.
+  8. `number-tools`: **amount-in-words, number-to-words**; **roman-numerals**
+     was merged into the existing `roman-numeral-converter`.
+  9. `pdf-split`: **pdf-extract, pdf-extract-odd-even, pdf-delete-blank** on
+     the existing page copier.
+  10. `pdf-to-images`: **pdf-to-jpg, pdf-to-png, pdf-to-webp** with WebP added
+      to the existing renderer.
+- **Built-in recipe:** `web-ready-photo` chains **Image Resizer → Remove
+  Metadata → Image Compressor**. It resizes to 1600 px, strips the camera and
+  GPS metadata losslessly, then encodes WebP at quality 80. The compressor
+  step runs `mode: "all"` so the metadata step's receipt text cannot become a
+  second fileless item. The recipe has a plan fixture, a recipe unit test and a
+  public-page E2E run; the sitemap and `pages.spec.ts` cover the new page.
+- **Reclassifications and contract notes:**
+  - `image-metadata` and `remove-metadata` are deliberately separate
+    implementations. The inspector produces JSON text (`produces: text`), while
+    the cleaner produces image files (`produces: files`); one `produces`
+    contract cannot honestly serve both. `image-dimensions` and
+    `image-metadata` share the read-only inspector.
+  - `roman-numerals` ships as a second preset on the existing
+    `roman-numeral-converter` because the field pair, range and validation are
+    identical. Its inventory name "Roman Numeral Converter" was already used,
+    so the new page is named **Roman Numerals** to avoid a duplicate name.
+  - `background-remover` is implemented with local canvas colour keying only:
+    corner flood fill, exact-colour removal and Cb/Cr green-screen keying. The
+    inventory variants are colour-keyed, not model-based, so no ML model,
+    download, network call or new dependency was needed. AI subject
+    segmentation is not claimed anywhere in the copy.
+  - `pdf-to-images` moved from the `pdf` primary category to the inventory's
+    `images` category and its duplicate `alsoIn: ["images"]` plus `files`
+    listing were dropped. `batch-images` also lost `alsoIn: ["files"]` because
+    its inventory row's `also_in` is the duplicate `images`.
+  - `pdf-delete-blank` keeps the inventory name **Remove Pages by Range** and
+    removes the named ranges; it does not guess blank pages from an empty text
+    layer, which would be unsafe for scans.
+- **Deferred:** the four `pdf-password` rows are still blocked on the
+  dependency decision and were not touched: **pdf-change-password,
+  pdf-protect, pdf-restrict, pdf-unlock**. `office-to-pdf` was excluded as
+  instructed, so **docx-to-pdf** and **pptx-to-pdf** remain deferred too.
+- **Uncached check:** `TURBO_FORCE=true pnpm check` rebuilt every task with
+  **0 cached**: 15/15 typecheck tasks, lint and both guards passed, 20/20 test
+  tasks and **1,908 tests** (toolkit 85, recipes 5, flow 35, machines 22, tools
+  1,532, web 192, catalog 37).
+- **Catalog:** `pnpm catalog:check` printed **pages 387 · implementations 171 ·
+  legacy 0 · recipes 16**. `pnpm catalog:coverage --check` printed the balanced
+  ledger, `missing 0`, status `preset 366 · compatibility 4 · host 15 · new 178
+  · missing 0`, and drift `implementation 44 · category 24 · kind 15`.
+- **Build and audit:** `TURBO_FORCE=true pnpm build` passed the static audit:
+  **405 nested routes finalized, 1,049 JS chunks and 816 HTML pages audited**,
+  largest chunk **175.2 KiB gzip** (`vendor-effect`), entry **17.9 KiB**, home
+  **63.4 KB**, largest tool page **58.8 KB** (`quote-generator`).
+- **§8.3 budgets against §7 limits:**
+
+  | Check                            | Result                                                                 | Limit   | Status |
+  | -------------------------------- | ---------------------------------------------------------------------- | ------- | ------ |
+  | Entry chunk                      | 17.9 KiB gzip                                                          | 20 KiB  | pass   |
+  | Eager catalog chunk              | 22.9 KiB gzip                                                          | 45 KiB  | pass   |
+  | Eager catalog, projected 578     | 33.3 KiB                                                               | 45 KiB  | pass   |
+  | Eager catalog, projected 700     | 39.9 KiB                                                               | 45 KiB  | pass   |
+  | Lazy search index, projected 700 | 20.5 KiB                                                               | 45 KiB  | pass   |
+  | Home `index.html`                | 63.4 KB                                                                | 120 KB  | pass   |
+  | Any tool `index.html`            | 58.8 KB max                                                            | 60 KB   | pass   |
+  | Implementation chunk             | 9.02 KiB max (`pdf-organizer` workspace); 7.25 KiB max non-workspace (`pdf-structure`) | 60 KiB | pass |
+  | Flow engine eager                | 5.58 KiB, unchanged (no flow source changed in this batch)             | 8 KiB   | pass   |
+  | Stack tray                       | 2.68 KiB lazy                                                          | —       | pass   |
+  | Compute first block in HTML      | every deterministic Batch 4 page                                      | present | pass   |
+  | 20-image main-thread long tasks  | e2e test passed                                                        | <200 ms | pass   |
+
+  The eager-catalog and search projections are printed and enforced by
+  `scripts/audit-build.mjs`; no budget was raised or redefined.
+- **Full e2e:** `pnpm e2e` passed **1,095 tests in 14.2 minutes**. Ports 4173
+  and 4174 were free before the run; the Playwright `webServer` rebuilt and
+  served the e2e-mode preview on :4173 itself (`reuseExistingServer: false`),
+  so no stale preview was reused. The run covered all **387 page contracts**,
+  the Batch 4 compute/job/recipe tests, `shell.spec.ts`, recipes, stacks,
+  offline, PWA and the dev renderer galleries.
+- **UI_SPEC §6 and accessibility:** a representative-page pass covered
+  **caption-formatter, csv-to-sql, json-diff, amount-in-words, image-metadata,
+  remove-metadata, batch-compress, image-to-ico, pdf-extract and pdf-to-jpg**
+  at 1440 px and 390 px. Every page had its H1, exactly one "nothing uploaded"
+  phrase, no legacy status or "Press Run" copy, a workspace top ≤120 px, no
+  unnamed visible buttons outside the workspace, a fully visible first compute
+  block at 390 px, and a visible Choose file control for jobs. The
+  `/recipes/web-ready-photo` page rendered three steps with its H1 and a named
+  run surface. The full shell suite also passed the sidebar count, keyboard
+  Tab/⌘K, 1440 px and 390 px checks. The Lighthouse baseline was not rerun
+  because the Lighthouse CLI is not a repository dependency and no network is
+  used; that limitation is unchanged from earlier phases.
+- **Formatting:** all Batch 4 files pass `prettier --check`. The root
+  `pnpm format:check` remains red on **91 pre-existing files** outside this
+  batch's paths; no unrelated file was reformatted.
+- **Other-session commits:** none arrived after `059b0a5` during this batch;
+  every commit below has the previous local commit as its parent. The working
+  tree was clean before the sign-off and is clean after the runs.
+- **Commits in this batch, with parents:**
+
+  | Commit    | Parent    | Subject |
+  | --------- | --------- | ------- |
+  | `74fb7af` | `059b0a5` | `feat(tools): add social copy presets` |
+  | `8a7327e` | `74fb7af` | `style(tools): format the social copy presets` |
+  | `1337c40` | `8a7327e` | `feat(tools): add SQL generator presets` |
+  | `3fd0af9` | `1337c40` | `feat(tools): add image metadata inspector and cleaner` |
+  | `988c3c6` | `3fd0af9` | `feat(tools): add background removal presets` |
+  | `afb564d` | `988c3c6` | `feat(tools): add batch image presets` |
+  | `ddd959e` | `afb564d` | `feat(tools): add diff checker presets` |
+  | `5d55faf` | `ddd959e` | `feat(tools): add favicon generator presets` |
+  | `a5f1f72` | `5d55faf` | `feat(tools): add number word presets` |
+  | `c060225` | `a5f1f72` | `feat(tools): add PDF page operation presets` |
+  | `81b3f4f` | `c060225` | `feat(tools): add PDF image format presets` |
+  | `c3818f2` | `81b3f4f` | `feat(recipes): add web-ready photo built-in` |
