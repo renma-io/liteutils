@@ -54,6 +54,7 @@ describe("pdf-split", () => {
       ["pdf-extract", "Extract Pages", "pdf", []],
       ["pdf-extract-odd-even", "Extract Odd or Even Pages", "pdf", []],
       ["pdf-delete-blank", "Remove Pages by Range", "pdf", []],
+      ["pdf-delete-pages", "Delete Pages", "pdf", []],
     ])
     expect(meta.presets.find((preset) => preset.slug === "pdf-extract")).toMatchObject({
       locked: { mode: "extract" },
@@ -63,6 +64,10 @@ describe("pdf-split", () => {
     })
     expect(meta.presets.find((preset) => preset.slug === "pdf-delete-blank")).toMatchObject({
       locked: { mode: "remove" },
+    })
+    expect(meta.presets.find((preset) => preset.slug === "pdf-delete-pages")).toMatchObject({
+      locked: { mode: "remove" },
+      defaults: { mode: "remove", ranges: "1" },
     })
     for (const preset of meta.presets) {
       expect(preset.keywords.length).toBeGreaterThanOrEqual(3)
@@ -152,6 +157,15 @@ describe("pdf-split", () => {
       kind: "notice",
       body: "That would remove every page. Leave at least one page in the PDF.",
     })
+  })
+
+  it("deletes the pages named by the Delete Pages preset", async () => {
+    const source = await makePdf("handbook.pdf", 4)
+    const result = await run([source], { mode: "remove", ranges: "2, 4" })
+    const files = filesOf(result)
+    expect(files.map((file) => file.name)).toEqual(["handbook-pages-1-3.pdf"])
+    expect(await pageCounts(files)).toEqual([2])
+    expect(result.primaryText).toContain("Removed pages 2, 4 from handbook.pdf (4 pages)")
   })
 
   it("keeps repeated page groups from overwriting each other", async () => {

@@ -199,6 +199,44 @@ export const meta = defineMeta({
         ],
       },
     },
+    {
+      slug: "pdf-delete-pages",
+      name: "Delete Pages",
+      description:
+        "Remove the pages you name from a PDF and download the rest as one new document.",
+      category: "pdf",
+      alsoIn: [],
+      keywords: [
+        "delete pdf pages",
+        "remove pages from pdf",
+        "pdf page remover",
+        "delete page from pdf",
+      ],
+      defaults: { mode: "remove", ranges: "1" },
+      locked: { mode: "remove" },
+      copy: {
+        example: "handbook.pdf, delete 2 and 5 → one PDF with the other pages",
+        howTo: [
+          "Drop the PDF you want to shorten",
+          "Enter the pages to delete, such as 2, 5 or 3-4",
+          "Delete, then download the remaining pages",
+        ],
+        faq: [
+          {
+            q: "What happens to the deleted pages?",
+            a: "They are left out of the new document entirely. The original PDF stays untouched, so you can start again with a different selection.",
+          },
+          {
+            q: "Can I delete every page?",
+            a: "No. The tool stops with a notice instead of writing an empty PDF. Keep at least one page.",
+          },
+          {
+            q: "Does it renumber the pages that remain?",
+            a: "No. The remaining pages keep their original printed page numbers and their order; only the PDF's page count changes.",
+          },
+        ],
+      },
+    },
   ],
   legacyOptions: (options, _legacySlug) => ({
     mode: choiceOption(options["mode"], "ranges", ["ranges", "each", "chunks"]),

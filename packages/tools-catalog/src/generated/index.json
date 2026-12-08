@@ -275,6 +275,7 @@
 ["pdf-compress","Compress PDF","Shrink a PDF's file structure while keeping its text selectable.","pdf","","j","compress","","","","f:pdf:one>f:pdf:one","Compress"],
 ["pdf-crop","Crop PDF","Trim a numeric crop box from every page of a PDF, in millimetres.","pdf","","j","layers","pdf-layout","","","f:pdf:many>f:pdf:one","Arrange"],
 ["pdf-delete-blank","Remove Pages by Range","Delete one or more page ranges from a PDF and save the remaining pages as a new document.","pdf","","j","split","pdf-split","","","f:pdf:one>f:pdf:many","Split"],
+["pdf-delete-pages","Delete Pages","Remove the pages you name from a PDF and download the rest as one new document.","pdf","","j","split","pdf-split","","","f:pdf:one>f:pdf:many","Split"],
 ["pdf-duplicate","Duplicate Pages","Repeat selected PDF pages two or more times, beside the original or at the end.","pdf","","j","rotate","pdf-page-ops","","","f:pdf:one>f:pdf:one","Apply"],
 ["pdf-extract","Extract Pages","Pull selected pages out of a PDF into one new file while leaving every other page behind.","pdf","","j","split","pdf-split","","","f:pdf:one>f:pdf:many","Split"],
 ["pdf-extract-odd-even","Extract Odd or Even Pages","Save only the odd or only the even pages of a PDF as one new document for scanning workflows.","pdf","","j","split","pdf-split","","","f:pdf:one>f:pdf:many","Split"],
