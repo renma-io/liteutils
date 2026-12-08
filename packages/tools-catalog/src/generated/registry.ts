@@ -529,6 +529,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/recorder/meta"),
     load: () => import("@liteutils/tools/recorder"),
   },
+  reference: {
+    meta: () => import("@liteutils/tools/reference/meta"),
+    load: () => import("@liteutils/tools/reference"),
+  },
   "regex-tester": {
     meta: () => import("@liteutils/tools/regex-tester/meta"),
     load: () => import("@liteutils/tools/regex-tester"),
