@@ -401,6 +401,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/number-tools/meta"),
     load: () => import("@liteutils/tools/number-tools"),
   },
+  "office-to-pdf": {
+    meta: () => import("@liteutils/tools/office-to-pdf/meta"),
+    load: () => import("@liteutils/tools/office-to-pdf"),
+  },
   "one-rep-max": {
     meta: () => import("@liteutils/tools/one-rep-max/meta"),
     load: () => import("@liteutils/tools/one-rep-max"),
