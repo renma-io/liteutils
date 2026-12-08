@@ -313,6 +313,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/image-rotate/meta"),
     load: () => import("@liteutils/tools/image-rotate"),
   },
+  "image-split": {
+    meta: () => import("@liteutils/tools/image-split/meta"),
+    load: () => import("@liteutils/tools/image-split"),
+  },
   "image-to-base64": {
     meta: () => import("@liteutils/tools/image-to-base64/meta"),
     load: () => import("@liteutils/tools/image-to-base64"),
