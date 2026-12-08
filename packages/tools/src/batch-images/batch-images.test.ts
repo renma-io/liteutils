@@ -34,15 +34,33 @@ describe("batch-images", () => {
     expect(meta.fields.quality).toMatchObject({ default: 80, min: 1, max: 100 })
     expect(meta.sample).toBe("image")
     expect(meta.primaryAction).toBe("Process")
-    expect(meta.presets[0]).toMatchObject({
-      slug: "batch-images",
-      name: "Batch Image Processor",
-      category: "images",
-      alsoIn: ["files"],
+    expect(
+      meta.presets.map((preset) => [preset.slug, preset.name, preset.category, preset.alsoIn]),
+    ).toEqual([
+      ["batch-images", "Batch Image Processor", "images", []],
+      ["batch-compress", "Batch Compressor", "images", []],
+      ["batch-convert", "Batch Converter", "images", []],
+      ["batch-resize", "Batch Resize", "images", []],
+    ])
+    for (const preset of meta.presets) {
+      expect(preset.keywords.length).toBeGreaterThanOrEqual(3)
+      expect(preset.copy.faq.length).toBeGreaterThanOrEqual(1)
+      expect(preset.copy.howTo?.length ?? 0).toBeGreaterThanOrEqual(2)
+      expect(preset.description.length).toBeGreaterThanOrEqual(20)
+      expect(preset.description.length).toBeLessThanOrEqual(120)
+    }
+    expect(meta.presets.find((preset) => preset.slug === "batch-compress")).toMatchObject({
+      locked: { format: "webp", maxWidth: 10_000 },
+    })
+    expect(meta.presets.find((preset) => preset.slug === "batch-convert")).toMatchObject({
+      locked: { maxWidth: 10_000 },
+    })
+    expect(meta.presets.find((preset) => preset.slug === "batch-resize")).toMatchObject({
+      defaults: { maxWidth: 1280, quality: 85 },
     })
   })
 
-  it("decodes the preset defaults", () => {
+  it("decodes the implementation defaults", () => {
     expect(values()).toEqual({
       archiveName: "batch-images.zip",
       format: "webp",

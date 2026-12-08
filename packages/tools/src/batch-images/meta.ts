@@ -77,7 +77,7 @@ export const meta = defineMeta({
       name: "Batch Image Processor",
       description: "Resize, convert and compress a batch of images into one tidy ZIP.",
       category: "images",
-      alsoIn: ["files"],
+      alsoIn: [],
       keywords: ["batch image converter", "bulk resize images", "batch compress", "image zip"],
       copy: {
         example: "50 PNGs → WebP 80% → images.zip",
@@ -94,6 +94,122 @@ export const meta = defineMeta({
           {
             q: "Are the output names unique?",
             a: "Yes. Repeated names gain a number so nothing is overwritten in the ZIP.",
+          },
+        ],
+      },
+    },
+    {
+      slug: "batch-compress",
+      name: "Batch Compressor",
+      description:
+        "Re-encode a folder of images as compact WebP files without changing their pixel dimensions.",
+      category: "images",
+      alsoIn: [],
+      keywords: [
+        "batch compress images",
+        "bulk image compressor",
+        "compress folder of photos",
+        "webp batch",
+      ],
+      defaults: {
+        archiveName: "compressed-images.zip",
+        format: "webp",
+        maxWidth: 10_000,
+        quality: 70,
+      },
+      locked: { format: "webp", maxWidth: 10_000 },
+      copy: {
+        example: "40 JPEGs at quality 70 → compressed-images.zip",
+        howTo: [
+          "Drop the images you want to shrink",
+          "Set the WebP quality; lower is smaller",
+          "Process the batch, then download the ZIP",
+        ],
+        faq: [
+          {
+            q: "Will the images keep their dimensions?",
+            a: "Yes. The maximum width is fixed at 10,000 px for this preset, so only the encoder changes the file size. Use Batch Resize when you also want smaller pixels.",
+          },
+          {
+            q: "Why is the output always WebP?",
+            a: "This preset is tuned for the smallest general-purpose result. The main Batch Image Processor lets you choose JPEG or PNG when a site needs those formats.",
+          },
+        ],
+      },
+    },
+    {
+      slug: "batch-convert",
+      name: "Batch Converter",
+      description:
+        "Convert a whole folder of images to WebP, JPEG or PNG and download one organised ZIP.",
+      category: "images",
+      alsoIn: [],
+      keywords: [
+        "batch image converter",
+        "convert images in bulk",
+        "png to webp batch",
+        "jpeg folder converter",
+      ],
+      defaults: {
+        archiveName: "converted-images.zip",
+        format: "webp",
+        maxWidth: 10_000,
+        quality: 90,
+      },
+      locked: { maxWidth: 10_000 },
+      copy: {
+        example: "A folder of PNG screenshots → converted-images.zip of WebPs",
+        howTo: [
+          "Drop the images you want to convert",
+          "Choose WebP, JPEG or PNG and a quality",
+          "Process the batch, then download the ZIP",
+        ],
+        faq: [
+          {
+            q: "Does conversion change the image size?",
+            a: "No. The pixel width and height stay the same; only the format and encoder change. Use Batch Resize if the images are too large.",
+          },
+          {
+            q: "What happens to transparent pixels in JPEG?",
+            a: "JPEG has no alpha channel, so clear areas are flattened onto white rather than turning black.",
+          },
+        ],
+      },
+    },
+    {
+      slug: "batch-resize",
+      name: "Batch Resize",
+      description:
+        "Scale a folder of images down to one maximum width and download every result in a ZIP.",
+      category: "images",
+      alsoIn: [],
+      keywords: [
+        "batch resize images",
+        "bulk resize photos",
+        "resize folder of images",
+        "image width batch",
+      ],
+      defaults: {
+        archiveName: "resized-images.zip",
+        format: "webp",
+        maxWidth: 1280,
+        quality: 85,
+      },
+      copy: {
+        example: "A folder of 4000 px photos → 1280 px WebPs in resized-images.zip",
+        howTo: [
+          "Drop the images you want to resize",
+          "Set the maximum width",
+          "Process the batch, then download the ZIP",
+        ],
+        faq: [
+          {
+            q: "Will small images be enlarged?",
+            a: "No. Images narrower than the maximum width keep their original pixels; the limit only scales images down.",
+          },
+          {
+            q: "Does it keep the aspect ratio?",
+            a: "Yes. The height follows the width, so the image is never stretched. The result table shows the before and after dimensions for every file.",
           },
         ],
       },

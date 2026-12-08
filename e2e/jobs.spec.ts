@@ -425,6 +425,26 @@ test("batch image processor writes an accurate ZIP of two samples", async ({ pag
   expect([...zipEntryNames(bytes)].sort()).toEqual(["sample-2.webp", "sample.webp"])
 })
 
+test("batch compressor keeps dimensions and writes a WebP ZIP", async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto("/tools/batch-compress")
+  await sample(page)
+
+  await page.getByTestId("job-header-run").click()
+  await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId("job-result")).toContainText("1 of 1 images processed")
+  await expect(page.getByTestId("job-result")).toContainText("ZIP: compressed-images.zip")
+  await expect(page.getByTestId("job-result")).toContainText("640×420 → 640×420")
+  await expect(page.getByTestId("job-result")).toContainText("sample.webp")
+
+  const block = page.getByTestId("job-result").locator('[data-block-kind="file"]').first()
+  await expect(block).toContainText("compressed-images.zip")
+  const downloadPromise = page.waitForEvent("download")
+  await block.locator('a[download="compressed-images.zip"]').click()
+  const bytes = await downloadBytes(await downloadPromise)
+  expect(bytes.subarray(0, 2).toString()).toBe("PK")
+})
+
 test("batch crop writes a two-image ZIP with collision-free names", async ({ page }) => {
   test.setTimeout(180_000)
   await page.goto("/tools/batch-crop")
