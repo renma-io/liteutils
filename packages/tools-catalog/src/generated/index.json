@@ -122,6 +122,8 @@
 ["fuel-economy-converter","Fuel Economy Converter","Convert US mpg, UK mpg, L/100 km and km/L, and estimate the fuel and cost for a trip.","utilities"],
 ["gamma-correction","Gamma Correction","Lift or deepen the midtones of an image with a precise gamma curve.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["gif-frames","GIF Frame Extractor","Split an animated GIF, or a short video, into numbered PNG frames in one ZIP.","media","","j","","","","","f:video,audio:one>f:zip:one","Extract frames"],
+["gif-maker","GIF Maker","Turn an ordered set of images into one looping GIF with a fixed frame size, delay and palette.","images","","j","film","","media","","f:image,svg:many>f:image:one","Make GIF"],
+["gif-maker-media","Images to GIF","Combine a set of still images into a shareable animated GIF, with control over timing and size.","media","","j","film","gif-maker","","","f:image,svg:many>f:image:one","Make GIF"],
 ["gif-to-png","GIF to PNG","Convert the first frame of a GIF into a still PNG with its colours and transparency intact.","images","","j","shuffle","image-convert","","","f:image,svg:one>f:image:one","Convert"],
 ["git-branch-name","Git Branch Name Generator","Turn a ticket and task description into a clean lowercase kebab-case branch name and switch command.","developer","","","code","git-tools"],
 ["git-commands","Git Command Reference","Find the Git command for a task, with a short purpose and a copyable example.","developer","","","list","reference"],

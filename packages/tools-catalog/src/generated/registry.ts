@@ -221,6 +221,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/gif-frames/meta"),
     load: () => import("@liteutils/tools/gif-frames"),
   },
+  "gif-maker": {
+    meta: () => import("@liteutils/tools/gif-maker/meta"),
+    load: () => import("@liteutils/tools/gif-maker"),
+  },
   "git-tools": {
     meta: () => import("@liteutils/tools/git-tools/meta"),
     load: () => import("@liteutils/tools/git-tools"),

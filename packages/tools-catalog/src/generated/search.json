@@ -122,6 +122,8 @@
 ["fuel-economy-converter","fuel economy|mpg to l/100km|fuel consumption|trip cost|km per litre"],
 ["gamma-correction","gamma correction|midtones|brightness curve|gamma adjust|exposure"],
 ["gif-frames","gif frames|extract gif frames|gif to png|split animation"],
+["gif-maker","gif maker|images to gif|animated gif|make a gif|gif from photos"],
+["gif-maker-media","images to gif|photo gif|make gif from pictures|animated images|picture slideshow gif"],
 ["gif-to-png","gif to png|convert gif|gif frame|gif to image|animated gif converter"],
 ["git-branch-name","git branch name|branch generator|kebab case branch|ticket branch|git switch"],
 ["git-commands","git commands|git cheat sheet|git reference|git examples|git command list"],
