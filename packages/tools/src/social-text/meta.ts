@@ -158,7 +158,12 @@ export const meta = defineMeta({
         "Reflow a caption into short lines at the width you choose, ready for a post or a bio.",
       category: "social",
       alsoIn: [],
-      keywords: ["line break formatter", "caption line breaks", "reflow caption", "wrap social post"],
+      keywords: [
+        "line break formatter",
+        "caption line breaks",
+        "reflow caption",
+        "wrap social post",
+      ],
       defaults: { text: CAPTION_SAMPLE, mode: "caption", wrapAt: 60 },
       locked: { mode: "caption" },
       copy: {

@@ -81,14 +81,8 @@ describe("social-text", () => {
       "#SmallBusiness",
       "#LocalShop",
     ])
-    expect(formatHashtags("#Summer #sale, SUMMER #SALE", "lower")).toEqual([
-      "#summer",
-      "#sale",
-    ])
-    expect(formatHashtags("hand-made, café owners", "camel")).toEqual([
-      "#HandMade",
-      "#CaféOwners",
-    ])
+    expect(formatHashtags("#Summer #sale, SUMMER #SALE", "lower")).toEqual(["#summer", "#sale"])
+    expect(formatHashtags("hand-made, café owners", "camel")).toEqual(["#HandMade", "#CaféOwners"])
     expect(formatHashtags(" ,  ", "camel")).toEqual([])
   })
 

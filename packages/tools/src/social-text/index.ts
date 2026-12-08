@@ -69,7 +69,9 @@ const cleanTerm = (term: string): string =>
     .trim()
 
 const hashtagOf = (term: string, style: "camel" | "lower"): string => {
-  const words = cleanTerm(term).split(" ").filter((word) => word.length > 0)
+  const words = cleanTerm(term)
+    .split(" ")
+    .filter((word) => word.length > 0)
   if (style === "lower") return `#${words.join("").toLowerCase()}`
   return `#${words
     .map((word) => `${Array.from(word)[0]?.toUpperCase() ?? ""}${word.slice(1)}`)
@@ -77,10 +79,7 @@ const hashtagOf = (term: string, style: "camel" | "lower"): string => {
 }
 
 /** Parse a topic list and return unique hashtags in input order. */
-export const formatHashtags = (
-  text: string,
-  style: "camel" | "lower",
-): ReadonlyArray<string> => {
+export const formatHashtags = (text: string, style: "camel" | "lower"): ReadonlyArray<string> => {
   const seen = new Set<string>()
   const tags: Array<string> = []
   for (const term of tagTerms(text)) {
@@ -191,10 +190,14 @@ const counterResult = (values: SocialValues): Result => {
       ? `${summary} Over by ${(counts.characters - limit).toLocaleString("en-US")} characters.`
       : summary,
     blocks: [
-      B.metric("Characters", `${counts.characters.toLocaleString("en-US")} / ${limit.toLocaleString("en-US")}`, {
-        caption: metricCaption,
-        tone,
-      }),
+      B.metric(
+        "Characters",
+        `${counts.characters.toLocaleString("en-US")} / ${limit.toLocaleString("en-US")}`,
+        {
+          caption: metricCaption,
+          tone,
+        },
+      ),
       B.stats([
         ["Words", String(counts.words)],
         ["Hashtags", String(counts.hashtags)],
