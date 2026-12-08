@@ -36,8 +36,12 @@ const Props = Schema.Struct({
 type Props = typeof Props.Type
 
 const Model = Schema.Struct({
+  mode: Schema.Literals(["trim", "fade", "volume"]),
   start: Schema.Finite,
   end: Schema.Finite,
+  fadeIn: Schema.Finite,
+  fadeOut: Schema.Finite,
+  volume: Schema.Finite,
   duration: Schema.Finite,
   sampleRate: Schema.Finite,
   peaks: Schema.Array(Schema.Finite),
@@ -57,6 +61,8 @@ const Message = UiSchema.TaggedEnum({
   },
   LoadFailed: { message: Schema.String },
   RangeChanged: { field: Schema.Literals(["start", "end"]), value: Schema.Finite },
+  FadeChanged: { field: Schema.Literals(["fadeIn", "fadeOut"]), value: Schema.Finite },
+  VolumeChanged: { value: Schema.Finite },
   Invoked: { action: Schema.String, nonce: Schema.Finite },
   Trimmed: { result: Schema.Unknown },
   TrimFailed: { message: Schema.String },
@@ -114,7 +120,14 @@ const TrimAudio = Command.make(
   {
     args: {
       file: Schema.instanceOf(File),
-      values: Schema.Struct({ start: Schema.Finite, end: Schema.Finite }),
+      values: Schema.Struct({
+        mode: Schema.Literals(["trim", "fade", "volume"]),
+        start: Schema.Finite,
+        end: Schema.Finite,
+        fadeIn: Schema.Finite,
+        fadeOut: Schema.Finite,
+        volume: Schema.Finite,
+      }),
     },
   },
   ({ file, values }) =>
@@ -139,15 +152,25 @@ const initialNumber = (values: Props["values"], key: string, fallback: number): 
   return typeof value === "number" && Number.isFinite(value) ? value : fallback
 }
 
+const MODES = ["trim", "fade", "volume"] as const
+type Mode = (typeof MODES)[number]
+
+const initialMode = (values: Props["values"]): Mode => {
+  const value = values["mode"]
+  return MODES.find((mode) => mode === value) ?? "trim"
+}
+
 const effectiveEnd = (duration: number, end: number): number =>
   end === 0 ? duration : clamp(end, 0, duration)
 
 const actionsFor = (model: Model): ReadonlyArray<WorkspaceAction> => {
   const unavailable = model.loading || model.duration <= 0
+  const action =
+    model.mode === "fade" ? "Apply fades" : model.mode === "volume" ? "Apply volume" : "Export"
   return [
     {
       id: "export",
-      label: model.exporting ? "Trimming…" : "Export",
+      label: model.exporting ? "Working…" : action,
       primary: true,
       ...(unavailable
         ? { disabledReason: "Add audio first" }
@@ -161,13 +184,18 @@ const actionsFor = (model: Model): ReadonlyArray<WorkspaceAction> => {
 const statusFor = (model: Model): { text: string; tone: WorkspaceStatusTone } => {
   if (model.loading) return { text: "Reading audio", tone: "busy" }
   if (model.error !== null) return { text: model.error, tone: "error" }
-  if (model.exporting) return { text: "Trimming audio", tone: "busy" }
-  if (model.duration <= 0) return { text: "Add audio to trim", tone: "idle" }
+  if (model.exporting) return { text: "Working on the audio", tone: "busy" }
+  if (model.duration <= 0) return { text: "Add audio to edit", tone: "idle" }
   const end = effectiveEnd(model.duration, model.end)
-  return {
-    text: `${timecode(model.start)} – ${timecode(end)} · ${Math.max(0, end - model.start).toFixed(1)} s`,
-    tone: "idle",
+  const range = `${timecode(model.start)} – ${timecode(end)} · ${Math.max(0, end - model.start).toFixed(1)} s`
+  if (model.mode === "fade") {
+    return {
+      text: `Fade ${model.fadeIn.toFixed(1)} s in / ${model.fadeOut.toFixed(1)} s out`,
+      tone: "idle",
+    }
   }
+  if (model.mode === "volume") return { text: `Volume ${Math.round(model.volume)}%`, tone: "idle" }
+  return { text: range, tone: "idle" }
 }
 
 const withState = (
@@ -195,8 +223,12 @@ export default Html.component({
         ? URL.createObjectURL(file)
         : null
     const model: Model = {
+      mode: initialMode($.props.values),
       start: Math.max(0, initialNumber($.props.values, "start", 0)),
       end: Math.max(0, initialNumber($.props.values, "end", 0)),
+      fadeIn: Math.max(0, initialNumber($.props.values, "fadeIn", 0)),
+      fadeOut: Math.max(0, initialNumber($.props.values, "fadeOut", 0)),
+      volume: Math.min(200, Math.max(0, initialNumber($.props.values, "volume", 100))),
       duration: 0,
       sampleRate: 0,
       peaks: [],
@@ -246,6 +278,18 @@ export default Html.component({
           message.field === "start" ? { ...$.model, start: value } : { ...$.model, end: value }
         return withState($.set(next), next, statusFor(next).text, "idle")
       }
+      case "FadeChanged": {
+        const value = clamp(message.value, 0, 60)
+        const next =
+          message.field === "fadeIn"
+            ? { ...$.model, fadeIn: value }
+            : { ...$.model, fadeOut: value }
+        return withState($.set(next), next, statusFor(next).text, "idle")
+      }
+      case "VolumeChanged": {
+        const next = { ...$.model, volume: clamp(message.value, 0, 200) }
+        return withState($.set(next), next, statusFor(next).text, "idle")
+      }
       case "Invoked": {
         const base = { ...$.model, lastInvoke: message.nonce }
         if (message.action !== "export") return $.set(base)
@@ -264,11 +308,18 @@ export default Html.component({
           $.set(exporting).run(
             TrimAudio.make({
               file,
-              values: { start: exporting.start, end: exporting.end },
+              values: {
+                mode: exporting.mode,
+                start: exporting.start,
+                end: exporting.end,
+                fadeIn: exporting.fadeIn,
+                fadeOut: exporting.fadeOut,
+                volume: exporting.volume,
+              },
             }),
           ),
           exporting,
-          "Trimming audio",
+          "Working on the audio",
           "busy",
         )
       }
@@ -319,6 +370,52 @@ export default Html.component({
             return Number.isFinite(parsed)
               ? Message.RangeChanged({ field, value: parsed })
               : undefined
+          }),
+      )
+
+    const fadeField = (label: string, field: "fadeIn" | "fadeOut", value: number, testId: string) =>
+      h.label.class("flex flex-col gap-1 text-xs font-medium text-ink-3").children(
+        h.span.children(label),
+        h.input
+          .class(
+            "h-9 rounded-[var(--radius-field)] border border-hairline bg-card px-2 text-sm text-ink outline-none focus:border-accent",
+          )
+          .attr("type", "number")
+          .attr("min", "0")
+          .attr("max", "60")
+          .attr("step", "0.1")
+          .attr("data-testid", testId)
+          .value(String(value))
+          .on("input", ({ value: raw }) => {
+            const parsed = Number(raw)
+            return Number.isFinite(parsed)
+              ? Message.FadeChanged({ field, value: parsed })
+              : undefined
+          }),
+      )
+
+    const volumeField = h.label
+      .class("flex flex-col gap-1 text-xs font-medium text-ink-3")
+      .children(
+        h.span
+          .class("flex items-baseline justify-between gap-3")
+          .children(
+            h.span.children("Volume"),
+            h.span
+              .class("font-mono text-[11px] text-ink-2")
+              .children(`${Math.round(model.volume)}%`),
+          ),
+        h.input
+          .class("w-full accent-[var(--accent)]")
+          .attr("type", "range")
+          .attr("min", "0")
+          .attr("max", "200")
+          .attr("step", "1")
+          .attr("data-testid", "workspace-volume")
+          .value(String(model.volume))
+          .on("input", ({ value: raw }) => {
+            const parsed = Number(raw)
+            return Number.isFinite(parsed) ? Message.VolumeChanged({ value: parsed }) : undefined
           }),
       )
 
@@ -373,13 +470,22 @@ export default Html.component({
           .children(
             h.h2
               .class("m-0 truncate text-base font-semibold text-ink")
-              .children(file?.name ?? "Audio trimmer"),
+              .children(
+                file?.name ??
+                  (model.mode === "fade"
+                    ? "Audio fades"
+                    : model.mode === "volume"
+                      ? "Audio volume"
+                      : "Audio trimmer"),
+              ),
             h.p
               .class("m-0 text-xs text-ink-3")
               .children(
                 model.duration > 0
                   ? `${model.duration.toFixed(1)} s · ${model.sampleRate.toLocaleString("en-US")} Hz · WAV output`
-                  : "Choose a start and end, then export the section",
+                  : model.mode === "volume"
+                    ? "Choose a level, then apply it"
+                    : "Choose a range and level, then export",
               ),
           ),
         error,
@@ -394,9 +500,11 @@ export default Html.component({
                 h.p
                   .class("m-0 text-xs text-ink-3")
                   .children(
-                    model.duration > 0
-                      ? `Selected ${timecode(model.start)} → ${timecode(end)} · ${Math.max(0, end - model.start).toFixed(1)} s`
-                      : "The selected section appears here once the audio is read.",
+                    model.duration <= 0
+                      ? "The selected section appears here once the audio is read."
+                      : model.mode === "volume"
+                        ? `Whole file · ${timecode(model.duration)} · volume ${Math.round(model.volume)}%`
+                        : `Selected ${timecode(model.start)} → ${timecode(end)} · ${Math.max(0, end - model.start).toFixed(1)} s`,
                   ),
               ),
             h.div
@@ -404,11 +512,25 @@ export default Html.component({
                 "flex flex-col gap-4 rounded-[var(--radius-card)] border border-hairline bg-card p-4",
               )
               .children(
-                numberField("Start", model.start, "workspace-start", "start"),
-                numberField("End", model.end, "workspace-end", "end"),
+                model.mode === "volume"
+                  ? volumeField
+                  : [
+                      numberField("Start", model.start, "workspace-start", "start"),
+                      numberField("End", model.end, "workspace-end", "end"),
+                      ...(model.mode === "fade"
+                        ? [
+                            fadeField("Fade in", "fadeIn", model.fadeIn, "workspace-fade-in"),
+                            fadeField("Fade out", "fadeOut", model.fadeOut, "workspace-fade-out"),
+                          ]
+                        : []),
+                    ],
                 h.p
                   .class("m-0 -mt-2 text-xs text-ink-3")
-                  .children("End 0 keeps the rest of the audio."),
+                  .children(
+                    model.mode === "volume"
+                      ? "Higher levels can clip peaks at the WAV limit."
+                      : "End 0 keeps the rest of the audio.",
+                  ),
                 h.p
                   .class("m-0 text-xs leading-relaxed text-ink-3")
                   .children(
