@@ -32,10 +32,13 @@ export const meta = defineMeta({
     operation: F.choice("Action", "clean", [
       ["clean", "Clean up"],
       ["trim", "Trim edges"],
-      ["trim-lines", "Trim each line"],
       ["collapse-spaces", "Collapse spaces"],
       ["remove-blank-lines", "Remove blank lines"],
     ]),
+    trimEachLine: F.toggle("Trim each line", false, {
+      visibleWhen: { field: "operation", is: ["trim"] },
+      hint: "Remove whitespace at both ends of every line, not just the whole text.",
+    }),
     trim: F.toggle("Trim each line", true, {
       visibleWhen: { field: "operation", is: ["clean"] },
     }),
@@ -155,8 +158,8 @@ export const meta = defineMeta({
       category: "text",
       alsoIn: [],
       keywords: ["trim whitespace", "trim lines", "remove trailing spaces", "leading spaces"],
-      locked: { operation: "trim-lines" },
-      defaults: { operation: "trim-lines" },
+      locked: { operation: "trim", trimEachLine: true },
+      defaults: { operation: "trim", trimEachLine: true },
       copy: {
         example: "  alpha  \n\tbeta\t → alpha\nbeta",
         howTo: [
@@ -179,6 +182,7 @@ export const meta = defineMeta({
   ],
   legacyOptions: (options, _legacySlug) => ({
     operation: "clean",
+    trimEachLine: false,
     trim: asBoolean(options["trim"], true),
     removeEmpty: asBoolean(options["removeEmpty"], true),
     punctuation: asBoolean(options["punctuation"], true),

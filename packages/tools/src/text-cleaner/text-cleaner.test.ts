@@ -60,7 +60,8 @@ describe("text-cleaner", () => {
   it("trims every line for the Trim Whitespace preset", () => {
     const result = computeWith(definition, {
       text: "  alpha  \n\tbeta\t\n\n  gamma",
-      operation: "trim-lines",
+      operation: "trim",
+      trimEachLine: true,
     })
     expect(result.primaryText).toBe("alpha\nbeta\n\ngamma")
     expect(statsOf(result.blocks).items).toContainEqual({
@@ -98,7 +99,6 @@ describe("text-cleaner", () => {
     for (const operation of [
       "clean",
       "trim",
-      "trim-lines",
       "collapse-spaces",
       "remove-blank-lines",
     ] as const) {
@@ -121,7 +121,7 @@ describe("text-cleaner", () => {
     ])
     expect(meta.presets[1]?.locked).toEqual({ operation: "remove-blank-lines" })
     expect(meta.presets[2]?.locked).toEqual({ operation: "collapse-spaces" })
-    expect(meta.presets[3]?.locked).toEqual({ operation: "trim-lines" })
+    expect(meta.presets[3]?.locked).toEqual({ operation: "trim", trimEachLine: true })
     for (const preset of meta.presets.slice(1)) {
       expect(preset.description.length).toBeGreaterThanOrEqual(20)
       expect(preset.description.length).toBeLessThanOrEqual(120)
@@ -136,6 +136,7 @@ describe("text-cleaner", () => {
     if (legacyOptions === undefined) throw new Error("text-cleaner has no legacyOptions")
     expect(legacyOptions({}, "text-cleaner")).toEqual({
       operation: "clean",
+      trimEachLine: false,
       trim: true,
       removeEmpty: true,
       punctuation: true,
@@ -157,6 +158,7 @@ describe("text-cleaner", () => {
       ),
     ).toEqual({
       operation: "clean",
+      trimEachLine: false,
       trim: false,
       removeEmpty: false,
       punctuation: false,

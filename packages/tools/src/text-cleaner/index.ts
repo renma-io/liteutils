@@ -38,14 +38,13 @@ export default defineCompute(meta, {
 
     switch (values.operation) {
       case "trim": {
-        output = values.text.trim()
-        const removed = graphemes(values.text).length - graphemes(output).length
-        if (removed > 0) extras.push(["Characters trimmed", String(removed)])
-        break
-      }
-      case "trim-lines": {
-        const lines = values.text.replace(/\r\n?/gu, "\n").split("\n")
-        output = lines.map((line) => line.trim()).join("\n")
+        output = values.trimEachLine
+          ? values.text
+              .replace(/\r\n?/gu, "\n")
+              .split("\n")
+              .map((line) => line.trim())
+              .join("\n")
+          : values.text.trim()
         const removed = graphemes(values.text).length - graphemes(output).length
         if (removed > 0) extras.push(["Characters trimmed", String(removed)])
         break
