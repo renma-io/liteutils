@@ -66,6 +66,43 @@ export const meta = defineMeta({
         ],
       },
     },
+    {
+      slug: "pdf-reorder",
+      name: "Reorder Pages",
+      description:
+        "Drag PDF pages into a new order, then export a fresh copy with the new sequence.",
+      category: "pdf",
+      keywords: [
+        "reorder pdf pages",
+        "move pdf pages",
+        "rearrange pdf",
+        "change page order",
+        "sort pdf pages",
+      ],
+      defaults: { order: "2, 1", outputName: "reordered.pdf" },
+      copy: {
+        example: "a three-page handout, move page 3 between 1 and 2 → 1, 3, 2",
+        howTo: [
+          "Drop a PDF; the pages appear as thumbnails in their original order",
+          "Drag a thumbnail to its new place until the sequence reads correctly",
+          "Export, then download the reordered PDF",
+        ],
+        faq: [
+          {
+            q: "Do I have to drag every page?",
+            a: "No. Only the pages you move change place. The Reset order button restores the original sequence at any time before you export.",
+          },
+          {
+            q: "Can I reorder pages in a recipe or stack?",
+            a: "Yes. The page list field takes numbers and ranges, such as 2, 1, 3-5, and the batch uses it. The thumbnail grid is the interactive version of the same page copier.",
+          },
+          {
+            q: "Does reordering change the page content?",
+            a: "No. Every page is copied whole; only its position in the new document changes. The original PDF is never modified.",
+          },
+        ],
+      },
+    },
   ],
   legacyOptions: (options, _legacySlug) => ({
     order: options["order"] ?? DEFAULT_ORDER,

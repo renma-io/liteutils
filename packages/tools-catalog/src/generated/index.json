@@ -298,6 +298,7 @@
 ["pdf-protect","Protect PDF","Add AES-256 password protection to a PDF, with separate user and owner passwords.","pdf","","j","lock","pdf-password","security","pdf","-","Process","","",1],
 ["pdf-redact","Redact PDF (secure)","Permanently remove text instead of drawing a box over it.","pdf","","w","eye-off","","","","f:pdf:one>f:pdf:one"],
 ["pdf-remove-metadata","Remove PDF Metadata","Clear a PDF's title, author, subject, keywords, creator and producer, plus its XMP packet.","pdf","","j","shield","","security","","f:pdf:one>f:pdf:one","Remove metadata"],
+["pdf-reorder","Reorder Pages","Drag PDF pages into a new order, then export a fresh copy with the new sequence.","pdf","","w","list","pdf-organizer","","","f:pdf:one>f:pdf:one"],
 ["pdf-resize","Resize PDF Pages","Scale every PDF page to A4, US Letter or US Legal, portrait or landscape.","pdf","","j","layers","pdf-layout","","","f:pdf:many>f:pdf:one","Arrange"],
 ["pdf-restrict","Restrict PDF Permissions","Set print, copy and edit permissions on a PDF with an owner password.","pdf","","j","lock","pdf-password","security","pdf","-","Process"],
 ["pdf-reverse","Reverse Pages","Put the last page first and the first page last in a new PDF.","pdf","","j","rotate","pdf-page-ops","","","f:pdf:one>f:pdf:one","Apply"],

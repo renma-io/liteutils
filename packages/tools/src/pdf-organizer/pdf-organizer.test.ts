@@ -78,6 +78,18 @@ describe("pdf-organizer definition", () => {
       a: "Yes, until you export.",
     })
     expect(meta.presets[0]?.copy.howTo).toHaveLength(3)
+    expect(meta.presets.map((preset) => [preset.slug, preset.name])).toEqual([
+      ["pdf-organizer", "Page Organizer"],
+      ["pdf-reorder", "Reorder Pages"],
+    ])
+    expect(meta.presets[1]).toMatchObject({
+      defaults: { order: "2, 1", outputName: "reordered.pdf" },
+    })
+    expect(meta.presets[1]?.description.length).toBeGreaterThanOrEqual(20)
+    expect(meta.presets[1]?.description.length).toBeLessThanOrEqual(120)
+    expect(meta.presets[1]?.keywords.length).toBeGreaterThanOrEqual(3)
+    expect(meta.presets[1]?.copy.faq.length).toBeGreaterThanOrEqual(1)
+    expect(meta.presets[1]?.copy.howTo).toHaveLength(3)
   })
 
   it("maps the frozen option ids through legacyOptions", () => {

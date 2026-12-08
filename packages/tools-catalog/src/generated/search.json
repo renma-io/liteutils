@@ -298,6 +298,7 @@
 ["pdf-protect","protect pdf|password protect pdf|encrypt pdf|pdf password|aes 256"],
 ["pdf-redact","redact pdf|remove pdf text|black out pdf|flatten redaction|hide pdf text"],
 ["pdf-remove-metadata","remove pdf metadata|pdf metadata cleaner|strip pdf info|pdf privacy"],
+["pdf-reorder","reorder pdf pages|move pdf pages|rearrange pdf|change page order|sort pdf pages"],
 ["pdf-resize","resize pdf|change pdf page size|pdf to a4|scale pdf pages|pdf page dimensions"],
 ["pdf-restrict","restrict pdf|pdf permissions|prevent pdf printing|disable pdf copying|pdf owner password"],
 ["pdf-reverse","reverse pdf|pdf backwards|flip page order|reverse page order"],
