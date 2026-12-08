@@ -11117,3 +11117,186 @@ Prettier's summary); no unrelated file was reformatted.
   - The Lighthouse baseline was not rerun; the repository has no Lighthouse
     dependency and the check has always been recorded as unavailable.
 
+
+## Phase 8.2 Batch 6: sign-off
+
+- **Date:** 2026-12-08. **Start:** `89bb382` at **421 pages · 404 tools ·
+  182 implementations · 0 legacy · 17 recipes**, coverage **403 live · 160
+  uncovered**. **Finish:** `35da78b` at **448 pages · 430 tools · 189
+  implementations · 0 legacy · 18 recipes**, coverage **429 live · 134
+  uncovered**. The batch added exactly **26 tool pages and one built-in
+  recipe** (27 pages); the ledger balances at
+  `563 = 429 live + 134 uncovered` and `448 = 430 tools + 18 recipes`.
+- **Groups shipped, in order:**
+  1. `regex-tools`: **regex-escape, regex-match-extractor, regex-splitter**.
+     JavaScript regex escaping, match/group extraction and split with the
+     pieces kept in order.
+  2. `statistics-calculator`: **statistics-calculator,
+     percentile-calculator, standard-deviation**. Mean, median, mode, range,
+     quartiles, variance and deviation from one list; linear-interpolated
+     percentiles; sample or population spread with squared deviations.
+  3. `text-to-pdf`: **text-to-pdf, markdown-to-pdf, html-to-pdf**. A4/Letter
+     layout with margins, standard fonts and page numbers. This is a compute
+     result with an async `actions.pdf` download, not a browser rendering
+     engine: Markdown and HTML are mapped to text layout so they cannot bring
+     scripts, external resources or CSS.
+  4. `timer`: **timer, pomodoro-timer, stopwatch**. A live workspace clock
+     with start, pause and reset, focus/break cycles and a count-up stopwatch.
+     It has no files and no batch, and `chain: false`.
+  5. `video-frames` + `video-inspector`: **video-frames, video-thumbnails,
+     video-inspector**. Two jobs because one produces image files and the
+     other produces text: frame capture at a chosen start/interval/size, a
+     contact-sheet grid, and a duration/size/aspect/codec report.
+  6. `audio-trimmer` extension: **audio-fade, audio-volume** presets beside
+     the existing **audio-trimmer**. They reuse the waveform, range and WAV
+     export; the existing fields, preset and legacy options are unchanged.
+  7. `image-effects` + `image-crop` extension: **image-filters** on the
+     image-effects job (the existing filter set) and **photo-editor** on the
+     image-crop workspace (crop, rotate, brightness, contrast, saturation and
+     an `original` ratio). The original crop fields, presets and legacy
+     options are unchanged; edit-only controls stay hidden in crop mode.
+  8. `svg-optimizer` extension: **svg-inspector** and **svg-tools** modes on
+     the compute host. The inspector reads size, viewBox, element counts and
+     active-content risks; the viewer renders a local preview. The optimizer
+     is unchanged, and **svg-to-png** remains the image job.
+  9. `loan-calculator` extension: **emi-calculator, mortgage-calculator** on
+     the existing amortization maths, including the extra-payment effect.
+  10. `qr-generator` extension: **vcard-qr, wifi-qr** on the existing
+      deterministic SVG/PNG QR host, with vCard 3.0 and WIFI payloads.
+  11. `pdf-remove-metadata`: a standalone worker job. It clears the Info
+      dictionary and optionally deletes the catalog XMP `/Metadata` stream,
+      writes a new PDF and explains that signatures no longer validate.
+- **Built-in recipe:** `social-card` chains **Social Image Maker → Image
+  Resizer → Image Compressor**. It draws a 1200 × 630 card, fixes the delivery
+  width, then encodes a WebP with `{name}.webp` naming. The recipe has a unit
+  test for its steps and output, the built-ins count moved from 17 to 18, the
+  page is in the sitemap, and its public-page E2E runs a PNG through all three
+  steps and downloads the result.
+- **Reclassifications and contract notes:**
+  - **timer, pomodoro-timer, stopwatch: compute → workspace.** A live ticking
+    clock cannot be a pure prerendered compute value. The three inventory
+    rows keep their slugs, names, categories and copy.
+  - **audio-fade, audio-volume: job → workspace.** They are honest timed
+    presets on the existing audio-trimmer workspace rather than separate
+    one-file batch transforms.
+  - **svg-inspector, svg-tools: job → compute.** Reading or previewing SVG
+    source has no file output, so one `produces` can stay truthful. The
+    file-producing SVG row remains **svg-to-png**.
+  - These seven kind changes account for the kind drift moving from **20 to
+    27**; no implementation, category or legacy drift was introduced beyond
+    the new rows.
+  - **video-frames and video-thumbnails output files, video-inspector outputs
+    text.** One implementation cannot declare both `produces` types, so the
+    batch ships two small jobs instead of a false contract.
+  - **text-to-pdf** declares `accepts: ["text", "markdown"]`; `AcceptToken`
+    has no `html` token, although the `html-to-pdf` preset parses HTML source
+    as text layout.
+  - **pdf-remove-metadata** was deferred in Batch 5 because `pdf-inspector`
+    produces text. It now has its own file-producing job, so the Batch 5 gap
+    is closed rather than hidden behind an alias.
+- **Verification:**
+  - **Uncached check:** `TURBO_FORCE=true pnpm check` rebuilt every task with
+    **0 cached**: 15/15 typecheck tasks, lint and both guards passed, 20/20
+    test tasks and **2,070 tests** (tools 1,690 · web 193 · toolkit 85 · flow
+    36 · catalog 37 · machines 22 · recipes 7).
+  - **Catalog:** `pnpm run catalog:check` printed **pages 448 ·
+    implementations 189 · legacy 0 · recipes 18**. `pnpm catalog:coverage
+--check` printed the balanced ledger, `missing 0`, status `preset 425 ·
+compatibility 4 · host 9 · new 125 · missing 0`, impls `shared 146 ·
+catalog-only 43 · inventory-only 117`, and drift `implementation 50 ·
+category 24 · kind 27 · extra catalog tools 1 (word-count)`.
+  - **Build and audit:** `TURBO_FORCE=true pnpm build` finalized **466 nested
+    routes** and audited **467 exported pages, 1,146 JS chunks and 938 HTML
+    pages**. The CSP is identical on all 467 pages, every resource is local,
+    and no third-party origin or `'unsafe-eval'` was added.
+  - **§8.3 budgets against §7 limits:**
+
+    | Check                           | Result                                       | Limit   | Status |
+    | ------------------------------- | -------------------------------------------- | ------- | ------ |
+    | Entry chunk                     | 18.0 KiB gzip                                | 20 KiB  | pass   |
+    | Eager catalog chunk             | 26.0 KiB gzip                                | 45 KiB  | pass   |
+    | Eager catalog, projected 578    | 33.0 KiB                                     | 45 KiB  | pass   |
+    | Eager catalog, projected 700    | 39.6 KiB                                     | 45 KiB  | pass   |
+    | Lazy search index               | 13.1 KiB for 448 pages                       | 45 KiB  | pass   |
+    | Lazy search, projected 700      | 20.4 KiB                                     | 45 KiB  | pass   |
+    | Home `index.html`               | 63.5 KB                                      | 120 KB  | pass   |
+    | Any tool `index.html`           | 58.8 KB max (`quote-generator`)              | 60 KB   | pass   |
+    | Batch 6 implementation chunk    | 3.63 KiB max (`image-effects`)               | 60 KiB  | pass   |
+    | Flow engine eager               | 5.58 KiB, unchanged (no flow source changed) | 8 KiB   | pass   |
+    | Stack tray                      | 2.69 KiB lazy                                | —       | pass   |
+    | Compute first block in HTML     | every deterministic Batch 6 compute page     | present | pass   |
+    | 20-image main-thread long tasks | e2e test passed                              | <200 ms | pass   |
+
+    No budget was raised or redefined. The eager-catalog and search
+    projections are printed and enforced by `scripts/audit-build.mjs`.
+
+  - **Full e2e:** `pnpm e2e` passed **1,246 tests in 17.3 minutes** on
+    `35da78b`. Ports 4173 and 4174 were free before the run; the Playwright
+    `webServer` rebuilt and served the e2e-mode preview on :4173 itself
+    (`reuseExistingServer: false`), so no stale preview was reused. The run
+    covered all **448 page contracts**, the new representative E2Es, the
+    `social-card` recipe, `shell.spec.ts`, recipes, stacks, offline, PWA and
+    the dev renderer galleries.
+  - The first sign-off run exposed two real failures, both fixed in separate
+    commits: `f5bffde` restored the existing `web-ready-image` assertion to
+    `WEBP` (the new social-card test edit had accidentally changed it to
+    `smaller`), and `35da78b` removed the two secondary Groups/Text stats rows
+    from the SVG inspector's first block so the 390 px result fits without
+    scrolling; those counts remain in the per-tag table below it.
+  - **UI_SPEC §6 and accessibility:** the full `shell.spec.ts` suite passed at
+    1440 px and 390 px, including the sidebar counts, workspace top ≤120 px,
+    one "nothing uploaded" proof, no legacy status or "Press Run" copy,
+    keyboard Tab/⌘K, the visible file picker and the first compute block at
+    390 px (the sweep includes `svg-inspector` and `svg-tools`). A
+    representative pass also covered **regex-match-extractor,
+    percentile-calculator, markdown-to-pdf, timer, video-frames, audio-fade,
+    photo-editor, svg-inspector, emi-calculator, vcard-qr and
+    pdf-remove-metadata** at both widths: every page had one H1, exactly one
+    "nothing uploaded" phrase, named visible shell buttons, no legacy stamp,
+    a workspace top ≤120 px, and a fully visible first compute block, Choose
+    files button or workspace control at 390 px. The axe/Lighthouse baseline
+    was not rerun because neither is a repository dependency and the check
+    uses no network; that limitation is unchanged.
+  - **Formatting:** every hand-written Batch 6 file passes `prettier --check`;
+    generated catalog files are emitted by the catalog build. The root
+    `pnpm format:check` remains red on **91 pre-existing files** outside this
+    batch's paths; no unrelated file was reformatted.
+
+- **Other-session commits:** none arrived after `89bb382` during this batch;
+  every commit below has the previous local commit as its parent. The working
+  tree was clean before the sign-off and is clean after the runs.
+- **Commits in this batch, with parents:**
+
+  | Commit    | Parent    | Subject                                                     |
+  | --------- | --------- | ----------------------------------------------------------- |
+  | `3cedb80` | `89bb382` | `feat(tools): add regex escape, extract and split presets`  |
+  | `0c05543` | `3cedb80` | `feat(tools): add statistics calculator presets`            |
+  | `671deb7` | `0c05543` | `style(tools): format the new regex and statistics presets` |
+  | `5e7fc7b` | `671deb7` | `feat(tools): add text, markdown and HTML to PDF presets`   |
+  | `7df3ec0` | `5e7fc7b` | `feat(tools): add countdown, Pomodoro and stopwatch timers` |
+  | `318994a` | `7df3ec0` | `feat(tools): add video frame and metadata tools`           |
+  | `8f393ba` | `318994a` | `feat(tools): add audio fade and volume presets`            |
+  | `da187aa` | `8f393ba` | `feat(tools): add image filters and photo editor presets`   |
+  | `3d517c0` | `da187aa` | `feat(tools): add SVG inspector and viewer presets`         |
+  | `c386bcf` | `3d517c0` | `feat(tools): add EMI and mortgage calculator presets`      |
+  | `facc7e2` | `c386bcf` | `feat(tools): add vCard and Wi-Fi QR presets`               |
+  | `4a73045` | `facc7e2` | `feat(tools): add the PDF metadata remover`                 |
+  | `1c2942a` | `4a73045` | `feat(recipes): add the social card recipe`                 |
+  | `6deea83` | `1c2942a` | `test(e2e): cover the Batch 6 tools`                        |
+  | `f5bffde` | `6deea83` | `test(e2e): restore the web-ready image result assertion`   |
+  | `35da78b` | `f5bffde` | `fix(tools): keep the SVG inspector answer above the fold`  |
+  | docs      | `35da78b` | `docs(plan): record the Batch 6 tools`                      |
+
+- **Residual risks and deferred work:**
+  - The `html-to-pdf` preset lays out parsed text; it does not run a browser
+    engine, CSS layout or external resources, and the accept tokens remain
+    text/markdown because there is no `html` token.
+  - The SVG viewer cannot fetch external images, fonts or stylesheets under
+    the existing CSP; its FAQ says so. SVG-to-PNG remains the raster job.
+  - `pdf-remove-metadata` clears document information and the XMP packet only.
+    It does not remove visible content, annotations, attachments or embedded
+    thumbnails, and it cannot preserve a digital signature because the bytes
+    change.
+  - The timer group is deliberately workspace-only: `chain: false` keeps a
+    live clock out of recipes and stacks, and there is no file output.
+  - The axe/Lighthouse baseline remains unavailable as noted above.
