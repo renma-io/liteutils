@@ -30,8 +30,6 @@ export default defineCompute(meta, {
         ["viewBox", inspection.viewBox],
         ["Elements", String(inspection.elements)],
         ["Paths", String(inspection.paths)],
-        ["Groups", String(inspection.groups)],
-        ["Text", String(inspection.text)],
         ...(inspection.title.length > 0 ? ([["Title", inspection.title]] as const) : []),
       ])
       const table = B.table(
