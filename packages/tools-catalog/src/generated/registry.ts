@@ -533,6 +533,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pdf-structure/meta"),
     load: () => import("@liteutils/tools/pdf-structure"),
   },
+  "pdf-text-stats": {
+    meta: () => import("@liteutils/tools/pdf-text-stats/meta"),
+    load: () => import("@liteutils/tools/pdf-text-stats"),
+  },
   "pdf-to-images": {
     meta: () => import("@liteutils/tools/pdf-to-images/meta"),
     load: () => import("@liteutils/tools/pdf-to-images"),
