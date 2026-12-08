@@ -2196,3 +2196,25 @@ test("cheque writer spells an amount and switches currency", async ({ page, requ
   await expect(result).toContainText("One Euro and 00/100")
   expect(await pipelineActivations(page)).toBe(0)
 })
+
+test("the barcode generator draws an EAN-13 SVG and follows the data field", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/tools/ean-barcode")
+  expect(response.ok()).toBe(true)
+  const html = await response.text()
+  expect(html).toContain("data-compute-result")
+  expect(html).toContain("4006381333931")
+
+  await page.goto("/tools/ean-barcode")
+  await waitForReady(page)
+  await expect(page.locator("h1")).toHaveText("EAN-13 Barcode")
+  const result = page.locator("[data-compute-result]")
+  await expect(result.locator('[data-block-kind="svg"]')).toBeVisible()
+
+  await page.getByRole("textbox", { name: "Data" }).fill("5901234123457")
+  await expect(result).toContainText("5901234123457")
+  await expect(result.locator('[data-block-kind="svg"]')).toBeVisible()
+  expect(await pipelineActivations(page)).toBe(0)
+})

@@ -29,6 +29,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/baking-pan-converter/meta"),
     load: () => import("@liteutils/tools/baking-pan-converter"),
   },
+  "barcode-generator": {
+    meta: () => import("@liteutils/tools/barcode-generator/meta"),
+    load: () => import("@liteutils/tools/barcode-generator"),
+  },
   base64: {
     meta: () => import("@liteutils/tools/base64/meta"),
     load: () => import("@liteutils/tools/base64"),
