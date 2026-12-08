@@ -32,6 +32,7 @@ export const meta = defineMeta({
     operation: F.choice("Action", "clean", [
       ["clean", "Clean up"],
       ["trim", "Trim edges"],
+      ["trim-lines", "Trim each line"],
       ["collapse-spaces", "Collapse spaces"],
       ["remove-blank-lines", "Remove blank lines"],
     ]),
@@ -84,6 +85,93 @@ export const meta = defineMeta({
           {
             q: "Which cleanups run by default?",
             a: "Trimming, empty lines, quotes and dashes, repeated spaces and duplicate lines. Sorting is off until you ask for it.",
+          },
+        ],
+      },
+    },
+    {
+      slug: "remove-empty-lines",
+      name: "Remove Empty Lines",
+      description:
+        "Remove every blank or whitespace-only line and keep the remaining lines exactly as they are.",
+      category: "text",
+      alsoIn: [],
+      keywords: ["remove empty lines", "delete blank lines", "strip blank lines", "empty rows"],
+      locked: { operation: "remove-blank-lines" },
+      defaults: { operation: "remove-blank-lines" },
+      copy: {
+        example: "alpha, blank, beta → alpha, beta",
+        howTo: [
+          "Paste a list or drop a .txt, .md or .csv file",
+          "The page removes lines that contain only spaces or tabs",
+          "Copy the compacted list",
+        ],
+        faq: [
+          {
+            q: "What counts as an empty line?",
+            a: "A line with nothing on it, or only spaces and tabs. A line with any other character stays, even when it is short.",
+          },
+          {
+            q: "Does it remove spaces inside a line?",
+            a: "No. Only whole blank lines are removed. Use Remove Extra Spaces when runs of spaces or tabs inside a line should collapse.",
+          },
+        ],
+      },
+    },
+    {
+      slug: "remove-extra-spaces",
+      name: "Remove Extra Spaces",
+      description:
+        "Replace repeated spaces and tabs with a single space, keeping line breaks and words intact.",
+      category: "text",
+      alsoIn: [],
+      keywords: ["remove extra spaces", "collapse spaces", "trim repeated spaces", "space cleaner"],
+      locked: { operation: "collapse-spaces" },
+      defaults: { operation: "collapse-spaces" },
+      copy: {
+        example: "one   two\t\tthree → one two three",
+        howTo: [
+          "Paste the text or drop a text file",
+          "Every run of spaces and tabs becomes one space",
+          "Copy the tightened text",
+        ],
+        faq: [
+          {
+            q: "Does it remove line breaks?",
+            a: "No. Spaces and tabs on the same line collapse; newlines are left alone, so the paragraph structure survives.",
+          },
+          {
+            q: "What happens to indentation?",
+            a: "A run of leading spaces becomes one space rather than disappearing. Use Trim Whitespace when the indentation should be removed entirely.",
+          },
+        ],
+      },
+    },
+    {
+      slug: "trim-whitespace",
+      name: "Trim Whitespace",
+      description:
+        "Trim leading and trailing whitespace from every line, leaving the line order and words alone.",
+      category: "text",
+      alsoIn: [],
+      keywords: ["trim whitespace", "trim lines", "remove trailing spaces", "leading spaces"],
+      locked: { operation: "trim-lines" },
+      defaults: { operation: "trim-lines" },
+      copy: {
+        example: "  alpha  \n\tbeta\t → alpha\nbeta",
+        howTo: [
+          "Paste the text or drop a text file",
+          "Each line loses the spaces and tabs at both ends",
+          "Copy the trimmed lines",
+        ],
+        faq: [
+          {
+            q: "Does it trim the whole text or every line?",
+            a: "Every line. A first or last line with padding is trimmed too, and blank lines stay in place as empty lines.",
+          },
+          {
+            q: "Will it break indented code?",
+            a: "Yes. Leading indentation is whitespace, so it is removed from every line. Use Trim edges on the whole document when the indentation is meaningful.",
           },
         ],
       },

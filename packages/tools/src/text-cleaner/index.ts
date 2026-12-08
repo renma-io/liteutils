@@ -43,6 +43,13 @@ export default defineCompute(meta, {
         if (removed > 0) extras.push(["Characters trimmed", String(removed)])
         break
       }
+      case "trim-lines": {
+        const lines = values.text.replace(/\r\n?/gu, "\n").split("\n")
+        output = lines.map((line) => line.trim()).join("\n")
+        const removed = graphemes(values.text).length - graphemes(output).length
+        if (removed > 0) extras.push(["Characters trimmed", String(removed)])
+        break
+      }
       case "collapse-spaces": {
         output = values.text.replace(/[ \t]+/g, " ")
         const removed = graphemes(values.text).length - graphemes(output).length

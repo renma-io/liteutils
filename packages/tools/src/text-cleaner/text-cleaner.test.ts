@@ -19,7 +19,7 @@ const statsOf = (blocks: ReadonlyArray<{ readonly kind: string }>): StatsBlock =
 describe("text-cleaner", () => {
   it("every preset produces an answer from its defaults", () => {
     const results = runPresetDefaults(definition)
-    expect(results).toHaveLength(1)
+    expect(results).toHaveLength(4)
     const result = results[0]
     if (result === undefined) throw new Error("the preset produced no result")
     expect(result.primaryText).toBe('"Lemon tart" - a favourite\nSecond line')
@@ -57,6 +57,18 @@ describe("text-cleaner", () => {
     )
   })
 
+  it("trims every line for the Trim Whitespace preset", () => {
+    const result = computeWith(definition, {
+      text: "  alpha  \n\tbeta\t\n\n  gamma",
+      operation: "trim-lines",
+    })
+    expect(result.primaryText).toBe("alpha\nbeta\n\ngamma")
+    expect(statsOf(result.blocks).items).toContainEqual({
+      label: "Characters trimmed",
+      value: "8",
+    })
+  })
+
   it("collapses spaces and tabs exactly like the v1 transform", () => {
     expect(
       computeWith(definition, {
@@ -83,7 +95,13 @@ describe("text-cleaner", () => {
   })
 
   it("handles empty input for every operation without a notice", () => {
-    for (const operation of ["clean", "trim", "collapse-spaces", "remove-blank-lines"] as const) {
+    for (const operation of [
+      "clean",
+      "trim",
+      "trim-lines",
+      "collapse-spaces",
+      "remove-blank-lines",
+    ] as const) {
       const result = computeWith(definition, { text: "", operation })
       expect(result.primaryText).toBe("")
       expect(result.blocks.some((block) => block.kind === "notice")).toBe(false)
@@ -91,6 +109,25 @@ describe("text-cleaner", () => {
         { label: "Lines", value: "0" },
         { label: "Characters", value: "0" },
       ])
+    }
+  })
+
+  it("adds the three dedicated cleanup presets without changing the legacy one", () => {
+    expect(meta.presets.map((preset) => [preset.slug, preset.name])).toEqual([
+      ["text-cleaner", "Text Cleaner"],
+      ["remove-empty-lines", "Remove Empty Lines"],
+      ["remove-extra-spaces", "Remove Extra Spaces"],
+      ["trim-whitespace", "Trim Whitespace"],
+    ])
+    expect(meta.presets[1]?.locked).toEqual({ operation: "remove-blank-lines" })
+    expect(meta.presets[2]?.locked).toEqual({ operation: "collapse-spaces" })
+    expect(meta.presets[3]?.locked).toEqual({ operation: "trim-lines" })
+    for (const preset of meta.presets.slice(1)) {
+      expect(preset.description.length).toBeGreaterThanOrEqual(20)
+      expect(preset.description.length).toBeLessThanOrEqual(120)
+      expect(preset.keywords.length).toBeGreaterThanOrEqual(3)
+      expect(preset.copy.faq.length).toBeGreaterThanOrEqual(1)
+      expect(preset.copy.howTo).toHaveLength(3)
     }
   })
 
