@@ -11496,3 +11496,210 @@ catalog:coverage --check` printed the balanced ledger, `missing 0`,
     exactly-once phrase check still passes and no shell layout was changed in
     this batch.
   - The axe/Lighthouse baseline remains unavailable as noted above.
+
+## Phase 8.2 Batch 8: sign-off
+
+- **Date:** 2026-12-09. **Start:** `cdbf7d4` at **473 pages · 454 tools ·
+  201 implementations · 0 legacy · 19 recipes**, coverage **453 live · 110
+  uncovered**. **Finish:** `d238c44` at **494 pages · 474 tools · 216
+  implementations · 0 legacy · 20 recipes**, coverage **473 live · 90
+  uncovered**. The batch added exactly **20 tool pages and one built-in
+  recipe** (21 pages); the ledger balances at `563 = 473 live + 90 uncovered`
+  and `494 = 474 tools + 20 recipes`.
+- **Rows shipped, in order:**
+  1. `image-color-blindness`: **Color Blindness Check (Image)**, extended the
+     existing `color-blindness-simulator` compute host with a palette preset.
+  2. `color-extractor`: **Color Extractor**, extended `image-palette` with an
+     `include` choice and copy-ready CSS/table output.
+  3. `contact-sheet`: **Contact Sheet**, one grid job with labels, cell size,
+     padding, title and a PNG download.
+  4. `image-optimizer`: **Image Optimizer**, extended `image-compress` with a
+     long-side cap and a WebP preset.
+  5. `image-to-ascii`: **Image to ASCII Art**, one `image-ascii` job with
+     width, character set, inversion and character aspect.
+  6. `image-split`: **Image Splitter**, row/column tiles with per-tile PNG
+     downloads and a grid-preview first block.
+  7. `image-viewer`: **Image Viewer**, a local display-only workspace with
+     zoom, fit, next/previous and no upload.
+  8. `pdf-images`: **Extract PDF Images**, pdf.js operator-list extraction of
+     painted rasters, with page, minimum-side, format and prefix controls.
+  9. `placeholder-image`: **Placeholder Image Generator**, a local PNG from
+     size, colour, text and format controls, with no input file required.
+  10. `sprite-sheet-generator`: **Sprite Sheet Generator**, packed frames plus
+      a JSON atlas, columns, padding and background colour.
+  11. `audio-inspector`: **Audio Inspector**, text-only duration, sample rate,
+      channels, peak, RMS and silence readout.
+  12. `audio-joiner`: **Audio Joiner**, ordered PCM WAV concatenation with an
+      optional gap and result normalisation.
+  13. `audio-spectrogram`: **Audio Spectrogram**, a locally rendered PNG
+      spectrogram with FFT size, frequency range and colour controls.
+  14. `aspect-ratio`: **Aspect Ratio Calculator**, ratio simplification and a
+      matching dimension from a new width or height.
+  15. `font-inspector`: **Font Preview**, a local preview sheet and PNG export
+      with container, size and glyph-count facts read from the font file.
+  16. `font-pairing`: **Font Pairing**, three live heading/body specimens per
+      mood and copy-ready CSS custom properties, using system font stacks.
+  17. `spacing-calculator`: **Spacing Calculator**, a base/ratio step scale
+      with px and rem values, CSS variables and CSV export.
+  18. `file-size-analyzer`: **File Size Analyzer**, extended `folder-inspector`
+      with a file-list view locked to largest-first, totals and shares.
+  19. `yaml-formatter`: **YAML Formatter**, a hand-written YAML subset reader
+      and writer with two- or four-space indentation and optional key sorting.
+  20. `yaml-json`: **YAML ⇄ JSON**, the same implementation with a direction
+      switch, one preset for each inventory row.
+- **Built-in recipe:** `pdf-image-contact-sheet` chains **Extract PDF Images →
+  Contact Sheet**. It extracts every embedded raster from a PDF, then lays the
+  images into one labelled grid and downloads `pdf-contact-sheet.png`. The
+  built-ins count moved from 19 to 20, the public page is in the sitemap, its
+  unit test covers both steps and the output naming, and the E2E extracts a
+  real embedded PNG and downloads the finished sheet.
+- **Reclassifications and contract notes:**
+  - **image-color-blindness: job → compute.** The page checks a pasted or
+    extracted palette rather than reading an image file, so it is a preset on
+    the existing `color-blindness-simulator` compute host. The row's copy and
+    FAQ say that the input is colours, not an image.
+  - **image-viewer: job → workspace.** It is a local display surface with
+    zoom and paging, no output file and no batch (`chain: false`), so it cannot
+    honestly be one-shot file-in/file-out.
+  - **color-extractor, image-optimizer and file-size-analyzer are preset
+    extensions, not new implementations.** They reuse `image-palette`,
+    `image-compress` and `folder-inspector`; the host presets lock the
+    irrelevant view/sort fields so only the useful controls remain.
+  - **audio-inspector is a new implementation.** The live `audio-waveform`
+    host produces an image; the inspector produces text, so extending the
+    waveform job would have made one implementation answer two different
+    questions.
+  - **yaml-formatter and yaml-json share one implementation.** A `mode` field
+    selects format, YAML to JSON or JSON to YAML. The reader supports
+    mappings, sequences, plain and quoted scalars, comments, flow collections
+    and literal/folded block scalars; anchors, aliases, tags and multi-document
+    streams return a line-numbered notice. Formatting drops comments and keeps
+    date-looking text as strings. The formatter preset locks `mode` to
+    `format`; the converter preset defaults to `to-json` but stays switchable.
+  - **font-pairing ships no font files and makes no font request.** Each
+    specimen starts with a named family and falls back to fonts already on the
+    visitor's device. The copy explains that another computer can therefore
+    look different.
+  - **Inventory discrepancy:** there is no `sprite-sheet` row. The exact row is
+    `sprite-sheet-generator` (implementation id `sprite-sheet`), and that slug
+    is the live page. The `pdf-images` row repeats `images` in `also_in`; the
+    duplicate was omitted rather than emitted twice.
+  - The kind drift therefore moves from **30 to 32**; implementation drift
+    moves from **50 to 52**, category drift stays **24**, and the extra
+    catalog tool count stays **1 (word-count)**.
+- **Verification:**
+  - **Uncached check:** `TURBO_FORCE=true pnpm check` exited **0** with
+    **15/15 typecheck tasks**, both guards and **20/20 test tasks** passing,
+    **2,240 tests** (tools 1,857 · web 194 · toolkit 85 · catalog 37 · flow 36
+    · machines 22 · recipes 9). Lint is warning-only.
+  - **Catalog:** `pnpm run catalog:check` printed **pages 494 ·
+    implementations 216 · legacy 0 · recipes 20**. `pnpm run
+catalog:coverage --check` printed the balanced ledger, `missing 0`,
+    status `preset 469 · compatibility 4 · host 7 · new 83 · missing 0`,
+    impls `shared 173 · catalog-only 43 · inventory-only 90`, and drift
+    `implementation 52 · category 24 · kind 32 · extra catalog tools 1
+(word-count)`.
+  - **Build and audit:** `pnpm build` finalized **512 nested routes** and
+    audited **513 exported pages, 1,288 JS chunks and 1,030 HTML pages**.
+    `pnpm audit:build` passed. The CSP is identical on all 513 pages:
+    `connect-src 'self'; wasm-unsafe-eval`. Every resource is local and no
+    third-party origin was added.
+  - **§8.3 budgets against §7 limits:**
+
+    | Check                           | Result                                        | Limit   | Status |
+    | ------------------------------- | --------------------------------------------- | ------- | ------ |
+    | Entry chunk                     | 18.0 KiB gzip                                 | 20 KiB  | pass   |
+    | Eager catalog chunk             | 28.6 KiB gzip                                 | 45 KiB  | pass   |
+    | Eager catalog, projected 578    | 33.1 KiB                                      | 45 KiB  | pass   |
+    | Eager catalog, projected 700    | 39.8 KiB                                      | 45 KiB  | pass   |
+    | Lazy search index               | 14.5 KiB for 494 pages                        | 45 KiB  | pass   |
+    | Lazy search, projected 700      | 20.5 KiB                                      | 45 KiB  | pass   |
+    | Home `index.html`               | 63.5 KB                                       | 120 KB  | pass   |
+    | Any tool `index.html`           | 58.8 KB max (`quote-generator`)               | 60 KB   | pass   |
+    | Batch 8 implementation chunk    | 3.45 KiB max (`yaml-formatter`)               | 60 KiB  | pass   |
+    | Flow engine eager               | 5.72 KiB, unchanged (no flow source changed)  | 8 KiB   | pass   |
+    | Stack tray                      | 2.74 KiB lazy, unchanged                      | —       | pass   |
+    | Compute first block in HTML     | 6 deterministic pages, answer present         | present | pass   |
+    | 20-image main-thread long tasks | full e2e stack test passed                    | <200 ms | pass   |
+
+    No budget was raised or redefined. The eager-catalog and search
+    projections are printed and enforced by `scripts/audit-build.mjs`. The
+    largest Batch 8 tool page is 50.4 KB (`image-color-blindness`), below the
+    60 KB per-page limit.
+  - **Full e2e:** `pnpm e2e` passed **1,381 tests in 18.1 minutes**, exit 0.
+    Ports 4173 and 4174 were free before the run; the Playwright `webServer`
+    rebuilt and served its own e2e-mode preview on :4173
+    (`reuseExistingServer: false`), so no stale preview was reused. The run
+    covered all **494 page contracts**, the new **21 batch-8 E2Es** (one
+    representative flow per implementation plus the recipe), shell, recipes,
+    stacks, offline, PWA and the dev renderer galleries.
+  - **UI_SPEC §6 and accessibility:** the full `shell.spec.ts` suite passed at
+    1440 px and 390 px, including the sidebar counts, workspace top ≤120 px,
+    one “nothing uploaded” proof per tool page, no legacy stamp or “Press
+    Run”, keyboard Tab/⌘K, the visible file picker and the first compute block
+    at 390 px. A representative sweep covered **all 20 Batch 8 slugs** at both
+    widths: every prerendered page had exactly one H1, exactly one “nothing
+    uploaded” phrase, named visible buttons and labelled visible controls, no
+    horizontal overflow and no legacy stamp. At 1440 px the workspace top was
+    57 px on every page and job Choose files controls sat at 246 px. At 390 px
+    every job/workspace file control sat between 348 and 446 px, and every
+    compute first block was fully visible without scrolling (the tallest ended
+    at 642 px, under the 844 px viewport). The axe/Lighthouse baseline was not
+    rerun because neither is a repository dependency and the check uses no
+    network; that limitation is unchanged.
+  - **Formatting:** every hand-written Batch 8 file passes `prettier --check`;
+    generated catalog files are emitted by the catalog build. The root
+    `pnpm format:check` remains red on **87 pre-existing files** outside this
+    batch's paths (the Batch 7 record listed 91; two touched host files became
+    compliant and the rest is pre-existing drift). No unrelated file was
+    reformatted.
+
+- **Other-session commits:** none arrived after `cdbf7d4` during this batch;
+  every commit below has the previous local commit as its parent. The working
+  tree was clean before the sign-off and after the runs.
+- **Commits in this batch, with parents:**
+
+  | Commit    | Parent    | Subject                                                              |
+  | --------- | --------- | -------------------------------------------------------------------- |
+  | `3279b1f` | `cdbf7d4` | `feat(tools): add the image color blindness check preset`            |
+  | `c7c33f8` | `3279b1f` | `feat(tools): add the color extractor preset`                        |
+  | `81ef1d9` | `c7c33f8` | `feat(tools): add the contact sheet`                                 |
+  | `b4bcacb` | `81ef1d9` | `feat(tools): add the image optimizer preset`                        |
+  | `ec8c8fb` | `b4bcacb` | `feat(tools): add the image to ASCII art job`                       |
+  | `f142858` | `ec8c8fb` | `feat(tools): add the image splitter`                               |
+  | `9dd96c1` | `f142858` | `feat(tools): add the local image viewer`                           |
+  | `4cf5776` | `9dd96c1` | `feat(tools): add the PDF image extractor`                          |
+  | `401643f` | `4cf5776` | `feat(tools): add the placeholder image generator`                  |
+  | `c8e1043` | `401643f` | `feat(tools): add the sprite sheet generator`                       |
+  | `995aaa3` | `c8e1043` | `feat(tools): add the audio inspector`                              |
+  | `e0aa59f` | `995aaa3` | `feat(tools): add the audio joiner`                                 |
+  | `6fd507d` | `e0aa59f` | `feat(tools): add the audio spectrogram`                            |
+  | `b91647e` | `6fd507d` | `feat(tools): add the aspect ratio calculator`                      |
+  | `cbad22a` | `b91647e` | `feat(tools): add the font inspector`                               |
+  | `fc98bf5` | `cbad22a` | `feat(tools): add the font pairing preview`                         |
+  | `668cc84` | `fc98bf5` | `feat(tools): add the spacing calculator`                           |
+  | `b7d6104` | `668cc84` | `feat(tools): add the file size analyzer preset`                    |
+  | `2a096f8` | `b7d6104` | `feat(tools): add YAML formatting and JSON conversion presets`      |
+  | `f5a42c7` | `2a096f8` | `feat(recipes): add the PDF image contact sheet`                    |
+  | `d238c44` | `f5a42c7` | `test(e2e): cover the batch 8 tools and recipe`                     |
+  | docs      | `d238c44` | `docs(plan): record the Batch 8 tools`                              |
+
+  `81ef1d9` carried the generated image-optimizer entries one commit before
+  its source landed in `b4bcacb`; the tip is consistent and `catalog:check`
+  passes on it. No commit was amended, rebased or reset.
+
+- **Residual risks and deferred work:**
+  - No assigned Batch 8 inventory row was deferred: all **20 rows** are live
+    presets and `missing 0` remains.
+  - The YAML implementation is a deliberately small subset. Anchors, aliases,
+    custom tags, multi-document streams and comment preservation are out of
+    scope; the notice names the limitation instead of guessing.
+  - The font samples depend on installed system fonts and can look different
+    on another computer; the page ships no webfont.
+  - `image-color-blindness` checks a palette, not an image file. Use the colour
+    extractor or image palette first when the colours are only available in a
+    photo.
+  - `image-viewer` is display-only, has no batch and `chain: false`.
+  - `file-size-analyzer` uses the metadata the browser exposes; it does not
+    read, hash or upload file contents.
+  - The axe/Lighthouse baseline remains unavailable as noted above.
