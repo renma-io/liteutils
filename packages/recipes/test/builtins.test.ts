@@ -3,7 +3,7 @@ import { BUILTIN_RECIPES, BUILTIN_RECIPE_SLUGS, getBuiltinRecipe } from "../src/
 
 describe("built-in recipes", () => {
   it("has one uniquely addressable definition per public recipe", () => {
-    expect(BUILTIN_RECIPES).toHaveLength(20)
+    expect(BUILTIN_RECIPES).toHaveLength(21)
     expect(new Set(BUILTIN_RECIPE_SLUGS).size).toBe(BUILTIN_RECIPES.length)
     for (const recipe of BUILTIN_RECIPES) {
       expect(getBuiltinRecipe(recipe.slug)).toBe(recipe)
@@ -180,6 +180,36 @@ describe("built-in recipes", () => {
     ])
     expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
     expect(recipe?.output).toEqual({ naming: "{name}-contact-sheet.png" })
+    expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
+    expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it("chains the PDF email extractor through text extraction and the email scanner", () => {
+    const recipe = getBuiltinRecipe("pdf-email-extractor")
+    expect(recipe).toBeDefined()
+    expect(recipe?.name).toBe("PDF Email Extractor")
+    expect(recipe?.category).toBe("pdf")
+    expect(recipe?.steps).toEqual([
+      {
+        tool: "pdf-to-text",
+        values: {
+          pages: "all",
+          separator: "blank",
+          trim: true,
+          outputName: "contact.txt",
+        },
+      },
+      {
+        tool: "extract-emails",
+        values: {
+          unique: true,
+          sort: false,
+          includeMarker: true,
+        },
+      },
+    ])
+    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
+    expect(recipe?.output).toEqual({ naming: "{name}-emails.txt" })
     expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
     expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
   })

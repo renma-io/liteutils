@@ -5,6 +5,7 @@ import docsToJson from "./docs-to-json.ts"
 import jsonHandoff from "./json-handoff.ts"
 import officeHandout from "./office-handout.ts"
 import pdfImageContactSheet from "./pdf-image-contact-sheet.ts"
+import pdfEmailExtractor from "./pdf-email-extractor.ts"
 import pdfToSocialImages from "./pdf-to-social-images.ts"
 import photoAlbumPdf from "./photo-album-pdf.ts"
 import pdfPrintPack from "./pdf-print-pack.ts"
@@ -40,6 +41,7 @@ export const BUILTIN_RECIPES: ReadonlyArray<BuiltinRecipeDefinition> = [
   webReadyPhoto,
   pdfToSocialImages,
   pdfImageContactSheet,
+  pdfEmailExtractor,
   privatePhotoPack,
   photoAlbumPdf,
   watermarkedPdf,
