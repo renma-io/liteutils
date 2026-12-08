@@ -393,6 +393,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/key-generator/meta"),
     load: () => import("@liteutils/tools/key-generator"),
   },
+  "line-tools": {
+    meta: () => import("@liteutils/tools/line-tools/meta"),
+    load: () => import("@liteutils/tools/line-tools"),
+  },
   "loan-calculator": {
     meta: () => import("@liteutils/tools/loan-calculator/meta"),
     load: () => import("@liteutils/tools/loan-calculator"),
