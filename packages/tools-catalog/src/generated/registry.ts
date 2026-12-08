@@ -609,6 +609,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/sql-tools/meta"),
     load: () => import("@liteutils/tools/sql-tools"),
   },
+  "statistics-calculator": {
+    meta: () => import("@liteutils/tools/statistics-calculator/meta"),
+    load: () => import("@liteutils/tools/statistics-calculator"),
+  },
   "step-stride": {
     meta: () => import("@liteutils/tools/step-stride/meta"),
     load: () => import("@liteutils/tools/step-stride"),
