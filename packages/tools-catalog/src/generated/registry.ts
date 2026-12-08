@@ -409,6 +409,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/macro-calculator/meta"),
     load: () => import("@liteutils/tools/macro-calculator"),
   },
+  "markdown-editor": {
+    meta: () => import("@liteutils/tools/markdown-editor/meta"),
+    load: () => import("@liteutils/tools/markdown-editor"),
+  },
   "markdown-preview": {
     meta: () => import("@liteutils/tools/markdown-preview/meta"),
     load: () => import("@liteutils/tools/markdown-preview"),

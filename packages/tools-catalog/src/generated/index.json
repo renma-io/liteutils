@@ -240,6 +240,7 @@
 ["macos-window-frame","macOS Window Frame","Wrap a screenshot in a macOS title bar with traffic-light controls and rounded window corners.","images","","w","","screenshot-studio","","","f:image,svg:one>f:image:one"],
 ["macro-calculator","Macro Calculator","Turn calories and a protein, carb and fat percentage split into daily grams and calories per macro.","health","","","","","utilities"],
 ["markdown-diff","Markdown Diff","Compare two Markdown drafts line by line, ignoring trailing and repeated spaces, and copy the diff.","text","","","diff","diff-checker"],
+["markdown-editor","Markdown Editor","Write Markdown with a live sanitized preview, then copy the source with consistent line endings.","text","","","","","","","t:markdown,text>t:markdown"],
 ["markdown-formatter","Markdown Formatter","Tidy Markdown headings, bullets and blank lines while leaving fenced code, inline code and hard line breaks exact.","text","","","","markdown-tools","","","t:markdown,text>t:markdown"],
 ["markdown-link-extractor","Markdown Link Extractor","List every link, image, reference definition, autolink and bare URL in a Markdown document, without duplicates.","text","","","","markdown-tools","","","t:markdown,text>t:markdown"],
 ["markdown-preview","Markdown Preview","Render Markdown as a sanitized page preview with headings, lists, tables, quotes and fenced code.","text","","","eye","","","","t:text,markdown>t:html"],
