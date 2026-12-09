@@ -281,6 +281,7 @@
 ["mock-csv","Mock CSV Generator","Generate a reproducible CSV of people, products or orders with a seed and chosen rows.","data","","","","mock-data"],
 ["mock-data-generator","Mock Data Generator","Create seeded mock rows as CSV or JSON for a table, test fixture or demo dataset.","data","","","","mock-data"],
 ["mock-json","Mock JSON Generator","Generate a reproducible JSON array of mock records with a chosen dataset, seed and columns.","developer","","","table","mock-data"],
+["modulo-calculator","Modulo Calculator","Find the remainder of a division and see both the truncated and floored conventions for negative numbers.","utilities","","","calculator"],
 ["morse-code","Morse Code Translator","Translate text to Morse code and decode dots and dashes back into capitalised text.","developer","","","code","encoding-converter","","","t:text>t:text"],
 ["mortgage-calculator","Mortgage Calculator","Estimate a fixed-rate mortgage payment, total interest and the effect of extra monthly principal.","utilities","","","banknote","loan-calculator","business"],
 ["mute-video","Video Muter","Make a silent copy of a clip, re-recorded in this tab without its audio track.","media","","j","","","","","f:video,audio:one>f:video:one","Mute"],

@@ -525,6 +525,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/mock-data/meta"),
     load: () => import("@liteutils/tools/mock-data"),
   },
+  "modulo-calculator": {
+    meta: () => import("@liteutils/tools/modulo-calculator/meta"),
+    load: () => import("@liteutils/tools/modulo-calculator"),
+  },
   "mute-video": {
     meta: () => import("@liteutils/tools/mute-video/meta"),
     load: () => import("@liteutils/tools/mute-video"),

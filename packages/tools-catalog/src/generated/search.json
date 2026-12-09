@@ -281,6 +281,7 @@
 ["mock-csv","mock csv|fake csv data|test data generator|sample csv|dummy data"],
 ["mock-data-generator","mock data generator|fake data|test fixtures|sample dataset|dummy rows"],
 ["mock-json","mock json|fake json data|json fixture generator|sample json array|test json"],
+["modulo-calculator","modulo calculator|remainder calculator|mod calculator|modulus|negative modulo"],
 ["morse-code","morse code translator|morse encoder|morse decoder|dots and dashes|sos morse"],
 ["mortgage-calculator","mortgage calculator|home loan payment|mortgage interest|house payment|extra payment"],
 ["mute-video","mute video|remove audio from video|silent clip|video without sound"],
