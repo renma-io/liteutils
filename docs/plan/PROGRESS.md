@@ -12829,3 +12829,140 @@ Calculator`, `Credit Note`, `CTR Calculator`, `Timesheet to Invoice`,
   - No inventory row was added or removed in this phase. The only page-count
     change is the absence of any legacy row, which the generator had already
     reported as zero.
+## Phase 9.2: documentation for the three-kind system
+
+- **Date:** 2026-12-09. **Starting point:** `6757aaf`, clean tree. The nine
+  commits `46c0c5d` through `6757aaf` from the interrupted pass were already on
+  `master`; this pass verified them against the code and fixed what the code
+  contradicted.
+- **What the documents now say:**
+  - `docs/ADDING_A_TOOL.md` (868 lines) is the no-context guide: the three
+    shapes (implementation, preset and built-in recipe), the preset workflow,
+    the real `defineMeta`, `F.*`, `B.*`, `defineCompute`, `defineJob`,
+    `defineWorkspace` and `defineRecipe` APIs, migration, tests, the
+    generator's rules and the kind e2e suites.
+  - `docs/ARCHITECTURE.md` (402 lines) describes the finished system: the three
+    kinds and hosts, compute/job/workspace runtimes, the `JobPool` worker pool,
+    the flow engine and recipe normalization, the stack queue and OPFS store,
+    the generator, and the shipped `connect-src 'self'` plus
+    `'wasm-unsafe-eval'` policy that loads QPDF 12.4.3. It no longer describes
+    a live legacy host or the frozen catalog modules.
+  - `docs/NORTHSTAR.md` §B–§C describe recipes as typed preset chains and
+    stacks as a mode of any chainable tool; the 9.1 pointer to
+    `packages/tools` is intact in §6.
+  - ADRs 0001–0011 all read `status: accepted`. ADR 0009 carries the Phase
+    9.1/9.2 completion note; the Phase 8.2 CSP updates in ADR 0007 and ADR 0008
+    now point at `ARCHITECTURE.md` §10 where the shipped policy is recorded.
+- **Verification:**
+  - Read every stated command, path, API, count and generator rule against
+    `packages/tools`, `packages/toolkit`, `packages/flow`, `packages/machines`,
+    `scripts/catalog/build.ts`, `apps/web/src/{hosts,flow,stacks,workers,pages}`
+    and `e2e`.
+  - Ran the documented preset workflow on a scratch change in
+    `compound-interest`: added a third preset, `pnpm run catalog` printed
+    `pages 587 · implementations 273 · legacy 0 · recipes 22`,
+    `catalog:check` passed, coverage printed `587 = 565 tools + 22 recipes`
+    with `extra catalog tools 2`, and the exact §2.4 test snippet passed 2/2
+    under `pnpm exec vitest run packages/tools/src/compound-interest/...`.
+    Reverted the scratch preset and test, regenerated the ignored
+    `sitemap.xml`/`robots.txt`, and confirmed the tree was clean.
+  - Confirmed the warning about `pnpm --filter @liteutils/tools test -- name`:
+    it ran all 294 files / 2,228 tests, so the guide's negative example is
+    correct.
+  - Confirmed the accurate counts: **586 pages · 273 implementations · legacy
+    0 · 22 recipes**, **564 tools**, **563 inventory pages live · 0
+    uncovered**.
+- **Defects found and fixed:**
+  - `docs/ADDING_A_TOOL.md`:
+    - a preset `name` is unique among presets, not globally across tools and
+      recipes, and a recipe name is unique only among recipes;
+    - `runPresetDefaults` covers compute presets; jobs and workspaces use the
+      hand-decoded run;
+    - a job requires `accepts`, `primaryAction` and `produces`; `sample` is
+      optional (11 current jobs omit it), and it adds the Try a sample button;
+    - the `view`/`View.ts` custom result path is not consumed by any host; the
+      guide now says to render `B.*` blocks and use `actions`;
+    - the generator does not validate field-type names, the vertical-bar
+      keyword check is preset-only and recipe `howTo` is required; the
+      validation list now says so;
+    - the shell suite covers the layout, privacy, sidebar and keyboard checks;
+      the axe/Lighthouse baseline is a recorded check, not part of that suite;
+    - `pnpm e2e` serves the e2e-mode build on 4173 and a dev renderer server
+      on 4174, not "production output";
+    - the implementation layout no longer lists `View.ts`.
+  - `docs/ARCHITECTURE.md`:
+    - result rendering uses blocks and the `view` hook is not loaded;
+    - share links omit the recipe id and timestamps (step ids remain);
+    - background concurrency is 1 for a single-slot pool, with a foreground
+      run still first;
+    - CI runs the PWA/network/offline Playwright subset, not sharded suites.
+  - ADRs 0007/0008: the Phase 8.2 CSP update now links to ARCHITECTURE §10.
+  - UI_SPEC §6: field controls live in `apps/web/src/fields/`, not the deleted
+    `ToolFields.ts`.
+- **Stale-reference decisions:**
+  - `docs/DESIGN_RESEARCH.md` and `docs/TOOL_UX_RESEARCH.md` keep their bodies
+    as history. Both open with a "Historical research" note that names the
+    replaced workbench and points at `ARCHITECTURE.md`; no passage reads as a
+    current instruction.
+  - `docs/plan/REARCHITECTURE.md` gets a dated status note at the frozen-legacy
+    bullet: Phase 9.1 deleted the modules and `pnpm run catalog` reports
+    `legacy 0`. The plan's history and phase descriptions were not rewritten.
+  - `docs/plan/UI_SPEC.md` had one current-instruction stale path outside the
+    three named files (`ToolFields.ts`); it now points at `apps/web/src/fields/`.
+    Its other legacy references are past-tense ("evolved from").
+- **Gates:**
+  - `pnpm run catalog:check`:
+
+    ```text
+    $ node scripts/catalog/build.ts --check
+    pages 586 · implementations 273 · legacy 0 · recipes 22
+    ```
+
+  - `pnpm run catalog:coverage --check`:
+
+    ```text
+    inventory coverage · Phase 8.1
+    source  docs/plan/tool-inventory.csv → packages/tools-catalog/src/generated/index.json
+
+    inventory  563 pages (presets) · 263 implementations · 14 categories
+    catalog    586 pages · 564 tools · 273 implementations · 0 legacy · 22 recipes
+    coverage   563 live · 0 uncovered
+    status     preset 559 · compatibility 4 · host 0 · new 0 · missing 0
+    ledger     563 = 563 live + 0 uncovered; 586 = 564 tools + 22 recipes
+    impls      shared 225 · catalog-only 48 · inventory-only 38
+    drift      implementation 83 · category 24 · kind 39 · extra catalog tools 1 (word-count)
+    coverage: ledger balanced · 563 inventory pages · 563 live · 0 uncovered
+    ```
+
+  - `pnpm check`: exit 0; 15/15 Turbo tasks, 32 catalog tests, and the full
+    typecheck, lint, unit and catalog suites passed. The root
+    `pnpm format:check` baseline remains red on 63 pre-existing files outside
+    this phase; the other changed docs pass Prettier, and this record's
+    appended block is Prettier-clean. `PROGRESS.md` itself remains in the
+    pre-existing red set and was not mass-reformatted.
+
+- **Commits in this pass, with parents:**
+
+  | Commit    | Parent    | Subject                                                               |
+  | --------- | --------- | --------------------------------------------------------------------- |
+  | `b983232` | `6757aaf` | `docs(adding-a-tool): match the implemented job, view and test rules` |
+  | `d63b33b` | `b983232` | `docs(architecture): correct the view, share and CI descriptions`     |
+  | `3b7e5d5` | `d63b33b` | `docs(adr): point the CSP updates at the shipped policy`              |
+  | `b1fa81c` | `3b7e5d5` | `docs(plan): note the removed legacy path and current field controls` |
+  | docs      | `b1fa81c` | `docs(plan): record the Phase 9.2 documentation pass`                 |
+
+  Each commit was applied after re-reading `HEAD`, `git log` and `git status`,
+  staged only its own files by explicit path, and was not amended, rebased or
+  reset. No other-session commits arrived during this pass.
+
+- **Residual risks and deferred work:**
+  - `ComputeDefinition.view` remains a declared but unloaded hook; the docs now
+    say so. Wiring it is application work outside a docs-only phase.
+  - The generator does not check recipe keywords for the vertical-bar
+    separator. The docs now limit that rule to presets; a recipe keyword with
+    `|` would still corrupt its search row.
+  - The axe/Lighthouse accessibility baseline is recorded but not automated;
+    Lighthouse is not a repository dependency.
+  - No `pnpm build`, `pnpm audit:build` or full `pnpm e2e` was rerun because
+    this phase changed only docs; the Phase 9.1 build/e2e results remain the
+    current evidence for those gates.
