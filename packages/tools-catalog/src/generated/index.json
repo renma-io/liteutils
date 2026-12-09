@@ -53,6 +53,7 @@
 ["butter-converter","Butter Converter","Convert butter between US sticks, cups, grams and tablespoons, with every equivalent in one conversion.","kitchen"],
 ["bytes-converter","Bytes Converter","Convert a data size between bytes, decimal KB to TB and binary KiB to TiB, with every unit in one table.","utilities","","","archive"],
 ["cagr-calculator","CAGR Calculator","Find the compound annual growth rate between a starting and ending value over any number of years.","utilities","","","trending-up"],
+["calorie-calculator","Calorie Calculator (TDEE)","Estimate resting and daily calories with the Mifflin-St Jeor equation, then compare five activity levels.","utilities","","","flame"],
 ["caption-formatter","Caption Formatter","Tidy a social caption: collapse stray spaces, fix punctuation spacing and keep its paragraphs.","social","","","type","social-text","","","t:text>t:text"],
 ["case-converter","Case Converter","Switch text between upper, lower, title, sentence, camel, snake, kebab and constant case.","text","","","type","","","","t:text,markdown>t:text","","","",1],
 ["character-counter","Character Counter","Count characters with and without spaces, plus words, lines and sentences in one pass.","text","","","type","text-analyzer","","","t:text,markdown>t:text"],

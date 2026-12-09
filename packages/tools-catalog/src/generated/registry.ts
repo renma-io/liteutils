@@ -97,6 +97,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/cagr-calculator/meta"),
     load: () => import("@liteutils/tools/cagr-calculator"),
   },
+  "calorie-calculator": {
+    meta: () => import("@liteutils/tools/calorie-calculator/meta"),
+    load: () => import("@liteutils/tools/calorie-calculator"),
+  },
   "case-converter": {
     meta: () => import("@liteutils/tools/case-converter/meta"),
     load: () => import("@liteutils/tools/case-converter"),
