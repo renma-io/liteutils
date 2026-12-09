@@ -284,6 +284,7 @@
 ["markdown-to-html","Markdown to HTML","Convert Markdown into a complete, sanitized HTML document with readable page styles and a chosen title.","text","","","code","","","","t:text,markdown>t:html"],
 ["markdown-to-pdf","Markdown to PDF","Convert Markdown headings, lists and paragraphs into a tidy PDF with the text still selectable.","pdf","","","file","text-to-pdf","text","","t:text,markdown>t:text"],
 ["markdown-toc","Markdown TOC Generator","Build a linked Markdown table of contents from headings, with GitHub-style slugs and duplicate suffixes.","text","","","","markdown-tools","","","t:markdown,text>t:markdown"],
+["markup-calculator","Markup Calculator","Turn a cost and markup percentage into a selling price, profit and margin.","business","","","calculator"],
 ["meme-generator","Meme Generator","Turn a photo into a meme with top and bottom text, a heavy outline and an uppercase style.","images","","j","type","image-caption","social","","f:image:one>f:image:one","Add text"],
 ["mesh-gradient-generator","Mesh Gradient Generator","Blend four seeded color blobs into a smooth mesh gradient background at any canvas size.","images","","j","palette","pattern-generator","","","f:any:one>f:image:one","Generate image",0],
 ["metronome","Metronome","Render a click track at a chosen tempo, beats per bar and bar count, with an accented first beat.","utilities","","j","waveform","tone-generator","","","f:any:one>f:audio:one","Generate audio",0],

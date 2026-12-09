@@ -529,6 +529,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/markdown-tools/meta"),
     load: () => import("@liteutils/tools/markdown-tools"),
   },
+  "markup-calculator": {
+    meta: () => import("@liteutils/tools/markup-calculator/meta"),
+    load: () => import("@liteutils/tools/markup-calculator"),
+  },
   "mime-lookup": {
     meta: () => import("@liteutils/tools/mime-lookup/meta"),
     load: () => import("@liteutils/tools/mime-lookup"),
