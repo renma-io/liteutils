@@ -449,6 +449,7 @@
 ["shuffle-lines","Shuffle Lines","Randomly reorder lines on every run, with an option to keep blank lines where they are.","text","","","shuffle","","","","t:text,markdown>t:text"],
 ["signature-extractor","Signature Extractor","Lift an ink signature off white paper, trim the empty margins and download a transparent PNG.","images","","j","eye-off","remove-background","business","","f:image,svg:one>f:image:one","Lift background"],
 ["simple-interest","Simple Interest","Calculate simple interest and the final balance from a principal, annual rate and time, without compounding.","utilities","","","banknote"],
+["sip-calculator","SIP Calculator","Project a monthly systematic investment with an optional starting lump sum, annual step-up and monthly compounding.","utilities","","","trending-up"],
 ["sleep-calculator","Sleep Calculator","Find bedtimes from a wake time or wake times from a bedtime across 90-minute sleep cycles with a 15-minute buffer.","health","","","moon","","utilities"],
 ["slug-generator","Slug Generator","Turn a title or phrase into a clean URL slug, folding accents and choosing a hyphen or underscore.","developer","","","link","","","","t:text,markdown>t:text"],
 ["small-caps-text","Small Caps Text","Render text in small capital letters that look understated in headings and captions.","text","","","type","fancy-text","social","","t:text>t:text"],

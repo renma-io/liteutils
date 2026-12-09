@@ -825,6 +825,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/simple-interest/meta"),
     load: () => import("@liteutils/tools/simple-interest"),
   },
+  "sip-calculator": {
+    meta: () => import("@liteutils/tools/sip-calculator/meta"),
+    load: () => import("@liteutils/tools/sip-calculator"),
+  },
   "sleep-calculator": {
     meta: () => import("@liteutils/tools/sleep-calculator/meta"),
     load: () => import("@liteutils/tools/sleep-calculator"),
