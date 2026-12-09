@@ -929,6 +929,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/video-trim/meta"),
     load: () => import("@liteutils/tools/video-trim"),
   },
+  "viewport-calculator": {
+    meta: () => import("@liteutils/tools/viewport-calculator/meta"),
+    load: () => import("@liteutils/tools/viewport-calculator"),
+  },
   "voice-recorder": {
     meta: () => import("@liteutils/tools/voice-recorder/meta"),
     load: () => import("@liteutils/tools/voice-recorder"),

@@ -505,6 +505,7 @@
 ["video-thumbnails","Video Thumbnails","Build one contact sheet of frames from a video, with a chosen grid, interval and background.","media","","j","film","video-frames","","","f:video:one>f:image:many","Extract frames"],
 ["video-to-gif","Video to GIF","Turn a short video section into a looping GIF with a small palette and size.","media","","j","","","","","f:video,audio:one>f:image:one","Make GIF"],
 ["video-trim","Trim Video","Cut a section out of a video.","media","","w","film","","","","f:video:one>f:video:one"],
+["viewport-calculator","Viewport Unit Calculator","Convert between pixels, vw, vh, vmin, vmax and rem for a viewport size you choose.","developer","","","resize"],
 ["vignette-effect","Vignette","Darken the corners of a photo to pull the eye toward the middle.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["voice-recorder","Voice Recorder","Record from your microphone and save the audio.","media","","w","mic","","","","-"],
 ["volume-converter","Volume Converter","Convert litres, millilitres, cups, pints and gallons, including US cooking measures.","utilities","","","ruler","unit-converter"],

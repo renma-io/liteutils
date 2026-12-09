@@ -17,6 +17,17 @@ const runJob = async (page: Page): Promise<void> => {
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
 }
 
+test("Viewport Unit Calculator converts both directions", async ({ page }) => {
+  await page.goto("/tools/viewport-calculator")
+  await computeReady(page)
+  await expect(metric(page)).toContainText("22.22vw")
+  await page.getByRole("textbox", { name: "Viewport width" }).fill("1000")
+  await expect(metric(page)).toContainText("32vw")
+  await page.getByRole("button", { name: "Units → pixels" }).click()
+  await expect(metric(page)).toContainText("100 px")
+  await expect(page.locator("[data-compute-result]")).toContainText("10vw = 100 px")
+})
+
 test("User-Agent Inspector parses the current browser and a pasted string", async ({ page }) => {
   await page.goto("/tools/user-agent")
   await computeReady(page)
