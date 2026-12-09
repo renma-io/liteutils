@@ -119,7 +119,7 @@ completes every key. The generator validates the rest.
 | Key            | Rule                                                                                                                                                                                    |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `slug`         | Lowercase kebab-case, globally unique across tools and recipes. This is the URL. Never rename it.                                                                                       |
-| `name`         | Plain, globally unique, searchable. The inventory's `name` column is a starting point, not a constraint.                                                                                |
+| `name`         | Plain, unique among presets, searchable. The inventory's `name` column is a starting point, not a constraint.                                                                           |
 | `description`  | Original copy, 20–120 characters.                                                                                                                                                       |
 | `category`     | A `CategoryId` from `@liteutils/domain` (`images`, `pdf`, `media`, `developer`, `data`, `text`, `design`, `utilities`, `business`, `social`, `security`, `files`, `kitchen`, `health`). |
 | `alsoIn`       | Optional extra categories; no duplicates and not the primary.                                                                                                                           |
@@ -183,9 +183,11 @@ A purely additive field with a safe default does not need a version bump.
 
 ### 2.4 Test the preset
 
-Every preset is exercised by `runPresetDefaults` in the tests. It decodes the
-field defaults, then preset defaults, then locked values, and throws if a
-preset does not decode or if `compute` returns an error notice.
+For a compute implementation, every preset is exercised by
+`runPresetDefaults` in the tests; jobs and workspaces use the equivalent
+hand-decoded run (§3.3). `runPresetDefaults` decodes the field defaults, then
+preset defaults, then locked values, and throws if a preset does not decode or
+if `compute` returns an error notice.
 
 ```ts
 import { describe, expect, it } from "vitest"
@@ -247,7 +249,6 @@ packages/tools/src/<impl>/
   meta.ts                 # kind, fields, presets, copy, migration
   index.ts                # default export: defineCompute / defineJob / defineWorkspace
   <impl>.test.ts          # required
-  View.ts                 # optional compute custom result view
   Workspace.ts            # required for a workspace
 ```
 
@@ -331,7 +332,8 @@ dependency, not to build two tools in one preset.
 
 #### Kind-specific meta
 
-A **job** must declare what it accepts, a sample kind and what it produces:
+A **job** must declare `accepts`, `primaryAction` and `produces`; `sample` is
+optional and adds a **Try a sample** button to the empty state:
 
 ```ts
 export const meta = defineMeta({
@@ -562,9 +564,10 @@ the header, dropzone, status line and downloads; the component owns only the
 editing surface. A workspace without `batch` cannot be a recipe step or stack
 item.
 
-If a compute tool needs a bespoke result view, add `view: () => import("./View.ts")`
-to `defineCompute`. The default export is an `effect/ui` component. Do not put
-DOM code in `meta.ts` or in the shared compute path.
+`defineCompute` declares an optional `view` hook in the toolkit, but no host
+loads it yet: `ComputeHost` renders the result blocks, so a `View.ts` would not
+appear. Build the result from `B.*` blocks and `actions` instead. Keep DOM code
+out of `meta.ts` and the shared compute path.
 
 ### 3.3 Tests
 
@@ -646,8 +649,8 @@ Recipe rules enforced by the generator:
 
 - `slug` is kebab-case, unique across tools and recipes, and not `new`, `edit`
   or `mine`.
-- `name` and `description` follow the same uniqueness and 20–120 character
-  rules as a preset.
+- `name` is unique among recipes, and `description` is 20–120 characters.
+  Neither has to be unique against tool pages.
 - `steps` uses preset slugs, never another recipe.
 - `values` names real fields of that preset and must decode. A locked field
   cannot be set in `values`.
@@ -701,11 +704,12 @@ The generator validates:
 
 - every implementation folder has both `meta.ts` and `index.ts`, and `id`
   equals the folder name;
-- `kind`, `icon`, category, field types and preset defaults decode;
+- `kind`, `icon`, category and preset defaults decode;
 - every preset slug and name is unique among presets; recipe slugs are unique
   across tools and recipes, and recipe names are unique among recipes;
-- descriptions are 20–120 characters; keywords are at least 3 and contain no
-  vertical bar; FAQ is non-empty; how-to is 2–5 steps when present;
+- descriptions are 20–120 characters; keywords are at least 3 (and, for a
+  preset, contain no vertical bar); FAQ is non-empty; preset how-to is 2–5
+  steps when present, and recipe how-to is required and 2–5 steps;
 - `accepts` and `produces` are valid for jobs; workspaces with `produces` also
   have `accepts`;
 - every preset, recipe step and `ask` field exists; every built-in recipe
@@ -778,7 +782,7 @@ are run from the repository root.
 ## 7. UI_SPEC §6 and the e2e suites
 
 [`UI_SPEC.md` §6](./plan/UI_SPEC.md) is the acceptance checklist for a page.
-It is automated in `e2e/shell.spec.ts`:
+Most of it is automated in `e2e/shell.spec.ts`:
 
 - At 1440×900, the top of the workspace is ≤ 120 px from the viewport top.
 - At 390×844, a compute tool's first block (or output pane) is fully visible
@@ -790,7 +794,11 @@ It is automated in `e2e/shell.spec.ts`:
   1440 px.
 - Keyboard only: ⌘K opens search, Enter opens the first result, and the first
   control is reachable within 3 Tabs after the H1.
-- Accessibility does not fall below the Phase 0 baseline.
+
+The axe/Lighthouse accessibility baseline is a recorded check, not part of the
+shell suite; Lighthouse is not a repository dependency. See
+[`AUDITS.md`](./AUDITS.md) and the baseline note in
+[`PROGRESS.md`](./plan/PROGRESS.md) when a page changes structure.
 
 The other suites:
 
@@ -812,29 +820,30 @@ pnpm exec playwright test e2e/compute.spec.ts
 pnpm exec playwright test e2e/jobs.spec.ts
 ```
 
-A full `pnpm e2e` builds and serves the production output on
-`http://127.0.0.1:4173`; it is the phase-level gate, not a per-preset
-requirement. If you changed only docs, you do not need it.
+A full `pnpm e2e` builds and serves the e2e-mode output on
+`http://127.0.0.1:4173` (plus a dev renderer server on `:4174`); it is the
+phase-level gate, not a per-preset requirement. If you changed only docs, you
+do not need it.
 
 ---
 
 ## 8. Where the pieces live
 
-| Path                          | Role                                                                                        |
-| ----------------------------- | ------------------------------------------------------------------------------------------- |
-| `packages/tools/src/<impl>/`  | One co-located implementation: `meta.ts`, `index.ts`, tests, optional view/workspace.       |
-| `packages/toolkit/src/`       | `F.*` field builders, `B.*` blocks, `define*`, `fmt`, `toText`, ports and testing helpers.  |
-| `packages/tools-catalog/src/` | Generated index/registry plus lookup, search and details APIs.                              |
-| `scripts/catalog/build.ts`    | The generator. Loads metas and recipes, validates, derives ports, writes generated files.   |
-| `scripts/catalog/coverage.ts` | Joins `docs/plan/tool-inventory.csv` to the generated index.                                |
-| `packages/flow/src/`          | `Item`, `plan`, `runFlow`, `StepRunner`, recipe v2, normalization and share codec.          |
-| `packages/recipes/src/`       | Built-in recipes, one `defineRecipe` file each; `index.ts` is the registry list.            |
-| `packages/machines/src/`      | `toolPipelineMachine`, `workerSlotMachine`, `stackQueueMachine`, PWA and workspace actors.  |
-| `packages/domain/src/`        | Category taxonomy, sample kinds, errors and shared schemas.                                 |
-| `apps/web/src/hosts/`         | `ComputeHost`, `JobHost`, `WorkspaceHost` and their lazy loaders.                           |
-| `apps/web/src/flow/`          | The web `StepRunner`, chain bar, chain session and flow runner.                             |
-| `apps/web/src/stacks/`        | Stack store (IndexedDB + OPFS), queue host, delivery and stack views.                       |
-| `apps/web/src/pages/`         | Home, category, all tools, tool page, Desk, stacks, recipes, favorites, recent and privacy. |
+| Path                          | Role                                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------------------- |
+| `packages/tools/src/<impl>/`  | One co-located implementation: `meta.ts`, `index.ts`, tests and optional workspace component. |
+| `packages/toolkit/src/`       | `F.*` field builders, `B.*` blocks, `define*`, `fmt`, `toText`, ports and testing helpers.    |
+| `packages/tools-catalog/src/` | Generated index/registry plus lookup, search and details APIs.                                |
+| `scripts/catalog/build.ts`    | The generator. Loads metas and recipes, validates, derives ports, writes generated files.     |
+| `scripts/catalog/coverage.ts` | Joins `docs/plan/tool-inventory.csv` to the generated index.                                  |
+| `packages/flow/src/`          | `Item`, `plan`, `runFlow`, `StepRunner`, recipe v2, normalization and share codec.            |
+| `packages/recipes/src/`       | Built-in recipes, one `defineRecipe` file each; `index.ts` is the registry list.              |
+| `packages/machines/src/`      | `toolPipelineMachine`, `workerSlotMachine`, `stackQueueMachine`, PWA and workspace actors.    |
+| `packages/domain/src/`        | Category taxonomy, sample kinds, errors and shared schemas.                                   |
+| `apps/web/src/hosts/`         | `ComputeHost`, `JobHost`, `WorkspaceHost` and their lazy loaders.                             |
+| `apps/web/src/flow/`          | The web `StepRunner`, chain bar, chain session and flow runner.                               |
+| `apps/web/src/stacks/`        | Stack store (IndexedDB + OPFS), queue host, delivery and stack views.                         |
+| `apps/web/src/pages/`         | Home, category, all tools, tool page, Desk, stacks, recipes, favorites, recent and privacy.   |
 
 ### The inventory CSV
 
