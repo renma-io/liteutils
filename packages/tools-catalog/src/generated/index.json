@@ -108,6 +108,7 @@
 ["decrypt-text","Decrypt Text","Unlock an enc1 message with its passphrase and read the original text in this tab.","security","","","","encryptor","text","","t:text>t:text"],
 ["dice-roller","Dice Roller & Coin Flip","Roll d4, d6, d8, d10, d12, d20 or d100 dice, or flip coins, with a secure local random source.","utilities","","","dice","random-generator"],
 ["diff-checker","Diff Checker","Compare two text or JSON versions, review the changed lines and copy a unified diff.","developer","","","diff"],
+["discount-calculator","Discount Calculator","Find the sale price, the amount saved and the final price after tax for any percent-off discount.","utilities","","","banknote"],
 ["docs-to-json","Docs to JSON","Normalize a delimited export, remove duplicate rows and finish with sorted, indented JSON.","data","","r","","","","csv,text","t:csv,text>t:json","","","","","csv-delimiter-converter,csv-studio,csv-to-json,json-sort-keys"],
 ["docx-to-pdf","Word to PDF","Turn a Word .docx into a clean PDF by extracting its text and heading structure and laying it out locally.","pdf","","j","file","office-to-pdf","","","f:docx,pptx:one>f:pdf:one","Convert"],
 ["dpi-calculator","DPI & Print Size","Work out the pixel dimensions a print needs from its physical size and target DPI, plus the file footprint.","design","","","ruler"],

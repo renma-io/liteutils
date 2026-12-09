@@ -201,6 +201,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/diff-checker/meta"),
     load: () => import("@liteutils/tools/diff-checker"),
   },
+  "discount-calculator": {
+    meta: () => import("@liteutils/tools/discount-calculator/meta"),
+    load: () => import("@liteutils/tools/discount-calculator"),
+  },
   "dpi-calculator": {
     meta: () => import("@liteutils/tools/dpi-calculator/meta"),
     load: () => import("@liteutils/tools/dpi-calculator"),

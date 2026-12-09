@@ -108,6 +108,7 @@
 ["decrypt-text","decrypt text|text unlock|enc1|aes gcm|passphrase"],
 ["dice-roller","dice roller|coin flip|d20|roll dice|random dice"],
 ["diff-checker","diff checker|compare files|find differences|text comparison|json diff"],
+["discount-calculator","discount calculator|percent off|sale price calculator|discount and tax|savings calculator"],
 ["docs-to-json","csv to json recipe|clean csv json|tsv to json|documents to json"],
 ["docx-to-pdf","word to pdf|docx to pdf|convert word document|docx pdf converter|office to pdf"],
 ["dpi-calculator","dpi calculator|print size calculator|pixels per inch|print resolution|how many pixels to print"],
