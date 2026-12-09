@@ -5,6 +5,10 @@
  * by recipes and migration; `load` is the implementation module.
  */
 export const TOOL_REGISTRY = {
+  "ad-metrics": {
+    meta: () => import("@liteutils/tools/ad-metrics/meta"),
+    load: () => import("@liteutils/tools/ad-metrics"),
+  },
   "age-calculator": {
     meta: () => import("@liteutils/tools/age-calculator/meta"),
     load: () => import("@liteutils/tools/age-calculator"),
