@@ -434,6 +434,7 @@
 ["salary-calculator","Salary Calculator","Convert an hourly rate to annual pay and back, with weekly and monthly amounts before deductions.","business","","","banknote","","utilities","","","","","salary-converter"],
 ["savings-goal","Savings Goal Calculator","Find the monthly contribution needed to reach a savings target, with interest and a projected balance.","business","","","banknote","","utilities"],
 ["scientific-calculator","Scientific Calculator","Evaluate a scientific expression with powers, roots, trigonometry, logarithms, factorials and constants.","utilities","","","calculator","","business"],
+["scientific-calculator-pro","Scientific Calculator Pro","Evaluate up to twenty scientific expressions with named variables, trigonometry, combinatorics and roots.","utilities","","","calculator"],
 ["screen-recorder","Screen Recorder","Record a screen, window or tab with optional system audio and save the video locally.","media","","w","camera","recorder","","","-"],
 ["screenshot-stitch-horizontal","Stitch Images (Side by Side)","Stitch screenshots into one wide image, side by side, with an exact gap and uniform background.","images","","j","layers","image-combine","","","f:image:many>f:image:one","Combine",2],
 ["screenshot-stitch-vertical","Stitch Screenshots (Vertical)","Stack screenshots into one tall image, top to bottom, with a uniform gap and clean background.","images","","j","layers","image-combine","","","f:image:many>f:image:one","Combine",2],
