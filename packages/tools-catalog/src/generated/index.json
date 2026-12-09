@@ -302,6 +302,7 @@
 ["og-image-maker","Open Graph Image (1200×630)","Create a 1200 by 630 Open Graph image that gives shared links a clear title card.","developer","","j","share","social-image-maker","","","f:image,svg:one>f:image:one","Generate image",0],
 ["one-rep-max","One Rep Max Calculator","Estimate a one-rep max from a weight and rep count using Epley, Brzycki and Lombardi, plus training loads.","health","","","","","utilities"],
 ["pace-calculator","Pace Calculator","Find running pace, speed and even race splits from a finish time or a target pace.","health","","","","","utilities"],
+["packing-slip","Packing Slip","List the items and quantities in a parcel and print a clean packing slip PDF.","business"],
 ["palette-generator","Palette Generator","Grow a base color into a harmony, a run of shades and tints, and ready-to-paste CSS variables.","design","","","","","","","n>t:css"],
 ["paragraph-counter","Paragraph Counter","Count paragraphs separated by blank lines, with sentence, line and word totals beside them.","text","","","type","text-analyzer","","","t:text,markdown>t:text"],
 ["passphrase-generator","Passphrase Generator","Build a memorable passphrase from a 200-word list, with separator and capitalization options.","security","","","key","password-generator","","","","","","",1],

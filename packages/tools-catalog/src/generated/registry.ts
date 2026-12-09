@@ -561,6 +561,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pace-calculator/meta"),
     load: () => import("@liteutils/tools/pace-calculator"),
   },
+  "packing-slip": {
+    meta: () => import("@liteutils/tools/packing-slip/meta"),
+    load: () => import("@liteutils/tools/packing-slip"),
+  },
   "palette-generator": {
     meta: () => import("@liteutils/tools/palette-generator/meta"),
     load: () => import("@liteutils/tools/palette-generator"),
