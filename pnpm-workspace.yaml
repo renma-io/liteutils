@@ -1,7 +1,6 @@
 packages:
   - "apps/*"
   - "packages/*"
-  - "packages/engines/*"
 
 overrides:
   effect: 4.2.0

@@ -333,21 +333,6 @@ importers:
       '@liteutils/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@liteutils/engine-data':
-        specifier: workspace:*
-        version: link:../../packages/engines/engine-data
-      '@liteutils/engine-image':
-        specifier: workspace:*
-        version: link:../../packages/engines/engine-image
-      '@liteutils/engine-media':
-        specifier: workspace:*
-        version: link:../../packages/engines/engine-media
-      '@liteutils/engine-pdf':
-        specifier: workspace:*
-        version: link:../../packages/engines/engine-pdf
-      '@liteutils/engine-text':
-        specifier: workspace:*
-        version: link:../../packages/engines/engine-text
       '@liteutils/flow':
         specifier: workspace:*
         version: link:../../packages/flow
@@ -433,86 +418,6 @@ importers:
 
   packages/domain:
     dependencies:
-      effect:
-        specifier: 4.2.0
-        version: 4.2.0
-    devDependencies:
-      '@effect/tsgo':
-        specifier: 'catalog:'
-        version: 0.74.4
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-
-  packages/engines/engine-data:
-    dependencies:
-      '@liteutils/domain':
-        specifier: workspace:*
-        version: link:../../domain
-      effect:
-        specifier: 4.2.0
-        version: 4.2.0
-    devDependencies:
-      '@effect/tsgo':
-        specifier: 'catalog:'
-        version: 0.74.4
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-
-  packages/engines/engine-image:
-    dependencies:
-      '@liteutils/domain':
-        specifier: workspace:*
-        version: link:../../domain
-      effect:
-        specifier: 4.2.0
-        version: 4.2.0
-    devDependencies:
-      '@effect/tsgo':
-        specifier: 'catalog:'
-        version: 0.74.4
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-
-  packages/engines/engine-media:
-    dependencies:
-      '@liteutils/domain':
-        specifier: workspace:*
-        version: link:../../domain
-      effect:
-        specifier: 4.2.0
-        version: 4.2.0
-    devDependencies:
-      '@effect/tsgo':
-        specifier: 'catalog:'
-        version: 0.74.4
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-
-  packages/engines/engine-pdf:
-    dependencies:
-      '@liteutils/domain':
-        specifier: workspace:*
-        version: link:../../domain
-      effect:
-        specifier: 4.2.0
-        version: 4.2.0
-    devDependencies:
-      '@effect/tsgo':
-        specifier: 'catalog:'
-        version: 0.74.4
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-
-  packages/engines/engine-text:
-    dependencies:
-      '@liteutils/domain':
-        specifier: workspace:*
-        version: link:../../domain
       effect:
         specifier: 4.2.0
         version: 4.2.0

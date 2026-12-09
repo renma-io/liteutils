@@ -23,12 +23,7 @@
       "@liteutils/services": ["./packages/services/src/index.ts"],
       "@liteutils/services/*": ["./packages/services/src/*"],
       "@liteutils/machines": ["./packages/machines/src/index.ts"],
-      "@liteutils/ui-bridge": ["./packages/ui-bridge/src/index.ts"],
-      "@liteutils/engine-data": ["./packages/engines/engine-data/src/index.ts"],
-      "@liteutils/engine-text": ["./packages/engines/engine-text/src/index.ts"],
-      "@liteutils/engine-image": ["./packages/engines/engine-image/src/index.ts"],
-      "@liteutils/engine-pdf": ["./packages/engines/engine-pdf/src/index.ts"],
-      "@liteutils/engine-media": ["./packages/engines/engine-media/src/index.ts"]
+      "@liteutils/ui-bridge": ["./packages/ui-bridge/src/index.ts"]
     },
     "plugins": [
       {

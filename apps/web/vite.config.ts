@@ -26,11 +26,6 @@ const workspacePackages = [
   "@liteutils/machines",
   "@liteutils/ui-bridge",
   "@liteutils/tools-catalog",
-  "@liteutils/engine-data",
-  "@liteutils/engine-text",
-  "@liteutils/engine-image",
-  "@liteutils/engine-pdf",
-  "@liteutils/engine-media",
 ]
 
 const localOnlyCsp = {
