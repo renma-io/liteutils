@@ -213,6 +213,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/duplicate-files/meta"),
     load: () => import("@liteutils/tools/duplicate-files"),
   },
+  "electricity-cost-calculator": {
+    meta: () => import("@liteutils/tools/electricity-cost-calculator/meta"),
+    load: () => import("@liteutils/tools/electricity-cost-calculator"),
+  },
   "encoding-converter": {
     meta: () => import("@liteutils/tools/encoding-converter/meta"),
     load: () => import("@liteutils/tools/encoding-converter"),

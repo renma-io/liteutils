@@ -119,6 +119,7 @@
 ["duration-calculator","Duration Calculator","Add up to three durations and read the total as human time, ISO 8601, clock time and hours.","utilities","","","clock","date-tools"],
 ["ean-barcode","EAN-13 Barcode","Make an EAN-13 retail barcode, calculate or check the last digit and download a clean SVG.","utilities","","","grid","barcode-generator","","","n>t:svg"],
 ["edge-detection","Edge Detection","Find the outlines in a photo with a Sobel edge pass and a strength you control.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
+["electricity-cost-calculator","Electricity Cost Calculator","Turn a device's watts and hours into kilowatt-hours and the cost of running it for a day, month or year.","utilities","","","flame"],
 ["emboss-image","Emboss Effect","Turn a flat photo into raised grey relief with a classic emboss filter.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["emi-calculator","EMI Calculator","Work out the equated monthly instalment for a loan, plus the total interest and payoff date.","utilities","","","banknote","loan-calculator"],
 ["encrypt-file","Encrypt File","Lock one file with AES-256-GCM and a passphrase into a portable .enc container.","security","","j","","","files","","f:any:one>f:any:one","Lock","","",1],

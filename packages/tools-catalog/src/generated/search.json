@@ -119,6 +119,7 @@
 ["duration-calculator","duration calculator|add time|time duration|hours minutes|iso 8601 duration"],
 ["ean-barcode","ean 13|ean barcode|retail barcode|product barcode|gtin 13"],
 ["edge-detection","edge detection|image outlines|sobel filter|contour photo|line art"],
+["electricity-cost-calculator","electricity cost calculator|kwh calculator|appliance running cost|energy cost|power cost"],
 ["emboss-image","emboss image|emboss filter|relief photo|raised texture|3d effect"],
 ["emi-calculator","emi calculator|equated monthly instalment|loan emi|monthly instalment"],
 ["encrypt-file","encrypt file|lock file|password protect file|aes encryption|file lock"],
