@@ -54,6 +54,40 @@ export const meta = defineMeta({
         ],
       },
     },
+    {
+      slug: "binary-to-decimal",
+      name: "Binary to Decimal Converter",
+      description:
+        "Convert a binary number to decimal and see the same value in octal and hexadecimal.",
+      category: "developer",
+      keywords: [
+        "binary to decimal",
+        "binary converter",
+        "base 2 to base 10",
+        "convert binary to decimal",
+        "binary number calculator",
+      ],
+      defaults: { value: "101010" },
+      locked: { fromBase: 2, toBase: 10 },
+      copy: {
+        example: "101010 → 42",
+        howTo: [
+          "Enter a binary number such as 101010",
+          "The page reads it as base 2 and converts it to base 10",
+          "Compare the decimal answer with the octal and hexadecimal rows",
+        ],
+        faq: [
+          {
+            q: "Can I include a 0b prefix?",
+            a: "Yes. A leading 0b is accepted and ignored, so 0b101010 and 101010 both convert to 42.",
+          },
+          {
+            q: "How large a binary number can it handle?",
+            a: "Any length that fits in memory. Conversion uses BigInt, so a long string keeps every digit instead of losing precision.",
+          },
+        ],
+      },
+    },
   ],
   legacyOptions: (options, _legacySlug) => ({
     value: options["value"] ?? "255",

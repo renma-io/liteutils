@@ -19,7 +19,7 @@ const tableOf = (blocks: ReadonlyArray<{ readonly kind: string }>): TableBlock =
 describe("number-base-converter", () => {
   it("every preset produces an answer from its defaults", () => {
     const results = runPresetDefaults(definition)
-    expect(results).toHaveLength(1)
+    expect(results).toHaveLength(2)
     const result = results[0]
     if (result === undefined) throw new Error("the preset produced no result")
 
@@ -39,6 +39,33 @@ describe("number-base-converter", () => {
         ["Base 16", "ff"],
       ],
     })
+
+    const binary = results[1]
+    if (binary === undefined) throw new Error("the binary preset produced no result")
+    expect(binary.primaryText).toBe("101010 (base 2) = 42 (base 10)")
+    expect(metricOf(binary.blocks)).toMatchObject({
+      label: "Converted",
+      value: "42",
+      caption: "101010 in base 2 → base 10",
+    })
+    expect(tableOf(binary.blocks).rows).toEqual([
+      ["Base 2", "101010"],
+      ["Base 8", "52"],
+      ["Base 10", "42"],
+      ["Base 16", "2a"],
+    ])
+  })
+
+  it("locks the narrow binary preset to base 2 in and base 10 out", () => {
+    const preset = meta.presets.find((candidate) => candidate.slug === "binary-to-decimal")
+    expect(preset).toMatchObject({
+      defaults: { value: "101010" },
+      locked: { fromBase: 2, toBase: 10 },
+    })
+
+    const result = computeWith(definition, { value: "0b11111111", fromBase: 2, toBase: 10 })
+    expect(result.primaryText).toBe("0b11111111 (base 2) = 255 (base 10)")
+    expect(metricOf(result.blocks).value).toBe("255")
   })
 
   it("converts hex back to binary and handles a signed prefix", () => {
@@ -134,5 +161,22 @@ describe("number-base-converter", () => {
     expect(meta.fields.value).toMatchObject({ type: "text", default: "255" })
     expect(meta.fields.fromBase).toMatchObject({ type: "number", default: 10, min: 2, max: 36 })
     expect(meta.fields.toBase).toMatchObject({ type: "number", default: 16, min: 2, max: 36 })
+  })
+
+  it("ships the binary preset with complete copy and locked bases", () => {
+    const preset = meta.presets.find((candidate) => candidate.slug === "binary-to-decimal")
+    if (preset === undefined) throw new Error("binary-to-decimal is missing")
+
+    expect(preset).toMatchObject({
+      slug: "binary-to-decimal",
+      name: "Binary to Decimal Converter",
+      category: "developer",
+    })
+    expect(preset.description.length).toBeGreaterThanOrEqual(20)
+    expect(preset.description.length).toBeLessThanOrEqual(120)
+    expect(preset.keywords.length).toBeGreaterThanOrEqual(3)
+    expect(preset.keywords.some((keyword) => keyword.includes("|"))).toBe(false)
+    expect(preset.copy.faq.length).toBeGreaterThanOrEqual(1)
+    expect(preset.copy.howTo).toHaveLength(3)
   })
 })

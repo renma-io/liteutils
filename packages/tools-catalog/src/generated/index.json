@@ -40,6 +40,7 @@
 ["batch-rotate","Batch Rotate","Rotate a batch of images by any angle with optional flips, then download the whole set as one tidy ZIP.","images","","j","crop","image-transform","","","f:image,svg:many>f:image,zip:one","Transform"],
 ["bill-generator","Simple Bill Generator","Create a simple itemised bill with your own amounts and download it as a PDF.","business","","","","invoice-generator"],
 ["binary-converter","Text ⇄ Binary","Convert text to eight-bit binary bytes and turn a binary string back into the original text.","developer","","","code","encoding-converter","","","t:text>t:text"],
+["binary-to-decimal","Binary to Decimal Converter","Convert a binary number to decimal and see the same value in octal and hexadecimal.","developer","","","hash","number-base-converter"],
 ["binaural-beats","Binaural Beats","Create a stereo binaural beat from a steady carrier and a small frequency difference between the ears.","media","","j","","tone-generator","","","f:any:one>f:audio:one","Generate audio",0],
 ["blur-image","Blur Image","Soften a photo with a smooth blur and set the radius from a light haze to a heavy wash.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["bmi-calculator","BMI Calculator","Find BMI and the healthy weight range for a height in metric or imperial units, with a plain band.","health","","","","","utilities","","","","","",1],
