@@ -8,6 +8,7 @@ import {
   toolsByCategory,
 } from "@liteutils/tools-catalog"
 import { HomeDropLazy } from "../home/HomeDropLazy.ts"
+import { HeroRecipe } from "../home/HeroRecipe.ts"
 import { Icon, isIconName } from "../Icon.ts"
 import type { HistoryState } from "../historyStore.ts"
 import { PrivacyStamp } from "../shell/PrivacyStamp.ts"
@@ -29,6 +30,10 @@ export interface HomePageProps<Msg> {
 }
 
 const featured = TOOL_INDEX.filter((tool) => tool.featured).slice(0, 12)
+
+/** Hero proof points, read from the catalog so they never go stale. */
+const CHAINABLE_COUNT = TOOL_INDEX.filter((tool) => tool.io !== null).length
+const STACKABLE_COUNT = TOOL_INDEX.filter((tool) => tool.io?.in.type === "files").length
 
 /** Warm the drop chunk before hydration so its prerendered card adopts at once. */
 export const preloadHomeDrop = (): Promise<void> => HomeDropLazy.preload()
@@ -227,73 +232,112 @@ export const HomePage = <Msg>(h: Html.H<Msg>, props: HomePageProps<Msg>) =>
   h.div.class("page home-page").children(
     h.section
       .class(
-        "hero flex flex-col gap-8 border-b border-hairline pb-10 pt-2 sm:pb-12 lg:flex-row lg:items-start lg:justify-between",
+        "hero flex flex-col gap-8 border-b border-hairline pb-10 pt-2 sm:pb-12 xl:flex-row xl:items-stretch xl:gap-12",
       )
       .children(
-        h.div.class("flex max-w-[1040px] flex-col gap-5").children(
-          h.p
-            .class("m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3")
-            .children(
-              `A local-first desk · ${TOOL_INDEX.length} tools · recipes · stacks · no uploads`,
-            ),
-          h.h1
-            .class("hero-statement")
-            .children(
-              h.span
-                .class("hero-line")
-                .children("Pick a ", h.span.class("hero-mark").children("tool"), ","),
-              h.span
-                .class("hero-line")
-                .children("chain tools into a ", h.span.class("hero-mark").children("recipe"), ","),
-              h.span
-                .class("hero-line")
-                .children(
-                  "work with a single file or a ",
-                  h.span.class("hero-mark").children("stack"),
-                  ".",
-                ),
-            ),
-          h.p
-            .class("hero-stamp")
-            .children(
-              Icon(h, "lock", "size-3.5"),
-              h.span.children("Every byte stays on your device."),
-            ),
-          h.div.class("flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center").children(
-            h.button
-              .class(
-                Html.classNames(
-                  "flex h-11 w-full max-w-md items-center gap-2 rounded-[var(--radius-field)]",
-                  "border border-hairline bg-card px-3 text-sm text-ink-3 transition-colors",
-                  "hover:border-hairline-2 hover:text-ink",
-                ),
-              )
-              .attr("type", "button")
-              .on("click", props.onOpenSearch)
+        h.div
+          .class("flex min-w-0 max-w-[1040px] flex-col gap-5 xl:flex-1 xl:justify-center")
+          .children(
+            h.p
+              .class("m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3")
+              .children("A local-first desk"),
+            h.h1
+              .class("hero-statement")
               .children(
-                Icon(h, "search"),
-                h.span.class("flex-1 text-left").children("Search tools and recipes"),
-                h.kbd
-                  .class(
-                    "rounded border border-hairline bg-surface px-1.5 py-0.5 font-mono text-[11px]",
-                  )
-                  .attr("aria-hidden", "true")
-                  .children("⌘K"),
+                h.span
+                  .class("hero-slide")
+                  .children(
+                    h.span
+                      .class("hero-headline")
+                      .children(
+                        h.span.class("hero-mark").children(`${TOOL_INDEX.length} tools`),
+                        ". Pick one.",
+                      ),
+                    h.span
+                      .class("hero-sub")
+                      .attr("aria-hidden", "true")
+                      .children("PDFs, images, text, data. One job per tool."),
+                  ),
+                h.span
+                  .class("hero-slide")
+                  .children(
+                    h.span
+                      .class("hero-headline")
+                      .children("Build a ", h.span.class("hero-mark").children("recipe"), "."),
+                    h.span
+                      .class("hero-sub")
+                      .attr("aria-hidden", "true")
+                      .children(`${CHAINABLE_COUNT} tools snap together. Set the steps once.`),
+                  ),
+                h.span
+                  .class("hero-slide")
+                  .children(
+                    h.span
+                      .class("hero-headline")
+                      .children(
+                        "Run ",
+                        h.span.class("hero-mark").children("200 files"),
+                        " at once.",
+                      ),
+                    h.span
+                      .class("hero-sub")
+                      .attr("aria-hidden", "true")
+                      .children(`Drop in a stack. ${STACKABLE_COUNT} tools run on many files.`),
+                  ),
+                h.span
+                  .class("hero-slide")
+                  .children(
+                    h.span
+                      .class("hero-headline")
+                      .children(h.span.class("hero-mark").children("Save"), " it. Reuse it."),
+                    h.span
+                      .class("hero-sub")
+                      .attr("aria-hidden", "true")
+                      .children("Kept on your device. Run it again any time."),
+                  ),
               ),
-            h.a
-              .class(buttonClassName({ variant: "secondary" }))
-              .attr("href", "/tools")
-              .children("All tools", Icon(h, "arrow-right", "size-4")),
-            h.a
-              .class(buttonClassName({ variant: "quiet", size: "md" }))
-              .attr("href", "/recipes")
-              .children("Recipes"),
-            h.a
-              .class(buttonClassName({ variant: "quiet", size: "md" }))
-              .attr("href", "/stacks")
-              .children("Stacks"),
+            h.p
+              .class("hero-stamp")
+              .children(
+                Icon(h, "lock", "size-3.5"),
+                h.span.children("Every byte stays on your device."),
+              ),
+            h.div.class("flex flex-col gap-2 sm:flex-row sm:flex-nowrap sm:items-center").children(
+              h.button
+                .class(
+                  Html.classNames(
+                    "flex h-11 w-full min-w-0 items-center gap-2 sm:flex-1 rounded-[var(--radius-field)]",
+                    "border border-hairline bg-card px-3 text-sm text-ink-3 transition-colors",
+                    "hover:border-hairline-2 hover:text-ink",
+                  ),
+                )
+                .attr("type", "button")
+                .on("click", props.onOpenSearch)
+                .children(
+                  Icon(h, "search"),
+                  h.span.class("flex-1 truncate text-left").children("Search tools and recipes"),
+                  h.kbd
+                    .class(
+                      "rounded border border-hairline bg-surface px-1.5 py-0.5 font-mono text-[11px]",
+                    )
+                    .attr("aria-hidden", "true")
+                    .children("⌘K"),
+                ),
+              h.a
+                .class(buttonClassName({ variant: "secondary" }))
+                .attr("href", "/tools")
+                .children("All tools", Icon(h, "arrow-right", "size-4")),
+              h.a
+                .class(`${buttonClassName({ variant: "quiet", size: "md" })} hidden xl:inline-flex`)
+                .attr("href", "/recipes")
+                .children("Recipes"),
+              h.a
+                .class(`${buttonClassName({ variant: "quiet", size: "md" })} hidden xl:inline-flex`)
+                .attr("href", "/stacks")
+                .children("Stacks"),
+            ),
           ),
-        ),
+        HeroRecipe(h),
       ),
     h.section.class("border-b border-hairline py-8").children(
       HomeDropLazy(h, {

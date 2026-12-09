@@ -961,21 +961,32 @@
   /* Home hero: the statement is set like an annotated page. The three modes
      get a highlighter mark and the privacy line is pressed on like a stamp. */
   .hero-statement {
-    @apply m-0 max-w-[34ch] text-[clamp(2.4rem,5.6vw,4.5rem)] font-semibold leading-[1.03] tracking-[-0.02em] text-ink;
+    @apply m-0 max-w-[34ch] text-[clamp(1.6rem,6.2vw,3.75rem)] font-semibold leading-[1.03] tracking-[-0.02em] text-ink;
     text-wrap: pretty;
   }
-  .hero-line {
+  /* The headline is four slides stacked in one grid cell and cross-faded on
+     the same 20s clock as the recipe diagram: tools 0-5s, recipe 5-10s, stack
+     10-15s, save 15-20s. The base frame shows slide one, for reduced motion. */
+  .hero-statement {
+    display: grid;
+  }
+  .hero-slide {
+    grid-area: 1 / 1;
+    opacity: 0;
+  }
+  .hero-slide:first-child {
+    opacity: 1;
+  }
+  .hero-slide {
     display: block;
-    animation: hero-line-in 460ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
-  .hero-line:nth-child(1) {
-    animation-delay: 40ms;
+  .hero-headline {
+    display: block;
+    white-space: nowrap;
   }
-  .hero-line:nth-child(2) {
-    animation-delay: 120ms;
-  }
-  .hero-line:nth-child(3) {
-    animation-delay: 200ms;
+  .hero-sub {
+    @apply mt-4 block text-base font-normal leading-relaxed tracking-normal text-ink-2;
+    text-wrap: pretty;
   }
   .hero-mark {
     @apply relative;
@@ -988,44 +999,446 @@
     );
     background-repeat: no-repeat;
     background-position: 0 100%;
-    background-size: 0% 100%;
+    background-size: 100% 100%;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
-    animation: hero-mark-in 680ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-  .hero-line:nth-child(1) .hero-mark {
-    animation-delay: 280ms;
-  }
-  .hero-line:nth-child(2) .hero-mark {
-    animation-delay: 400ms;
-  }
-  .hero-line:nth-child(3) .hero-mark {
-    animation-delay: 520ms;
   }
   .hero-stamp {
     @apply m-0 inline-flex w-fit items-center gap-2 rounded-[4px] border border-brand/35 bg-brand/5 px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-brand;
     transform: rotate(-1.2deg);
     animation: hero-stamp-in 300ms cubic-bezier(0.2, 0.7, 0.2, 1) 600ms both;
   }
+
+  /* Hero recipe diagram. The base rules are the finished frame (what
+     reduced-motion visitors see); the 20s loop is added only under
+     no-preference, further down. --on is 0 idle .. 1 done, --hot is the
+     step currently running. */
+  .hero-recipe {
+    @apply w-full shrink-0 rounded-[var(--radius-field)] border border-hairline bg-card p-4 font-mono text-[12px] text-ink-2 max-w-[520px] xl:w-[440px];
+    --on: 1;
+    --hot: 0;
+  }
+  .hero-recipe-head {
+    @apply mb-4 flex items-center justify-between gap-3 text-[11px] uppercase tracking-[0.12em] text-ink-3;
+  }
+  .hero-recipe-live {
+    @apply inline-flex items-center gap-1.5 text-brand;
+  }
+  .hero-recipe-pulse {
+    @apply inline-block size-1.5 rounded-full bg-brand;
+  }
+  .hero-recipe-flow {
+    @apply relative flex flex-col gap-3 pl-7;
+  }
+  .hero-recipe-rail {
+    @apply absolute bottom-5 left-[9px] top-5 w-px bg-hairline;
+  }
+  .hero-recipe-fill {
+    @apply absolute inset-0 bg-brand;
+    transform-origin: top;
+  }
+  .hero-recipe-dot {
+    @apply absolute -left-[3px] size-[7px] rounded-full bg-brand opacity-0;
+  }
+  .hero-chip,
+  .hero-node {
+    @apply relative flex min-h-10 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-[6px] border px-2.5 py-1.5;
+  }
+  .hero-chip {
+    @apply border-hairline-2 bg-surface text-ink;
+  }
+  .hero-chip-name {
+    @apply font-medium;
+  }
+  .hero-chip-meta {
+    @apply ml-auto text-[11px] text-ink-3;
+  }
+  .hero-chip-out {
+    border-color: color-mix(in srgb, var(--color-brand) 55%, transparent);
+    background: color-mix(in srgb, var(--color-brand) 8%, var(--color-card));
+  }
+  /* A slot holds a single-file and a stack variant in one grid cell; the loop
+     cross-fades them. The base frame shows the single file only. */
+  .hero-slot,
+  .hero-pair {
+    @apply grid;
+  }
+  .hero-slot {
+    @apply pb-2;
+  }
+  .hero-slot > *,
+  .hero-pair > * {
+    grid-area: 1 / 1;
+  }
+  .hero-slot-out {
+    opacity: calc(0.25 + 0.75 * var(--on));
+  }
+  .hero-pair {
+    @apply justify-items-end;
+  }
+  .hero-b {
+    @apply opacity-0;
+  }
+  .hero-chip-stack {
+    box-shadow:
+      0 3px 0 -1px var(--color-surface),
+      0 3px 0 0 var(--color-hairline-2),
+      0 6px 0 -2px var(--color-surface),
+      0 6px 0 0 var(--color-hairline-2);
+  }
+  .hero-chip-out.hero-chip-stack {
+    box-shadow:
+      0 3px 0 -1px var(--color-card),
+      0 3px 0 0 color-mix(in srgb, var(--color-brand) 55%, transparent),
+      0 6px 0 -2px var(--color-card),
+      0 6px 0 0 color-mix(in srgb, var(--color-brand) 55%, transparent);
+  }
+  .hero-dots-b {
+    @apply pointer-events-none absolute inset-0 opacity-0;
+  }
+  .hero-node {
+    border-color: color-mix(
+      in srgb,
+      var(--color-brand) calc(var(--on) * 35% + var(--hot) * 65%),
+      var(--color-hairline)
+    );
+    background: color-mix(in srgb, var(--color-brand) calc(var(--hot) * 12%), var(--color-card));
+    opacity: calc(0.5 + 0.5 * var(--on));
+    transform: translateX(calc(var(--hot) * 3px));
+  }
+  .hero-node-index {
+    @apply grid size-4 place-items-center rounded-full border border-hairline-2 text-[10px] text-ink-3;
+  }
+  .hero-node-label {
+    @apply font-medium text-ink;
+  }
+  .hero-node-meta {
+    @apply ml-auto text-[11px] text-brand;
+    opacity: var(--on);
+  }
+  .hero-recipe-foot {
+    @apply m-0 mt-4 border-t border-hairline pt-3 text-[11px] leading-relaxed text-ink-3;
+  }
+}
+
+@property --on {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@property --hot {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-slide {
+    animation: hero-slide 20s ease-in-out infinite;
+  }
+  .hero-slide .hero-mark {
+    animation: hero-mark-sweep 20s ease-in-out infinite;
+  }
+  .hero-slide:nth-child(2),
+  .hero-slide:nth-child(2) .hero-mark {
+    animation-delay: 5s;
+  }
+  .hero-slide:nth-child(3),
+  .hero-slide:nth-child(3) .hero-mark {
+    animation-delay: 10s;
+  }
+  .hero-slide:nth-child(4),
+  .hero-slide:nth-child(4) .hero-mark {
+    animation-delay: 15s;
+  }
+  .hero-recipe-fill {
+    animation: hero-fill 20s ease-in-out infinite;
+  }
+  .hero-recipe-dot {
+    animation: hero-dot 20s ease-in-out infinite;
+  }
+  .hero-dots-b {
+    animation: hero-show-b 20s ease-in-out infinite;
+  }
+  .hero-dots-b .hero-recipe-dot:nth-child(1) {
+    animation-delay: 0.3s;
+  }
+  .hero-dots-b .hero-recipe-dot:nth-child(2) {
+    animation-delay: 0.6s;
+  }
+  .hero-node-1 {
+    animation: hero-step-1 20s ease-in-out infinite;
+  }
+  .hero-node-2 {
+    animation: hero-step-2 20s ease-in-out infinite;
+  }
+  .hero-node-3 {
+    animation: hero-step-3 20s ease-in-out infinite;
+  }
+  .hero-slot-out {
+    animation: hero-out 20s ease-in-out infinite;
+  }
+  .hero-a {
+    animation: hero-show-a 20s ease-in-out infinite;
+  }
+  .hero-b {
+    animation: hero-show-b 20s ease-in-out infinite;
+  }
+  .hero-recipe-pulse {
+    animation: hero-pulse 2s ease-in-out infinite;
+  }
+}
+
+/* Timeline (20s). 0-50%: one file runs the recipe. 50-100%: a stack of 200
+   runs the same recipe. Within each half: travel 4-36%, steps light at 6 / 16 /
+   26%, the result lands at 38%, everything fades back at 47-49%. */
+@keyframes hero-fill {
+  0%,
+  4%,
+  48.6%,
+  54% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  36%,
+  46%,
+  86%,
+  96% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  48.5%,
+  98.5% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+  98.6%,
+  100% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-dot {
+  0%,
+  4%,
+  54%,
+  100% {
+    top: 0;
+    opacity: 0;
+  }
+  5%,
+  55% {
+    top: 0;
+    opacity: 1;
+  }
+  35%,
+  85% {
+    top: calc(100% - 7px);
+    opacity: 1;
+  }
+  37%,
+  49%,
+  87% {
+    top: calc(100% - 7px);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-step-1 {
+  0%,
+  4.5% {
+    --on: 0;
+    --hot: 0;
+  }
+  6%,
+  13% {
+    --on: 1;
+    --hot: 1;
+  }
+  15.5%,
+  47% {
+    --on: 1;
+    --hot: 0;
+  }
+  49%,
+  54.5% {
+    --on: 0;
+    --hot: 0;
+  }
+  56%,
+  63% {
+    --on: 1;
+    --hot: 1;
+  }
+  65.5%,
+  97% {
+    --on: 1;
+    --hot: 0;
+  }
+  99%,
+  100% {
+    --on: 0;
+    --hot: 0;
+  }
+}
+
+@keyframes hero-step-2 {
+  0%,
+  14.5% {
+    --on: 0;
+    --hot: 0;
+  }
+  16%,
+  23% {
+    --on: 1;
+    --hot: 1;
+  }
+  25.5%,
+  47% {
+    --on: 1;
+    --hot: 0;
+  }
+  49%,
+  64.5% {
+    --on: 0;
+    --hot: 0;
+  }
+  66%,
+  73% {
+    --on: 1;
+    --hot: 1;
+  }
+  75.5%,
+  97% {
+    --on: 1;
+    --hot: 0;
+  }
+  99%,
+  100% {
+    --on: 0;
+    --hot: 0;
+  }
+}
+
+@keyframes hero-step-3 {
+  0%,
+  24.5% {
+    --on: 0;
+    --hot: 0;
+  }
+  26%,
+  33% {
+    --on: 1;
+    --hot: 1;
+  }
+  35.5%,
+  47% {
+    --on: 1;
+    --hot: 0;
+  }
+  49%,
+  74.5% {
+    --on: 0;
+    --hot: 0;
+  }
+  76%,
+  83% {
+    --on: 1;
+    --hot: 1;
+  }
+  85.5%,
+  97% {
+    --on: 1;
+    --hot: 0;
+  }
+  99%,
+  100% {
+    --on: 0;
+    --hot: 0;
+  }
+}
+
+@keyframes hero-out {
+  0%,
+  35%,
+  49%,
+  85%,
+  99%,
+  100% {
+    --on: 0;
+  }
+  38%,
+  47%,
+  88%,
+  97% {
+    --on: 1;
+  }
+}
+
+@keyframes hero-show-a {
+  0%,
+  47%,
+  99%,
+  100% {
+    opacity: 1;
+  }
+  49%,
+  97% {
+    opacity: 0;
+  }
+}
+
+@keyframes hero-show-b {
+  0%,
+  47%,
+  99%,
+  100% {
+    opacity: 0;
+  }
+  49%,
+  97% {
+    opacity: 1;
+  }
+}
+
+@keyframes hero-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
 }
 
 /* Home hero motion: lines rise in, the highlighter sweeps, the stamp presses. */
-@keyframes hero-line-in {
-  from {
+/* Slide timeline: each slide owns a 25% window and enters just after it opens. */
+@keyframes hero-slide {
+  0% {
     opacity: 0;
-    transform: translateY(0.4em);
+    transform: translateY(0.35em);
   }
-  to {
+  3%,
+  22% {
     opacity: 1;
     transform: translateY(0);
   }
+  25%,
+  100% {
+    opacity: 0;
+    transform: translateY(-0.2em);
+  }
 }
 
-@keyframes hero-mark-in {
-  from {
+@keyframes hero-mark-sweep {
+  0%,
+  3% {
     background-size: 0% 100%;
   }
-  to {
+  9%,
+  100% {
     background-size: 100% 100%;
   }
 }
