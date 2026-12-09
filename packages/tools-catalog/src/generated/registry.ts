@@ -489,6 +489,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/loan-calculator/meta"),
     load: () => import("@liteutils/tools/loan-calculator"),
   },
+  "logarithm-calculator": {
+    meta: () => import("@liteutils/tools/logarithm-calculator/meta"),
+    load: () => import("@liteutils/tools/logarithm-calculator"),
+  },
   "lorem-ipsum": {
     meta: () => import("@liteutils/tools/lorem-ipsum/meta"),
     load: () => import("@liteutils/tools/lorem-ipsum"),

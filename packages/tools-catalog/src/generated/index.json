@@ -262,6 +262,7 @@
 ["linkedin-banner-image","LinkedIn Banner (1584×396)","Design a 1584 by 396 LinkedIn profile banner with a headline that fits the wide crop.","social","","j","share","social-image-maker","","","f:image,svg:one>f:image:one","Generate image",0],
 ["linkedin-post-image","LinkedIn Post (1200×627)","Make a 1200 by 627 LinkedIn share image with a short headline and a colour background.","social","","j","share","social-image-maker","","","f:image,svg:one>f:image:one","Generate image",0],
 ["loan-calculator","Loan Calculator","See the monthly payment, total interest, payoff time and amortization for a fixed-rate loan.","business","","","banknote","","utilities","","","","","",1],
+["logarithm-calculator","Logarithm Calculator","Find log base 10, the natural log, log base 2 or a custom base, with the matching exponential check.","utilities","","","calculator"],
 ["lorem-ipsum","Lorem Ipsum","Generate classic Lorem Ipsum paragraphs with a chosen sentence count, ready to paste into a layout.","text"],
 ["macos-window-frame","macOS Window Frame","Wrap a screenshot in a macOS title bar with traffic-light controls and rounded window corners.","images","","w","","screenshot-studio","","","f:image,svg:one>f:image:one"],
 ["macro-calculator","Macro Calculator","Turn calories and a protein, carb and fat percentage split into daily grams and calories per macro.","health","","","","","utilities"],
