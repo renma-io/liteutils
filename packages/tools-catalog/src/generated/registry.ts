@@ -81,6 +81,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/border-radius/meta"),
     load: () => import("@liteutils/tools/border-radius"),
   },
+  "break-even-calculator": {
+    meta: () => import("@liteutils/tools/break-even-calculator/meta"),
+    load: () => import("@liteutils/tools/break-even-calculator"),
+  },
   "brine-calculator": {
     meta: () => import("@liteutils/tools/brine-calculator/meta"),
     load: () => import("@liteutils/tools/brine-calculator"),
