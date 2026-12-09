@@ -183,9 +183,9 @@ A purely additive field with a safe default does not need a version bump.
 
 ### 2.4 Test the preset
 
-Every preset is covered by `runPresetDefaults`, which decodes the field
-defaults, then preset defaults, then locked values. It throws if a preset does
-not decode or if `compute` returns an error notice.
+Every preset is exercised by `runPresetDefaults` in the tests. It decodes the
+field defaults, then preset defaults, then locked values, and throws if a
+preset does not decode or if `compute` returns an error notice.
 
 ```ts
 import { describe, expect, it } from "vitest"
@@ -702,8 +702,10 @@ The generator validates:
 - every implementation folder has both `meta.ts` and `index.ts`, and `id`
   equals the folder name;
 - `kind`, `icon`, category, field types and preset defaults decode;
-- every slug and name is unique; descriptions are 20–120 characters; keywords
-  are at least 3 and contain no `|`; FAQ is non-empty; how-to is 2–5 steps;
+- every preset slug and name is unique among presets; recipe slugs are unique
+  across tools and recipes, and recipe names are unique among recipes;
+- descriptions are 20–120 characters; keywords are at least 3 and contain no
+  vertical bar; FAQ is non-empty; how-to is 2–5 steps when present;
 - `accepts` and `produces` are valid for jobs; workspaces with `produces` also
   have `accepts`;
 - every preset, recipe step and `ask` field exists; every built-in recipe
