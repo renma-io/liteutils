@@ -145,6 +145,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/color-tools/meta"),
     load: () => import("@liteutils/tools/color-tools"),
   },
+  "commission-calculator": {
+    meta: () => import("@liteutils/tools/commission-calculator/meta"),
+    load: () => import("@liteutils/tools/commission-calculator"),
+  },
   "compound-interest": {
     meta: () => import("@liteutils/tools/compound-interest/meta"),
     load: () => import("@liteutils/tools/compound-interest"),
