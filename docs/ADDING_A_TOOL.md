@@ -664,7 +664,7 @@ Recipe rules enforced by the generator:
 - A recipe page gets the first step's icon, accepts and chain ports
   automatically. There is no route or page component to write.
 
-Tests live in `packages/recipes/test/recipes.test.ts`. That test currently
+Tests live in `packages/recipes/test/builtins.test.ts`. That test currently
 asserts the exact recipe count and the step list of several recipes; update it
 when you add a recipe, and run:
 
