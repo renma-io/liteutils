@@ -761,6 +761,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/social-image-maker/meta"),
     load: () => import("@liteutils/tools/social-image-maker"),
   },
+  "social-image-resizer": {
+    meta: () => import("@liteutils/tools/social-image-resizer/meta"),
+    load: () => import("@liteutils/tools/social-image-resizer"),
+  },
   "social-text": {
     meta: () => import("@liteutils/tools/social-text/meta"),
     load: () => import("@liteutils/tools/social-text"),

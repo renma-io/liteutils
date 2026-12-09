@@ -23,6 +23,19 @@ const sampleJob = async (page: Page): Promise<void> => {
   await expect(page.getByTestId("job-file")).toHaveCount(1)
 }
 
+test("Social Image Resizer makes a platform-sized image", async ({ page }) => {
+  await page.goto("/tools/social-image-resizer")
+  await sampleJob(page)
+  await runJob(page)
+  const result = page.getByTestId("job-result")
+  await expect(result).toContainText("sample-1080x1080.png")
+  await expect(result).toContainText("Instagram square")
+  await page.getByRole("combobox", { name: "Platform size" }).selectOption("x-post")
+  await runJob(page)
+  await expect(page.getByTestId("job-result")).toContainText("sample-1600x900.png")
+  await expect(page.getByTestId("job-result")).toContainText("1600 × 900")
+})
+
 test("Profile Picture Maker turns the sample into a circular avatar", async ({ page }) => {
   await page.goto("/tools/profile-picture-maker")
   await sampleJob(page)
