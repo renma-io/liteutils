@@ -30,6 +30,8 @@ Full layout spec: `docs/plan/UI_SPEC.md`.
 - The privacy proof moves to one `/privacy` page linked from the status line.
   The local-only enforcement is unchanged. **Update (Phase 8.2):** the policy
   is `connect-src 'self'` (same-origin assets only) so the PDF-security wasm
-  can load; every third-party origin is still blocked.
+  can load; every third-party origin is still blocked. The shipped policy is
+  recorded in
+  [`../ARCHITECTURE.md` §10](../ARCHITECTURE.md#10-local-only-and-the-csp).
 - The marketing hero leaves tool pages. The home page leads with search,
   universal drop, recents and favorites.

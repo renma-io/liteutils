@@ -33,7 +33,9 @@ and crash isolation for the host.
 - The CSP already allows `worker-src 'self' blob:`. Keep `connect-src 'none'`.
   **Update (Phase 8.2):** the PDF-security tool needs its wasm asset, so the
   shipped policy is `connect-src 'self'` (same-origin only) plus
-  `'wasm-unsafe-eval'` in `script-src`. Third-party origins stay blocked.
+  `'wasm-unsafe-eval'` in `script-src`. Third-party origins stay blocked. The
+  shipped policy and its audit are recorded in
+  [`../ARCHITECTURE.md` §10](../ARCHITECTURE.md#10-local-only-and-the-csp).
 - The host runs as a small pool (up to `min(4, hardwareConcurrency − 1)`
   slots, at least one) so stacks can process several files at once (ADR 0011).
   One slot is kept for the tool page.
