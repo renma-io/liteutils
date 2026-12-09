@@ -805,6 +805,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/remove-metadata/meta"),
     load: () => import("@liteutils/tools/remove-metadata"),
   },
+  "revenue-calculator": {
+    meta: () => import("@liteutils/tools/revenue-calculator/meta"),
+    load: () => import("@liteutils/tools/revenue-calculator"),
+  },
   "roi-calculator": {
     meta: () => import("@liteutils/tools/roi-calculator/meta"),
     load: () => import("@liteutils/tools/roi-calculator"),

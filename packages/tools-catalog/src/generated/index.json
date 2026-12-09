@@ -436,6 +436,7 @@
 ["repeated-phrase-finder","Repeated Phrase Finder","Find repeated runs of two to eight words and see where each phrase first appears in the text.","text","","","list","text-repeats","","","t:text,markdown>t:text"],
 ["resolution-calculator","Resolution Calculator","Find the effective DPI of an image from its pixel dimensions and the size it will be printed at.","utilities","","","ruler","dpi-calculator"],
 ["responsive-font-calculator","Responsive Font Calculator","Work out a responsive type size from a design range and copy a ready font-size declaration.","design","","","type","clamp-generator","","","n>t:css"],
+["revenue-calculator","Revenue Calculator","Find gross and net revenue from units sold, price per unit and refunds.","business","","","banknote"],
 ["reverse-audio","Reverse Audio","Play the whole recording backwards, sample for sample, and keep the original length.","media","","j","","audio-tools","","","f:video,audio:one>f:audio:one","Process audio"],
 ["reverse-lines","Reverse Lines","Flip the order of lines so the last line becomes first, keeping every line and its text.","text","","","list","line-tools","","","t:text,markdown>t:text"],
 ["roas-calculator","ROAS Calculator","Compare ad revenue with ad spend to find return on ad spend and net return.","business","","","trending-up","ad-metrics"],
