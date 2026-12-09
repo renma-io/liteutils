@@ -153,6 +153,7 @@
 ["fraction-calculator","Fraction Calculator","Add, subtract, multiply or divide fractions, mixed numbers and decimals with exact rational results.","utilities","","","calculator"],
 ["freelance-rate-calculator","Freelance Rate Calculator","Turn a target income, business costs and billable hours into an hourly, daily and weekly freelance rate.","utilities","","","banknote"],
 ["frequency-sweep","Frequency Sweep","Sweep a sine wave from one frequency to another, linearly or exponentially, for speaker and room tests.","media","","j","","tone-generator","","","f:any:one>f:audio:one","Generate audio",0],
+["fuel-cost-calculator","Fuel Cost Calculator","Turn distance, fuel economy and the pump price into the fuel used and the cost of a one-way or round trip.","utilities","","","droplet"],
 ["fuel-economy-converter","Fuel Economy Converter","Convert US mpg, UK mpg, L/100 km and km/L, and estimate the fuel and cost for a trip.","utilities"],
 ["gamma-correction","Gamma Correction","Lift or deepen the midtones of an image with a precise gamma curve.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["gif-frames","GIF Frame Extractor","Split an animated GIF, or a short video, into numbered PNG frames in one ZIP.","media","","j","","","","","f:video,audio:one>f:zip:one","Extract frames"],
