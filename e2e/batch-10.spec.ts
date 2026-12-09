@@ -17,6 +17,25 @@ const runJob = async (page: Page): Promise<void> => {
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
 }
 
+test("Keyboard Inspector captures key names, codes and modifiers", async ({ page }) => {
+  await page.goto("/tools/keyboard-tester")
+  await page.waitForLoadState("networkidle")
+  await expect(page.getByTestId("workspace-keyboard-tester")).toBeVisible()
+  await page.keyboard.press("a")
+  await expect(page.getByTestId("workspace-key")).toHaveText("a")
+  await expect(page.getByTestId("workspace-code")).toHaveText("code: KeyA")
+  await page.keyboard.press("Control")
+  await expect(page.getByTestId("workspace-key")).toHaveText("Control")
+  await expect(page.getByTestId("workspace-modifiers")).toContainText("Ctrl")
+  await page.keyboard.press("ArrowRight")
+  await expect(page.getByTestId("workspace-key")).toHaveText("ArrowRight")
+  await expect(page.getByTestId("workspace-code")).toHaveText("code: ArrowRight")
+  await expect(page.getByTestId("workspace-key-history")).toBeVisible()
+  await page.getByTestId("workspace-action-clear").click()
+  await expect(page.getByTestId("workspace-key")).toHaveText("Press a key")
+  await expect(page.getByTestId("workspace-count")).toHaveText("0 captured")
+})
+
 test("JWT Generator signs locally without leaking the key or the token", async ({ page }) => {
   const staticPage = await page.request.get("/tools/jwt-generator")
   expect(await staticPage.text()).not.toContain("eyJhbGciOi")

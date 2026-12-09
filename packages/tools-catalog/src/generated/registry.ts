@@ -425,6 +425,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/key-generator/meta"),
     load: () => import("@liteutils/tools/key-generator"),
   },
+  "keyboard-tester": {
+    meta: () => import("@liteutils/tools/keyboard-tester/meta"),
+    load: () => import("@liteutils/tools/keyboard-tester"),
+  },
   "line-tools": {
     meta: () => import("@liteutils/tools/line-tools/meta"),
     load: () => import("@liteutils/tools/line-tools"),

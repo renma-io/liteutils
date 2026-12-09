@@ -238,6 +238,7 @@
 ["jwt-generator","JWT Generator / Signer","Sign a JSON payload as an HS256, HS384 or HS512 JWT with a key that never leaves this tab.","developer","","","key","","security","","-"],
 ["jwt-inspect","Token Inspector","Inspect JWT time claims, expiry and HMAC signature status in one structured receipt before using a token.","security","","","","jwt-decoder","","","t:text,json,csv>t:text"],
 ["key-pair-generator","Key Pair Generator","Generate an ECDSA, RSA or Ed25519 key pair in this tab and get PEM or OpenSSH text.","developer","","j","key","key-generator","security","","-","Generate",0],
+["keyboard-tester","Keyboard Inspector","Press any key to see its name, code and modifier state, with the last eight events in a local log.","developer","","w","","","","","-"],
 ["laptop-mockup","Laptop Mockup","Show a screenshot on a laptop screen with a dark bezel, a camera dot and a base below the display.","images","","w","","screenshot-studio","","","f:image,svg:one>f:image:one"],
 ["length-converter","Length Converter","Convert metres, feet, miles and other length units, with a table for the whole category.","utilities","","","ruler","unit-converter"],
 ["line-break-formatter","Line Break Formatter","Reflow a caption into short lines at the width you choose, ready for a post or a bio.","social","","","type","social-text","","","t:text>t:text"],

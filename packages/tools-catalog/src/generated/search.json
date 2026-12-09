@@ -238,6 +238,7 @@
 ["jwt-generator","jwt generator|jwt signer|hs256 token|json web token|sign jwt online"],
 ["jwt-inspect","token inspector|jwt expiry|jwt claims|token check|hmac verify"],
 ["key-pair-generator","key pair generator|generate public private key|ecdsa key|ed25519 key|browser keygen"],
+["keyboard-tester","keyboard tester|key code check|key inspector|event.code|keyboard keys"],
 ["laptop-mockup","laptop mockup|laptop frame|screen mockup|device mockup"],
 ["length-converter","length converter|metres to feet|miles to km|distance converter"],
 ["line-break-formatter","line break formatter|caption line breaks|reflow caption|wrap social post"],
