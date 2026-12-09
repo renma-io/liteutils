@@ -293,6 +293,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/fraction-calculator/meta"),
     load: () => import("@liteutils/tools/fraction-calculator"),
   },
+  "freelance-rate-calculator": {
+    meta: () => import("@liteutils/tools/freelance-rate-calculator/meta"),
+    load: () => import("@liteutils/tools/freelance-rate-calculator"),
+  },
   "fuel-economy-converter": {
     meta: () => import("@liteutils/tools/fuel-economy-converter/meta"),
     load: () => import("@liteutils/tools/fuel-economy-converter"),
