@@ -41,6 +41,12 @@ const valuesFor = (slug: string, overrides: Partial<PdfPasswordValues> = {}): Pd
 const run = (slug: string, file: File, overrides: Partial<PdfPasswordValues> = {}) =>
   runPdfPasswordJob({ files: [file], values: valuesFor(slug, overrides) }, context(), nodePdfEngine)
 
+const runMany = (
+  slug: string,
+  files: ReadonlyArray<File>,
+  overrides: Partial<PdfPasswordValues> = {},
+) => runPdfPasswordJob({ files, values: valuesFor(slug, overrides) }, context(), nodePdfEngine)
+
 const pdfText = async (bytes: Uint8Array, password?: string): Promise<string> => {
   const task = getDocument({
     data: Uint8Array.from(bytes),
@@ -74,6 +80,12 @@ const noticeOf = (result: Awaited<ReturnType<typeof run>>) => {
   return block
 }
 
+const fileBlocksOf = (result: Awaited<ReturnType<typeof run>>) =>
+  result.blocks.filter((block) => block.kind === "file")
+
+const noticesOf = (result: Awaited<ReturnType<typeof run>>) =>
+  result.blocks.filter((block) => block.kind === "notice")
+
 const bytesOf = async (block: ReturnType<typeof fileBlockOf>): Promise<Uint8Array> =>
   new Uint8Array(await block.data.arrayBuffer())
 
@@ -89,6 +101,20 @@ const protectedFile = async (values: Partial<PdfPasswordValues> = {}): Promise<F
   return new File([(await bytesOf(block)).slice().buffer], block.name, {
     type: "application/pdf",
   })
+}
+
+const namedProtected = async (
+  name: string,
+  values: Partial<PdfPasswordValues> = {},
+): Promise<File> => {
+  const file = await protectedFile(values)
+  const bytes = await catalogue(file)
+  return new File([bytes.slice().buffer], name, { type: "application/pdf" })
+}
+
+const plainFile = async (name: string, text = "Plain statement"): Promise<File> => {
+  const file = await makePdf(name, 1, text)
+  return new File([await file.arrayBuffer()], name, { type: "application/pdf" })
 }
 
 const inspect = async (bytes: Uint8Array, password: string) => {
@@ -109,10 +135,11 @@ describe("pdf-password meta", () => {
       tokens: ["pdf"],
       mimes: ["application/pdf"],
       extensions: [".pdf"],
-      multiple: false,
+      multiple: true,
       min: 1,
+      max: 50,
     })
-    expect(meta.produces).toEqual({ type: "files", tokens: ["pdf"], arity: "one" })
+    expect(meta.produces).toEqual({ type: "files", tokens: ["pdf"], arity: "many" })
 
     const expected = [
       ["pdf-protect", "Protect PDF", "protect"],
@@ -423,6 +450,159 @@ describe("pdf-password results", () => {
     expect(notice.title).toContain("signatures")
     expect(JSON.stringify(result.primaryText)).not.toContain("user-password")
     expect(JSON.stringify(result.primaryText)).not.toContain("owner-password")
+  })
+})
+
+describe("pdf-password multi-file results", () => {
+  it("unlocks several PDFs with one password and keeps output names unique", async () => {
+    const first = await namedProtected("jan-statement.pdf")
+    const duplicate = new File([await first.arrayBuffer()], first.name, {
+      type: "application/pdf",
+    })
+    const result = await runMany("pdf-unlock", [first, duplicate], {
+      password: "user-password",
+      confirmPassword: "user-password",
+    })
+    const files = fileBlocksOf(result)
+    expect(files).toHaveLength(2)
+    expect(files.map((block) => block.name)).toEqual([
+      "jan-statement-unlocked.pdf",
+      "jan-statement-unlocked-2.pdf",
+    ])
+    for (const block of files) {
+      const bytes = await bytesOf(block)
+      expect(await pdfText(bytes)).toContain("Quartermaster ledger")
+      expect(await inspect(bytes, "")).toMatchObject({ encrypted: false })
+    }
+    expect(result.primaryText).toContain("Unlocked 2 of 2 PDFs")
+    expect(result.primaryText).not.toContain("user-password")
+  })
+
+  it("keeps going when one file has a different password", async () => {
+    const good = await namedProtected("jan-statement.pdf")
+    const other = await namedProtected("feb-statement.pdf", {
+      userPassword: "other-password",
+      ownerPassword: "other-owner",
+    })
+    const result = await runMany("pdf-unlock", [good, other], {
+      password: "user-password",
+      confirmPassword: "user-password",
+    })
+    const files = fileBlocksOf(result)
+    expect(files).toHaveLength(1)
+    expect(files[0]?.name).toBe("jan-statement-unlocked.pdf")
+    expect(result.primaryText).toContain("Unlocked 1 of 2 PDFs")
+    expect(result.primaryText).toContain("feb-statement.pdf")
+    expect(result.primaryText).toContain("did not open")
+    expect(result.primaryText).not.toContain("user-password")
+    expect(noticesOf(result).some((block) => block.title.includes("skipped"))).toBe(true)
+  })
+
+  it("reports when no file can be unlocked", async () => {
+    const first = await namedProtected("jan-statement.pdf")
+    const second = await namedProtected("feb-statement.pdf", {
+      userPassword: "other-password",
+      ownerPassword: "other-owner",
+    })
+    const result = await runMany("pdf-unlock", [first, second], {
+      password: "wrong-password",
+      confirmPassword: "wrong-password",
+    })
+    expect(fileBlocksOf(result)).toHaveLength(0)
+    const notice = noticeOf(result)
+    expect(notice.tone).toBe("error")
+    expect(notice.title).toContain("Nothing was unlocked")
+    expect(notice.body).toContain("jan-statement.pdf")
+    expect(notice.body).toContain("feb-statement.pdf")
+    expect(result.primaryText).not.toContain("wrong-password")
+  })
+
+  it("skips files that are already unlocked and still finishes the rest", async () => {
+    const locked = await namedProtected("locked.pdf")
+    const plain = await plainFile("plain.pdf")
+    const result = await runMany("pdf-unlock", [locked, plain], {
+      password: "user-password",
+      confirmPassword: "user-password",
+    })
+    expect(fileBlocksOf(result)).toHaveLength(1)
+    expect(result.primaryText).toContain("Unlocked 1 of 2 PDFs")
+    expect(result.primaryText).toContain("plain.pdf")
+    expect(result.primaryText).toContain("not encrypted")
+  })
+
+  it("honours a custom output name for one file and ignores it for many", async () => {
+    const first = await namedProtected("jan.pdf")
+    const single = await run("pdf-unlock", first, {
+      password: "user-password",
+      confirmPassword: "user-password",
+      outputName: "statement",
+    })
+    expect(fileBlockOf(single).name).toBe("statement.pdf")
+
+    const second = await namedProtected("feb.pdf")
+    const many = await runMany("pdf-unlock", [first, second], {
+      password: "user-password",
+      confirmPassword: "user-password",
+      outputName: "statement",
+    })
+    expect(fileBlocksOf(many).map((block) => block.name)).toEqual([
+      "jan-unlocked.pdf",
+      "feb-unlocked.pdf",
+    ])
+  })
+
+  it("protects every PDF with the same passwords", async () => {
+    const result = await runMany(
+      "pdf-protect",
+      [await plainFile("a.pdf"), await plainFile("b.pdf")],
+      { userPassword: "user-password", ownerPassword: "owner-password" },
+    )
+    const files = fileBlocksOf(result)
+    expect(files).toHaveLength(2)
+    for (const block of files) {
+      const bytes = await bytesOf(block)
+      expect(await pdfText(bytes, "user-password")).toContain("Plain statement")
+      expect(await inspect(bytes, "user-password")).toMatchObject({
+        encrypted: true,
+        revision: 6,
+      })
+    }
+    expect(result.primaryText).toContain("Protected 2 of 2 PDFs")
+    expect(result.primaryText).not.toContain("user-password")
+    expect(result.primaryText).not.toContain("owner-password")
+  })
+
+  it("refuses a multi-file run above the file limit", async () => {
+    const files = Array.from(
+      { length: 51 },
+      (_, index) =>
+        new File([new Uint8Array([0x25, 0x50, 0x44, 0x46])], `file-${index}.pdf`, {
+          type: "application/pdf",
+        }),
+    )
+    const result = await runMany("pdf-unlock", files, {
+      password: "user-password",
+      confirmPassword: "user-password",
+    })
+    expect(fileBlocksOf(result)).toHaveLength(0)
+    const notice = noticeOf(result)
+    expect(notice.title).toContain("too large")
+    expect(notice.body).toContain("at most 50")
+  })
+
+  it("cancels a multi-file run", async () => {
+    const controller = new AbortController()
+    controller.abort()
+    await expect(
+      runPdfPasswordJob(
+        {
+          files: [await plainFile("a.pdf"), await plainFile("b.pdf")],
+          values: valuesFor("pdf-protect"),
+        },
+        { signal: controller.signal, progress: () => undefined },
+        nodePdfEngine,
+      ),
+    ).rejects.toMatchObject({ name: "AbortError" })
   })
 })
 

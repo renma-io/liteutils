@@ -14,7 +14,7 @@ const downloadBytes = async (download: Download): Promise<Buffer> => {
   return Buffer.concat(chunks)
 }
 
-const dropBytes = async (page: Page, name: string, bytes: Buffer): Promise<void> => {
+const dropBytes = async (page: Page, name: string, bytes: Buffer, expected = 1): Promise<void> => {
   await page.locator('[data-testid="tool-workspace"]').evaluate(
     (target, payload) => {
       const binary = atob(payload.base64)
@@ -27,7 +27,28 @@ const dropBytes = async (page: Page, name: string, bytes: Buffer): Promise<void>
     },
     { name, base64: bytes.toString("base64") },
   )
-  await expect(page.getByTestId("job-file")).toHaveCount(1)
+  await expect(page.getByTestId("job-file")).toHaveCount(expected)
+}
+
+const dropManyOn = async (
+  page: Page,
+  testId: string,
+  files: ReadonlyArray<{ readonly name: string; readonly bytes: Buffer }>,
+): Promise<void> => {
+  await page.locator(`[data-testid="${testId}"]`).evaluate(
+    (target, payload) => {
+      const transfer = new DataTransfer()
+      for (const file of payload) {
+        const binary = atob(file.base64)
+        const data = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+        transfer.items.add(new File([data], file.name, { type: "application/pdf" }))
+      }
+      target.dispatchEvent(
+        new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }),
+      )
+    },
+    files.map((file) => ({ name: file.name, base64: file.bytes.toString("base64") })),
+  )
 }
 
 const field = (page: Page, path: string) => page.locator(`[data-field-path="${path}"] input`)
@@ -151,24 +172,56 @@ test("pdf protect runs under the wasm CSP, keeps the password out of URL and sto
   await expect(page.getByTestId("job-result")).toContainText("Check the user password")
 })
 
-test("pdf-password opts out of recipes and multi-file stacks", async ({ page }) => {
-  test.setTimeout(180_000)
+test("pdf-password keeps secrets out of recipes and stacks while unlocking several files", async ({
+  page,
+}) => {
+  test.setTimeout(240_000)
   const protectedBytes = await protectSample(page)
-  await page.goto("/tools/pdf-protect")
+
+  await page.goto("/tools/pdf-unlock")
   await expect(page.getByTestId("chain-save-recipe")).toHaveCount(0)
-  await page.getByTestId("job-sample").click()
-  await page.locator('[data-testid="tool-workspace"]').evaluate((target, payload) => {
-    const binary = atob(payload)
-    const data = Uint8Array.from(binary, (character) => character.charCodeAt(0))
-    const transfer = new DataTransfer()
-    transfer.items.add(new File([data], "second.pdf", { type: "application/pdf" }))
-    target.dispatchEvent(
-      new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }),
-    )
-  }, protectedBytes.toString("base64"))
-  await expect(page.getByTestId("job-file")).toHaveCount(2)
+  // A chain:false job cannot stack, so the background-stack menu is hidden.
+  await expect(page.getByTestId("job-run-menu")).toHaveCount(0)
+
+  await dropBytes(page, "jan-statement.pdf", protectedBytes)
+  await dropBytes(page, "feb-statement.pdf", protectedBytes, 2)
+  await field(page, "password").fill(samplePassword)
+  await expect(field(page, "password")).toHaveValue(samplePassword)
+  await field(page, "confirmPassword").fill(samplePassword)
+  await expect(field(page, "password")).toHaveValue(samplePassword)
+  await expect(field(page, "confirmPassword")).toHaveValue(samplePassword)
   await page.getByTestId("job-header-run").click()
-  await expect(page.getByTestId("job-notice")).toContainText("handles one file at a time")
+
+  await expect(page.getByTestId("job-result")).toContainText("Unlocked 2 of 2 PDFs", {
+    timeout: 120_000,
+  })
+  await expect(page.getByTestId("job-download-zip")).toBeVisible()
+  await expect(page.getByTestId("job-result")).not.toContainText(samplePassword)
+  await expect(page).toHaveURL(/\/tools\/pdf-unlock$/)
+
+  const { bytes } = await downloadFirstFile(page)
+  expect(await pdfText(bytes)).toContain("Liteutils sample invoice")
+})
+
+test("home drop opens a non-chainable tool with every file staged", async ({ page }) => {
+  test.setTimeout(240_000)
+  const protectedBytes = await protectSample(page)
+
+  await page.goto("/")
+  await dropManyOn(page, "home-drop", [
+    { name: "jan-statement.pdf", bytes: protectedBytes },
+    { name: "feb-statement.pdf", bytes: protectedBytes },
+  ])
+  // Protect and Unlock share the same chain:false implementation. Either
+  // suggestion must open its tool page instead of creating a stack.
+  const suggestion = page
+    .locator('[data-home-suggestion="pdf-protect"], [data-home-suggestion="pdf-unlock"]')
+    .first()
+  await expect(suggestion).toBeVisible()
+  await suggestion.click()
+
+  await expect(page).toHaveURL(/\/tools\/(pdf-protect|pdf-unlock)$/)
+  await expect(page.getByTestId("job-file")).toHaveCount(2)
 })
 
 test("pdf unlock removes encryption when the user or owner password is supplied", async ({

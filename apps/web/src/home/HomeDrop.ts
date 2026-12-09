@@ -162,7 +162,7 @@ const suggestionsView = <Msg>(
           .children(
             model.creating
               ? "Starting the stack…"
-              : "Choosing a tool runs it as a background stack; the tray keeps the progress.",
+              : "Choosing a tool opens it with these files; chainable tools continue as a background stack.",
           )
       : null,
   )
@@ -243,7 +243,9 @@ const HomeDropView = Html.component({
         const tool = getTool(message.slug)
         const count = $.model.staged.length
         if (tool === undefined) return $.model
-        if (count <= 1) return $.emit(Events.Chosen({ slug: message.slug }))
+        // A non-chainable tool cannot become a stack. Open its page with the
+        // files staged instead; a native multi-file job handles them there.
+        if (count <= 1 || tool.io === null) return $.emit(Events.Chosen({ slug: message.slug }))
         return $.set({ ...$.model, creating: true, notice: null }).run(
           CreateStack.make({
             name: stackNameFor(tool.name, count),

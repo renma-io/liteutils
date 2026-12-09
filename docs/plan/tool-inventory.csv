@@ -300,7 +300,7 @@ pdf-annotate,PDF Annotator,pdf,,bb,workspace,pdf-annotate,,,,,new
 pdf-attachments,PDF Attachment Extractor,pdf,,bb+jk,job,pdf-attachments,"{ tab: ""attachments"" }",pdf,,,new
 pdf-bates,Bates Numbering,pdf,,bb+jk,job,pdf-stamp,"{ mode: ""bates"" }",pdf,,,new
 pdf-booklet,PDF Booklet Maker,pdf,,bb+jk,job,pdf-layout,"{ mode: ""booklet"" }",pdf,,,new
-pdf-change-password,Change PDF Password,pdf,security,bb+jk,job,pdf-password,"{ mode: ""change"" }",pdf,,,exists
+pdf-change-password,Change PDF Password,pdf,security,bb+jk,job,pdf-password,"{ mode: ""change"" }",pdf,yes,,exists
 pdf-color-space,PDF Color Space Inspector,pdf,,bb+jk,job,pdf-structure,"{ tab: ""images"" }",pdf,,,new
 pdf-compare,Compare PDFs,pdf,,bb+jk,job,pdf-compare,,pdf,yes,pdf-compare,exists
 pdf-compress,Compress PDF,pdf,,bb+jk,job,pdf-compress,,pdf,,pdf-compress,exists
@@ -325,12 +325,12 @@ pdf-page-counter,PDF Page Counter,pdf,,bb+jk,job,pdf-structure,"{ tab: ""overvie
 pdf-page-dimensions,PDF Page Size & Orientation,pdf,,bb+jk,job,pdf-structure,"{ tab: ""pages"" }",pdf,,,new
 pdf-page-numbers,Add Page Numbers,pdf,,bb+jk,job,pdf-page-numbers,,pdf,,pdf-page-numbers,exists
 pdf-presentation,PDF Presentation Mode,pdf,,bb+jk,job,pdf-present,,pdf,,,new
-pdf-protect,Protect PDF,pdf,security,bb+jk,job,pdf-password,"{ mode: ""protect"" }",pdf,,,exists
+pdf-protect,Protect PDF,pdf,security,bb+jk,job,pdf-password,"{ mode: ""protect"" }",pdf,yes,,exists
 pdf-redact,Redact PDF (secure),pdf,security,bb+jk,workspace,pdf-redact,,pdf,,pdf-redact,exists
 pdf-remove-metadata,Remove PDF Metadata,pdf,security,bb+jk,job,pdf-inspector,"{ view: ""strip"" }",pdf,,,new
 pdf-reorder,Reorder Pages,pdf,,bb,workspace,pdf-reorder,,,,,new
 pdf-resize,Resize PDF Pages,pdf,,bb+jk,job,pdf-layout,"{ mode: ""resize"" }",pdf,,,new
-pdf-restrict,Restrict PDF Permissions,pdf,security,bb+jk,job,pdf-password,"{ mode: ""restrict"" }",pdf,,,exists
+pdf-restrict,Restrict PDF Permissions,pdf,security,bb+jk,job,pdf-password,"{ mode: ""restrict"" }",pdf,yes,,exists
 pdf-reverse,Reverse Pages,pdf,,bb,job,pdf-reverse,,,,,new
 pdf-rotate,Rotate Pages,pdf,,bb,job,pdf-rotate,,,,,new
 pdf-screenshot,PDF Screenshot,pdf,,bb+jk,job,pdf-viewer,{ capture: !0 },pdf,,,new
@@ -345,7 +345,7 @@ pdf-to-jpg,PDF to JPG,pdf,,bb+jk,job,pdf-to-images,"{ format: ""image/jpeg"" }",
 pdf-to-png,PDF to PNG,pdf,,bb+jk,job,pdf-to-images,"{ format: ""image/png"" }",pdf,,,new
 pdf-to-text,PDF to Text,pdf,text,bb+jk,job,pdf-to-text,,pdf,,,new
 pdf-to-webp,PDF to WebP,pdf,,bb+jk,job,pdf-to-images,"{ format: ""image/webp"" }",pdf,,,new
-pdf-unlock,Unlock PDF,pdf,security,bb+jk,job,pdf-password,"{ mode: ""unlock"" }",pdf,,,exists
+pdf-unlock,Unlock PDF,pdf,security,bb+jk,job,pdf-password,"{ mode: ""unlock"" }",pdf,yes,,exists
 pdf-version,PDF Version Checker,pdf,,bb+jk,job,pdf-structure,"{ tab: ""overview"" }",pdf,,,new
 pdf-viewer,PDF Viewer,pdf,,bb+jk,job,pdf-viewer,,pdf,,,new
 pdf-watermark,Add Watermark,pdf,,bb+jk,job,pdf-watermark,,pdf,,pdf-watermark,exists

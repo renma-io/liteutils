@@ -10812,11 +10812,12 @@ inventory presets are exact:
 - **Secrets:** password fields are `secret: true`: the UI renders
   `type="password"`, and share links omit them even when "Include text values"
   is on. The four presets set `chain: false`, so they do not appear in the
-  recipe editor or chain bar and cannot be stacked; the JobHost refuses a
-  multi-file run with "This tool handles one file at a time." Passwords are
-  never put in URL state, logs, receipts, Desk metadata, localStorage or
-  IndexedDB by these paths. The generated catalog contains field definitions
-  only, with empty defaults.
+  recipe editor or chain bar and cannot be stacked. At this phase the JobHost
+  refused a multi-file run with "This tool handles one file at a time"; the
+  later multi-file phase runs several files inside one job while keeping
+  `chain: false`, without a stack. Passwords are never put in URL state, logs,
+  receipts, Desk metadata, localStorage or IndexedDB by these paths. The
+  generated catalog contains field definitions only, with empty defaults.
 - **Outputs:** automatic suffixes `-protected`, `-unlocked`, `-changed`,
   `-restricted`; a custom output name is honoured. The first block is the
   output file, followed by encryption/permission stats and the mode's warning
@@ -13190,3 +13191,34 @@ Each commit was applied after re-reading `HEAD`, `git log` and `git status`,
 staged only its own files by explicit path, and was not amended, rebased or
 reset. No other-session commits arrived during this pass; `HEAD` stayed at
 `5a9dd4c` until the preset commit. The final `git status --short` was empty.
+
+## Phase 8.3: Multi-file PDF password runs
+
+- **Date:** 2026-12-09. **Starting point:** `6eefb26` (587 pages · 565 tools ·
+  273 implementations · 0 legacy · 22 recipes).
+- **Change:** `pdf-password` now accepts several PDFs in one run. One password
+  set applies to every file; outputs use the automatic `-protected` /
+  `-unlocked` / `-changed` / `-restricted` suffix and a unique suffix when
+  names collide. A failed or already-unlocked file is listed and the rest
+  continue. The job still sets `chain: false`: no recipe, share link or stack
+  stores a password. A multi-file run is a loop inside the same worker, not a
+  stack.
+- **Guard:** at most 50 files and 200 MiB of input per multi-file run.
+  Single-file behaviour is unchanged, including the custom output name.
+- **UI:** `JobHost` hides the background-stack menu for `chain: false` jobs.
+  The home drop opens a non-chainable tool with every staged file instead of
+  creating a stack that the planner would refuse.
+- **Copy:** all four presets now describe one or more PDFs; the FAQ explains
+  that a multi-file run shares one password set. Unlock adds the batch
+  keywords and the reminder that unlocked copies are no longer protected at
+  rest.
+- **Tests:** `packages/tools/src/pdf-password/pdf-password.test.ts` covers
+  two-file unlock, partial failure, all-failure, already-unlocked skip,
+  duplicate names, custom output naming, multi-file protect, the file cap and
+  abort. `e2e/pdf-password.spec.ts` covers two-file unlock, the hidden stack
+  menu and the home-drop navigation.
+- **Verification:**
+  - `pnpm --filter @liteutils/tools exec vitest run src/pdf-password src/_shared/pdfSecurity.test.ts` — 41 passed.
+  - `pnpm check` — 2,238 tools + 187 web + 32 catalog tests passed.
+  - `pnpm catalog:check` and `pnpm catalog:coverage --check` — clean; 587 pages, 563 live, ledger balanced.
+  - Scoped `e2e/pdf-password.spec.ts` — 7 passed against a frozen e2e preview. The full Playwright command's dev-server lane was blocked by a concurrent Vite dev process in the same working tree; the preview suite exercised the same built app.

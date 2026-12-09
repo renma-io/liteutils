@@ -1171,9 +1171,12 @@ const buildJobHost = <F extends Fields>(
           ),
       )
 
-      const headerActions = h.div
-        .class("flex items-center gap-1.5")
-        .children(runMenu, primaryButton("job-header-run"))
+      const headerActions = h.div.class("flex items-center gap-1.5").children(
+        // A chain:false job cannot stack, so the background-stack menu
+        // would only offer a command the page refuses.
+        meta.chain === false ? null : runMenu,
+        primaryButton("job-header-run"),
+      )
 
       const header =
         tool === undefined

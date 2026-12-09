@@ -370,7 +370,7 @@
 ["pdf-to-social-images","pdf to jpeg pages|pdf to social images|export pdf pages"],
 ["pdf-to-text","pdf to text|extract pdf text|pdf text converter|copy text from pdf|pdf plain text"],
 ["pdf-to-webp","pdf to webp|webp pdf pages|pdf image webp|render pdf webp"],
-["pdf-unlock","unlock pdf|remove pdf password|decrypt pdf|pdf password remover|unlock protected pdf"],
+["pdf-unlock","unlock pdf|remove pdf password|decrypt pdf|pdf password remover|unlock protected pdf|unlock multiple pdfs|bulk unlock pdf|batch unlock pdf"],
 ["pdf-version","pdf version|pdf version checker|pdf 1.7|pdf linearized|pdf header"],
 ["pdf-viewer","pdf viewer|view pdf online|open pdf|pdf reader|pdf page preview"],
 ["pdf-watermark","add watermark|pdf watermark|stamp pdf|draft watermark"],

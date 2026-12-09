@@ -75,45 +75,52 @@ export const meta = defineMeta({
       visibleWhen: { field: "mode", is: ["change", "restrict"] },
     }),
     outputName: F.text("Output name", "", {
-      hint: "Leave blank to add a suffix to the original file name.",
+      hint: "Used for one PDF. A multi-file run names every output from its input.",
       placeholder: "Leave blank for an automatic name",
     }),
   },
   // Passwords must never enter a recipe, a share link or stack metadata, so
-  // this implementation opts out of chaining and stacking entirely.
+  // this implementation opts out of chaining and stacking entirely. It still
+  // takes several files in one run: the passwords stay in this tab's memory.
   chain: false,
   accepts: {
     tokens: ["pdf"],
     mimes: ["application/pdf"],
     extensions: [".pdf"],
-    multiple: false,
+    multiple: true,
     min: 1,
+    max: 50,
   },
   sample: "pdf",
   primaryAction: "Process",
-  produces: { type: "files", tokens: ["pdf"], arity: "one" },
+  produces: { type: "files", tokens: ["pdf"], arity: "many" },
   presets: [
     {
       slug: "pdf-protect",
       name: "Protect PDF",
       description:
-        "Add AES-256 password protection to a PDF, with separate user and owner passwords.",
+        "Add AES-256 password protection to one or more PDFs, with separate user and owner passwords.",
       category: "pdf",
       alsoIn: ["security"],
       keywords: ["protect pdf", "password protect pdf", "encrypt pdf", "pdf password", "aes 256"],
       featured: true,
       locked: { mode: "protect" },
       copy: {
-        example: "contract.pdf → contract-protected.pdf",
+        example: "contract.pdf, invoice.pdf → protected copies",
         howTo: [
-          "Drop the PDF you want to lock",
-          "Enter a user password people will type to open it",
-          "Enter a different owner password, then protect and download",
+          "Drop one or more PDFs you want to lock",
+          "Enter a user password people will type to open them",
+          "Enter a different owner password; the same pair applies to every PDF",
+          "Protect and download the copies",
         ],
         faq: [
           {
             q: "Can I open the protected file in any PDF reader?",
             a: "Yes if the reader supports standard PDF AES-256 encryption. The file is not wrapped in a Liteutils format.",
+          },
+          {
+            q: "Do all PDFs get the same password?",
+            a: "Yes. A multi-file run applies one user password and one owner password to every PDF. Run separate groups if they need different passwords.",
           },
           {
             q: "What happens if I lose the owner password?",
@@ -134,7 +141,7 @@ export const meta = defineMeta({
       slug: "pdf-unlock",
       name: "Unlock PDF",
       description:
-        "Remove standard PDF encryption when you know the current user or owner password.",
+        "Remove standard PDF encryption from one or more PDFs when you know the current password.",
       category: "pdf",
       alsoIn: ["security"],
       keywords: [
@@ -143,14 +150,17 @@ export const meta = defineMeta({
         "decrypt pdf",
         "pdf password remover",
         "unlock protected pdf",
+        "unlock multiple pdfs",
+        "bulk unlock pdf",
+        "batch unlock pdf",
       ],
       locked: { mode: "unlock" },
       copy: {
-        example: "locked-invoice.pdf → locked-invoice-unlocked.pdf",
+        example: "jan-statement.pdf, feb-statement.pdf → unlocked copies",
         howTo: [
-          "Drop the encrypted PDF",
-          "Enter its current user or owner password twice",
-          "Unlock and download the decrypted copy",
+          "Drop one or more encrypted PDFs that share a password",
+          "Enter that password twice",
+          "Unlock and download the decrypted copies; use Download all (ZIP) for several",
         ],
         faq: [
           {
@@ -158,12 +168,20 @@ export const meta = defineMeta({
             a: "No. It removes encryption only when you supply the current password. Liteutils does not guess, brute-force or recover passwords.",
           },
           {
+            q: "Can I unlock several PDFs at once?",
+            a: "Yes, when they share the same password. One unreadable or differently protected file is listed with the reason and the rest still finish. Run another group for a different password.",
+          },
+          {
+            q: "Are the unlocked copies still protected?",
+            a: "No. Unlocking writes plain PDFs. Keep the originals encrypted, and delete or store the unlocked copies somewhere secure once you have used them.",
+          },
+          {
             q: "Are digital signatures still valid after unlocking?",
             a: "No. Removing encryption rewrites the file, so every signature it carried is invalidated. Ask the signer for a new signature if you need one.",
           },
           {
             q: "Why do I have to type the password twice?",
-            a: "The second entry confirms the password before the file is rewritten. Liteutils cannot recover a typo or a lost password.",
+            a: "The second entry confirms the shared password before any file is rewritten. Liteutils cannot recover a typo or a lost password.",
           },
           {
             q: "The PDF asks for no password but has restrictions. What do I enter?",
@@ -175,7 +193,8 @@ export const meta = defineMeta({
     {
       slug: "pdf-change-password",
       name: "Change PDF Password",
-      description: "Replace a PDF's user and owner passwords and set its permission flags.",
+      description:
+        "Replace the user and owner passwords on one or more PDFs and set their permission flags.",
       category: "pdf",
       alsoIn: ["security"],
       keywords: [
@@ -187,16 +206,20 @@ export const meta = defineMeta({
       ],
       locked: { mode: "change" },
       copy: {
-        example: "handbook.pdf → handbook-changed.pdf",
+        example: "handbook.pdf, manual.pdf → re-encrypted copies",
         howTo: [
-          "Drop the PDF and enter its current owner password twice",
-          "Choose the new user and owner passwords",
-          "Set the permissions, then download the re-encrypted copy",
+          "Drop one or more PDFs and enter their current owner password twice",
+          "Choose the new user and owner passwords; the same set applies to every PDF",
+          "Set the permissions, then download the re-encrypted copies",
         ],
         faq: [
           {
             q: "Do I need the user password or the owner password?",
             a: "The owner password. Changing permissions is an owner operation; a user password alone is refused.",
+          },
+          {
+            q: "Do all PDFs need the same current owner password?",
+            a: "Yes. A multi-file run applies one current owner password and one set of new passwords to every PDF. Run separate groups when the current passwords differ.",
           },
           {
             q: "What encryption does the new file use?",
@@ -220,7 +243,8 @@ export const meta = defineMeta({
     {
       slug: "pdf-restrict",
       name: "Restrict PDF Permissions",
-      description: "Set print, copy and edit permissions on a PDF with an owner password.",
+      description:
+        "Set print, copy and edit permissions on one or more PDFs with an owner password.",
       category: "pdf",
       alsoIn: ["security"],
       keywords: [
@@ -232,16 +256,20 @@ export const meta = defineMeta({
       ],
       locked: { mode: "restrict" },
       copy: {
-        example: "preview.pdf → preview-restricted.pdf",
+        example: "preview.pdf, draft.pdf → restricted copies",
         howTo: [
-          "Drop the PDF",
+          "Drop one or more PDFs",
           "Enter an owner password and choose which permissions to allow",
-          "Restrict and download the file; anyone can open it without a password",
+          "Restrict and download the copies; anyone can open them without a password",
         ],
         faq: [
           {
             q: "Will this stop someone from copying the content?",
             a: "No. PDF permissions are advisory flags. Many viewers honour them, but they are not DRM and cannot stop a determined person or a screenshot.",
+          },
+          {
+            q: "Do all PDFs get the same permissions?",
+            a: "Yes. A multi-file run applies one owner password and one set of print, copy and edit flags to every PDF. Run separate groups if they need different permissions.",
           },
           {
             q: "Does the restricted file need a password to open?",
