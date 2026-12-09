@@ -237,6 +237,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/exif-viewer/meta"),
     load: () => import("@liteutils/tools/exif-viewer"),
   },
+  "exponent-calculator": {
+    meta: () => import("@liteutils/tools/exponent-calculator/meta"),
+    load: () => import("@liteutils/tools/exponent-calculator"),
+  },
   "extract-audio": {
     meta: () => import("@liteutils/tools/extract-audio/meta"),
     load: () => import("@liteutils/tools/extract-audio"),

@@ -126,6 +126,7 @@
 ["encrypt-text","encrypt text|text lock|aes gcm|passphrase|enc1"],
 ["exif-remover","remove exif|strip metadata|remove gps from photo|wipe exif|photo privacy"],
 ["exif-viewer","exif viewer|photo metadata|gps exif|camera metadata|png text chunks"],
+["exponent-calculator","exponent calculator|power calculator|root calculator|nth root|fractional exponent"],
 ["extract-audio","extract audio from video|video to wav|save soundtrack|mp4 audio"],
 ["extract-emails","extract emails|email extractor|find email addresses|email list"],
 ["extract-hashtags","extract hashtags|hashtag finder|hashtag extractor|find tags"],

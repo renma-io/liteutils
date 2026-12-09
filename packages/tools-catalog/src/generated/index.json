@@ -126,6 +126,7 @@
 ["encrypt-text","Encrypt Text","Lock text into a passphrase-protected enc1 message that only the same passphrase can unlock.","security","","","","encryptor","text","","t:text>t:text"],
 ["exif-remover","EXIF Remover","Strip EXIF, GPS, comments and PNG text from a JPEG or PNG without re-encoding it.","security","","j","shield","","images","","f:image:one>f:image:one","Wipe metadata","","",1],
 ["exif-viewer","EXIF Viewer","Read camera, date, orientation, GPS and PNG text metadata from a JPEG or PNG.","security","","j","eye","","images","","f:image:one>t:json","Inspect"],
+["exponent-calculator","Exponent & Root Calculator","Raise a number to a power or take any root, with negative bases, fractional exponents and clear domain checks.","utilities","","","calculator"],
 ["extract-audio","Audio Extractor","Pull the soundtrack out of a video, or trim any audio, and save it as WAV.","media","","j","","","","","f:video,audio:one>f:audio:one","Extract"],
 ["extract-emails","Extract Emails","Pull every email address out of pasted text, one per line, with duplicates removed.","text","","","search","text-extract","","","t:text,markdown,csv>t:text"],
 ["extract-hashtags","Extract Hashtags","Collect every hashtag from a post or notes, with an option to drop the # sign.","text","","","search","text-extract","","","t:text,markdown,csv>t:text"],
