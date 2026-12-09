@@ -143,7 +143,7 @@ Behaviour:
   last valid result stays, dimmed, with "Fix the highlighted field" in the
   status line.
 
-Field controls, extending `apps/web/src/ToolFields.ts`:
+Field controls, extending the components in `apps/web/src/fields/`:
 
 | Field    | Control                                                                                                     |
 | -------- | ----------------------------------------------------------------------------------------------------------- |

@@ -77,6 +77,15 @@ tool, recipe or Desk selection (§3.1, Phase 6).
   `commands/Stack.ts`, `recipeStore.ts`, `RecipePage.ts` and `StackPage.ts`
   are **not** frozen. Phase 4.4 rewrites the commands on the flow engine, and
   Phase 6 replaces the pages.
+
+> **Status (2026-12-09, Phase 9.1).** The legacy path named in the bullet above
+> no longer exists. Phase 9.1 deleted the frozen modules and the legacy step
+> runner, and `pnpm run catalog` reports `legacy 0`. The rest of this plan is
+> kept as the history of how the system was built; the finished system is
+> described in [`../ARCHITECTURE.md`](../ARCHITECTURE.md) and
+> [`../ADDING_A_TOOL.md`](../ADDING_A_TOOL.md), with the execution record in
+> [`PROGRESS.md`](./PROGRESS.md).
+
 - **Saved recipes and share links never break.** Any change to a field id,
   type or meaning bumps the implementation's `version` and adds a `migrate`
   step. Every port of a legacy tool adds `legacyOptions` (CONTRACTS §11.5).
