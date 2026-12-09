@@ -12468,3 +12468,247 @@ Equation Solver`, `Scientific Calculator Pro`). `scientific-calculator`
   - `prime-checker` caps at 10¹², `factorial-calculator` at 1,000!,
     `gcd-lcm` at 12 values of 10¹², and `logarithm-calculator` at 1e-12…1e15.
   - The axe/Lighthouse baseline remains unavailable as noted above.
+
+## Phase 8.2 Batch 12: sign-off
+
+- **Date:** 2026-12-09. **Start:** `8895da1` at **570 pages · 548 tools ·
+  267 implementations · 0 legacy · 22 recipes**, coverage **547 live · 16
+  uncovered** (Business 5/21). **Finish:** `568e630` at **586 pages · 564 tools ·
+  273 implementations · 0 legacy · 22 recipes**, coverage **563 live · 0
+  uncovered**, Business **21/21 live**, `missing 0`. The final ledger is
+  balanced at **563 = 563 live + 0 uncovered** and **586 = 564 tools + 22
+  recipes**. This batch added exactly **16 tool pages and 6 implementations**:
+  six document rows joined the live `invoice-generator` host, `packing-slip`
+  is a new quantities-only document host, and the five advertising rows share
+  one `ad-metrics` host. The four remaining Business calculators are separate
+  hosts. No inventory row was deferred or faked.
+- **Rows shipped, grouped by commit and by host:**
+  1. `bill-generator`, `credit-note`, `expense-report`, `invoice-hours`,
+     `proforma-invoice`, `purchase-order`: six new presets of the live
+     `invoice-generator` host. The host gained a locked `documentType` selector,
+     per-type party/reference fields (`vendorName`, `employeeName`,
+     `billNumber`, `creditNoteNumber`, `reportNumber`, `proformaNumber`,
+     `poNumber`), optional document-label support in the shared renderer, and a
+     template-limitation notice for the new presets. The existing
+     `invoice-generator` slug, field ids (`clientName`, `invoiceNumber`,
+     `date`, `lineItems`, `taxPercent`, `discountPercent`, `notes`), defaults
+     (`INV-104`, `Acme Studio`, `2026-12-04`, the three line items, 20% tax),
+     output filename (`invoice-inv-104.pdf`), primary text, total (`$1,818.00`)
+     and `legacyOptions` mapping are unchanged. The invoice preset now locks
+     `documentType: "invoice"` so the added selector stays hidden.
+  2. `packing-slip`: new `packing-slip` implementation. It is a packing-list
+     contract, not an invoice: whole-unit quantities, no unit prices, no tax,
+     no discount and no totals. It reuses `_shared/document.ts` with the new
+     optional `showPrices: false`, `quantityLabel` and `unitLabel` columns, so
+     there is still one document renderer rather than a parallel one.
+  3. `cpc-calculator`, `cpm-calculator`, `ctr-calculator`, `roas-calculator`,
+     `conversion-rate`: one `ad-metrics` implementation with five locked modes.
+     They share the spend, click, impression, conversion and revenue inputs,
+     the zero-denominator rules, the currency selector and the same rounding
+     notice.
+  4. `break-even-calculator`: separate host. Fixed costs, variable cost per
+     unit and price produce exact and rounded-up units, break-even revenue,
+     contribution margin and a volume table.
+  5. `commission-calculator`: separate host. Sale amount, commission rate and
+     agent split produce gross commission, agent share and brokerage share.
+  6. `markup-calculator`: separate host. Cost and markup produce price, profit
+     and margin. It stays separate from the live `profit-margin` page because
+     the direction is the inverse (price from cost + markup rather than margin
+     from cost + price), and adding a mode to a signed-off host would change
+     its field state for one input.
+  7. `revenue-calculator`: separate host. Whole units, price and refunds
+     produce gross revenue, net revenue and average per unit, including a
+     deliberately negative net when refunds exceed sales.
+- **Grouping decisions and why:**
+  - The six document rows share the same line-item, tax/discount, totals and
+    PDF contract as the existing invoice page. Extending that host keeps the
+    same renderer, PDF action, filename rules and `legacyOptions` path. The
+    `packing-slip` contract genuinely differs (quantities only, no money), so
+    it is a new host that still uses the shared renderer.
+  - The five advertising formulas are the same arithmetic over one shared
+    input set. One host with a locked mode avoids five copies of the
+    division-by-zero and whole-count rules. The pages remain five distinct
+    presets with their own slugs, copy, examples and FAQs.
+  - `break-even`, `commission`, `markup` and `revenue` stay separate: their
+    operands, domain checks and explanations differ, and merging them would
+    add hidden modes rather than remove duplication.
+- **Kind re-check (§8):**
+  - `invoice-hours` is the one reclassification: the CSV says `job` with
+    `accepts: image` and `proposed_impl: document-generator`, but there is no
+    file or OCR input in the contract. The visitor enters hours and an hourly
+    rate, and the existing document host is `compute`; it is now a `compute`
+    preset. The page copy and FAQ say explicitly that there is no timesheet
+    upload. All other 15 rows remain `compute`; `packing-slip` is a pure
+    function of its fields, not a job.
+  - **Recorded mismatch:** the `invoice-hours` row's `proposed_impl` is
+    `document-generator`, and the coverage report groups it under that label,
+    while the row slug is `invoice-hours`. The live page is a preset of
+    `invoice-generator`, which is the shared document host. No `document-generator`
+    implementation was created. This is the expected coverage heuristic drift,
+    not a renamed slug; `invoice-hours` is live at its own slug.
+  - **CSV confirmation:** every assigned slug, name, category and `also_in`
+    was read from `docs/plan/tool-inventory.csv` before writing code. Names are
+    carried as `Simple Bill Generator`, `Break-even Calculator`, `Commission
+Calculator`, `Conversion Rate Calculator`, `CPC Calculator`, `CPM
+Calculator`, `Credit Note`, `CTR Calculator`, `Timesheet to Invoice`,
+    `Expense Report`, `Markup Calculator`, `Packing Slip`, `Proforma Invoice`,
+    `Purchase Order Generator`, `Revenue Calculator` and `ROAS Calculator`.
+    All are `business` and all have an empty `also_in`. **No slug, name,
+    category or `also_in` mismatch was found.**
+- **Correctness, honesty and input handling:**
+  - Every business document is presented as a printable template filled with
+    the visitor's own figures. The new presets carry a page FAQ and a result
+    notice saying they are not tax, legal or accounting advice and are not
+    certified as compliant with any jurisdiction. The bill, credit note,
+    expense report, hourly invoice, proforma, purchase order and packing slip
+    all state their specific limits: no automatic invoice reduction, no
+    receipts attached, no carrier/customs contract, no payment demand, and no
+    binding purchase contract.
+  - Money is explicitly US dollars (USD) throughout the document host and is
+    formatted to cents. Line amounts are rounded to cents; discount and tax are
+    calculated from the unrounded subtotal and displayed to cents, and the FAQ
+    says a displayed total can differ by one cent from adding rounded lines.
+    Packing slip quantities are whole units with no money at all.
+  - The advertising calculators are deterministic: they read only their fields
+    and never the clock or a random source. Zero, negative, fractional,
+    non-numeric and impossible inputs return a notice, never `NaN` or
+    `Infinity`: zero spend/clicks/impressions for the dividing modes, clicks
+    above impressions, conversions above clicks, negative amounts, and
+    non-finite values are all handled. Money uses the selected currency's
+    standard minor units; per-unit costs below one cent keep six significant
+    digits, and rates use up to four decimal places. The same policy is stated
+    in each page's FAQ.
+  - `break-even-calculator` requires a price above variable cost, caps exact
+    units at `Number.MAX_SAFE_INTEGER`, rounds practical units up, and keeps a
+    negative profit visible below break-even. `commission-calculator` allows
+    zero rates, zero splits and zero sales but rejects rates or splits above
+    100%. `markup-calculator` reports `n/a (no cost)` for margin when the cost
+    is zero instead of dividing by zero. `revenue-calculator` allows refunds to
+    exceed gross revenue and shows the negative net; it rejects fractional
+    units and caps each input at its field maximum.
+- **Catalog and coverage:** `pnpm run catalog` printed **pages 586 ·
+  implementations 273 · legacy 0 · recipes 22**; a second run and
+  `pnpm run catalog:check` produced no diff. `pnpm run catalog:coverage
+--check` printed the balanced ledger `563 = 563 live + 0 uncovered`, status
+  `preset 559 · compatibility 4 · host 0 · new 0 · missing 0`, impls
+  `shared 225 · catalog-only 48 · inventory-only 38`, and drift
+  `implementation 83 · category 24 · kind 39 · extra catalog tools 1
+(word-count)`. Business moved from 5/21 to **21/21 live**.
+- **Unit tests:** `TURBO_FORCE=true pnpm check` passed **20/20 tasks with 0
+  cached in 19.855 seconds**, running **2,613 tests in 342 files**: tools 2,228 ·
+  web 194 · toolkit 85 · catalog 37 · flow 36 · machines 22 · recipes 11.
+  The 43 new tests cover all 16 presets' `runPresetDefaults`, the invoice host's
+  unchanged output, every new document type, the packing-slip unit rules, the
+  five advertising modes and their zero/impossible cases, break-even rounding
+  and large-input guard, commission splits, markup with zero cost, and revenue
+  with refunds above sales.
+- **Build and audit:** `pnpm build` wrote 3 static files for **586 catalog
+  pages** and finalized **604 nested routes**; `pnpm audit:build` passed with
+  **605 exported pages**, **1,602 JS chunks** and **1,216 HTML pages** audited
+  for local-only resources. The CSP is identical on all 605 pages:
+  `connect-src 'self'; wasm-unsafe-eval`. No third-party origin and no new
+  dependency entered the tree.
+- **§8.3 budgets against §7 limits:**
+
+  | Check                             | Result                             | Limit   | Status |
+  | --------------------------------- | ---------------------------------- | ------- | ------ |
+  | Entry chunk                       | 18.0 KiB gzip                      | 20 KiB  | pass   |
+  | Eager catalog chunk               | 33.6 KiB gzip                      | 45 KiB  | pass   |
+  | Eager catalog, projected 578      | 33.2 KiB                           | 45 KiB  | pass   |
+  | Eager catalog, projected 700      | 39.8 KiB                           | 45 KiB  | pass   |
+  | Lazy search index                 | 17.3 KiB for 586 pages             | 45 KiB  | pass   |
+  | Lazy search, projected 700        | 20.7 KiB                           | 45 KiB  | pass   |
+  | Home `index.html`                 | 63.5 KB                            | 120 KB  | pass   |
+  | Any tool `index.html`             | 59.0 KB max (`invoice-generator`)  | 60 KB   | pass   |
+  | Batch 12 implementation chunk     | 2.49 KiB max (`invoice-generator`) | 60 KiB  | pass   |
+  | New Batch 12 implementation chunk | 1.82 KiB max (`ad-metrics`)        | 60 KiB  | pass   |
+  | First compute block in HTML       | 16 of 16 new pages                 | present | pass   |
+  | 20-image main-thread long tasks   | full e2e stack test passed         | <200 ms | pass   |
+
+  No budget was raised or redefined. The flow engine and tray code did not
+  change in this batch; the audit does not print a separate flow figure, and
+  the entry remains at 18.0 KiB. The largest shared vendor chunk is
+  `vendor-effect` at 175.3 KiB gzip and is not an implementation chunk.
+
+- **Full e2e:** `pnpm e2e` on `568e630` passed **1,646 tests in 25.6 minutes**,
+  exit 0. Ports 4173 and 4174 were free before the run; the Playwright
+  `webServer` rebuilt and served its own e2e-mode preview on :4173
+  (`reuseExistingServer: false`), so no stale preview was reused. The run
+  covered all **586 page contracts**, the **17 new Batch 12 tests** (16
+  representative tests plus the 16-page 1440/390 sweep), shell, recipes,
+  stacks, offline, PWA, jobs, workspaces and the dev renderer galleries. The
+  first full run on the same commit hit one pre-existing Batch 8
+  `image-viewer` sample flake; the test passed alone in 1.1 s and the complete
+  suite was rerun to the green result above.
+- **UI_SPEC §6 and accessibility:** the Batch 12 sweep covered **all 16 slugs
+  at 1440 px and 390 px**. Every page had exactly one H1, exactly one “nothing
+  uploaded” phrase, named visible buttons and labelled visible controls, no
+  horizontal overflow and no legacy stamp. At 1440 px the workspace top was
+  within 120 px; at 390 px every first compute block fitted inside the 844 px
+  viewport. The document previews rendered inside their sandboxed HTML frames
+  and the calculator controls stayed keyboard-labelled. The sweep passed in
+  both the scoped run and the full suite.
+- **Built-in recipe:** **none added.** The document tools expose a text summary
+  as their chain output; the PDF is an action, not the compute output, so a
+  recipe cannot honestly send the generated PDF into PDF compression or page
+  numbering. The calculators output a scalar text line, and no file-to-file or
+  text-to-text chain among them is honest. Adding a recipe that only reformats
+  one number or a summary paragraph would be filler; §8.3 says to record that
+  rather than invent one. The 22 built-in recipes are unchanged.
+- **Formatting:** every hand-written Batch 12 source, test and e2e file
+  passes `prettier --check`; `PROGRESS.md` keeps its pre-existing formatting
+  outside the appended section. The root `pnpm format:check` remains red on
+  the same **84 pre-existing files** outside this batch; no unrelated file was
+  reformatted.
+- **Other-session commits:** none arrived during this batch. HEAD was
+  `8895da1` at the start; every commit below has the previous local commit as
+  its parent, and the working tree was clean before the docs commit.
+- **Commits in this batch, with parents:**
+
+  | Commit    | Parent    | Subject                                                        |
+  | --------- | --------- | -------------------------------------------------------------- |
+  | `4dd8c54` | `8895da1` | `feat(tools): add the business document presets`               |
+  | `3d156d2` | `4dd8c54` | `feat(tools): add the Packing Slip Generator`                  |
+  | `266760a` | `3d156d2` | `feat(tools): add the advertising metrics calculators`         |
+  | `d29ea9a` | `266760a` | `feat(tools): add the Break-even Calculator`                   |
+  | `b21c900` | `d29ea9a` | `feat(tools): add the Commission Calculator`                   |
+  | `e39f522` | `b21c900` | `feat(tools): add the Markup Calculator`                       |
+  | `5b02e2b` | `e39f522` | `feat(tools): add the Revenue Calculator`                      |
+  | `568e630` | `5b02e2b` | `test(e2e): cover the batch 12 tools`                          |
+  | docs      | `568e630` | `docs(plan): record the Batch 12 tools and the Phase 8 finish` |
+
+  Every source commit staged only its implementation, tests and the
+  regenerated files it changed (`index.json`, `search.json`, and `registry.ts`
+  when the implementation was new). No generated file was hand-edited, and no
+  commit was amended, rebased or reset.
+
+- **Final Phase 8 checkpoint:** `pnpm run catalog` reports **legacy 0** and
+  **586 pages · 564 tools · 273 implementations · 22 recipes**.
+  `pnpm run catalog:coverage --check` reports **563 live · 0 uncovered ·
+  missing 0**, with `563 = 563 + 0` and `586 = 564 + 22` balanced. Business is
+  **21/21 live**. Every §8.3 budget above holds at the final size, including
+  the audit's 578-page and 700-page projections. No row was left uncovered and
+  no page was faked to reach zero.
+- **Residual risks and deferred work:**
+  - No assigned Batch 12 inventory row was deferred: all **16 rows** are live
+    pages and `missing 0` remains.
+  - The document presets are templates, not compliance tools. They do not
+    validate tax rules, VAT/GST treatment, invoicing law or numbering schemes,
+    and they deliberately use USD only. A visitor who needs a compliant tax
+    invoice must adapt the output or use their accounting system.
+  - `invoice-hours` has no timesheet upload, OCR or image input; it is a manual
+    hours-and-rate entry page, stated in its FAQ. The invoice host's date label
+    is now “Document date”, and its HTML preview's unit column is labelled
+    “Unit price” to match the result table; its ids, defaults, totals, primary
+    text and PDF filename are unchanged.
+  - `credit-note` does not reduce an invoice automatically. `packing-slip` is
+    not a carrier contract or customs declaration. The bill, expense report,
+    proforma and purchase order explicitly say they are not official,
+    certified, tax-compliant or binding documents.
+  - The advertising pages do not connect to an ad account and set no benchmark;
+    platform definitions of clicks, impressions and conversions vary. The
+    break-even model holds fixed and per-unit costs constant. The commission
+    page uses one flat rate and split. The markup page excludes tax and fees.
+    The revenue page excludes cost of goods, shipping, payment fees and tax.
+  - The root `format:check` baseline remains red outside this batch, and the
+    axe/Lighthouse baseline remains unavailable as noted in earlier batches.
