@@ -22,7 +22,7 @@ const rowFor = (table: TableBlock, label: string): string =>
 describe("timezone-converter", () => {
   it("every preset produces an answer from its defaults", () => {
     const results = runPresetDefaults(definition)
-    expect(results).toHaveLength(1)
+    expect(results).toHaveLength(2)
     const result = results[0]
     if (result === undefined) throw new Error("the preset produced no result")
 
@@ -144,5 +144,41 @@ describe("timezone-converter", () => {
     expect(meta.fields.time).toMatchObject({ type: "text", default: "15:00" })
     expect(meta.fields.sourceZone).toMatchObject({ type: "choice", default: "UTC" })
     expect(meta.fields.zones).toMatchObject({ type: "text", default: "" })
+
+    expect(meta.presets[1]).toMatchObject({
+      slug: "world-clock",
+      name: "World Clock",
+      category: "utilities",
+      locked: { mode: "world" },
+    })
+    expect(meta.presets[1]?.copy.faq.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it("shows twelve city clocks for the chosen moment", () => {
+    const results = runPresetDefaults(definition)
+    const result = results[1]
+    if (result === undefined) throw new Error("the World Clock preset produced no result")
+    expect(metricOf(result.blocks)).toMatchObject({
+      label: "UTC time",
+      value: expect.stringContaining("2026-01-15 15:00"),
+    })
+    const table = tableOf(result.blocks)
+    expect(table.title).toBe("Twelve world clocks")
+    expect(table.rows).toHaveLength(12)
+    expect(rowFor(table, "Los Angeles")).toContain("2026-01-15 07:00")
+    expect(rowFor(table, "London")).toContain("2026-01-15 15:00")
+    expect(rowFor(table, "Sydney")).toContain("2026-01-16 02:00")
+  })
+
+  it("uses the chosen source zone for the world clock grid", () => {
+    const result = computeWith(definition, {
+      mode: "world",
+      date: "2026-07-04",
+      time: "09:30",
+      sourceZone: "Asia/Tokyo",
+    })
+    const table = tableOf(result.blocks)
+    expect(rowFor(table, "UTC")).toContain("2026-07-04 00:30")
+    expect(rowFor(table, "Los Angeles")).toContain("2026-07-03 17:30")
   })
 })

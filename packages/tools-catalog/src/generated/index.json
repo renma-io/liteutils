@@ -533,6 +533,7 @@
 ["word-count","Word Counter","Count words, characters, sentences and paragraphs, with a reading-time estimate.","text","","","type","","data","","t:text,markdown>t:text","","","",1],
 ["word-counter","Word Count Checker","Check the word total with characters, lines, sentences, paragraphs and reading time.","text","","","type","text-analyzer","","","t:text,markdown>t:text"],
 ["working-days","Working Days Calculator","Count business days between two dates, skip holidays, and add or subtract working days from a start.","utilities","","","clock","date-tools"],
+["world-clock","World Clock","See one chosen moment on twelve world clocks at once, from Los Angeles and London to Tokyo and Sydney.","utilities","","","clock","timezone-converter"],
 ["x-header-image","X / Twitter Header (1500×500)","Create a 1500 by 500 X header with a concise line and room for your profile photo.","social","","j","share","social-image-maker","","","f:image,svg:one>f:image:one","Generate image",0],
 ["x-post-image","X / Twitter Post Image (1600×900)","Make a 1600 by 900 X post image that fills the timeline with one clear idea.","social","","j","share","social-image-maker","","","f:image,svg:one>f:image:one","Generate image",0],
 ["xml-formatter","XML Formatter","Indent or minify XML while checking tag nesting, attributes and the single-root rule before it changes the text.","developer","","","code","","","","t:text>t:xml"],

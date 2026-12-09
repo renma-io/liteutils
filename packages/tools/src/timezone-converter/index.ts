@@ -160,6 +160,37 @@ export default defineCompute(meta, {
       const sourceZone = values.sourceZone === "local" ? localZone : values.sourceZone
       const instant = instantInZone(wall, values.sourceZone)
       const sourceName = values.sourceZone === "local" ? `Local (${localZone})` : values.sourceZone
+
+      if (values.mode === "world") {
+        const worldRows: ReadonlyArray<{ readonly label: string; readonly zone: string }> = [
+          { label: "UTC", zone: "UTC" },
+          { label: "Los Angeles", zone: "America/Los_Angeles" },
+          { label: "Chicago", zone: "America/Chicago" },
+          { label: "New York", zone: "America/New_York" },
+          { label: "London", zone: "Europe/London" },
+          { label: "Berlin", zone: "Europe/Berlin" },
+          { label: "Paris", zone: "Europe/Paris" },
+          { label: "Dubai", zone: "Asia/Dubai" },
+          { label: "Kolkata", zone: "Asia/Kolkata" },
+          { label: "Singapore", zone: "Asia/Singapore" },
+          { label: "Tokyo", zone: "Asia/Tokyo" },
+          { label: "Sydney", zone: "Australia/Sydney" },
+        ]
+        return {
+          primaryText: clockText(instant, "UTC"),
+          blocks: [
+            B.metric("UTC time", clockText(instant, "UTC"), {
+              caption: `World clock for ${date.year}-${pad(date.month)}-${pad(date.day)} ${pad(time.hour)}:${pad(time.minute)} in ${sourceName}`,
+            }),
+            B.table(
+              [{ label: "City" }, { label: "Local clock", align: "end" }],
+              worldRows.map((row) => [row.label, clockText(instant, row.zone)]),
+              { title: "Twelve world clocks", csvName: "world-clock.csv" },
+            ),
+          ],
+        }
+      }
+
       const extraZones = values.zones
         .split(",")
         .map((zone) => zone.trim())
