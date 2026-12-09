@@ -801,6 +801,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/savings-goal/meta"),
     load: () => import("@liteutils/tools/savings-goal"),
   },
+  "scientific-calculator": {
+    meta: () => import("@liteutils/tools/scientific-calculator/meta"),
+    load: () => import("@liteutils/tools/scientific-calculator"),
+  },
   "screenshot-studio": {
     meta: () => import("@liteutils/tools/screenshot-studio/meta"),
     load: () => import("@liteutils/tools/screenshot-studio"),
