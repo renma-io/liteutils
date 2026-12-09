@@ -1,6 +1,7 @@
 import type { BuiltinRecipeDefinition } from "@liteutils/toolkit"
 import audioCleanup from "./audio-cleanup.ts"
 import cleanDataset from "./clean-dataset.ts"
+import codeScreenshot from "./code-screenshot.ts"
 import docsToJson from "./docs-to-json.ts"
 import jsonHandoff from "./json-handoff.ts"
 import officeHandout from "./office-handout.ts"
@@ -28,6 +29,7 @@ import webReadyPhoto from "./web-ready-photo.ts"
 export const BUILTIN_RECIPES: ReadonlyArray<BuiltinRecipeDefinition> = [
   audioCleanup,
   cleanDataset,
+  codeScreenshot,
   docsToJson,
   redactAndTidy,
   titleWorkshop,

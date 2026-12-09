@@ -58,6 +58,7 @@
 ["clamp-generator","CSS clamp() Generator","Turn a minimum and maximum font size into a fluid CSS clamp() rule with the exact slope worked out.","developer","","","type","","","","n>t:css"],
 ["clean-dataset","Clean Up a Dataset","Trim, deduplicate and normalize a messy CSV, then hand it on as tidy JSON.","data","","r","sparkles","","","csv,text","t:csv,text>t:json","","","","","csv-cleaner,csv-to-json,json-formatter"],
 ["code-point-converter","Text ⇄ Unicode Code Points","Write each Unicode character as its decimal code point, with emoji kept as one value.","developer","","","code","encoding-converter","","","t:text>t:text"],
+["code-screenshot","Code Screenshot for Social","Render a source file as a clean code image, then resize it to a social square for sharing.","social","","r","code","","","text","f:text:one>f:image:many","","","","","code-to-image,social-image-resizer"],
 ["code-to-image","Code to Image","Turn a code snippet into a PNG with line numbers and local syntax colouring, without a screenshot.","developer","","j","code","","design,social","","f:text:one>f:image:one","Render",0],
 ["coffee-ratio","Coffee Ratio Calculator","Find the water or coffee weight for a brew ratio, with an optional water target and a cup-size guide.","kitchen","","","droplet"],
 ["color-blindness-simulator","Color Blindness Simulator","Preview colours through protanopia, deuteranopia, tritanopia and achromatopsia.","design","","","eye","","health","","t:text>t:text"],

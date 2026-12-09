@@ -3,7 +3,7 @@ import { BUILTIN_RECIPES, BUILTIN_RECIPE_SLUGS, getBuiltinRecipe } from "../src/
 
 describe("built-in recipes", () => {
   it("has one uniquely addressable definition per public recipe", () => {
-    expect(BUILTIN_RECIPES).toHaveLength(21)
+    expect(BUILTIN_RECIPES).toHaveLength(22)
     expect(new Set(BUILTIN_RECIPE_SLUGS).size).toBe(BUILTIN_RECIPES.length)
     for (const recipe of BUILTIN_RECIPES) {
       expect(getBuiltinRecipe(recipe.slug)).toBe(recipe)
@@ -27,6 +27,37 @@ describe("built-in recipes", () => {
     expect(recipe?.output).toEqual({ naming: "{name}.wav" })
     expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
     expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it("chains a code image into a social square", () => {
+    const recipe = getBuiltinRecipe("code-screenshot")
+    expect(recipe).toBeDefined()
+    expect(recipe?.name).toBe("Code Screenshot for Social")
+    expect(recipe?.category).toBe("social")
+    expect(recipe?.steps).toEqual([
+      {
+        tool: "code-to-image",
+        values: {
+          language: "typescript",
+          theme: "dark",
+          fontSize: 18,
+          padding: 40,
+          lineNumbers: true,
+        },
+        ask: ["language"],
+      },
+      {
+        tool: "social-image-resizer",
+        values: {
+          platform: "instagram-square",
+          fit: "contain",
+          background: "#0b1020",
+          format: "png",
+        },
+      },
+    ])
+    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
+    expect(recipe?.output).toEqual({ naming: "{name}-social.png" })
   })
 
   it("chains the web-ready image recipe through native image steps", () => {

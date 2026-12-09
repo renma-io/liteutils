@@ -1,4 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
+import { readFileSync } from "node:fs"
+import path from "node:path"
 
 test.use({ serviceWorkers: "block" })
 
@@ -46,6 +48,24 @@ test("Thread Splitter packs a draft under the character limit", async ({ page })
   await expect.poll(() => codeText(code)).toBe("one two\n\nthree four")
   await expect(page.locator("[data-compute-result]")).toContainText("Posts")
   await expect(page.locator("[data-compute-result]")).toContainText("2")
+})
+
+test("the code screenshot recipe renders a source file into a social square", async ({ page }) => {
+  const sitemap = readFileSync(path.resolve("apps/web/public/sitemap.xml"), "utf8")
+  expect(sitemap).toContain("<loc>https://liteutils.site/recipes/code-screenshot</loc>")
+  await page.goto("/recipes/code-screenshot")
+  await expect(page.locator('[data-recipe-run-ready="true"]')).toBeVisible()
+  const source = Buffer.from("export const answer = 42\nconsole.log(answer)\n", "utf8")
+  await page.getByTestId("recipe-run-file-input").setInputFiles({
+    name: "answer.ts",
+    mimeType: "text/plain",
+    buffer: source,
+  })
+  await page.getByTestId("recipe-run-button").click()
+  await expect(page.getByTestId("recipe-run-result")).toBeVisible({ timeout: 120_000 })
+  const result = page.getByTestId("recipe-run-result")
+  await expect(result).toContainText("1080 × 1080")
+  await expect(result.locator("img").first()).toBeVisible()
 })
 
 test("Profile Picture Maker turns the sample into a circular avatar", async ({ page }) => {
