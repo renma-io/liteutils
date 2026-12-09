@@ -437,6 +437,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/images-to-pdf/meta"),
     load: () => import("@liteutils/tools/images-to-pdf"),
   },
+  "inflation-calculator": {
+    meta: () => import("@liteutils/tools/inflation-calculator/meta"),
+    load: () => import("@liteutils/tools/inflation-calculator"),
+  },
   "ingredient-converter": {
     meta: () => import("@liteutils/tools/ingredient-converter/meta"),
     load: () => import("@liteutils/tools/ingredient-converter"),

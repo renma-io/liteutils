@@ -218,6 +218,7 @@
 ["image-viewer","Image Viewer","Open one or many images locally, page through them and zoom in without uploading a file.","images","","w","eye","","","image,svg","-"],
 ["image-watermark","Image Watermark","Stamp text on a photo at the corner, opacity and size you pick.","images","","j","stamp","","","","f:image,svg:one>f:image:one","Stamp"],
 ["images-to-pdf","Images to PDF","Combine photos and images into one PDF with your page size, orientation and fit.","pdf","","j","image","","","","f:image,svg:many>f:pdf:one","Combine"],
+["inflation-calculator","Inflation Calculator","See what an amount becomes after inflation, or compare two CPI values, with the purchasing power at each date.","utilities","","","trending-up"],
 ["ingredient-converter","Ingredient Converter","Convert cups, tablespoons, teaspoons and millilitres to grams for common baking ingredients by density.","kitchen","","","scale"],
 ["instagram-post-image","Instagram Post (1080×1080)","Create a square 1080 by 1080 Instagram post with your own headline, colours and photo.","social","","j","share","social-image-maker","","","f:image,svg:one>f:image:one","Generate image",0],
 ["instagram-story-image","Instagram Story (1080×1920)","Build a vertical 1080 by 1920 Instagram story with wrapped copy and an optional photo background.","social","","j","share","social-image-maker","","","f:image,svg:one>f:image:one","Generate image",0],
