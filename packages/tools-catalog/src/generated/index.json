@@ -389,6 +389,7 @@
 ["px-to-rem","Pixel to Rem Converter","Convert pixels, rem and em against a custom root or parent size, with points and copy-ready CSS.","developer","","","ruler"],
 ["qr-generator","QR Code Generator","Turn a URL, text or Wi-Fi network into a deterministic SVG QR code with size and error correction controls.","utilities","","","","","business,social"],
 ["qr-scanner","QR Code Scanner","Read a QR code from an image, or generate a payload and test that it scans back.","utilities","","j","qr","","images","","f:image:one>t:text","Read code",0],
+["quadratic-solver","Quadratic Equation Solver","Solve ax² + bx + c = 0 with real or complex roots, the discriminant, the vertex and a sign table.","utilities","","","calculator"],
 ["query-string-builder","Query String Builder","Build a query string from key/value lines, with replace or append, sorting and percent-encoding.","developer","","","link","url-tools","","","t:text,markdown>t:text"],
 ["query-string-parser","Query String Parser","Parse a query string or full URL into decoded keys and values, preserving repeated parameters.","developer","","","link","url-tools","","","t:text,markdown>t:text"],
 ["quote-generator","Quote / Estimate Generator","Price quotes with validity dates.","business"],
