@@ -23,6 +23,27 @@ test("home presents the desk and every ADR 0005 category", async ({ page }) => {
   await expect(page).toHaveTitle(/Liteutils/)
 })
 
+test("open-source links point at the repo and prefill the tool in bug reports", async ({
+  page,
+}) => {
+  const repo = "https://github.com/renma-io/liteutils"
+  await page.goto("/")
+  await expect(page.getByTestId("home-open-source").getByRole("link").first()).toHaveAttribute(
+    "href",
+    repo,
+  )
+  await expect(page.getByTestId("hero-open-source")).toHaveAttribute("href", repo)
+  await expect(page.getByTestId("github-link")).toHaveAttribute("href", repo)
+  await expect(page.getByTestId("report-issue")).toHaveAttribute("href", `${repo}/issues`)
+
+  const tool = toolIndex[0]!
+  await page.goto(`/tools/${tool.slug}`)
+  const href = await page.getByTestId("report-issue").getAttribute("href")
+  expect(href).toContain(`${repo}/issues/new?title=`)
+  expect(decodeURIComponent(href ?? "")).toContain(`[${tool.name}] `)
+  await expect(page.getByTestId("report-issue")).toHaveAttribute("rel", /noopener/)
+})
+
 test("in-app navigation updates the URL, page, and title", async ({ page }) => {
   await page.goto("/")
   await page.locator(".drawer-card").first().click()

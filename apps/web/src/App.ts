@@ -18,6 +18,7 @@ import { preloadComputeHost } from "./hosts/ComputeHostLoader.ts"
 import { preloadJobHost } from "./hosts/JobHostLoader.ts"
 import { preloadWorkspaceHost } from "./hosts/WorkspaceHostLoader.ts"
 import { JOB_FILES_EVENT, type JobFilesEventDetail } from "./hosts/jobEvents.ts"
+import { ISSUES_URL, REPO_URL, toolIssueUrl } from "./github.ts"
 import { PwaLifecycle } from "./layers/PwaLifecycleActor.ts"
 import { AllToolsPage } from "./pages/AllToolsPage.ts"
 import { CategoryPage } from "./pages/CategoryPage.ts"
@@ -479,23 +480,37 @@ const descriptionOf = (route: typeof AppRoute.Type): string => {
   }
 }
 
-const Footer = (h: Html.H<Message>) =>
-  h.footer
+const footerLinkClass = "text-ink-3 no-underline hover:text-ink hover:underline"
+
+const Footer = (h: Html.H<Message>, route: typeof AppRoute.Type) => {
+  const tool = route._tag === "Tool" ? getTool(route.params.slug) : undefined
+  return h.footer
     .class(
-      "mx-auto flex w-full max-w-[1320px] flex-wrap justify-between gap-4 border-t border-hairline px-4 py-5 text-xs text-ink-3 sm:px-6",
+      "mx-auto flex w-full max-w-[1320px] flex-wrap justify-between gap-x-4 gap-y-2 border-t border-hairline px-4 py-5 text-xs text-ink-3 sm:px-6",
     )
     .children(
       h.p.class("m-0").children("Liteutils · tools that stay on your device."),
       h.p
-        .class("m-0")
+        .class("m-0 flex flex-wrap items-center gap-x-3 gap-y-1")
+        .attr("data-testid", "footer-links")
         .children(
-          "Effect v4 · effect/ui · @xstate/effect · static HTML · offline shell · ",
           h.a
-            .class("text-ink-3 no-underline hover:text-ink hover:underline")
-            .attr("href", "/privacy")
-            .children("Privacy"),
+            .class(footerLinkClass)
+            .attr("href", REPO_URL)
+            .attr("target", "_blank")
+            .attr("rel", "noopener noreferrer")
+            .children("Open source · Star on GitHub"),
+          h.a
+            .class(footerLinkClass)
+            .attr("href", tool === undefined ? ISSUES_URL : toolIssueUrl(tool.name))
+            .attr("target", "_blank")
+            .attr("rel", "noopener noreferrer")
+            .attr("data-testid", "report-issue")
+            .children(tool === undefined ? "Report an issue" : `Report a bug in ${tool.name}`),
+          h.a.class(footerLinkClass).attr("href", "/privacy").children("Privacy"),
         ),
     )
+}
 
 const Toast = (h: Html.H<Message>, model: Model) =>
   model.toast === null
@@ -896,7 +911,7 @@ export const App = Html.component({
               }),
             }),
             h.main.class("site-main").children(page),
-            Footer(h),
+            Footer(h, route),
           ),
           commandPalette(h, model),
           Toast(h, model),

@@ -119,6 +119,9 @@ const ICONS = {
  */
 const UI_ICONS = {
   check: ["m5 13 4 4L19 7"],
+  github: [
+    "M9 19c-4 1-4-2-6-2m12 4v-3c0-1 0-2-1-2 3 0 6-1 6-6 0-1-1-2-1-3 0-1 0-2-1-3 0 0-1 0-3 1h-6C7 3 6 3 6 3 5 4 5 5 5 6 4 7 4 8 4 9c0 5 3 6 6 6-1 1-1 1-1 2v4",
+  ],
 } as const
 
 const ALL_ICONS = { ...ICONS, ...UI_ICONS } as const

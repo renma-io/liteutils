@@ -1,5 +1,6 @@
 import { Html } from "effect/ui/html"
 import { Drawer } from "effect/ui/kit"
+import { REPO_URL } from "../github.ts"
 import { Icon } from "../Icon.ts"
 import { IconButton } from "../ui/index.ts"
 import { SidebarContent, type SidebarProps } from "./Sidebar.ts"
@@ -56,10 +57,22 @@ export const MobileNav = <Msg>(h: Html.H<Msg>, props: MobileNavProps<Msg>) =>
                   .children("L"),
                 h.span.class("text-[16px] font-semibold tracking-tight").children("Liteutils"),
               ),
+            h.a
+              .class(
+                Html.classNames(
+                  "ml-auto inline-flex size-11 items-center justify-center rounded-[var(--radius-field)]",
+                  "text-ink-3 no-underline transition-colors hover:text-ink",
+                ),
+              )
+              .attr("href", REPO_URL)
+              .attr("target", "_blank")
+              .attr("rel", "noopener noreferrer")
+              .attr("aria-label", "GitHub")
+              .children(Icon(h, "github", "size-5")),
             h.button
               .class(
                 Html.classNames(
-                  "ml-auto inline-flex h-11 items-center gap-2 rounded-[var(--radius-field)] border",
+                  "inline-flex h-11 items-center gap-2 rounded-[var(--radius-field)] border",
                   "border-hairline bg-card px-2.5 text-sm text-ink-3 transition-colors hover:text-ink",
                 ),
               )

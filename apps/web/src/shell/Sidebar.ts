@@ -9,6 +9,7 @@ import {
   toolsByCategory,
   type CatalogTool,
 } from "@liteutils/tools-catalog"
+import { REPO_URL } from "../github.ts"
 import type { HistoryState } from "../historyStore.ts"
 import { Icon, isIconName } from "../Icon.ts"
 import type { AppRoute } from "../routes.ts"
@@ -337,6 +338,13 @@ export const SidebarContent = <Msg>(h: Html.H<Msg>, props: SidebarProps<Msg>) =>
             h.span.class("hidden dark:inline").children("☾"),
           ),
       ),
+      h.a
+        .class("sidebar-privacy")
+        .attr("href", REPO_URL)
+        .attr("target", "_blank")
+        .attr("rel", "noopener noreferrer")
+        .attr("data-testid", "github-link")
+        .children(Icon(h, "github", "size-3.5"), h.span.children("Open source · Star on GitHub")),
       h.p
         .class("sidebar-version")
         .children(`${TOOL_INDEX.length} tools · ${CATEGORIES.length} categories`),

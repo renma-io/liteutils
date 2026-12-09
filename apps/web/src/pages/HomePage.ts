@@ -9,6 +9,7 @@ import {
 } from "@liteutils/tools-catalog"
 import { HomeDropLazy } from "../home/HomeDropLazy.ts"
 import { HeroRecipe } from "../home/HeroRecipe.ts"
+import { ISSUES_URL, REPO_URL } from "../github.ts"
 import { Icon, isIconName } from "../Icon.ts"
 import type { HistoryState } from "../historyStore.ts"
 import { PrivacyStamp } from "../shell/PrivacyStamp.ts"
@@ -238,9 +239,30 @@ export const HomePage = <Msg>(h: Html.H<Msg>, props: HomePageProps<Msg>) =>
         h.div
           .class("flex min-w-0 max-w-[1040px] flex-col gap-5 xl:flex-1 xl:justify-center")
           .children(
-            h.p
-              .class("m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3")
-              .children("A local-first desk"),
+            h.div
+              .class("flex flex-wrap items-center gap-x-3 gap-y-2")
+              .children(
+                h.p
+                  .class(
+                    "m-0 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-3",
+                  )
+                  .children("A local-first desk"),
+                h.a
+                  .class(
+                    "hero-oss inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card px-2.5 py-1 text-xs font-medium text-ink-2 no-underline transition-colors hover:border-hairline-2 hover:text-ink",
+                  )
+                  .attr("href", REPO_URL)
+                  .attr("target", "_blank")
+                  .attr("rel", "noopener noreferrer")
+                  .attr("data-testid", "hero-open-source")
+                  .children(
+                    Icon(h, "github", "size-3.5"),
+                    "Open source",
+                    h.span.class("text-ink-4").attr("aria-hidden", "true").children("·"),
+                    Icon(h, "star", "size-3 hero-oss-star"),
+                    "Star on GitHub",
+                  ),
+              ),
             h.h1
               .class("hero-statement")
               .children(
@@ -452,4 +474,24 @@ export const HomePage = <Msg>(h: Html.H<Msg>, props: HomePageProps<Msg>) =>
           "connect-src 'self' for same-origin assets only, never another origin. No uploads, no analytics, no third-party fonts. The page proves it by staying inside this tab, even with the network switched off.",
       }).attr("data-testid", "requests-stamp"),
     ),
+    h.p
+      .class("m-0 flex flex-wrap items-center gap-x-3 gap-y-1 py-6 text-sm text-ink-3")
+      .attr("data-testid", "home-open-source")
+      .children(
+        Icon(h, "github", "size-4"),
+        h.span.children("Free and open source."),
+        h.a
+          .class("font-medium text-accent no-underline hover:underline")
+          .attr("href", REPO_URL)
+          .attr("target", "_blank")
+          .attr("rel", "noopener noreferrer")
+          .children("Star Liteutils on GitHub"),
+        h.span.attr("aria-hidden", "true").children("·"),
+        h.a
+          .class("font-medium text-accent no-underline hover:underline")
+          .attr("href", ISSUES_URL)
+          .attr("target", "_blank")
+          .attr("rel", "noopener noreferrer")
+          .children("Report an issue"),
+      ),
   )
