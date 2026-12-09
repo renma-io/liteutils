@@ -245,6 +245,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/extract-audio/meta"),
     load: () => import("@liteutils/tools/extract-audio"),
   },
+  "factorial-calculator": {
+    meta: () => import("@liteutils/tools/factorial-calculator/meta"),
+    load: () => import("@liteutils/tools/factorial-calculator"),
+  },
   "fancy-text": {
     meta: () => import("@liteutils/tools/fancy-text/meta"),
     load: () => import("@liteutils/tools/fancy-text"),

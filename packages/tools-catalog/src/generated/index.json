@@ -134,6 +134,7 @@
 ["extract-numbers","Extract Numbers","Find every integer, decimal and thousands-separated number in text and keep them in order.","text","","","search","text-extract","","","t:text,markdown,csv>t:text"],
 ["extract-phone-numbers","Extract Phone Numbers","Pull phone numbers with brackets, spaces, dots or dashes, keeping the formatting as written.","text","","","search","text-extract","","","t:text,markdown,csv>t:text"],
 ["extract-urls","Extract URLs","Collect http, https and www links from text, with trailing punctuation removed.","text","","","search","text-extract","","","t:text,markdown,csv>t:text"],
+["factorial-calculator","Factorial Calculator","Compute n! exactly for any whole number up to 1,000, with its digit count, trailing zeros and growth table.","utilities","","","calculator"],
 ["fancy-text-generator","Fancy Text Generator","Preview bold, italic, script, bubble, small caps and flipped styles, then copy the one you like.","text","","","type","fancy-text","social","","t:text>t:text"],
 ["fancy-to-plain-text","Fancy Text to Plain Text","Turn fancy Unicode letters, bubble text, small caps and strikethrough back into plain text.","text","","","type","fancy-text","","","t:text>t:text"],
 ["favicon-generator","Favicon Generator","Generate favicon PNGs, an ICO and a web manifest from a logo or a letter.","images","","j","square","","design,developer","","f:image,svg:one>f:zip:one","Generate icons",0],
