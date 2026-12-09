@@ -31,7 +31,7 @@ pnpm typecheck    # effect-tsgo tsrs (TypeScript 7)
 pnpm lint         # effect-tsgo oxlint --type-aware + XState and toolkit guards
 pnpm test         # Vitest + @effect/vitest + catalog tests
 pnpm check        # typecheck + lint + unit tests
-pnpm catalog      # regenerate the index, registry, sitemap and redirects
+pnpm run catalog  # regenerate the index, registry, sitemap and redirects
 pnpm build        # prerender every page, build the service worker, audit dist
 pnpm preview      # serve the static export
 pnpm e2e          # Playwright: shell, compute, jobs, workspaces, recipes, stacks, offline
