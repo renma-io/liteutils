@@ -9,7 +9,6 @@ import {
   type CatalogTool,
 } from "@liteutils/tools-catalog"
 import { Icon } from "../Icon.ts"
-import { toolIcon } from "../toolIcons.ts"
 import { Badge, IconButton, buttonClassName } from "../ui/index.ts"
 
 export interface ChainCrumb {
@@ -174,7 +173,7 @@ export const ToolHeader = <Msg>(h: Html.H<Msg>, props: ToolHeaderProps<Msg>) => 
                   borderColor: `${category.accent}33`,
                 },
           )
-          .children(Icon(h, toolIcon(tool), "size-5")),
+          .children(Icon(h, tool.icon, "size-5")),
         h.div.class("tool-header-actions").children(
           IconButton(h, {
             label: `Favorite ${tool.name}`,

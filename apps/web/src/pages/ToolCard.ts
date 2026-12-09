@@ -1,7 +1,6 @@
 import { Html } from "effect/ui/html"
 import { getCategory, toolHref, type CatalogTool } from "@liteutils/tools-catalog"
 import { Icon } from "../Icon.ts"
-import { toolIcon } from "../toolIcons.ts"
 import { cardClassName } from "../ui/index.ts"
 
 /** One tool page card, shared by the home, category and all-tools pages. */
@@ -30,7 +29,7 @@ export const ToolCard = <Msg>(h: Html.H<Msg>, tool: CatalogTool) => {
                 borderColor: `${category.accent}33`,
               },
         )
-        .children(Icon(h, toolIcon(tool), "size-5")),
+        .children(Icon(h, tool.icon, "size-5")),
       h.h3
         .class("text-[15px] font-semibold leading-snug tracking-tight text-ink")
         .children(tool.name),

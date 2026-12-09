@@ -2,7 +2,6 @@ import { Schema } from "effect"
 import { Html } from "effect/ui/html"
 import { getCategory, getTool, toolHref } from "@liteutils/tools-catalog"
 import { Icon } from "../Icon.ts"
-import { toolIcon } from "../toolIcons.ts"
 import { EmptyState, IconButton, PageHeader, buttonClassName, cardClassName } from "../ui/index.ts"
 
 export interface FavoritesPageProps {
@@ -72,7 +71,7 @@ const FavoritesPageView = <Msg>(h: Html.H<Msg>, props: FavoritesPageProps) => {
                               borderColor: `${category.accent}33`,
                             },
                       )
-                      .children(Icon(h, toolIcon(tool), "size-5")),
+                      .children(Icon(h, tool.icon, "size-5")),
                     h.div
                       .class("min-w-0 flex-1")
                       .children(

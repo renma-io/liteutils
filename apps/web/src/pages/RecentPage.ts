@@ -3,7 +3,6 @@ import { Html } from "effect/ui/html"
 import { getCategory, getTool, toolHref } from "@liteutils/tools-catalog"
 import { HistoryState } from "../historyStore.ts"
 import { Icon } from "../Icon.ts"
-import { toolIcon } from "../toolIcons.ts"
 import { EmptyState, PageHeader, buttonClassName, cardClassName } from "../ui/index.ts"
 
 export interface RecentPageProps {
@@ -81,9 +80,7 @@ const RecentPageView = <Msg>(h: Html.H<Msg>, props: RecentPageProps) => {
                             .attr("href", toolHref(tool.slug))
                             .attr("data-recent-tool", tool.slug)
                             .children(
-                              h.span
-                                .class("text-ink-3")
-                                .children(Icon(h, toolIcon(tool), "size-4")),
+                              h.span.class("text-ink-3").children(Icon(h, tool.icon, "size-4")),
                               h.span
                                 .class("min-w-0 flex-1")
                                 .children(
