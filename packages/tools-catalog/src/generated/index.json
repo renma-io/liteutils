@@ -363,6 +363,7 @@
 ["pptx-to-pdf","PowerPoint to PDF","Turn a PowerPoint .pptx into a text-laid-out PDF with one page per slide and the slide order preserved.","pdf","","j","file","office-to-pdf","","","f:docx,pptx:one>f:pdf:one","Convert"],
 ["pregnancy-due-date","Pregnancy Due Date Calculator","Estimate a due date from the last menstrual period or conception date, with trimester and full-term windows.","health","","","heart","","utilities"],
 ["private-photo-pack","Private Photo Pack","Strip EXIF metadata from a photo, then recompress it as a lighter WebP before sharing.","images","","r","shield","","","image","f:image:one>f:image:one","","","","","exif-remover,image-compress"],
+["profile-picture-maker","Profile Picture Maker","Crop one photo into a circular or rounded profile picture with a background, border and PNG or WebP output.","social","","j","image","","","","f:image,svg:one>f:image:one","Make"],
 ["profit-margin","Profit Margin Calculator","Find profit, margin and markup from a cost and selling price, including the zero-cost markup case.","business","","","calculator"],
 ["proportion-calculator","Proportion Calculator","Solve A : B = C : D for the missing D with an exact cross-multiplication and a worked check.","utilities","","","scale","ratio-calculator"],
 ["publish-ready-screenshot","Publish-Ready Screenshot","Resize a screenshot, convert it to WebP and squeeze it down for a lighter upload.","images","","r","resize","","","image,svg","f:image,svg:many>f:image:one","","","","","image-resize,image-convert,image-compress"],

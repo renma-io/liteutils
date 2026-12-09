@@ -641,6 +641,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/pregnancy-due-date/meta"),
     load: () => import("@liteutils/tools/pregnancy-due-date"),
   },
+  "profile-picture-maker": {
+    meta: () => import("@liteutils/tools/profile-picture-maker/meta"),
+    load: () => import("@liteutils/tools/profile-picture-maker"),
+  },
   "profit-margin": {
     meta: () => import("@liteutils/tools/profit-margin/meta"),
     load: () => import("@liteutils/tools/profit-margin"),

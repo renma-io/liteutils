@@ -17,6 +17,23 @@ const runJob = async (page: Page): Promise<void> => {
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
 }
 
+const sampleJob = async (page: Page): Promise<void> => {
+  await page.waitForLoadState("networkidle")
+  await page.getByTestId("job-sample").click()
+  await expect(page.getByTestId("job-file")).toHaveCount(1)
+}
+
+test("Profile Picture Maker turns the sample into a circular avatar", async ({ page }) => {
+  await page.goto("/tools/profile-picture-maker")
+  await sampleJob(page)
+  await page.getByRole("button", { name: "Rounded square" }).click()
+  await runJob(page)
+  const result = page.getByTestId("job-result")
+  await expect(result).toContainText("sample-profile.png")
+  await expect(result).toContainText("Rounded square")
+  await expect(result.locator('[data-block-kind="file"] img')).toBeVisible()
+})
+
 test("Whitespace Visualizer marks spaces, tabs and trailing gaps", async ({ page }) => {
   await page.goto("/tools/whitespace-visualizer")
   await computeReady(page)
