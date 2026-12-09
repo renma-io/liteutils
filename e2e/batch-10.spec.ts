@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 
 test.use({ serviceWorkers: "block" })
 
@@ -9,10 +9,36 @@ const computeReady = async (page: Page): Promise<void> => {
 const metric = (page: Page) =>
   page.locator('[data-compute-result] [data-block-kind="metric"]').first()
 
+const codeText = async (locator: Locator): Promise<string> =>
+  (await locator.locator("code").allInnerTexts()).join("\n")
+
 const runJob = async (page: Page): Promise<void> => {
   await page.getByTestId("job-header-run").click()
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
 }
+
+test("JWT Generator signs locally without leaking the key or the token", async ({ page }) => {
+  const staticPage = await page.request.get("/tools/jwt-generator")
+  expect(await staticPage.text()).not.toContain("eyJhbGciOi")
+  await page.goto("/tools/jwt-generator")
+  await computeReady(page)
+  const token = await codeText(
+    page.locator('[data-compute-result] [data-block-kind="code"]').first(),
+  )
+  expect(token.split(".")).toHaveLength(3)
+  expect(token.startsWith("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.")).toBe(true)
+  const secret = "e2e-secret-do-not-leak"
+  await page.locator('input[type="password"]').fill(secret)
+  await expect
+    .poll(async () =>
+      codeText(page.locator('[data-compute-result] [data-block-kind="code"]').first()),
+    )
+    .not.toBe(token)
+  expect(page.url()).not.toContain(secret)
+  const body = await page.locator("body").innerText()
+  expect(body).not.toContain(secret)
+  expect(body).toContain("Keep the key and the token apart")
+})
 
 test("HTTP Status Codes looks up a code, a name and a class", async ({ page }) => {
   await page.goto("/tools/http-status")

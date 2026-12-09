@@ -235,6 +235,7 @@
 ["json-validator","json validator|validate json|json syntax check|json error"],
 ["json-viewer","json viewer|json tree|json explorer|json paths"],
 ["jwt-decoder","jwt decoder|decode jwt|jwt claims|jwt signature|token peek"],
+["jwt-generator","jwt generator|jwt signer|hs256 token|json web token|sign jwt online"],
 ["jwt-inspect","token inspector|jwt expiry|jwt claims|token check|hmac verify"],
 ["key-pair-generator","key pair generator|generate public private key|ecdsa key|ed25519 key|browser keygen"],
 ["laptop-mockup","laptop mockup|laptop frame|screen mockup|device mockup"],

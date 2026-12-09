@@ -417,6 +417,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/jwt-decoder/meta"),
     load: () => import("@liteutils/tools/jwt-decoder"),
   },
+  "jwt-generator": {
+    meta: () => import("@liteutils/tools/jwt-generator/meta"),
+    load: () => import("@liteutils/tools/jwt-generator"),
+  },
   "key-generator": {
     meta: () => import("@liteutils/tools/key-generator/meta"),
     load: () => import("@liteutils/tools/key-generator"),

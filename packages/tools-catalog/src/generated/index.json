@@ -235,6 +235,7 @@
 ["json-validator","JSON Validator","Check whether JSON is syntactically valid and get a line and column for the first broken token.","data","","","code","json-studio","developer","","t:json,text>t:json"],
 ["json-viewer","JSON Viewer","Explore JSON as a collapsible tree and a path table that names the type and preview of every node.","data","","","code","json-studio","developer","","t:json,text>t:json"],
 ["jwt-decoder","JWT Decoder","Decode a JWT header, payload and time claims, with an optional HS256, HS384 or HS512 signature check.","developer","","","","","security","","t:text,json,csv>t:text"],
+["jwt-generator","JWT Generator / Signer","Sign a JSON payload as an HS256, HS384 or HS512 JWT with a key that never leaves this tab.","developer","","","key","","security","","-"],
 ["jwt-inspect","Token Inspector","Inspect JWT time claims, expiry and HMAC signature status in one structured receipt before using a token.","security","","","","jwt-decoder","","","t:text,json,csv>t:text"],
 ["key-pair-generator","Key Pair Generator","Generate an ECDSA, RSA or Ed25519 key pair in this tab and get PEM or OpenSSH text.","developer","","j","key","key-generator","security","","-","Generate",0],
 ["laptop-mockup","Laptop Mockup","Show a screenshot on a laptop screen with a dark bezel, a camera dot and a base below the display.","images","","w","","screenshot-studio","","","f:image,svg:one>f:image:one"],
