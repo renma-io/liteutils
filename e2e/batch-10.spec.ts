@@ -17,6 +17,21 @@ const runJob = async (page: Page): Promise<void> => {
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
 }
 
+test("MIME Type Lookup finds an extension and a media type", async ({ page }) => {
+  await page.goto("/tools/mime-lookup")
+  await computeReady(page)
+  await expect(metric(page)).toContainText("image/png")
+  await page.getByRole("textbox", { name: "Extension or MIME type" }).fill("image/jpeg")
+  await expect(metric(page)).toContainText("image/jpeg")
+  await expect(page.locator("[data-compute-result]")).toContainText("jpg, jpeg")
+  await page.getByRole("textbox", { name: "Extension or MIME type" }).fill("json")
+  await expect(metric(page)).toContainText("application/json")
+  await page.getByRole("textbox", { name: "Extension or MIME type" }).fill("nonsense-type")
+  await expect(page.locator('[data-compute-result] [data-block-kind="notice"]')).toContainText(
+    "No MIME type matches",
+  )
+})
+
 test("Keyboard Inspector captures key names, codes and modifiers", async ({ page }) => {
   await page.goto("/tools/keyboard-tester")
   await page.waitForLoadState("networkidle")

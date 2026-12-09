@@ -261,6 +261,7 @@
 ["meme-generator","Meme Generator","Turn a photo into a meme with top and bottom text, a heavy outline and an uppercase style.","images","","j","type","image-caption","social","","f:image:one>f:image:one","Add text"],
 ["mesh-gradient-generator","Mesh Gradient Generator","Blend four seeded color blobs into a smooth mesh gradient background at any canvas size.","images","","j","palette","pattern-generator","","","f:any:one>f:image:one","Generate image",0],
 ["metronome","Metronome","Render a click track at a chosen tempo, beats per bar and bar count, with an accented first beat.","utilities","","j","waveform","tone-generator","","","f:any:one>f:audio:one","Generate audio",0],
+["mime-lookup","MIME Type Lookup","Find the media type for a file extension, or the usual extensions and charset for a MIME type.","developer","","","file","","files"],
 ["mock-csv","Mock CSV Generator","Generate a reproducible CSV of people, products or orders with a seed and chosen rows.","data","","","","mock-data"],
 ["mock-data-generator","Mock Data Generator","Create seeded mock rows as CSV or JSON for a table, test fixture or demo dataset.","data","","","","mock-data"],
 ["mock-json","Mock JSON Generator","Generate a reproducible JSON array of mock records with a chosen dataset, seed and columns.","developer","","","table","mock-data"],
