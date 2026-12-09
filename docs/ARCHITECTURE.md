@@ -126,8 +126,9 @@ server renders its default result into the prerendered HTML.
   shared. Secret fields (`secret: true`) never enter the URL.
 - `nondeterministic: true` (passwords, keys, dice) skips the prerendered result
   and computes after hydration.
-- Custom result views load through `definition.view`; declared `actions` return
-  a file block (used for downloads that need the full result).
+- Declared `actions` return a file block (used for downloads that need the
+  full result). The toolkit's optional `view` hook is not loaded by any host
+  yet; result rendering uses blocks.
 - Blocks render in order through `apps/web/src/blocks/`. The first block is the
   answer. `primaryText` is what Copy copies and what a chain passes on.
 
@@ -228,8 +229,9 @@ editor/run pages and stacks.
   output step into `output.naming`/`deliver`. Normalization is idempotent and
   is written back on the next save.
 - **Share links** are `#recipe=r2.<base64url(gzip(JSON))>`. The payload omits
-  ids and timestamps, and by default leaves out text/list field values. The v1
-  `gz.` and plain-base64 links still decode through the same normalization.
+  the recipe id and timestamps, and by default leaves out text/list field
+  values. The v1 `gz.` and plain-base64 links still decode through the same
+  normalization.
 
 The chain bar under a result suggests fitting presets, stages the result into
 the next tool and records a chain session in `sessionStorage` (steps and values,
@@ -272,7 +274,8 @@ mode of the page, not a separate form.
 - `stackStore` keeps the stack record in IndexedDB and input/output bytes in
   OPFS, with the worker `createSyncAccessHandle` path chosen in the Phase 0.5
   spike and fallbacks for browsers without OPFS.
-- Background concurrency is `min(3, poolSize − 1)`; one worker slot stays for
+- Background concurrency is `min(3, poolSize − 1)`, or 1 when the pool has a
+  single slot; a foreground run still goes first. One worker slot stays for
   the page. Compute steps run on the main thread. A memory guard pauses new
   items above the device budget.
 - Items that were running when the tab closed come back as `interrupted` with
@@ -394,6 +397,6 @@ home page (120 KB), every tool page (60 KB) and no third-party resources. The
 build output also reports the largest JS chunk; keep an implementation chunk at
 or below 60 KB gzip excluding shared vendor chunks.
 
-CI runs format check, `catalog:check`, typecheck, lint (including the toolkit
-boundary and XState guards), unit tests, build + audit, then the sharded
-Playwright suites.
+CI runs format check, `catalog:check`, the coverage ledger, typecheck, lint
+(including the toolkit boundary and XState guards), unit tests and build +
+audit, then the PWA, network and offline Playwright subset.
