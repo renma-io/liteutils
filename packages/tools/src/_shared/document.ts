@@ -45,6 +45,11 @@ export interface DocumentSpec {
   readonly totals: ReadonlyArray<DocumentTotal>
   readonly note?: string
   readonly footer: string
+  /** Hide the unit price and amount columns, as on a packing slip. Default true. */
+  readonly showPrices?: boolean
+  /** Item table column labels; defaults "Qty" and "Unit". */
+  readonly quantityLabel?: string
+  readonly unitLabel?: string
   /** RGB channels in 0–1, matching pdf-lib's `rgb()` helper. */
   readonly accent: readonly [number, number, number]
 }
@@ -240,16 +245,17 @@ const metaHtml = (rows: ReadonlyArray<DocumentMeta>): string =>
     )
     .join("")
 
-const itemRowsHtml = (items: ReadonlyArray<LineItem>): string =>
+const itemRowsHtml = (items: ReadonlyArray<LineItem>, showPrices: boolean): string =>
   items
-    .map(
-      (item) =>
-        `<tr><td>${escapeHtml(item.description)}</td><td class="number">${escapeHtml(
-          formatNumber(item.quantity, 2),
-        )}</td><td class="number">${escapeHtml(formatCurrency(item.unitPrice))}</td><td class="number">${escapeHtml(
-          formatCurrency(item.amount),
-        )}</td></tr>`,
-    )
+    .map((item) => {
+      const quantity = `<td class="number">${escapeHtml(formatNumber(item.quantity, 2))}</td>`
+      if (!showPrices) {
+        return `<tr><td>${escapeHtml(item.description)}</td>${quantity}</tr>`
+      }
+      return `<tr><td>${escapeHtml(item.description)}</td>${quantity}<td class="number">${escapeHtml(
+        formatCurrency(item.unitPrice),
+      )}</td><td class="number">${escapeHtml(formatCurrency(item.amount))}</td></tr>`
+    })
     .join("")
 
 const detailRowsHtml = (details: ReadonlyArray<DocumentMeta>): string =>
@@ -281,12 +287,19 @@ export const renderHtml = (spec: DocumentSpec): string => {
   const details = spec.details ?? []
   const note = (spec.note ?? "").replace(/\r\n?/gu, "\n").trim()
   const accent = accentHex(spec.accent)
+  const showPrices = spec.showPrices !== false
+  const quantityLabel = spec.quantityLabel ?? "Qty"
+  const unitLabel = spec.unitLabel ?? "Unit"
   const table =
     items.length === 0
       ? ""
-      : `<table><thead><tr><th>Description</th><th class="number">Qty</th><th class="number">Unit</th><th class="number">Amount</th></tr></thead><tbody>${itemRowsHtml(
-          items,
-        )}</tbody></table>`
+      : `<table><thead><tr><th>Description</th><th class="number">${escapeHtml(
+          quantityLabel,
+        )}</th>${
+          showPrices
+            ? `<th class="number">${escapeHtml(unitLabel)}</th><th class="number">Amount</th>`
+            : ""
+        }</tr></thead><tbody>${itemRowsHtml(items, showPrices)}</tbody></table>`
   const detailsBlock =
     details.length === 0 ? "" : `<section class="details">${detailRowsHtml(details)}</section>`
   const noteBlock =
@@ -395,6 +408,9 @@ export const render = async (spec: DocumentSpec): Promise<Uint8Array> => {
   const line = rgb(0.788, 0.749, 0.682)
   const wash = rgb(0.941, 0.918, 0.878)
   const accent = rgb(spec.accent[0], spec.accent[1], spec.accent[2])
+  const showPrices = spec.showPrices !== false
+  const quantityLabel = spec.quantityLabel ?? "Qty"
+  const unitLabel = spec.unitLabel ?? "Unit"
   let page: PdfPage = document.addPage([pageWidth, pageHeight])
   const pages: Array<PdfPage> = [page]
   let y = pageHeight - margin
@@ -509,9 +525,11 @@ export const render = async (spec: DocumentSpec): Promise<Uint8Array> => {
   const drawTableHeader = (): void => {
     page.drawRectangle({ x: margin, y: y - 7, width: contentWidth, height: 22, color: wash })
     drawText("DESCRIPTION", margin + 8, y, 7.5, bold, soft)
-    drawRight("QTY", 405, y, 7.5, bold, soft)
-    drawRight("UNIT", 475, y, 7.5, bold, soft)
-    drawRight("AMOUNT", pageWidth - margin - 8, y, 7.5, bold, soft)
+    drawRight(quantityLabel.toUpperCase(), 405, y, 7.5, bold, soft)
+    if (showPrices) {
+      drawRight(unitLabel.toUpperCase(), 475, y, 7.5, bold, soft)
+      drawRight("AMOUNT", pageWidth - margin - 8, y, 7.5, bold, soft)
+    }
     y -= 24
   }
 
@@ -528,8 +546,10 @@ export const render = async (spec: DocumentSpec): Promise<Uint8Array> => {
         drawText(descriptionLine, margin + 8, y - index * 12, 9.5, regular, ink)
       })
       drawRight(formatNumber(item.quantity, 2), 405, y, 9.5, regular, ink)
-      drawRight(formatCurrency(item.unitPrice), 475, y, 9.5, regular, ink)
-      drawRight(formatCurrency(item.amount), pageWidth - margin - 8, y, 9.5, bold, ink)
+      if (showPrices) {
+        drawRight(formatCurrency(item.unitPrice), 475, y, 9.5, regular, ink)
+        drawRight(formatCurrency(item.amount), pageWidth - margin - 8, y, 9.5, bold, ink)
+      }
       y -= rowHeight
       drawRule(y + 4)
     }
