@@ -305,6 +305,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/fuel-economy-converter/meta"),
     load: () => import("@liteutils/tools/fuel-economy-converter"),
   },
+  "gcd-lcm": {
+    meta: () => import("@liteutils/tools/gcd-lcm/meta"),
+    load: () => import("@liteutils/tools/gcd-lcm"),
+  },
   "gif-frames": {
     meta: () => import("@liteutils/tools/gif-frames/meta"),
     load: () => import("@liteutils/tools/gif-frames"),
