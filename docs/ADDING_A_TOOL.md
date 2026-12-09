@@ -701,6 +701,12 @@ Do not edit them, and do not add a new generated file by hand. Edit `meta.ts`,
 `index.ts` or `packages/recipes`, run the generator, and commit both the source
 and the generated output.
 
+`apps/web/public/sitemap.xml` and `apps/web/public/robots.txt` are gitignored:
+the generator writes them for local previews and `catalog:check` compares them,
+but `pnpm build` regenerates them and `git status` will not show them. Commit
+the tracked generated files (`index.json`, `search.json`, `details.json`,
+`registry.ts` and `_redirects`); never try to commit those two.
+
 The generator validates:
 
 - every implementation folder has both `meta.ts` and `index.ts`, and `id`
@@ -767,7 +773,9 @@ are run from the repository root.
       shows the entry, catalog, page and chunk budgets. The implementation
       chunk should be ≤ 60 KB gzip excluding shared vendor chunks; check the
       emitted `dist/assets/` chunk for the implementation if it is large.
-- [ ] The page passes UI_SPEC §6 (see §7) and the kind e2e suite covers it.
+- [ ] The page passes UI_SPEC §6 (see §7); `e2e/catalog.spec.ts` covers every
+      page's contract, and the kind suite is run when the implementation's host
+      or run path changed.
 - [ ] The tool is chainable unless there is a reason: `chain: false` with a
       comment. A job declares `produces`; a compute tool with a primary field
       declares `output` when it is not plain text. The generated `io` in
@@ -806,12 +814,17 @@ The other suites:
 | Suite                   | Covers                                                                                 |
 | ----------------------- | -------------------------------------------------------------------------------------- |
 | `e2e/shell.spec.ts`     | UI_SPEC §6 across representative tool pages, the sidebar, mobile and keyboard paths.   |
+| `e2e/catalog.spec.ts`   | Every generated tool page: full page contract, status line, canonical and description. |
 | `e2e/pages.spec.ts`     | Every generated page: H1 equals the index name, canonical URL, description meta.       |
 | `e2e/compute.spec.ts`   | Compute first-block prerender, local recompute with no network, issues, 390 px blocks. |
 | `e2e/jobs.spec.ts`      | Empty → sample → run → download, cancel, failure/retry, ZIP contents, long tasks.      |
 | `e2e/workspace.spec.ts` | One scripted interaction flow per workspace.                                           |
 | `e2e/recipes.spec.ts`   | Built-in and user recipe pages, editor, run, share links.                              |
 | `e2e/stacks.spec.ts`    | Tray, inbox, reload/interruption, retry, delivery.                                     |
+
+`e2e/catalog.spec.ts` opens every generated tool page. The shell suite uses
+representative pages, so check a new page yourself at 1440×900 and 390×844 as
+well; add it to the shell fixtures when its layout stands for a new kind.
 
 Run a focused suite while iterating:
 
