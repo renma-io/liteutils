@@ -289,6 +289,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/font-pairing/meta"),
     load: () => import("@liteutils/tools/font-pairing"),
   },
+  "fraction-calculator": {
+    meta: () => import("@liteutils/tools/fraction-calculator/meta"),
+    load: () => import("@liteutils/tools/fraction-calculator"),
+  },
   "fuel-economy-converter": {
     meta: () => import("@liteutils/tools/fuel-economy-converter/meta"),
     load: () => import("@liteutils/tools/fuel-economy-converter"),
