@@ -2,9 +2,9 @@ import { B, defineCompute } from "@liteutils/toolkit"
 import { meta } from "./meta.ts"
 
 /**
- * Word helpers copied from the frozen legacy text implementation
- * (`packages/tools-catalog/src/impl/text.ts`) so the port keeps the old case
- * behaviour, including accent folding and the word split used by the stats.
+ * Word helpers copied from the frozen legacy text implementation so the port
+ * keeps the old case behaviour, including accent folding and the word split
+ * used by the stats.
  */
 const WORD_PATTERN = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu
 

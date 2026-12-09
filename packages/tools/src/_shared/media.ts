@@ -2,8 +2,7 @@ import { B, fmt, type Result } from "@liteutils/toolkit"
 import { abortIfNeeded, FileInputError } from "./input.ts"
 
 /**
- * Shared media primitives copied from the frozen
- * `packages/tools-catalog/src/impl/media.ts`.
+ * Shared media primitives copied from the frozen legacy media implementation.
  *
  * The module only touches the DOM when a helper is called, so meta files and
  * the Node test suite can import it. Audio decoding lives in `audio.ts` and

@@ -2,8 +2,7 @@
  * Number, currency, percent, byte-size and duration formatting.
  *
  * `number`, `currency` and `bytes` are copies of the helpers in the frozen
- * legacy `packages/tools-catalog/src/impl/core.ts`, so ported tools keep the
- * same output. That file stays untouched until Phase 9.
+ * legacy catalog core, so ported tools keep the same output.
  */
 
 const round = (value: number, digits = 2): number => {

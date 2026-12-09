@@ -2,13 +2,11 @@ import { B, type Result } from "@liteutils/toolkit"
 import type { PDFDocument } from "pdf-lib"
 
 /**
- * Copies of the frozen PDF primitives in
- * `packages/tools-catalog/src/impl/pdf.ts`.
+ * Copies of the frozen PDF primitives.
  *
- * The legacy implementation stays untouched for the remaining PDF pages, so a
- * port imports this module instead. Everything here is pure JavaScript plus
- * pdf-lib: no canvas, DOM or Node built-ins. That keeps the worker jobs safe
- * and lets the Node test suite load the same code.
+ * A port imports this module instead of carrying its own copy. Everything here
+ * is pure JavaScript plus pdf-lib: no canvas, DOM or Node built-ins. That keeps
+ * the worker jobs safe and lets the Node test suite load the same code.
  */
 
 export const PDF_MIME = "application/pdf"
@@ -209,11 +207,7 @@ export const parseRangeGroups = (spec: string, pageCount: number): number[][] =>
 }
 
 /** Parsed page indexes (zero-based), de-duplicated in input order. */
-export const parsePageList = (
-  spec: string,
-  pageCount: number,
-  allWhenBlank: boolean,
-): number[] => {
+export const parsePageList = (spec: string, pageCount: number, allWhenBlank: boolean): number[] => {
   const trimmed = spec.trim()
   if (trimmed.length === 0) {
     if (allWhenBlank) return Array.from({ length: pageCount }, (_, index) => index)

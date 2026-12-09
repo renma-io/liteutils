@@ -3,12 +3,12 @@ import { B, type Result } from "@liteutils/toolkit"
 /**
  * Canvas, decoding and colour helpers shared by the image jobs.
  *
- * The frozen `packages/tools-catalog/src/impl/image.ts` primitives are copied
- * here so every port imports the same rules: a 12,000 px / 48 megapixel canvas
- * guard, the same `<img>` fallback for SVG, and the same MIME and extension
- * tables. The module has no top-level DOM access, so a worker job can import
- * the pure parts; `decodeImage` and the drawing helpers only touch the DOM
- * when a main-thread job calls them.
+ * The frozen legacy image primitives are copied here so every port imports
+ * the same rules: a 12,000 px / 48 megapixel canvas guard, the same `<img>`
+ * fallback for SVG, and the same MIME and extension tables. The module has no
+ * top-level DOM access, so a worker job can import the pure parts;
+ * `decodeImage` and the drawing helpers only touch the DOM when a main-thread
+ * job calls them.
  */
 
 export type ExportFormat = "png" | "jpeg" | "webp" | "avif"
