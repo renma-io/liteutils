@@ -845,6 +845,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/text-to-pdf/meta"),
     load: () => import("@liteutils/tools/text-to-pdf"),
   },
+  "thread-splitter": {
+    meta: () => import("@liteutils/tools/thread-splitter/meta"),
+    load: () => import("@liteutils/tools/thread-splitter"),
+  },
   timer: {
     meta: () => import("@liteutils/tools/timer/meta"),
     load: () => import("@liteutils/tools/timer"),

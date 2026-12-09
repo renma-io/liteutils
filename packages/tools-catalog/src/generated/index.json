@@ -466,6 +466,7 @@
 ["text-redactor","Text Redactor","Black out emails, phone numbers, card numbers and personal names before sharing a piece of text.","security","","","eye-off","","","","t:text,markdown>t:text"],
 ["text-shadow-generator","Text Shadow Generator","Stack layered text shadows with controlled offsets, blur and a fading shadow color.","design","","","","css-generator","","","n>t:css"],
 ["text-to-pdf","Text to PDF","Wrap plain text into a clean PDF with a chosen page size, margin and page numbers.","pdf","","","file","","text","","t:text,markdown>t:text"],
+["thread-splitter","Thread Splitter","Cut a long post into numbered thread chunks at the platform's character limit, without cutting words.","social","","","split","","","","t:text,markdown,json,csv>t:text"],
 ["threshold-image","Black & White Threshold","Split a photo into pure black and white at a brightness threshold you choose.","images","","j","sparkles","image-effects","","","f:image,svg:one>f:image:one","Apply effect"],
 ["timer","Countdown Timer","Count down from a chosen length and keep the remaining time in view.","utilities","","w","clock","","","","-"],
 ["timestamp-converter","Timestamp Converter","Convert a Unix timestamp or ISO date into UTC, your local time, milliseconds and a readable weekday.","developer","","","clock","","utilities"],

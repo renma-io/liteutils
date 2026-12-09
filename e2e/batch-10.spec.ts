@@ -36,6 +36,18 @@ test("Social Image Resizer makes a platform-sized image", async ({ page }) => {
   await expect(page.getByTestId("job-result")).toContainText("1600 × 900")
 })
 
+test("Thread Splitter packs a draft under the character limit", async ({ page }) => {
+  await page.goto("/tools/thread-splitter")
+  await computeReady(page)
+  await page.getByRole("textbox", { name: "Thread text" }).fill("one two three four")
+  await page.getByRole("textbox", { name: "Post limit" }).fill("10")
+  await page.getByRole("button", { name: "No numbers" }).click()
+  const code = page.locator('[data-compute-result] [data-block-kind="code"]')
+  await expect.poll(() => codeText(code)).toBe("one two\n\nthree four")
+  await expect(page.locator("[data-compute-result]")).toContainText("Posts")
+  await expect(page.locator("[data-compute-result]")).toContainText("2")
+})
+
 test("Profile Picture Maker turns the sample into a circular avatar", async ({ page }) => {
   await page.goto("/tools/profile-picture-maker")
   await sampleJob(page)
