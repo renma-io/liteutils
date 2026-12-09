@@ -12976,3 +12976,217 @@ Calculator`, `Credit Note`, `CTR Calculator`, `Timesheet to Invoice`,
   - No `pnpm build`, `pnpm audit:build` or full `pnpm e2e` was rerun because
     this phase changed only docs; the Phase 9.1 build/e2e results remain the
     current evidence for those gates.
+
+## Phase 9.2: fresh-agent preset test
+
+Tested the Phase 9.2 done-when: "a fresh agent following only
+[`ADDING_A_TOOL.md`](../ADDING_A_TOOL.md) can add a preset." The agent had no
+prior context and read no narrative plan or progress document until the preset
+was committed. All 563 inventory rows were already live, so the added preset is
+an extra catalog page (the same shape as the existing `word-count`), not an
+inventory row.
+
+### Steps taken
+
+1. Read `docs/ADDING_A_TOOL.md` in full. Recorded the baseline `HEAD`
+   (`5a9dd4c`), the last eight commits and a clean `git status`. Ran
+   `pnpm run catalog:coverage` and `--check`: both reported 586 catalog pages,
+   564 tools, 273 implementations, 0 legacy and 22 recipes; coverage 563 live,
+   0 uncovered, missing 0, and extra catalog tools 1 (word-count).
+2. Listed `packages/tools/src`, inspected the generated `index.json` and
+   `search.json` row shape in `packages/tools-catalog/src/index.ts`, and
+   searched the catalog for candidate names and slugs (`cagr`, `uuid`,
+   `percentage`, `date`, `mean`, `median`, `tip`, `ratio`, `random`, `password`,
+   `brew`, `binary`, `decimal`, `reverse`).
+3. Read the candidate implementation metas: `coffee-ratio`,
+   `baking-pan-converter`, `brine-calculator`, `date-difference`,
+   `reading-time`, `thread-splitter`, `vat-calculator`,
+   `statistics-calculator`, `social-text`, `cron-helper`,
+   `roman-numeral-converter`, `number-base-converter` and
+   `percentage-calculator`.
+4. Chose `number-base-converter` with a `binary-to-decimal` preset. Locking
+   `fromBase` to 2 and `toBase` to 10 hides both base fields, leaves a single
+   value input, and needs no behaviour fork: the shared compute already returns
+   the converted value as its first metric. No `binary-to-decimal` slug or name
+   exists in the generated catalog, and the inventory CSV has no such row.
+   Rejected alternatives for concrete reasons: `coffee-ratio` hard-codes
+   "Start at 1:16 for pour-over" in every result, so a cold-brew preset would
+   show misleading advice without branching on `presetSlug`;
+   `brine-calculator` has no `visibleWhen` on `water`, so a dry-brine preset
+   would leave an irrelevant field visible; a reverse-percentage preset would
+   answer a question the root `Percentage Calculator` already covers.
+5. Added the preset to
+   `packages/tools/src/number-base-converter/meta.ts`: defaults
+   `{ value: "101010" }`, locked `{ fromBase: 2, toBase: 10 }`, an 83-character
+   original description, five keywords, two FAQs, three how-to steps and
+   `101010 → 42` as the example.
+6. Updated
+   `packages/tools/src/number-base-converter/number-base-converter.test.ts`:
+   `runPresetDefaults` now expects two presets and asserts the second answer,
+   metric and common-base table; added a locked-base conversion case and a copy
+   contract case for the new preset.
+7. Ran the focused test (`9 passed`), then
+   `pnpm --filter @liteutils/tools test` (`294 files · 2,230 tests`).
+8. Ran `pnpm run catalog`: `pages 587` (one more than the 586 baseline). A
+   second run produced no further diff. `pnpm run catalog:check` exited 0.
+9. Ran `pnpm run catalog:coverage --check`: it reported 587 catalog pages, 565
+   tools, 563 live, 0 uncovered, missing 0, and extra catalog tools 2
+   (binary-to-decimal, word-count); the ledger was 587 = 565 tools + 22 recipes.
+10. Ran `pnpm check`: 10/10 typecheck tasks and 15/15 test tasks, 2,602 tests,
+    exit 0. Re-read `HEAD` (`5a9dd4c`), `git log` and `git status`, staged only
+    the five files by explicit path, and committed the preset as `d6b156e`
+    (parent `5a9dd4c`).
+11. Ran the final gates: uncached `TURBO_FORCE=true pnpm check`, `pnpm build`,
+    `pnpm audit:build`, and the full `pnpm e2e` on a fresh e2e-mode build.
+12. Checked the new page against UI_SPEC §6 directly, because the shell suite
+    uses representative pages. At 1440×900 the workspace top was 57 px; at
+    390×844 the first block was y=219.05, height=115.05 (bottom 334.1), fully
+    visible. The page had exactly one "nothing uploaded", no
+    `LOCAL · 0 REQUESTS`, no engine id and no "Press Run"; the locked base
+    fields were absent; the first Tab after the H1 landed on "Reset inputs"
+    inside the workspace; canonical and description matched; and there were no
+    console errors.
+13. Fixed the small guide gaps in `76e57b6` (ignored generated files, the
+    missing `catalog.spec.ts` row and the representative-shell note), then
+    appended this record in a third commit.
+
+### Preset added and why
+
+`binary-to-decimal` on the existing `number-base-converter` implementation,
+named **Binary to Decimal Converter**, category `developer`. It is a high-intent
+narrow page that the generic base converter already computes: the preset only
+supplies a valid binary default and locks the two base fields, so the page is a
+single input with a decimal answer and an octal/hex comparison table. It does
+not rename or remove any field, choice, preset or `legacyOptions`, and the
+implementation `version` is unchanged because the change is purely additive.
+
+### Gaps in ADDING_A_TOOL.md
+
+1. **Extra catalog pages are not covered by the guide.** The guide says "The
+   source of truth for **which pages should exist** is
+   [`docs/plan/tool-inventory.csv`](./plan/tool-inventory.csv)" (lines 22–23).
+   Section 2.1 says "The inventory row gives you the proposed `slug`, `name`,
+   `category`, `also_in`, `accepts`, `multiple_files` and `proposed_impl`", and
+   the §6 checkbox says "The inventory row is accounted for: its slug is this
+   preset, or the row is deliberately served by a renamed page through
+   `legacySlugs`." With all 563 rows live, a new page has no row: the guide
+   gives a fresh agent no instruction to add an extra page, no command to check
+   its slug/name against the generated catalog, and no definition-of-done item
+   for it. The coverage report calls these `extra catalog tools` (after the
+   change: `2 (binary-to-decimal, word-count)`), but the guide never mentions
+   that field or `word-count`. This is a policy-sized gap, so the guide was left
+   alone.
+2. **Two generated static files are listed as commit-able but are gitignored.**
+   Section 5 says "Edit `meta.ts`, `index.ts` or `packages/recipes`, run the
+   generator, and commit both the source and the generated output", and its
+   table lists `apps/web/public/sitemap.xml` and `apps/web/public/robots.txt`
+   as generated and checked. Both are in `.gitignore` (lines 11–12), so
+   `git status` does not show them after `pnpm run catalog`. `catalog:check`
+   reads them from `apps/web/public`, so a clean checkout fails until
+   `pnpm run catalog` or the build's `prebuild` writes them. Fixed in the guide
+   by naming the tracked generated files and explaining the two ignored ones.
+3. **`e2e/catalog.spec.ts` is missing from the suite table.** Section 7 lists
+   shell, pages, compute, jobs, workspace, recipes and stacks, but not
+   `e2e/catalog.spec.ts`, the suite that opens every generated tool page and
+   checks its contract. The §6 checkbox also said "The page passes UI_SPEC §6
+   (see §7) and the kind e2e suite covers it." A new non-first preset such as
+   this one is not opened by the compute kind suite; it is covered by
+   `catalog.spec.ts` (`developer / binary-to-decimal renders the full contract`)
+   and `pages.spec.ts`. Fixed in the guide.
+4. **The shell suite is representative, but the guide did not say so next to
+   the definition of done.** Section 7 describes `e2e/shell.spec.ts` as covering
+   UI_SPEC §6 "across representative tool pages", but the §6 checkbox required
+   the page to pass UI_SPEC §6 without saying that a new page must be checked at
+   1440 and 390 px itself. The 390 px compute assertion covers one page, and the
+   split-text loop covers only split-text pages. Added a note to the guide.
+
+No wrong command, import or API detail was found in §2; every step ran as
+written.
+
+### Gates
+
+- **Uncached check:** `TURBO_FORCE=true pnpm check` exited 0 with 10/10
+  typecheck tasks and 15/15 test tasks, `Cached: 0 cached, 15 total`, and 2,602
+  tests (toolkit 85, recipes 10, flow 36, machines 22, tools 2,230, web 187,
+  catalog 32).
+- **Build and audit:** `pnpm build` and `pnpm audit:build` exited 0. The audit
+  printed:
+
+  ```text
+  [liteutils] CSP is identical on all 606 exported pages (connect-src 'self'; wasm-unsafe-eval)
+  [liteutils] eager catalog assets/src-BvdfjqxH.js at 33.7 KiB gzip (budget 45 KiB; projected 33.2 KiB at 578 pages, 39.8 KiB at 700)
+  [liteutils] lazy search index 17.3 KiB gzip for 587 pages (projected 20.6 KiB at 700; budget 45 KiB)
+  [liteutils] largest tool page tools/invoice-generator/index.html at 58.6 KB (budget 60 KB)
+  [liteutils] audited 1566 JS chunks and 1216 HTML pages for local-only resources
+  [liteutils] largest chunk assets/vendor-effect-CjGVuURQ.js at 175.3 KB gzip
+  [liteutils] entry assets/index-CAJBNcgh.js at 17.4 KB gzip (budget 20 KB)
+  [liteutils] home index.html at 63.1 KB (budget 120 KB)
+  [liteutils] static export audit passed
+  ```
+
+- **§8.3 budgets against §7 limits:**
+
+  | Check                            | Result                                               | Limit   | Status |
+  | -------------------------------- | ---------------------------------------------------- | ------- | ------ |
+  | Entry chunk                      | 17.4 KiB gzip (`assets/index-CAJBNcgh.js`)           | 20 KiB  | pass   |
+  | Eager catalog chunk              | 33.7 KiB gzip                                        | 45 KiB  | pass   |
+  | Eager catalog, projected 578     | 33.2 KiB                                             | 45 KiB  | pass   |
+  | Eager catalog, projected 700     | 39.8 KiB                                             | 45 KiB  | pass   |
+  | Lazy search index, 587 pages     | 17.3 KiB gzip                                        | 45 KiB  | pass   |
+  | Lazy search index, projected 700 | 20.6 KiB                                             | 45 KiB  | pass   |
+  | Home `index.html`                | 63.1 KB                                              | 120 KB  | pass   |
+  | Any tool `index.html`            | 58.6 KB max (`invoice-generator`)                    | 60 KB   | pass   |
+  | New implementation chunk         | 1.02 KiB gzip max (`number-base-converter`)          | 60 KiB  | pass   |
+  | Flow engine eager                | 5.58 KiB, unchanged (no flow or tray source changed) | 8 KiB   | pass   |
+  | Stack tray                       | 2.69 KiB lazy, unchanged                             | —       | pass   |
+  | Compute first block in HTML      | `binary-to-decimal` contains `Converted` and `42`    | present | pass   |
+  | 20-image main-thread long tasks  | e2e test passed                                      | <200 ms | pass   |
+
+  The largest chunk overall was 175.3 KiB gzip (`vendor-effect`), a shared vendor
+  chunk with no budget entry. No budget was raised or redefined, and the CSP was
+  unchanged.
+
+- **Full e2e:** `pnpm e2e` exited 0 with **1,646 tests passed in 25.3 minutes**.
+  Ports 4173 and 4174 were free before the run; the Playwright `webServer`
+  rebuilt and served the e2e-mode preview on :4173 itself
+  (`reuseExistingServer: false`), so no stale preview was reused. The new page
+  was opened by `e2e/catalog.spec.ts` (developer / binary-to-decimal) and
+  `e2e/pages.spec.ts` (compute / binary-to-decimal); the shell, stacks, recipes,
+  offline, PWA and dev-renderer suites all passed, including the 20-image
+  long-task check.
+- **Catalog and coverage before/after:**
+
+  ```text
+  before: pages 586 · implementations 273 · legacy 0 · recipes 22
+          catalog 586 pages · 564 tools · 273 implementations · 0 legacy · 22 recipes
+          coverage 563 live · 0 uncovered · missing 0
+          extra catalog tools 1 (word-count)
+
+  after:  pages 587 · implementations 273 · legacy 0 · recipes 22
+          catalog 587 pages · 565 tools · 273 implementations · 0 legacy · 22 recipes
+          coverage 563 live · 0 uncovered · missing 0
+          extra catalog tools 2 (binary-to-decimal, word-count)
+          ledger 587 = 565 tools + 22 recipes
+  ```
+
+- **UI_SPEC §6 (new page, direct check):** workspace top 57 px at 1440×900;
+  first block fully visible at 390×844 (y=219.05, height=115.05, bottom 334.1);
+  one "nothing uploaded"; no `LOCAL · 0 REQUESTS`, engine id or "Press Run";
+  locked fields hidden; first Tab after the H1 on "Reset inputs"; canonical
+  `https://liteutils.site/tools/binary-to-decimal`; description matches; no
+  console errors. The full shell suite also passed its sidebar, keyboard and
+  390 px checks. The axe/Lighthouse baseline was not rerun (Lighthouse is not a
+  repository dependency); this is unchanged from the previous phase.
+
+### Commits
+
+| Commit      | Parent    | Subject                                                                      |
+| ----------- | --------- | ---------------------------------------------------------------------------- |
+| `d6b156e`   | `5a9dd4c` | `feat(tools): add binary to decimal preset`                                  |
+| `76e57b6`   | `d6b156e` | `docs(adding-a-tool): note ignored generated files and catalog e2e coverage` |
+| this commit | `76e57b6` | `docs(plan): record the fresh-agent preset test`                             |
+
+Each commit was applied after re-reading `HEAD`, `git log` and `git status`,
+staged only its own files by explicit path, and was not amended, rebased or
+reset. No other-session commits arrived during this pass; `HEAD` stayed at
+`5a9dd4c` until the preset commit. The final `git status --short` was empty.
