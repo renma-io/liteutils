@@ -521,6 +521,7 @@
 ["webp-to-png","WebP to PNG","Convert a WebP image to lossless PNG with transparency and every decoded pixel kept.","images","","j","shuffle","image-convert","","","f:image,svg:one>f:image:one","Convert"],
 ["week-number","Week Number","Find the ISO week number, week date, day of year, quarter and Monday-to-Sunday bounds for a date.","utilities","","","clock","date-tools"],
 ["weight-converter","Weight Converter","Convert kilograms, pounds, ounces and stone, with the exact factor for every mass unit.","utilities","","","ruler","unit-converter"],
+["whitespace-visualizer","Whitespace Visualizer","Reveal spaces, tabs, line endings and non-breaking spaces as visible markers without changing the original.","developer","","","text","","","","t:text,markdown,json,csv>t:text"],
 ["wifi-qr","Wi-Fi QR Code","Turn a Wi-Fi network name, password and security type into a QR code guests can scan.","utilities","","","","qr-generator"],
 ["windows-window-frame","Windows Window Frame","Frame a screenshot in a Windows title bar with minimize, maximize and close controls.","images","","w","","screenshot-studio","","","f:image,svg:one>f:image:one"],
 ["word-count","Word Counter","Count words, characters, sentences and paragraphs, with a reading-time estimate.","text","","","type","","data","","t:text,markdown>t:text","","","",1],

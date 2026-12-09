@@ -17,6 +17,18 @@ const runJob = async (page: Page): Promise<void> => {
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
 }
 
+test("Whitespace Visualizer marks spaces, tabs and trailing gaps", async ({ page }) => {
+  await page.goto("/tools/whitespace-visualizer")
+  await computeReady(page)
+  const code = page.locator('[data-compute-result] [data-block-kind="code"]')
+  await expect(code).toContainText("·")
+  await expect(code).toContainText("→")
+  await page.getByRole("textbox", { name: "Text" }).fill("a b\t")
+  await expect.poll(() => codeText(code)).toBe("a·b⇥")
+  await page.getByRole("switch", { name: "Show spaces" }).click()
+  await expect.poll(() => codeText(code)).toBe("a b⇥")
+})
+
 test("Viewport Unit Calculator converts both directions", async ({ page }) => {
   await page.goto("/tools/viewport-calculator")
   await computeReady(page)

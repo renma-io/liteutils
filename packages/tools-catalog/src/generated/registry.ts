@@ -945,6 +945,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/water-intake/meta"),
     load: () => import("@liteutils/tools/water-intake"),
   },
+  "whitespace-visualizer": {
+    meta: () => import("@liteutils/tools/whitespace-visualizer/meta"),
+    load: () => import("@liteutils/tools/whitespace-visualizer"),
+  },
   "word-count": {
     meta: () => import("@liteutils/tools/word-count/meta"),
     load: () => import("@liteutils/tools/word-count"),
