@@ -200,8 +200,8 @@ describe("example", () => {
     for (const result of results) expect(result.blocks.length).toBeGreaterThan(0)
   })
 
-  it("the narrow preset locks its mode", () => {
-    const result = computeWith(definition, { width: 1200 }, { now: new Date("2026-01-01") })
+  it("the calculation still answers with a non-default value", () => {
+    const result = computeWith(definition, { rate: 5 }, { now: new Date("2026-01-01") })
     expect(result.blocks[0]?.kind).toBe("metric")
   })
 })
@@ -443,7 +443,7 @@ export default defineCompute(meta, {
   compute: (v) => ({
     primaryText: fmt.currency(v.principal, "USD"),
     blocks: [
-      B.metric("Balance", fmt.currency(v.principal, "USD")),
+      B.metric("Principal", fmt.currency(v.principal, "USD")),
       B.stats([
         ["Paid in", fmt.currency(v.principal, "USD")],
         ["Rate", fmt.percent(v.rate / 100)],
