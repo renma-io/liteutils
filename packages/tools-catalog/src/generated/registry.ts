@@ -821,6 +821,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/shuffle-lines/meta"),
     load: () => import("@liteutils/tools/shuffle-lines"),
   },
+  "simple-interest": {
+    meta: () => import("@liteutils/tools/simple-interest/meta"),
+    load: () => import("@liteutils/tools/simple-interest"),
+  },
   "sleep-calculator": {
     meta: () => import("@liteutils/tools/sleep-calculator/meta"),
     load: () => import("@liteutils/tools/sleep-calculator"),
