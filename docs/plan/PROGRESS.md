@@ -12712,3 +12712,120 @@ Calculator`, `Credit Note`, `CTR Calculator`, `Timesheet to Invoice`,
     The revenue page excludes cost of goods, shipping, payment fees and tax.
   - The root `format:check` baseline remains red outside this batch, and the
     axe/Lighthouse baseline remains unavailable as noted in earlier batches.
+
+## Phase 9.1: remove the legacy path
+
+- **Date:** 2026-12-09. **Starting point:** `060f628`, with `pnpm run catalog`
+  already reporting **586 pages · 273 implementations · legacy 0 · 22
+  recipes** and coverage at **563 live · 0 uncovered**.
+- **Removed:** `ToolPageFrame.ts`, `hosts/LegacyHost.ts`, `toolResult.ts` and
+  its test, `toolUi.ts`, `toolIcons.ts`, `ToolResultView.ts` and its test,
+  `ToolFields.ts`, `flow/LegacyChainBar.ts`, `commands/Recipe.ts`,
+  `commands/Stack.ts`, `scripts/generate-catalog.mjs`, `scripts/catalog-data/`,
+  `packages/tools-catalog/src/impl/`, `loaders.ts`, `legacy.ts`, the old
+  `catalog.json`, `generated/legacy-compat.json`, `scripts/catalog/legacy-names.ts`,
+  the legacy generator branches and `allowLegacy`, the legacy `StepRunner`
+  route and ToolExecutor routing, the `unknown` chain port, and the five stub
+  packages under `packages/engines/`. `flow/legacy.ts` became `flow/run.ts`
+  with only the live helpers. The old e2e specs `legacy-tools.spec.ts` and
+  `file-tools.spec.ts` were deleted with the path they covered.
+- **Kept:** every v1 recipe decoder and `legacyOptions` hook. The frozen v1
+  shape still lives in `packages/flow/src/share.ts`, `recipe.ts`,
+  `legacyTransforms.ts` and the per-implementation `legacyOptions`; the v1
+  fixture suite still normalizes all seven starters and plans them without
+  issues. `LEGACY_DRAWER_IDS` and `LEGACY_CATEGORY_MAP` remain for old category
+  URL redirects and v1 decoding. Saved links, redirects, search, stacks,
+  built-in recipes, prerendering, PWA/offline behaviour and the CSP were not
+  changed; the build audit found the same CSP on every exported page.
+- **Replacement data:** the old `catalog.json`/`legacy-compat.json` slice is
+  now `generated/details.json`, built from each preset's first `copy.faq` and
+  the implementation field types. It is 169,655 bytes raw and stays behind the
+  lazy page-details chunk; the eager catalog remains 33.6 KiB gzip.
+- **Unit tests:** `TURBO_FORCE=true pnpm check` passed **10/10 typecheck and
+  15/15 test tasks with 0 cached**. The suite ran **2,600 tests in 340 files**:
+  tools 2,228 · web 187 · toolkit 85 · flow 36 · machines 22 · recipes 10 ·
+  catalog 32. The XState/Effect inline-effect guard and toolkit boundary check
+  passed, and every hand-written file changed in this phase passes
+  `prettier --check`.
+- **Catalog and coverage:** `pnpm run catalog` prints **586 pages · 273
+  implementations · legacy 0 · 22 recipes**. `pnpm run catalog:coverage
+  --check` prints **563 live · 0 uncovered**, with status **preset 559 ·
+  compatibility 4 · host 0 · new 0 · missing 0**; the ledger balances at
+  `563 = 563 + 0` and `586 = 564 + 22`. The drift figures are unchanged from
+  the Phase 8 finish: implementation 83 · category 24 · kind 39 · extra
+  catalog tools 1 (`word-count`). No generated file was hand-edited.
+- **Build and audit:** `pnpm build` and `pnpm audit:build` passed. The export
+  has **605 pages**, **1,566 JS chunks** and **1,214 HTML pages**; the CSP is
+  identical on all 605 pages. The largest chunk is `vendor-effect` at 175.3
+  KiB gzip, not an implementation chunk.
+- **§8.3 budgets against the §7 limits:**
+
+  | Check                             | Result                             | Limit   | Status |
+  | --------------------------------- | ---------------------------------- | ------- | ------ |
+  | Entry chunk                       | 17.4 KiB gzip                      | 20 KiB  | pass   |
+  | Eager catalog chunk               | 33.6 KiB gzip                      | 45 KiB  | pass   |
+  | Eager catalog, projected 578      | 33.2 KiB                           | 45 KiB  | pass   |
+  | Eager catalog, projected 700      | 39.8 KiB                           | 45 KiB  | pass   |
+  | Lazy search index                 | 17.3 KiB for 586 pages             | 45 KiB  | pass   |
+  | Lazy search, projected 700        | 20.7 KiB                           | 45 KiB  | pass   |
+  | Home `index.html`                 | 63.1 KB                            | 120 KB  | pass   |
+  | Any tool `index.html`             | 58.6 KB max (`invoice-generator`)  | 60 KB   | pass   |
+  | Implementation chunk              | 2.53 KiB max (`invoice-generator`) | 60 KiB  | pass   |
+  | New Batch 12 implementation chunk | 1.84 KiB max (`ad-metrics`)        | 60 KiB  | pass   |
+  | Flow engine eager                 | 5.59 KiB gzip                      | 8 KiB   | pass   |
+  | Stack tray                        | 2.73 KiB lazy                      | —       | pass   |
+  | First compute block in HTML       | all 586 page contracts passed      | present | pass   |
+  | 20-image main-thread long tasks   | full e2e stack test passed         | <200 ms | pass   |
+
+  No budget was raised or redefined. The flow engine lost the dead
+  `unknown`-port branch and stays at 5.59 KiB; the stack tray is 2.73 KiB
+  lazy. The eager entry fell from 18.0 to 17.4 KiB.
+- **Full e2e:** `pnpm e2e` on `80f5577` passed **1,644 tests in 26.8
+  minutes**, exit 0. Ports 4173 and 4174 were free before the run; the
+  Playwright `webServer` rebuilt its own e2e-mode preview on :4173 and used
+  `reuseExistingServer: false`, so no stale server was reused. The run covered
+  the page contracts for all 586 pages, shell, recipes, stacks, offline, PWA,
+  jobs, workspaces and the dev renderer galleries. The first full run on the
+  same commit hit one pre-existing hydration flake in the Batch 10 Hash
+  Generator test (`"hello"` was filled before hydration and the control kept
+  `"hellohello"`); it passed alone in 1.2 s and the complete suite was rerun to
+  the green result above.
+- **Deleted-name search:** after the final comment cleanup, a grep for
+  `ToolPageFrame`, `ToolResultView`, `toolResult`, `toolUi`, `toolIcons`,
+  `LegacyHost`, `LegacyChainBar`, `ToolFields`, `generate-catalog`,
+  `catalog-data`, `tools-catalog/src/impl`, `loaders`, `catalog.json`,
+  `@liteutils/engine-` and the five engine names under `apps/`, `packages/`,
+  `scripts/` and `e2e/` returned **0 matches**. `packages/engines/` no longer
+  exists.
+- **Commits in this phase, with parents:**
+
+  | Commit    | Parent    | Subject                                                           |
+  | --------- | --------- | ----------------------------------------------------------------- |
+  | `a1dabaf` | `060f628` | `refactor(web): render tool icons from the generated index`       |
+  | `3b7816e` | `a1dabaf` | `refactor(catalog): generate page details from presets`           |
+  | `8bb4fe3` | `3b7816e` | `refactor(web): remove the legacy tool page and step runner`      |
+  | `fb8c9e8` | `8bb4fe3` | `refactor(flow): remove the unknown chain port`                   |
+  | `2cc1816` | `fb8c9e8` | `chore(workspace): remove the unused engine packages`             |
+  | `256325d` | `2cc1816` | `docs(northstar): point the catalog section at packages/tools`    |
+  | `476fc7c` | `256325d` | `refactor(catalog): drop the unused legacy manifest slot`         |
+  | `80f5577` | `476fc7c` | `docs(tools): drop stale references to the deleted catalog code`  |
+  | docs      | `80f5577` | `docs(plan): record the Phase 9.1 legacy-path deletion`            |
+
+  Every commit was applied on the latest HEAD after re-reading the log and
+  status, staged only its own files by explicit path, and was not amended,
+  rebased or reset. No other-session commits arrived during this phase.
+- **Residual risks and deferred work:**
+  - The Hash Generator full-suite flake is a test-start race, not a product
+    failure: the same test passed alone and in the rerun, and the page produced
+    the correct digest once hydrated. It is recorded here rather than hidden.
+  - The root `pnpm format:check` remains red on **63 pre-existing files**
+    outside this phase (down from 84 because the deleted legacy files were
+    among the offenders). The generated JSON and `pnpm-lock.yaml` stay in their
+    generator format; no unrelated file was reformatted.
+  - Phase 9.2 was not started: `docs/ADDING_A_TOOL.md` and
+    `docs/ARCHITECTURE.md` still need their rewrite, `docs/NORTHSTAR.md`
+    sections B-C still describe the old model, and ADRs 0001-0011 are still
+    marked proposed.
+  - No inventory row was added or removed in this phase. The only page-count
+    change is the absence of any legacy row, which the generator had already
+    reported as zero.
