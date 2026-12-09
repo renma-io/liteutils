@@ -1,5 +1,6 @@
 ---
-status: proposed
+status: accepted
+date: 2026-12-09
 ---
 
 # Jobs run in a generic worker host by default

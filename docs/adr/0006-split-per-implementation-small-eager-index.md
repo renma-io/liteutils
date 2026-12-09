@@ -1,5 +1,6 @@
 ---
-status: proposed
+status: accepted
+date: 2026-12-09
 ---
 
 # Split code per implementation and keep the eager index small

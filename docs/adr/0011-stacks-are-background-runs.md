@@ -1,5 +1,6 @@
 ---
-status: proposed
+status: accepted
+date: 2026-12-09
 ---
 
 # Stacks are persistent background runs, not a page

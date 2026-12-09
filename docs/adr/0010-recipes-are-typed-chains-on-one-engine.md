@@ -1,5 +1,6 @@
 ---
-status: proposed
+status: accepted
+date: 2026-12-09
 ---
 
 # Recipes are typed chains of tool pages, run by one engine

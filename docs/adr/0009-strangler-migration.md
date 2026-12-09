@@ -1,5 +1,6 @@
 ---
-status: proposed
+status: accepted
+date: 2026-12-09
 ---
 
 # Migrate with a legacy adapter, not a rewrite
@@ -26,3 +27,12 @@ legacy tools.
   can mix ported and legacy tools during the migration. Saved recipes are
   normalized on read. Each port supplies `legacyOptions`, so recipes and
   share links that name the old tool keep working after it moves.
+
+## Completion note
+
+**2026-12-09 (Phases 9.1-9.2).** The migration is finished. `pnpm run catalog`
+reports `legacy 0`, and the legacy modules named above and the legacy step
+runner are deleted. The v1 recipe and share-link decoders and `legacyOptions`
+remain, because old saved work must still open. The current system is recorded
+in [`../ARCHITECTURE.md`](../ARCHITECTURE.md) and
+[`../ADDING_A_TOOL.md`](../ADDING_A_TOOL.md).
