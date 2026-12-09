@@ -47,16 +47,12 @@ export const meta = defineMeta({
       mono: true,
       placeholder: "Text to hash when no file is staged",
     }),
-    algorithm: F.choice(
-      "Algorithm",
-      "SHA-256",
-      [
-        ["SHA-1", "SHA-1"],
-        ["SHA-256", "SHA-256"],
-        ["SHA-384", "SHA-384"],
-        ["SHA-512", "SHA-512"],
-      ],
-    ),
+    algorithm: F.choice("Algorithm", "SHA-256", [
+      ["SHA-1", "SHA-1"],
+      ["SHA-256", "SHA-256"],
+      ["SHA-384", "SHA-384"],
+      ["SHA-512", "SHA-512"],
+    ]),
     secret: F.text("HMAC secret", "", {
       hint: "Optional. When set, the result is an HMAC keyed with this secret.",
     }),
@@ -74,20 +70,15 @@ export const meta = defineMeta({
     {
       slug: "hash-generate",
       name: "Hash Generator",
-      description: "Hash text or a file with SHA-1, SHA-256, SHA-384 or SHA-512, optionally as HMAC.",
+      description:
+        "Hash text or a file with SHA-1, SHA-256, SHA-384 or SHA-512, optionally as HMAC.",
       category: "developer",
       alsoIn: ["security"],
-      keywords: [
-        "hash generator",
-        "sha256",
-        "sha512",
-        "checksum",
-        "hmac",
-        "file hash",
-      ],
+      keywords: ["hash generator", "sha256", "sha512", "checksum", "hmac", "file hash"],
       featured: true,
       copy: {
-        example: "SHA-256 of “hello” → 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        example:
+          "SHA-256 of “hello” → 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
         howTo: [
           "Paste text, or drop one file, and pick Auto to use the file when one is staged",
           "Choose an algorithm; add a secret only when the receiver expects an HMAC",
@@ -115,7 +106,8 @@ export const meta = defineMeta({
       keywords: ["text hash", "sha256 text", "hash online", "string checksum", "hmac text"],
       defaults: { source: "text", text: "hello" },
       copy: {
-        example: "SHA-256 of “hello” → 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        example:
+          "SHA-256 of “hello” → 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
         howTo: [
           "Type or paste the text to hash",
           "Choose SHA-256 for most checks, or another digest when the receiver asks for it",

@@ -9,7 +9,7 @@ export const REGEX_LIBRARY: Readonly<
   Record<string, { readonly pattern: string; readonly flags: string }>
 > = {
   email: { pattern: "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", flags: "g" },
-  url: { pattern: "https?://[^\\s<>\"]+", flags: "gi" },
+  url: { pattern: 'https?://[^\\s<>"]+', flags: "gi" },
   phone: { pattern: "\\+?1?[-.\\s]?\\(?\\d{3}\\)?[-.\\s]?\\d{3}[-.\\s]?\\d{4}", flags: "g" },
   date: { pattern: "\\b\\d{4}-\\d{2}-\\d{2}\\b", flags: "g" },
   "hex-color": { pattern: "#(?:[0-9a-f]{3}|[0-9a-f]{6})\\b", flags: "gi" },

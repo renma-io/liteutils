@@ -25,10 +25,15 @@ export const meta = defineMeta({
       ],
       { control: "segmented" },
     ),
-    version: F.choice("Version", "v4", [
-      ["v4", "v4 — random"],
-      ["v7", "v7 — time-ordered"],
-    ], { visibleWhen: { field: "format", is: ["uuid"] } }),
+    version: F.choice(
+      "Version",
+      "v4",
+      [
+        ["v4", "v4 — random"],
+        ["v7", "v7 — time-ordered"],
+      ],
+      { visibleWhen: { field: "format", is: ["uuid"] } },
+    ),
     count: F.number("How many", 5, { min: 1, max: 100, step: 1 }),
     length: F.number("Nano ID length", 21, {
       min: 1,

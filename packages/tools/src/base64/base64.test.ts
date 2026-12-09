@@ -16,9 +16,7 @@ describe("base64", () => {
     expect(result.primaryText).toBe("aGVsbG8=")
 
     expect(computeWith(definition, { text: "hello" }).primaryText).toBe("aGVsbG8=")
-    expect(computeWith(definition, { text: "??>>", urlSafe: true }).primaryText).toBe(
-      "Pz8-Pg",
-    )
+    expect(computeWith(definition, { text: "??>>", urlSafe: true }).primaryText).toBe("Pz8-Pg")
     expect(computeWith(definition, { text: "hello", dataUrl: true }).primaryText).toBe(
       "data:text/plain;charset=utf-8;base64,aGVsbG8=",
     )
@@ -63,9 +61,9 @@ describe("base64", () => {
     expect(noticeTitle(computeWith(definition, { mode: "decode", text: "aGVsbG8*" }))).toBe(
       "Could not convert this value",
     )
-    expect(
-      noticeTitle(computeWith(definition, { mode: "decode", text: "//79" })),
-    ).toBe("Could not convert this value")
+    expect(noticeTitle(computeWith(definition, { mode: "decode", text: "//79" }))).toBe(
+      "Could not convert this value",
+    )
   })
 
   it("maps every legacy option", () => {
@@ -77,10 +75,7 @@ describe("base64", () => {
       dataUrl: false,
     })
     expect(
-      legacy(
-        { text: "aGVsbG8=", mode: "decode", urlSafe: "true", dataUrl: "on" },
-        "base64",
-      ),
+      legacy({ text: "aGVsbG8=", mode: "decode", urlSafe: "true", dataUrl: "on" }, "base64"),
     ).toEqual({ mode: "decode", urlSafe: true, dataUrl: true })
     expect(legacy({ mode: "other", urlSafe: "no" }, "base64")).toMatchObject({
       mode: "encode",

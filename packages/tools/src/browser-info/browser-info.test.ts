@@ -38,7 +38,11 @@ describe("browser-info", () => {
     expect(meta.nondeterministic).toBe(true)
     expect(meta.fields).toEqual({})
     const preset = meta.presets[0]
-    expect(preset).toMatchObject({ slug: "browser-info", name: "Browser Info", category: "developer" })
+    expect(preset).toMatchObject({
+      slug: "browser-info",
+      name: "Browser Info",
+      category: "developer",
+    })
     expect(preset.description.length).toBeGreaterThanOrEqual(20)
     expect(preset.description.length).toBeLessThanOrEqual(120)
     expect(preset.keywords.length).toBeGreaterThanOrEqual(3)

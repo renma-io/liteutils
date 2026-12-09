@@ -112,9 +112,11 @@ describe("hash-generate", () => {
       algorithm: "SHA-256",
       secret: "",
     })
-    expect(
-      legacy({ source: "file", algorithm: "sha512", secret: "s" }, "hash-generate"),
-    ).toEqual({ source: "file", algorithm: "SHA-512", secret: "s" })
+    expect(legacy({ source: "file", algorithm: "sha512", secret: "s" }, "hash-generate")).toEqual({
+      source: "file",
+      algorithm: "SHA-512",
+      secret: "s",
+    })
     expect(legacy({ source: "other", algorithm: "MD5" }, "hash-generate")).toMatchObject({
       source: "auto",
       algorithm: "SHA-256",

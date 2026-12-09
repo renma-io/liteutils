@@ -563,8 +563,7 @@ export const minifySql = (source: string, keepComments = false): string => {
       continue
     }
     const noSpaceBefore = [",", ")", ";", "."].includes(token.value)
-    const noSpaceAfterPrevious =
-      previous !== undefined && ["(", ".", "::"].includes(previous.value)
+    const noSpaceAfterPrevious = previous !== undefined && ["(", ".", "::"].includes(previous.value)
     add(token.value, !(noSpaceBefore || noSpaceAfterPrevious))
     previous = token
   }

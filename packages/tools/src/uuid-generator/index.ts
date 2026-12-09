@@ -19,11 +19,7 @@ const randomCharacter = (alphabet: string, random: () => number): string => {
   return alphabet.charAt(byte % alphabet.length)
 }
 
-const nanoid = (
-  length: number,
-  alphabet: string,
-  random: () => number,
-): string =>
+const nanoid = (length: number, alphabet: string, random: () => number): string =>
   Array.from({ length }, () => randomCharacter(alphabet, random)).join("")
 
 const hex = (value: number): string => value.toString(16).padStart(2, "0")
