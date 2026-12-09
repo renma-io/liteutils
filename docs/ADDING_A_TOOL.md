@@ -324,7 +324,7 @@ is the typed value object `compute` receives.
 | `F.toggle(label, def?, opts?)`         | Switch.                                                                                                                                            |
 | `F.color(label, def, opts?)`           | CSS color picker; `alpha: true` when transparency matters.                                                                                         |
 | `F.date(label, def?, opts?)`           | ISO date; default `"today"`; `withTime: true` adds a time.                                                                                         |
-| `F.list(label, item, def, opts?)`      | Repeatable rows; `item` is another `Fields` object, plus `itemLabel`, `min`, `max`.                                                                |
+| `F.list(label, item, def, opts)`       | Repeatable rows; `item` is another `Fields` object; `opts` needs `itemLabel` and accepts `min` and `max`.                                          |
 
 Every field also accepts `hint`, `group`, `advanced` and `visibleWhen`. Use
 `advanced` for rarely changed options and `visibleWhen` only for a genuine
@@ -399,8 +399,9 @@ item. A workspace without `batch`, or with `chain: false`, stays out of chains.
 A **compute** tool with no primary text field has an input port of `none`. If it
 returns text that should chain, set `output` (default is `"text"` when a primary
 field exists; without one, omitted `output` means the output port is `none`).
-`accepts` on compute lists text-like file tokens that can be dropped into the
-primary field.
+`accepts` on compute declares the text formats a chain can feed into the
+primary field. To let a visitor drop a file into that field, set the field's
+own `acceptFiles` option (`F.text(..., { acceptFiles: [".txt", ".md"] })`).
 
 #### Chains, ports and `chain: false`
 
@@ -829,21 +830,21 @@ do not need it.
 
 ## 8. Where the pieces live
 
-| Path                          | Role                                                                                          |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| `packages/tools/src/<impl>/`  | One co-located implementation: `meta.ts`, `index.ts`, tests and optional workspace component. |
-| `packages/toolkit/src/`       | `F.*` field builders, `B.*` blocks, `define*`, `fmt`, `toText`, ports and testing helpers.    |
-| `packages/tools-catalog/src/` | Generated index/registry plus lookup, search and details APIs.                                |
-| `scripts/catalog/build.ts`    | The generator. Loads metas and recipes, validates, derives ports, writes generated files.     |
-| `scripts/catalog/coverage.ts` | Joins `docs/plan/tool-inventory.csv` to the generated index.                                  |
-| `packages/flow/src/`          | `Item`, `plan`, `runFlow`, `StepRunner`, recipe v2, normalization and share codec.            |
-| `packages/recipes/src/`       | Built-in recipes, one `defineRecipe` file each; `index.ts` is the registry list.              |
-| `packages/machines/src/`      | `toolPipelineMachine`, `workerSlotMachine`, `stackQueueMachine`, PWA and workspace actors.    |
-| `packages/domain/src/`        | Category taxonomy, sample kinds, errors and shared schemas.                                   |
-| `apps/web/src/hosts/`         | `ComputeHost`, `JobHost`, `WorkspaceHost` and their lazy loaders.                             |
-| `apps/web/src/flow/`          | The web `StepRunner`, chain bar, chain session and flow runner.                               |
-| `apps/web/src/stacks/`        | Stack store (IndexedDB + OPFS), queue host, delivery and stack views.                         |
-| `apps/web/src/pages/`         | Home, category, all tools, tool page, Desk, stacks, recipes, favorites, recent and privacy.   |
+| Path                          | Role                                                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| `packages/tools/src/<impl>/`  | One co-located implementation: `meta.ts`, `index.ts`, tests and optional workspace component.  |
+| `packages/toolkit/src/`       | `F.*` field builders, `B.*` blocks, `define*`, `fmt`, `toText`, ports and testing helpers.     |
+| `packages/tools-catalog/src/` | Generated index/registry plus lookup, search and details APIs.                                 |
+| `scripts/catalog/build.ts`    | The generator. Loads metas and recipes, validates, derives ports, writes generated files.      |
+| `scripts/catalog/coverage.ts` | Joins `docs/plan/tool-inventory.csv` to the generated index.                                   |
+| `packages/flow/src/`          | `Item`, `plan`, `runFlow`, `StepRunner`, recipe v2, normalization and share codec.             |
+| `packages/recipes/src/`       | Built-in recipes, one `defineRecipe` file each; `index.ts` is the registry list.               |
+| `packages/machines/src/`      | `toolPipelineMachine`, `workerSlotMachine`, `stackQueueMachine` and the PWA lifecycle machine. |
+| `packages/domain/src/`        | Category taxonomy, sample kinds, errors and shared schemas.                                    |
+| `apps/web/src/hosts/`         | `ComputeHost`, `JobHost`, `WorkspaceHost` and their lazy loaders.                              |
+| `apps/web/src/flow/`          | The web `StepRunner`, chain bar, chain session and flow runner.                                |
+| `apps/web/src/stacks/`        | Stack store (IndexedDB + OPFS), queue host, delivery and stack views.                          |
+| `apps/web/src/pages/`         | Home, category, all tools, tool page, Desk, stacks, recipes, favorites, recent and privacy.    |
 
 ### The inventory CSV
 

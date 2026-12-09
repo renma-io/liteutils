@@ -204,13 +204,13 @@ gives a page grid, and the batch applies a page-order string.
 `packages/flow` is the one engine behind the tool-page chain bar, the recipe
 editor/run pages and stacks.
 
-- **Items** are text (`{ type: "text", text, format }`) or files
-  (`{ type: "file", file, token }`).
+- **Items** are text (`{ type: "text", text, format, path }`) or files
+  (`{ type: "file", file, path }`); both carry an id and a source lineage.
 - **Ports** describe what a step takes and gives: none, text with formats, or
   files with tokens and `one`/`many` arity. The generator writes them into the
   index, so planning never loads tool code.
 - **`plan(steps, lookup, input)`** checks every connection. It chooses `each`
-  (one run per item) or `all` (one run on every item), inserts the
+  (one run per item) or `all` (one run with every item), inserts the
   `text-to-file` and `file-to-text` adapters, and reports `incompatible`,
   `needs-input`, `first-only`, `unknown-tool`, `not-chainable` and `too-few`
   issues with suggested fixes.
@@ -269,15 +269,16 @@ mode of the page, not a separate form.
   FIFO across stacks, the concurrency cap, the memory guard, pause/resume,
   cancel, retry, blocked fan-in and retention cleanup.
 - `apps/web/src/stacks/stackQueueHost.ts` hosts the actor once in
-  `entry-client.ts`, next to the workspace and PWA actors. Opening a page does
-  not create a queue; navigating away does not stop one.
+  `entry-client.ts`, beside the shared `WebLive` layer that hosts the PWA
+  actor. Opening a page does not create a queue; navigating away does not stop
+  one.
 - `stackStore` keeps the stack record in IndexedDB and input/output bytes in
   OPFS, with the worker `createSyncAccessHandle` path chosen in the Phase 0.5
   spike and fallbacks for browsers without OPFS.
 - Background concurrency is `min(3, poolSize − 1)`, or 1 when the pool has a
-  single slot; a foreground run still goes first. One worker slot stays for
-  the page. Compute steps run on the main thread. A memory guard pauses new
-  items above the device budget.
+  single slot; with more than one slot, one is kept for the page. A foreground
+  run still goes first. Compute steps run on the main thread. A memory guard
+  pauses new items above the device budget.
 - Items that were running when the tab closed come back as `interrupted` with
   Retry. Inputs are pruned when every item settles; finished stacks are kept
   for 7 days or until cleared.
