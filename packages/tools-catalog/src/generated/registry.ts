@@ -933,6 +933,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/thread-splitter/meta"),
     load: () => import("@liteutils/tools/thread-splitter"),
   },
+  "time-calculator": {
+    meta: () => import("@liteutils/tools/time-calculator/meta"),
+    load: () => import("@liteutils/tools/time-calculator"),
+  },
   timer: {
     meta: () => import("@liteutils/tools/timer/meta"),
     load: () => import("@liteutils/tools/timer"),

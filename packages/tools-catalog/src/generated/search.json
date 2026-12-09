@@ -493,6 +493,7 @@
 ["text-to-pdf","text to pdf|txt to pdf|plain text pdf|convert text"],
 ["thread-splitter","thread splitter|split twitter thread|mastodon thread|character limit|social thread"],
 ["threshold-image","threshold image|black and white threshold|binary image|high contrast|stencil"],
+["time-calculator","time calculator|add times|time difference|duration calculator|decimal hours to time"],
 ["timer","countdown timer|timer online|count down|egg timer|minutes timer"],
 ["timestamp-converter","timestamp converter|unix timestamp|epoch converter|convert timestamp to date|iso 8601"],
 ["timezone-converter","time zone converter|world clock|time difference|utc|meeting planner"],
