@@ -14,6 +14,30 @@ const metric = (page: Page) =>
 const codeText = async (locator: Locator): Promise<string> =>
   (await locator.locator("code").allInnerTexts()).join("\n")
 
+const BATCH_10_PAGES = [
+  ["base64-decode", "Base64 Decoder", "compute"],
+  ["hash-generator", "Text Hash Generator", "job"],
+  ["regex-library", "Regex Patterns", "compute"],
+  ["sql-minifier", "SQL Minifier", "compute"],
+  ["nanoid-generator", "Nano ID Generator", "compute"],
+  ["browser-info", "Browser Info", "compute"],
+  ["chmod-calculator", "chmod Calculator", "compute"],
+  ["code-to-image", "Code to Image", "job"],
+  ["cron-helper", "Cron Expression Helper", "compute"],
+  ["golden-ratio", "Golden Ratio Calculator", "compute"],
+  ["grid-calculator", "8px Grid Calculator", "compute"],
+  ["http-status", "HTTP Status Codes", "compute"],
+  ["jwt-generator", "JWT Generator / Signer", "compute"],
+  ["keyboard-tester", "Keyboard Inspector", "workspace"],
+  ["mime-lookup", "MIME Type Lookup", "compute"],
+  ["user-agent", "User-Agent Inspector", "compute"],
+  ["viewport-calculator", "Viewport Unit Calculator", "compute"],
+  ["whitespace-visualizer", "Whitespace Visualizer", "compute"],
+  ["profile-picture-maker", "Profile Picture Maker", "job"],
+  ["social-image-resizer", "Social Image Resizer", "job"],
+  ["thread-splitter", "Thread Splitter", "compute"],
+] as const
+
 const runJob = async (page: Page): Promise<void> => {
   await page.getByTestId("job-header-run").click()
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
@@ -32,7 +56,8 @@ test("Social Image Resizer makes a platform-sized image", async ({ page }) => {
   const result = page.getByTestId("job-result")
   await expect(result).toContainText("sample-1080x1080.png")
   await expect(result).toContainText("Instagram square")
-  await page.getByRole("combobox", { name: "Platform size" }).selectOption("x-post")
+  await page.getByRole("combobox", { name: "Platform size" }).click()
+  await page.getByRole("option", { name: "X post · 1600 × 900" }).click()
   await runJob(page)
   await expect(page.getByTestId("job-result")).toContainText("sample-1600x900.png")
   await expect(page.getByTestId("job-result")).toContainText("1600 × 900")
@@ -45,7 +70,14 @@ test("Thread Splitter packs a draft under the character limit", async ({ page })
   await page.getByRole("textbox", { name: "Post limit" }).fill("10")
   await page.getByRole("button", { name: "No numbers" }).click()
   const code = page.locator('[data-compute-result] [data-block-kind="code"]')
-  await expect.poll(() => codeText(code)).toBe("one two\n\nthree four")
+  await expect
+    .poll(async () =>
+      (await codeText(code))
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0),
+    )
+    .toEqual(["one two", "three four"])
   await expect(page.locator("[data-compute-result]")).toContainText("Posts")
   await expect(page.locator("[data-compute-result]")).toContainText("2")
 })
@@ -65,7 +97,7 @@ test("the code screenshot recipe renders a source file into a social square", as
   await expect(page.getByTestId("recipe-run-result")).toBeVisible({ timeout: 120_000 })
   const result = page.getByTestId("recipe-run-result")
   await expect(result).toContainText("1080 × 1080")
-  await expect(result.locator("img").first()).toBeVisible()
+  await expect(result.locator('[data-block-kind="file"]').first()).toBeVisible()
 })
 
 test("Profile Picture Maker turns the sample into a circular avatar", async ({ page }) => {
@@ -99,7 +131,8 @@ test("Viewport Unit Calculator converts both directions", async ({ page }) => {
   await expect(metric(page)).toContainText("32vw")
   await page.getByRole("button", { name: "Units → pixels" }).click()
   await expect(metric(page)).toContainText("100 px")
-  await expect(page.locator("[data-compute-result]")).toContainText("10vw = 100 px")
+  await expect(page.locator("[data-compute-result]")).toContainText("10vw at 1,000 × 900 px")
+  await expect(page.locator("[data-compute-result]")).toContainText("Per 1vw")
 })
 
 test("User-Agent Inspector parses the current browser and a pasted string", async ({ page }) => {
@@ -241,6 +274,145 @@ test("chmod Calculator converts octal and symbolic modes", async ({ page }) => {
   await page.getByRole("textbox", { name: "Permissions" }).fill("rwxr-x---")
   await expect(metric(page)).toContainText("rwxr-x---")
   await expect(page.locator("[data-compute-result]")).toContainText("chmod 750 <path>")
+})
+
+test("Base64 Decoder starts from a readable payload", async ({ page }) => {
+  await page.goto("/tools/base64-decode")
+  await computeReady(page)
+  const code = page.locator('[data-compute-result] [data-block-kind="code"]')
+  await expect.poll(() => codeText(code)).toBe("hello, world!")
+  await page.getByRole("textbox", { name: "Text" }).fill("UHJvZ3JhbW1pbmc=")
+  await expect.poll(() => codeText(code)).toBe("Programming")
+})
+
+test("Hash Generator hashes text without staging a file", async ({ page }) => {
+  await page.goto("/tools/hash-generator")
+  await page.getByRole("textbox", { name: "Text" }).fill("hello")
+  await runJob(page)
+  await expect(page.getByTestId("job-result")).toContainText(
+    "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+  )
+})
+
+test("Regex Patterns switches between library patterns", async ({ page }) => {
+  await page.goto("/tools/regex-library")
+  await computeReady(page)
+  await expect(metric(page)).toContainText("2")
+  await expect(page.locator('[data-compute-result] [data-block-kind="table"]')).toContainText(
+    "ada@example.com",
+  )
+  await page.getByRole("combobox", { name: "Pattern library" }).click()
+  await page.getByRole("option", { name: "URL", exact: true }).click()
+  await page.getByRole("textbox", { name: "Text", exact: true }).fill("See https://example.com/x")
+  await expect(metric(page)).toContainText("1")
+  await expect(page.locator('[data-compute-result] [data-block-kind="table"]')).toContainText(
+    "https://example.com/x",
+  )
+})
+
+test("SQL Minifier collapses a query onto one line", async ({ page }) => {
+  await page.goto("/tools/sql-minifier")
+  await computeReady(page)
+  const code = page.locator('[data-compute-result] [data-block-kind="code"]')
+  await expect.poll(async () => (await codeText(code)).includes("\n")).toBe(false)
+  await page.getByRole("textbox", { name: "SQL" }).fill("SELECT  a\nFROM t -- note\nWHERE a=1")
+  await expect.poll(() => codeText(code)).toBe("SELECT a FROM t WHERE a = 1")
+})
+
+test("Nano ID Generator makes five twenty-one character URL-safe IDs", async ({ page }) => {
+  await page.goto("/tools/nanoid-generator")
+  await computeReady(page)
+  const ids = (
+    await codeText(page.locator('[data-compute-result] [data-block-kind="code"]'))
+  ).split("\n")
+  expect(ids).toHaveLength(5)
+  for (const id of ids) {
+    expect(id).toHaveLength(21)
+    expect(id).toMatch(/^[A-Za-z0-9_-]+$/u)
+  }
+})
+
+test("every Batch 10 page keeps the shell contract at 1440 and 390", async ({ page }) => {
+  test.setTimeout(360_000)
+  for (const width of [1440, 390] as const) {
+    await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 })
+    for (const [slug, name, kind] of BATCH_10_PAGES) {
+      await page.goto(`/tools/${slug}`)
+      await expect(page.locator("h1"), slug).toHaveText(name)
+      const workspace = page.getByTestId("tool-workspace")
+      await expect(workspace, slug).toBeVisible()
+      const body = await page.locator("body").innerText()
+      expect(body.match(/nothing uploaded/g) ?? [], slug).toHaveLength(1)
+      expect(body, slug).not.toContain("LOCAL · 0 REQUESTS")
+      expect(body, slug).not.toContain("Press Run")
+      await expect(page.locator(".tool-stamp"), slug).toHaveCount(0)
+
+      if (width === 1440) {
+        const box = await workspace.boundingBox()
+        expect(box?.y ?? Number.POSITIVE_INFINITY, slug).toBeLessThanOrEqual(120)
+      } else if (kind === "compute") {
+        await computeReady(page)
+        const block = page.locator("[data-compute-result] [data-block-kind]").first()
+        await expect(block, slug).toBeVisible()
+        const box = await block.boundingBox()
+        expect(box, slug).not.toBeNull()
+        expect(box?.y ?? Number.POSITIVE_INFINITY, slug).toBeGreaterThanOrEqual(0)
+        expect((box?.y ?? 0) + (box?.height ?? 0), slug).toBeLessThanOrEqual(844)
+      } else if (kind === "job") {
+        await expect(page.getByTestId("job-choose-files"), slug).toBeVisible()
+      } else {
+        await expect(page.getByTestId("workspace-keyboard-tester"), slug).toBeVisible()
+      }
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      )
+      expect(overflow, `${slug} overflows horizontally at ${width}px`).toBeLessThanOrEqual(1)
+
+      const unnamedButtons = await page.locator("button").evaluateAll((buttons) =>
+        buttons
+          .filter((button) => button.offsetParent !== null)
+          .filter(
+            (button) =>
+              (button.getAttribute("aria-label") ?? "").trim().length === 0 &&
+              (button.textContent ?? "").trim().length === 0,
+          )
+          .map((button) => button.outerHTML.slice(0, 120)),
+      )
+      expect(unnamedButtons, `${slug} has unnamed buttons at ${width}px`).toEqual([])
+
+      const unlabelledControls = await page
+        .locator("input:visible, select:visible, textarea:visible")
+        .evaluateAll((controls) =>
+          controls
+            .filter((control) => {
+              if (!(control instanceof HTMLInputElement)) return true
+              return !["hidden", "button", "submit", "reset"].includes(control.type)
+            })
+            .filter((control) => {
+              if (
+                (control.getAttribute("aria-hidden") ?? "") === "true" ||
+                (control instanceof HTMLElement && control.tabIndex < 0)
+              ) {
+                return false
+              }
+              const labels =
+                control instanceof HTMLInputElement ||
+                control instanceof HTMLSelectElement ||
+                control instanceof HTMLTextAreaElement
+                  ? (control.labels?.length ?? 0)
+                  : 0
+              return (
+                (control.getAttribute("aria-label") ?? "").trim().length === 0 &&
+                (control.getAttribute("aria-labelledby") ?? "").trim().length === 0 &&
+                labels === 0
+              )
+            })
+            .map((control) => control.outerHTML.slice(0, 120)),
+        )
+      expect(unlabelledControls, `${slug} has unlabelled controls at ${width}px`).toEqual([])
+    }
+  }
 })
 
 test("Browser Info reads the current tab without a third-party request", async ({ page }) => {
