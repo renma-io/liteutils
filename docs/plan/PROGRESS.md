@@ -12202,3 +12202,269 @@ category 24 · kind 34 · extra catalog tools 1 (word-count)`. The 26 assigned
   - `viewport-calculator` assumes linear viewport units and the size entered;
     mobile browser toolbars can change the real viewport after load.
   - The axe/Lighthouse baseline remains unavailable as noted above.
+## Phase 8.2 Batch 11: sign-off
+
+- **Date:** 2026-12-09. **Start:** `a95e820` at **543 pages · 521 tools ·
+  245 implementations · 0 legacy · 22 recipes**, coverage **520 live · 43
+  uncovered** (Utilities 57/84). **Finish:** `16ae57a` at **570 pages · 548
+  tools · 267 implementations · 0 legacy · 22 recipes**, coverage **547 live ·
+  16 uncovered**, Utilities **84/84 live**, `missing 0`. The batch added exactly
+  **27 tool pages and 22 implementations**: the 24 new rows became 22 hosts
+  because two coherent pairs share one implementation, and the three extension
+  rows joined their existing hosts. The ledger balances at
+  `563 = 547 live + 16 uncovered` and `570 = 548 tools + 22 recipes`; the
+  remaining 16 uncovered rows are the Business batch, outside this scope.
+- **Rows shipped, grouped by commit and by host:**
+  1. `add-days`: **Add / Subtract Days**, a new preset of the live
+     `date-difference` host. The host gained a `mode` field (`difference` /
+     `add`), an amount, a unit and a direction; the existing `date-difference`
+     preset keeps its slug, fields, defaults and `legacyOptions`, and the new
+     preset locks `mode: "add"` so the difference fields stay hidden.
+  2. `percentage-change`: **Percentage Change**, a new preset of the live
+     `percentage-calculator` host, locked to `mode: "change"`. No existing field
+     or preset changed.
+  3. `world-clock`: **World Clock**, a new preset of the live
+     `timezone-converter` host, locked to `mode: "world"` with a twelve-city
+     grid. The existing converter keeps its defaults and extra-zone field.
+  4. `average-calculator` + `weighted-average`: one `average-calculator` host
+     with a mode selector, a simple value list and a weighted value/weight
+     list. Both rows are presets; the second locks `mode: "weighted"`.
+  5. `bytes-converter`: **Bytes Converter**, decimal KB/TB and binary KiB/TiB in
+     one table.
+  6. `cagr-calculator` + `rule-of-72`: one `cagr-calculator` host with a mode
+     selector. CAGR solves the rate from start/end/years; Rule of 72 solves the
+     doubling time from a rate and compares the shortcut with the exact answer.
+  7. `calorie-calculator`: **Calorie Calculator (TDEE)**, Mifflin-St Jeor BMR
+     and five activity levels, with metric and imperial inputs.
+  8. `discount-calculator`: **Discount Calculator**, sale price, savings and
+     tax applied after the discount.
+  9. `electricity-cost-calculator`: **Electricity Cost Calculator**, watts and
+     hours to kWh and money.
+  10. `exponent-calculator`: **Exponent & Root Calculator**, powers and any
+      root with domain checks.
+  11. `factorial-calculator`: **Factorial Calculator**, exact BigInt values
+      capped at 1,000.
+  12. `fraction-calculator`: **Fraction Calculator**, exact rational
+      add/subtract/multiply/divide with mixed and decimal previews.
+  13. `freelance-rate-calculator`: **Freelance Rate Calculator**, income,
+      expenses, tax reserve and billable hours to hourly/day/week rates.
+  14. `fuel-cost-calculator`: **Fuel Cost Calculator**, imperial mpg and metric
+      L/100 km with a round-trip option.
+  15. `gcd-lcm`: **GCD & LCM Calculator**, up to twelve integers capped at 10¹²
+      each, with running values.
+  16. `inflation-calculator`: **Inflation Calculator**, an average rate or two
+      CPI values, future cost and purchasing power.
+  17. `logarithm-calculator`: **Logarithm Calculator**, base 10, natural, base 2
+      or custom, with an exponential check.
+  18. `modulo-calculator`: **Modulo Calculator**, truncated and floored
+      remainder conventions side by side.
+  19. `prime-checker`: **Prime Number Checker**, deterministic trial division
+      capped at 10¹², with factorisation and small-divisor remainders.
+  20. `quadratic-solver`: **Quadratic Equation Solver**, real, repeated and
+      complex roots plus the vertex and a sign table.
+  21. `scientific-calculator`: **Scientific Calculator**, a local
+      recursive-descent expression parser, no `eval` and no `new Function`.
+  22. `scientific-calculator-pro`: **Scientific Calculator Pro**, up to twenty
+      expressions with named `x`, `y` and `z` variables, sharing the tested
+      parser with the standard page.
+  23. `simple-interest`: **Simple Interest**, I = P × r × t, with a yearly
+      table and no compounding.
+  24. `sip-calculator`: **SIP Calculator**, a deterministic monthly loop with an
+      optional lump sum and annual step-up.
+  25. `time-calculator`: **Time Calculator**, add/subtract durations, between
+      two clock times, or decimal hours to h:mm:ss.
+- **Grouping decisions and why:**
+  - `average-calculator` + `weighted-average` share one statistics engine and
+    one list editor; the mode chooses which list is visible, and the two presets
+    keep their own locked intent. Separate hosts would duplicate the mean,
+    median, mode and table code.
+  - `cagr-calculator` + `rule-of-72` are the same compound-growth question from
+    opposite ends: one finds the rate from endpoints, the other estimates the
+    doubling time from a rate. The Rule of 72 page also shows the exact
+    `ln 2 / ln(1 + r)` answer, which is the CAGR at a doubling horizon.
+  - Everything else stayed separate because the operands and domains differ
+    (bytes vs money vs time vs rationals), and merging would add hidden modes
+    rather than remove duplication. `scientific-calculator` and
+    `scientific-calculator-pro` share `packages/tools/src/_shared/expression.ts`
+    and its tests but remain separate hosts: Pro adds multi-line evaluation and
+    variables, not just a default value.
+- **Kind re-check (§8):** all 27 assigned rows are pure functions of their
+  fields and remain `compute`; **no row was reclassified**. The specific
+  re-checks that mattered:
+  - `world-clock` is a deterministic chosen-instant world-clock converter, not
+    a ticking widget. It does not read `ctx.now`; the date and time fields are
+    explicit inputs. This keeps `timezone-converter` prerendered and avoids
+    marking a deterministic host nondeterministic for one preset. A live
+    ticking clock is deliberately not claimed in the copy.
+  - `inflation-calculator`, `sip-calculator`, `cagr-calculator` and
+    `simple-interest` are deterministic: they read only their fields, never the
+    clock or a random source, and their examples and tests use fixed values.
+  - `scientific-calculator` and `scientific-calculator-pro` are compute, not
+    workspace: the expression is a field and the answer is a number. The
+    parser is local, so the CSP keeps its `script-src 'self' 'unsafe-inline'
+'wasm-unsafe-eval'` policy.
+  - `fraction-calculator` is compute: exact BigInt rational arithmetic runs
+    synchronously and returns a fraction; it does not need a worker or a file.
+- **CSV confirmation and mismatches:** every assigned slug, name, category and
+  `also_in` was read from `docs/plan/tool-inventory.csv` before writing code.
+  Names were used as carried (`Average Calculator`, `Weighted Average`, `CAGR
+Calculator`, `Rule of 72`, `Calorie Calculator (TDEE)`, `Exponent & Root
+Calculator`, `GCD & LCM Calculator`, `Prime Number Checker`, `Quadratic
+Equation Solver`, `Scientific Calculator Pro`). `scientific-calculator`
+  carries `also_in=business`, so its preset includes `["business"]`; all other
+  Batch 11 rows carry no `also_in`. **No slug, name, category or `also_in`
+  mismatch was found.** The two groupings are implementation decisions, not
+  renamed CSV rows: all 27 slugs exist exactly once as presets.
+- **Correctness and caps:**
+  - Every implementation has default, at least two known-value and edge tests.
+    Bad input returns a notice; no test allows `NaN` or `Infinity` into a
+    result block. The compute functions guard non-finite values, division by
+    zero, out-of-domain roots and logarithms, negative amounts and overflow.
+  - `prime-checker` caps the input at 10¹² and uses deterministic trial
+    division; `factorial-calculator` caps `n` at 1,000 and uses BigInt;
+    `gcd-lcm` caps the list at 12 numbers and each value at 10¹²;
+    `logarithm-calculator` caps the value at 1e-12…1e15 and a custom base at
+    1e-4…1e6. The scientific parser caps a line at 500 characters, 500 tokens,
+    64 nesting levels and 10 function arguments; factorial is capped at 170
+    inside an expression.
+  - `fraction-calculator` keeps exact rational arithmetic for integers,
+    fractions, mixed numbers and finite decimals, and states in its copy and
+    notice that the decimal line is a twelve-place preview. `0.1 + 0.2` is
+    tested as exactly `3/10`.
+  - The scientific parser grammar is stated in both presets' FAQ: numbers,
+    `pi`/`e`/`tau`/`phi`, `+ − × ÷ % ^ !`, parentheses, and the listed
+    functions with explicit parentheses. Implicit multiplication is not
+    supported. There is no `eval`, no `new Function` and no network.
+- **Catalog and coverage:** `pnpm run catalog:check` printed **pages 570 ·
+  implementations 267 · legacy 0 · recipes 22** with no diff on a second run.
+  `pnpm run catalog:coverage --check` printed the balanced ledger
+  `563 = 547 live + 16 uncovered`, status
+  `preset 543 · compatibility 4 · host 0 · new 16 · missing 0`, impls
+  `shared 220 · catalog-only 47 · inventory-only 43`, and drift
+  `implementation 72 · category 24 · kind 38 · extra catalog tools 1
+(word-count)`. Utilities is **84/84 live**; the 27 assigned rows moved from
+  `new`/`host` to `preset`.
+- **Unit tests:** `TURBO_FORCE=true pnpm check` passed **20/20 tasks with 0
+  cached in 23.50 seconds**, running **2,570 tests in 336 files**: tools 2,185 ·
+  web 194 · toolkit 85 · catalog 37 · flow 36 · machines 22 · recipes 11. The
+  141 new tests cover every preset's `runPresetDefaults`, the shared expression
+  parser, exact fractions, BigInt factorial/GCD paths and every notice/edge
+  case above.
+- **Build and audit:** `pnpm build` wrote 3 static files for **593 prerender
+  paths (548 tools, 22 recipes, 14 categories)** and finalized **588 nested
+  routes**. `pnpm audit:build` passed: **589 exported pages**, **1,572 JS
+  chunks** and **1,184 HTML pages** audited for local-only resources. The CSP is
+  identical on all 589 pages: `connect-src 'self'; wasm-unsafe-eval`. No
+  third-party origin and no new dependency entered the tree.
+- **§8.3 budgets against §7 limits:**
+
+  | Check                           | Result                               | Limit   | Status |
+  | ------------------------------- | ------------------------------------ | ------- | ------ |
+  | Entry chunk                     | 18.0 KiB gzip                        | 20 KiB  | pass   |
+  | Eager catalog chunk             | 32.9 KiB gzip                        | 45 KiB  | pass   |
+  | Eager catalog, projected 578    | 33.3 KiB                             | 45 KiB  | pass   |
+  | Eager catalog, projected 700    | 40.0 KiB                             | 45 KiB  | pass   |
+  | Lazy search index               | 16.8 KiB for 570 pages               | 45 KiB  | pass   |
+  | Lazy search, projected 700      | 20.6 KiB                             | 45 KiB  | pass   |
+  | Home `index.html`               | 63.5 KB                              | 120 KB  | pass   |
+  | Any tool `index.html`           | 58.8 KB max (`quote-generator`)      | 60 KB   | pass   |
+  | Batch 11 implementation chunk   | 3.62 KiB max (`fraction-calculator`) | 60 KiB  | pass   |
+  | Scientific parser shared chunk  | 2.74 KiB shared + 1.55/2.56 KiB      | 60 KiB  | pass   |
+  | First compute block in HTML     | 27 of 27 new pages                   | present | pass   |
+  | 20-image main-thread long tasks | full e2e stack test passed           | <200 ms | pass   |
+
+  No budget was raised or redefined. The eager-catalog and search projections
+  are printed and enforced by `scripts/audit-build.mjs`. The largest shared
+  vendor chunk is `vendor-effect` at 175.3 KB gzip and is not an implementation
+  chunk. Unlike the Batch 10 set, none of the new pages is nondeterministic:
+  `world-clock` uses an explicit moment, and the interest projections use only
+  their fields.
+
+- **Full e2e:** `pnpm e2e` passed **1,597 tests in 23.9 minutes**, exit 0, on
+  `16ae57a`. Ports 4173 and 4174 were free before the run; the Playwright
+  `webServer` rebuilt and served its own e2e-mode preview on :4173
+  (`reuseExistingServer: false`), so no stale preview was reused. The run
+  covered all **570 page contracts**, the **26 new Batch 11 tests** (25 implementation E2Es plus the 27-page sweep), the
+  Batch 11 1440/390 sweep, the twenty-image stack long-task test, shell,
+  recipes, stacks, offline, PWA, jobs and the dev renderer galleries.
+- **UI_SPEC §6 and accessibility:** the Batch 11 sweep covered **all 27 slugs
+  at 1440 px and 390 px** in one test. Every page had exactly one H1, exactly
+  one “nothing uploaded” phrase, named visible buttons and labelled visible
+  controls, no horizontal overflow and no legacy stamp. At 1440 px the
+  workspace top was within 120 px; at 390 px every first compute block fitted
+  inside the 844 px viewport. The sweep passed in both the scoped run and the
+  full suite.
+- **Built-in recipe:** **none added.** The Batch 11 pages are calculators whose
+  output is a number or a formatted text line. There is no honest file-to-file
+  or text-to-text chain among them: `simple-interest` and `compound-interest`
+  answer different questions, `bytes-converter` produces a size rather than a
+  file, and the scientific pages produce a scalar. Adding a recipe that only
+  reformats one number would be filler; §8.3 says to record that rather than
+  invent one. The 22 built-in recipes are unchanged.
+- **Formatting:** every hand-written Batch 11 file passes `prettier --check`.
+  The root `pnpm format:check` remains red on the same **84 pre-existing
+  files** outside this batch; no unrelated file was reformatted.
+- **Other-session commits:** none arrived during this batch. HEAD was
+  `a95e820` at the start; every commit below has the previous local commit as
+  its parent, and the working tree was clean before the sign-off.
+- **Commits in this batch, with parents:**
+
+  | Commit    | Parent    | Subject                                                        |
+  | --------- | --------- | -------------------------------------------------------------- |
+  | `68b90ca` | `a95e820` | `feat(tools): add the Add / Subtract Days preset`              |
+  | `3c53bdd` | `68b90ca` | `feat(tools): add the Percentage Change preset`                |
+  | `83c7f30` | `3c53bdd` | `feat(tools): add the World Clock preset`                      |
+  | `79947ff` | `83c7f30` | `feat(tools): add the Average Calculator and Weighted Average` |
+  | `5f2cc59` | `79947ff` | `feat(tools): add the Bytes Converter`                         |
+  | `5ff3fed` | `5f2cc59` | `feat(tools): add the CAGR Calculator and Rule of 72`          |
+  | `820412e` | `5ff3fed` | `feat(tools): add the Calorie Calculator`                      |
+  | `6878f19` | `820412e` | `feat(tools): add the Discount Calculator`                     |
+  | `0fa05ba` | `6878f19` | `feat(tools): add the Electricity Cost Calculator`             |
+  | `2889ea8` | `0fa05ba` | `feat(tools): add the Exponent and Root Calculator`            |
+  | `c8dd91c` | `2889ea8` | `feat(tools): add the Factorial Calculator`                    |
+  | `93c179f` | `c8dd91c` | `feat(tools): add the Fraction Calculator`                     |
+  | `78bff43` | `93c179f` | `feat(tools): add the Freelance Rate Calculator`               |
+  | `ae51251` | `78bff43` | `feat(tools): add the Fuel Cost Calculator`                    |
+  | `4ed0f96` | `ae51251` | `feat(tools): add the GCD and LCM Calculator`                  |
+  | `53716e4` | `4ed0f96` | `feat(tools): add the Inflation Calculator`                    |
+  | `7f68f34` | `53716e4` | `feat(tools): add the Logarithm Calculator`                    |
+  | `8c06bc4` | `7f68f34` | `feat(tools): add the Modulo Calculator`                       |
+  | `c0df26f` | `8c06bc4` | `feat(tools): add the Prime Number Checker`                    |
+  | `cf36322` | `c0df26f` | `feat(tools): add the Quadratic Equation Solver`               |
+  | `dd720ef` | `cf36322` | `feat(tools): add the Scientific Calculator`                   |
+  | `654aa1e` | `dd720ef` | `feat(tools): add the Scientific Calculator Pro`               |
+  | `b4af555` | `654aa1e` | `feat(tools): add the Simple Interest Calculator`              |
+  | `3b9553b` | `b4af555` | `feat(tools): add the SIP Calculator`                          |
+  | `1287749` | `3b9553b` | `feat(tools): add the Time Calculator`                         |
+  | `16ae57a` | `1287749` | `test(e2e): cover the batch 11 tools`                          |
+  | docs      | `16ae57a` | `docs(plan): record the Batch 11 tools`                        |
+
+  Every source commit staged only its implementation, tests and the regenerated
+  files it changed (`index.json`, `search.json`, and `registry.ts` when the
+  implementation was new). No generated file was
+  hand-edited, and no commit was amended, rebased or reset.
+
+- **Residual risks and deferred work:**
+  - No assigned Batch 11 inventory row was deferred: all **27 rows** are live
+    pages and `missing 0` remains. The 16 uncovered rows are Business, the next
+    batch.
+  - `world-clock` shows a chosen moment, not a ticking current time. This is a
+    deliberate deterministic choice; a live clock would mark the whole
+    `timezone-converter` host nondeterministic and remove its prerendered first
+    block.
+  - `calorie-calculator` is an estimate from Mifflin-St Jeor, not medical
+    advice; it does not model body composition, medication or pregnancy.
+  - `freelance-rate-calculator` uses one combined tax reserve and treats
+    expenses as revenue needs, not as a full tax return.
+  - `inflation-calculator` does not fetch CPI data; CPI mode compares two values
+    the visitor enters, which keeps it offline and deterministic.
+  - `sip-calculator`, `cagr-calculator` and `inflation-calculator` assume a
+    steady rate; real returns vary and the copy says so.
+  - `scientific-calculator-pro` variables are limited to `x`, `y` and `z`, and
+    a variable value cannot reference another variable. Each line is capped at
+    500 characters and twenty lines.
+  - `fraction-calculator` accepts at most 16 digits per decimal and 32
+    characters per operand; the exact fraction remains the answer.
+  - `prime-checker` caps at 10¹², `factorial-calculator` at 1,000!,
+    `gcd-lcm` at 12 values of 10¹², and `logarithm-calculator` at 1e-12…1e15.
+  - The axe/Lighthouse baseline remains unavailable as noted above.
