@@ -51,6 +51,7 @@
 ["browser-mockup","Browser Mockup","Place a screenshot in a browser window with traffic-light dots, an address pill and a soft shadow.","images","","w","","screenshot-studio","","","f:image,svg:one>f:image:one"],
 ["bubble-text","Bubble Text","Wrap letters and numbers in circled bubbles for playful bios, captions and usernames.","text","","","type","fancy-text","social","","t:text>t:text"],
 ["butter-converter","Butter Converter","Convert butter between US sticks, cups, grams and tablespoons, with every equivalent in one conversion.","kitchen"],
+["bytes-converter","Bytes Converter","Convert a data size between bytes, decimal KB to TB and binary KiB to TiB, with every unit in one table.","utilities","","","archive"],
 ["caption-formatter","Caption Formatter","Tidy a social caption: collapse stray spaces, fix punctuation spacing and keep its paragraphs.","social","","","type","social-text","","","t:text>t:text"],
 ["case-converter","Case Converter","Switch text between upper, lower, title, sentence, camel, snake, kebab and constant case.","text","","","type","","","","t:text,markdown>t:text","","","",1],
 ["character-counter","Character Counter","Count characters with and without spaces, plus words, lines and sentences in one pass.","text","","","type","text-analyzer","","","t:text,markdown>t:text"],

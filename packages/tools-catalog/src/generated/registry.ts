@@ -89,6 +89,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/butter-converter/meta"),
     load: () => import("@liteutils/tools/butter-converter"),
   },
+  "bytes-converter": {
+    meta: () => import("@liteutils/tools/bytes-converter/meta"),
+    load: () => import("@liteutils/tools/bytes-converter"),
+  },
   "case-converter": {
     meta: () => import("@liteutils/tools/case-converter/meta"),
     load: () => import("@liteutils/tools/case-converter"),
