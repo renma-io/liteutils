@@ -93,6 +93,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/bytes-converter/meta"),
     load: () => import("@liteutils/tools/bytes-converter"),
   },
+  "cagr-calculator": {
+    meta: () => import("@liteutils/tools/cagr-calculator/meta"),
+    load: () => import("@liteutils/tools/cagr-calculator"),
+  },
   "case-converter": {
     meta: () => import("@liteutils/tools/case-converter/meta"),
     load: () => import("@liteutils/tools/case-converter"),
