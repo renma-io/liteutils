@@ -5,6 +5,13 @@ audits for Liteutils. It is a snapshot, not a badge: rerun the commands below
 after any change that touches the shell, hydration, fonts, or the service
 worker.
 
+> **Historical snapshot.** The measurements below were taken before the
+> Phase 2-9 rearchitecture. The catalog is now generated from
+> `packages/tools` (586 pages on 273 implementations), and the current
+> architecture is in [`ARCHITECTURE.md`](./ARCHITECTURE.md). Re-run the commands
+> before quoting these numbers; `docs/plan/PROGRESS.md` records the current
+> phase-level results.
+
 ## Environment
 
 - Linux sandbox, production Vite build served by `vite preview` at
@@ -84,7 +91,8 @@ Add `--preset=desktop` for the desktop column.
 
 - The entry is 8.0 KB gzip; route pages and the workbench are lazy chunks.
 - Recipe and stack command layers load with the pages that use them.
-- Tool chunks are per drawer, not per tool (twelve chunks, not 144 requests).
+- Tool chunks are per implementation, not per drawer (one lazy chunk per
+  implementation, not 564 requests).
 - The closed command palette no longer hydrates a result list.
 - Below-the-fold tool sections use `content-visibility: auto`.
 - Service worker installation is deferred until after `load`.
@@ -92,19 +100,17 @@ Add `--preset=desktop` for the desktop column.
 
 ### Open performance work
 
-The mobile tool-page score still needs a structural reduction in hydration
-work, not another CSS tweak:
+The structural catalog and workbench items that were open when this audit was
+taken shipped during the rearchitecture: the generated index replaced the old
+`catalog.json`, and the compute, job and workspace hosts replaced the generic
+workbench. The remaining open item is mobile hydration cost, not another CSS
+tweak: revisit effect/ui hydration granularity, or hydrate the static shell and
+the workspace separately. The current build budget and page counts are reported
+by `pnpm build` and recorded in `docs/plan/PROGRESS.md`.
 
-1. Split `catalog.json` per drawer so a tool page does not parse all 144
-   manifest records.
-2. Move the workbench recipe/Desk side panels to deferred child components so
-   their nodes adopt after the first hydration task.
-3. Revisit effect/ui hydration granularity, or hydrate the static shell and
-   the workbench separately.
-
-Until then this document records the honest result: **mobile tool pages are
-0.82–0.90, desktop tool pages are 0.99–1.00, and accessibility is 1.00
-everywhere.**
+Until then this document records the honest historical result: **mobile tool
+pages are 0.82–0.90, desktop tool pages are 0.99–1.00, and accessibility is
+1.00 everywhere.**
 
 ## Offline audit
 

@@ -343,7 +343,7 @@ Constructors keep tool code short: `B.metric(label, value, opts?)`,
 `B.stats([[label, value], ...])`, `B.table(columns, rows, opts?)`,
 `B.chart(...)`, `B.code(language, code, opts?)`, `B.text(text, opts?)`,
 `B.notice(tone, title, body?)`, `B.file(name, mime, data, opts?)` and so on.
-Formatting helpers move from `packages/tools-catalog/src/impl/core.ts` into
+Formatting helpers moved from the legacy catalog core (since deleted) into
 `toolkit/format.ts`: `fmt.number`, `fmt.currency(value, code)`, `fmt.percent`,
 `fmt.bytes` and `fmt.duration`.
 

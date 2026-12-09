@@ -4,6 +4,12 @@ Researched 2026-12-05. This document is about **tool UX** (the thing a person
 does on a tool page), not the visual design system. The design-token comparison
 lives in [`DESIGN_RESEARCH.md`](./DESIGN_RESEARCH.md).
 
+> **Historical research.** This is the study that informed the rearchitecture,
+> kept as a record. It describes the pre-rearchitecture workbench
+> (`ToolPageFrame.ts`) and the old catalog layout. The current system is the
+> three host kinds over `packages/tools`; see
+> [`ARCHITECTURE.md`](./ARCHITECTURE.md).
+
 ## Sources and method
 
 Both competitor sites were mirrored locally and read from the mirror, not from

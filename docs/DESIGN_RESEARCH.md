@@ -2,6 +2,13 @@
 
 Researched 2026-12-05 from the live sites and this repo's source.
 
+> **Historical research.** This is the design study that informed the
+> rearchitecture, kept as a record. It describes the pre-rearchitecture
+> workbench (`ToolPageFrame.ts`), which has since been replaced by the compute,
+> job and workspace hosts in `apps/web/src/hosts` over the tool definitions in
+> `packages/tools`. See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the current
+> system.
+
 **Sources**
 
 - Jellykit tokens: `https://jellykit.site/_next/static/chunks/21k3_jg52bmpd.css` (`:root` block), markup from `https://jellykit.site/`
