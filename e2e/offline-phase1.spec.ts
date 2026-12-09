@@ -1,15 +1,4 @@
 import { expect, test } from "@playwright/test"
-import { readFileSync } from "node:fs"
-import path from "node:path"
-
-interface Manifest {
-  slug: string
-  primaryCategory: string
-}
-
-interface Catalog {
-  tools: Array<Manifest>
-}
 
 import { GENERATED_INDEX as index } from "./generatedIndex.ts"
 
@@ -40,22 +29,11 @@ const PHASE_ONE_SLUGS = [
   "sleep-calculator",
 ] as const
 
-const catalog: Catalog = JSON.parse(
-  readFileSync(path.resolve("packages/tools-catalog/src/catalog.json"), "utf8"),
-)
 const computeSlugs = new Set(
   index.filter((entry) => entry.kind === "compute").map((entry) => entry.slug),
 )
 
-const toolBySlug = new Map(catalog.tools.map((tool) => [tool.slug, tool]))
-// A renamed page keeps the frozen manifest under its old slug. Resolve it by
-// the generated index so the offline check can visit the current URL.
-for (const entry of index) {
-  const legacyTool = (entry.legacySlugs ?? [])
-    .map((legacySlug) => toolBySlug.get(legacySlug))
-    .find((tool) => tool !== undefined)
-  if (legacyTool !== undefined) toolBySlug.set(entry.slug, legacyTool)
-}
+const categoryBySlug = new Map(index.map((entry) => [entry.slug, entry.category]))
 
 // One saved recipe per Phase 1 drawer proves that recipes, not only tool
 // pages, survive airplane mode after the shell has been installed.
@@ -128,9 +106,9 @@ test("airplane mode runs every Phase 1 tool and its drawer recipe", async ({ pag
   await context.setOffline(true)
   try {
     for (const slug of PHASE_ONE_SLUGS) {
-      const tool = toolBySlug.get(slug)
-      expect(tool, `${slug} is missing from the catalog`).toBeDefined()
-      await test.step(`${tool?.primaryCategory} / ${slug}`, async () => {
+      const category = categoryBySlug.get(slug)
+      expect(category, `${slug} is missing from the catalog`).toBeDefined()
+      await test.step(`${category} / ${slug}`, async () => {
         await page.goto(`/tools/${slug}`)
         await expect(page.locator("h1")).toBeVisible()
         if (computeSlugs.has(slug)) {

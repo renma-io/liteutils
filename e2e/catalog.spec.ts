@@ -5,30 +5,8 @@ import path from "node:path"
 
 import { GENERATED_INDEX as index } from "./generatedIndex.ts"
 
-interface Manifest {
-  slug: string
-  name: string
-  description: string
-  example: string
-  faq: { question: string; answer: string }
-  primaryCategory: string
-  inputMode: string
-  sample?: string
-  fields: Array<{ id: string; type: string; defaultValue?: string }>
-  exampleInput: Record<string, unknown>
-}
-
-interface Catalog {
-  categories: Array<{ id: string; name: string; tagline: string }>
-  tools: Array<Manifest>
-}
-
 test.use({ serviceWorkers: "block" })
 
-const legacy: Catalog = JSON.parse(
-  readFileSync(path.resolve("packages/tools-catalog/src/catalog.json"), "utf8"),
-)
-const legacyBySlug = new Map(legacy.tools.map((tool) => [tool.slug, tool]))
 const toolIndex = index.filter((entry) => entry.kind !== "recipe")
 const recipeIndex = index.filter((entry) => entry.kind === "recipe")
 
@@ -103,17 +81,6 @@ for (const entry of toolIndex) {
         await expect(page.getByTestId("workspace-choose-files")).toBeVisible()
       }
       await expect(page.locator(".tool-workbench")).toHaveCount(0)
-    } else {
-      await expect(page.locator(".tool-workbench")).toBeVisible()
-      await expect(page.getByTestId("run-tool")).toBeVisible()
-
-      const manifest = legacyBySlug.get(entry.slug)
-      if (manifest !== undefined) {
-        await expect(page.locator(".example-block")).toContainText(manifest.example)
-        await expect(page.getByTestId("use-example")).toBeVisible()
-        await expect(page.locator(".faq-item summary")).toHaveText(manifest.faq.question)
-        await expect(page.locator(".faq-item p")).toHaveText(manifest.faq.answer)
-      }
     }
 
     const statusLine = page.getByTestId("status-line")

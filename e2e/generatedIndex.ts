@@ -26,7 +26,6 @@ const KIND_BY_CODE: Readonly<Record<string, string>> = {
   "": "compute",
   j: "job",
   w: "workspace",
-  l: "legacy",
   r: "recipe",
 }
 
@@ -76,7 +75,7 @@ const rawIndex: ReadonlyArray<unknown> = JSON.parse(
 export const GENERATED_INDEX: ReadonlyArray<GeneratedIndexEntry> = rawIndex.map((row) => {
   if (!Array.isArray(row)) return row as GeneratedIndexEntry
   const slug = typeof row[0] === "string" ? row[0] : ""
-  const kind = KIND_BY_CODE[typeof row[5] === "string" ? row[5] : ""] ?? "legacy"
+  const kind = KIND_BY_CODE[typeof row[5] === "string" ? row[5] : ""] ?? ""
   const storedImpl = typeof row[7] === "string" ? row[7] : ""
   return {
     slug,

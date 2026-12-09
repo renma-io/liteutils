@@ -17,8 +17,6 @@ import {
 } from "@liteutils/flow"
 import { ToolExecutionError } from "@liteutils/domain"
 import { getTool, TOOL_INDEX } from "@liteutils/tools-catalog"
-import { getLegacyManifest } from "@liteutils/tools-catalog/legacy"
-import { loadToolModule } from "@liteutils/tools-catalog/loaders"
 import type { ToolExecutorApi } from "@liteutils/services"
 import { recipeCatalog } from "./catalog.ts"
 import { makeStepRunner } from "./stepRunner.ts"
@@ -40,20 +38,12 @@ const asInput = (recipe: Recipe): FlowInput => {
 const valuesOf = (recipe: Recipe): ReadonlyMap<string, Readonly<Record<string, unknown>>> =>
   new Map(recipe.steps.map((step) => [step.id, step.values]))
 
-const realExecutor: ToolExecutorApi = {
+const unusedExecutor: ToolExecutorApi = {
   run: (input) =>
-    Stream.unwrap(
-      Effect.gen(function* () {
-        const module = yield* Effect.promise(() => loadToolModule(input.toolSlug))
-        if (module === undefined) {
-          return Stream.fail(
-            new ToolExecutionError({
-              toolSlug: input.toolSlug,
-              message: "The legacy tool is not available in this test.",
-            }),
-          )
-        }
-        return module.run(input)
+    Stream.fail(
+      new ToolExecutionError({
+        toolSlug: input.toolSlug,
+        message: "The fixture must not call the legacy executor.",
       }),
     ),
 }
@@ -61,7 +51,6 @@ const realExecutor: ToolExecutorApi = {
 const runRecipe = async (
   recipe: Recipe,
   input: FlowInput,
-  executor: ToolExecutorApi,
   text = "The cat sat. Cat, sat!",
 ): Promise<ReadonlyArray<FlowEvent>> => {
   const plan = planFlow(recipe.steps, getTool, input)
@@ -70,7 +59,7 @@ const runRecipe = async (
   return Effect.runPromise(
     runFlow(plan, valuesOf(recipe), items, { fanIn: "stop" }).pipe(
       Stream.runCollect,
-      Effect.provideService(StepRunner, makeStepRunner(executor)),
+      Effect.provideService(StepRunner, makeStepRunner(unusedExecutor)),
     ),
   )
 }
@@ -78,34 +67,6 @@ const runRecipe = async (
 const doneText = (events: ReadonlyArray<FlowEvent>): string => {
   const done = events.findLast((event) => event.type === "StepDone")
   return done?.type === "StepDone" ? (done.result.primaryText ?? "") : ""
-}
-
-const v1Text = async (steps: ReadonlyArray<V1Step>, text: string): Promise<string> => {
-  let current = text
-  for (const step of steps) {
-    if ((step.kind ?? "tool") === "transform") {
-      throw new Error("The starter parity fixtures do not contain transform steps.")
-    }
-    if ((step.kind ?? "tool") === "output") continue
-    const legacySlug = getTool(step.toolSlug)?.legacySlugs?.[0] ?? step.toolSlug
-    const manifest = getLegacyManifest(legacySlug)
-    if (manifest === undefined) throw new Error(`missing ${step.toolSlug}`)
-    const events = await Effect.runPromise(
-      Stream.runCollect(
-        realExecutor.run({
-          toolSlug: legacySlug,
-          engineId: manifest.engineId,
-          files: [],
-          text: current,
-          options: { text: current, ...step.options },
-        }),
-      ),
-    )
-    for (const event of events) {
-      if (event.type === "OUTPUTS") current = event.text
-    }
-  }
-  return current
 }
 
 const normalized = async (steps: ReadonlyArray<V1Step>): Promise<Recipe> =>
@@ -131,28 +92,6 @@ describe("v1 recipe fixtures", () => {
       const plan = planFlow(recipe.steps, getTool, input)
       expect(plan.issues, starter.name).toEqual([])
       expect(recipe.steps.length, starter.name).toBe(starter.steps.length)
-    }
-  })
-
-  it("keeps text starters byte-for-byte equal to the v1 runner", async () => {
-    const textStarters = STARTER_RECIPES.filter(
-      (starter) =>
-        starter.id !== "starter-publish-screenshot" &&
-        starter.id !== "starter-redact-flatten" &&
-        starter.id !== "starter-podcast-episode",
-    )
-    const sample: Readonly<Record<string, string>> = {
-      "starter-clean-dataset": "name,age\nAda,36\nGrace,37",
-      "starter-json-handoff": '{"name":"Ada","age":36}',
-      "starter-redact-tidy": "The cat sat. Cat, sat!",
-      "starter-title-workshop": "The cat sat. Cat, sat!",
-    }
-    for (const starter of textStarters) {
-      const recipe = await normalized(starter.steps)
-      const text = sample[starter.id] ?? "The cat sat. Cat, sat!"
-      const events = await runRecipe(recipe, { type: "text" }, realExecutor, text)
-      const expected = await v1Text(starter.steps, text)
-      expect(doneText(events), starter.name).toBe(expected)
     }
   })
 
@@ -185,19 +124,7 @@ describe("v1 recipe fixtures", () => {
     expect(recipe.steps.some((step) => step.impl === LEGACY_TRANSFORM_IMPL)).toBe(false)
     const plan = planFlow(recipe.steps, getTool, { type: "text" })
     expect(plan.issues).toEqual([])
-    const events = await runRecipe(
-      recipe,
-      { type: "text" },
-      {
-        run: (input) =>
-          Stream.fail(
-            new ToolExecutionError({
-              toolSlug: input.toolSlug,
-              message: "The transform fixture must not call a tool.",
-            }),
-          ),
-      },
-    )
+    const events = await runRecipe(recipe, { type: "text" })
     expect(doneText(events)).toBe("THE DOG SAT. CAT, SAT!")
   })
 
@@ -296,20 +223,7 @@ describe("v1 recipe fixtures", () => {
       expect(recipe.steps[0]?.impl, fixture.options["operation"]).not.toBe(LEGACY_TRANSFORM_IMPL)
       const plan = planFlow(recipe.steps, getTool, { type: "text" })
       expect(plan.issues, fixture.options["operation"]).toEqual([])
-      const events = await runRecipe(
-        recipe,
-        { type: "text" },
-        {
-          run: (input) =>
-            Stream.fail(
-              new ToolExecutionError({
-                toolSlug: input.toolSlug,
-                message: "A mapped transform must not call the frozen fallback or a legacy tool.",
-              }),
-            ),
-        },
-        fixture.text,
-      )
+      const events = await runRecipe(recipe, { type: "text" }, fixture.text)
       expect(doneText(events), fixture.options["operation"]).toBe(fixture.expected)
     }
   })
@@ -1964,7 +1878,7 @@ describe("v1 recipe fixtures", () => {
     const events = await Effect.runPromise(
       runFlow(plan, new Map([["compute", {}]]), [], { fanIn: "stop" }).pipe(
         Stream.runCollect,
-        Effect.provideService(StepRunner, makeStepRunner(realExecutor)),
+        Effect.provideService(StepRunner, makeStepRunner(unusedExecutor)),
       ),
     )
     const done = events.findLast((event) => event.type === "StepDone")

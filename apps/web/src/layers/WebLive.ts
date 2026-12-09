@@ -1,10 +1,5 @@
 import { Effect, Layer, Stream } from "effect"
-import {
-  ToolExecutionError,
-  ToolNotImplementedError,
-  type ToolError,
-  type ToolStreamEvent,
-} from "@liteutils/domain"
+import { ToolExecutionError, type ToolError, type ToolStreamEvent } from "@liteutils/domain"
 import {
   BrowserLive,
   ToolExecutor,
@@ -19,7 +14,7 @@ import {
   type Plan,
   type PlannedStep,
 } from "@liteutils/flow"
-import { getTool, TOOL_MANIFESTS, type ToolModule } from "@liteutils/tools-catalog"
+import { getTool, TOOL_MANIFESTS } from "@liteutils/tools-catalog"
 import { artifactOf } from "@liteutils/tools-catalog/core"
 import { toText, type Result } from "@liteutils/toolkit"
 import { makeJobStepRunner } from "../flow/stepRunner.ts"
@@ -110,40 +105,6 @@ const flowEventsToToolEvents = (
     }),
   )
 
-const runLegacyMain = (
-  input: Parameters<ToolExecutorApi["run"]>[0],
-): Stream.Stream<ToolStreamEvent, ToolError> =>
-  Stream.unwrap(
-    Effect.gen(function* () {
-      const { loadToolModule } = yield* Effect.promise(() =>
-        import("@liteutils/tools-catalog/loaders"),
-      )
-      const loaded: ToolModule | undefined = yield* Effect.promise(() =>
-        loadToolModule(input.toolSlug),
-      )
-      if (loaded === undefined) {
-        return Stream.fail(
-          new ToolNotImplementedError({
-            toolSlug: input.toolSlug,
-            engineId: input.engineId,
-          }),
-        )
-      }
-      return loaded.run(input).pipe(
-        Stream.map((event): ToolStreamEvent => {
-          if (event.type !== "OUTPUTS") return event
-          return {
-            ...event,
-            result: {
-              blocks: [],
-              ...(event.text.length > 0 ? { primaryText: event.text } : {}),
-            },
-          }
-        }),
-      )
-    }),
-  )
-
 /**
  * A job page is a one-step flow. Keeping that step inside `runFlow` is what
  * makes the page share the recipe/stack routing, result-to-item conversion and
@@ -192,10 +153,12 @@ const runToolInput = (
   input: Parameters<ToolExecutorApi["run"]>[0],
 ): Stream.Stream<ToolStreamEvent, ToolError> => {
   const tool = getTool(input.toolSlug)
-  if (tool?.kind === "job" && tool.impl !== "legacy") {
-    return runCatalogJob(pool, tool.slug, tool.impl, input)
+  if (tool === undefined) {
+    return Stream.fail(
+      new ToolExecutionError({ toolSlug: input.toolSlug, message: "Unknown tool." }),
+    )
   }
-  return runLegacyMain(input)
+  return runCatalogJob(pool, tool.slug, tool.impl, input)
 }
 
 const executorLayer: Layer.Layer<ToolExecutor, never, JobPool> = Layer.effect(

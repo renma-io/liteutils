@@ -2,7 +2,7 @@
  * The catalog generator (CONTRACTS §7).
  *
  * Loads every `packages/tools/src/<impl>/meta.ts`, combines its presets with
- * the frozen legacy `catalog.json`, validates the result, and writes:
+ * the built-in recipes, validates the result, and writes:
  *
  *   packages/tools-catalog/src/generated/index.json
  *   packages/tools-catalog/src/generated/registry.ts
@@ -25,14 +25,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { format as formatWithPrettier } from "prettier"
-import {
-  CATEGORIES,
-  LEGACY_CATEGORY_MAP,
-  isCategoryId,
-  type CategoryId,
-  type LegacyDrawerId,
-  type ToolManifest,
-} from "@liteutils/domain"
+import { CATEGORIES, isCategoryId, type CategoryId } from "@liteutils/domain"
 import {
   ICON_NAMES,
   TEXT_FORMAT_FOR_TOKEN,
@@ -48,7 +41,6 @@ import {
 } from "@liteutils/toolkit"
 import { plan, type FlowInput, type RecipeStep as FlowRecipeStep } from "@liteutils/flow"
 import { BUILTIN_RECIPES, type BuiltinRecipeDefinition } from "@liteutils/recipes"
-import { LEGACY_NAMES } from "./legacy-names.ts"
 import { LEGACY_TOOL_ALIASES, staticFilesFor as renderStaticFiles } from "./static.ts"
 import type { IndexEntry } from "../../packages/tools-catalog/src/types.ts"
 
@@ -56,7 +48,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const toolsRoot = path.join(root, "packages/tools/src")
 const generatedDir = path.join(root, "packages/tools-catalog/src/generated")
 const publicDir = path.join(root, "apps/web/public")
-const legacyCatalogPath = path.join(root, "packages/tools-catalog/src/catalog.json")
 
 export interface CatalogSummary {
   readonly pages: number
@@ -101,36 +92,27 @@ export interface LoadedImplementation {
   readonly meta: AnyMeta
 }
 
-export interface LegacyCatalog {
-  readonly tools: ReadonlyArray<ToolManifest>
-}
-
 export interface BuildInput {
   readonly implementations: ReadonlyArray<LoadedImplementation>
-  readonly legacyCatalog: LegacyCatalog
-  readonly legacyNames: Readonly<Record<string, string>>
   /** Public built-in recipes; omitted by unit fixtures that only test tools. */
   readonly recipes?: ReadonlyArray<BuiltinRecipeDefinition>
 }
 
 /**
- * The slice of each frozen manifest the live app still needs after every page
- * has a native implementation. The full manifest stays in `catalog.json`
- * behind `@liteutils/tools-catalog/legacy`; this compact positional record
- * keeps the exact FAQ, related list, field types and drawer in the eager shell
- * without shipping the 317 KB source file.
+ * The page-copy slice of one preset: the first FAQ entry and the implementation
+ * field types. It stays behind a lazy chunk so the eager shell carries only the
+ * generated index.
  */
-export type LegacyCompatRow = readonly [
+export type ToolDetailsRow = readonly [
   slug: string,
   question: string,
   answer: string,
   relatedSlugs: string,
   fields: string,
-  drawer: LegacyDrawerId,
 ]
 
-export interface LegacyCompat {
-  readonly tools: ReadonlyArray<LegacyCompatRow>
+export interface ToolDetails {
+  readonly tools: ReadonlyArray<ToolDetailsRow>
 }
 
 export interface BuildResult {
@@ -138,7 +120,7 @@ export interface BuildResult {
   readonly registry: ReadonlyArray<string>
   readonly summary: CatalogSummary
   readonly redirects: ReadonlyMap<string, string>
-  readonly legacyCompat: LegacyCompat
+  readonly details: ToolDetails
 }
 
 const CATEGORY_BY_ID = new Map<string, (typeof CATEGORIES)[number]>(
@@ -557,255 +539,12 @@ const iconForCategory = (categoryId: CategoryId): IconName => {
   return requireIcon(category.icon, `category "${categoryId}".icon`)
 }
 
-const categoryForLegacyDrawer = (drawer: LegacyDrawerId, slug: string): CategoryId => {
-  const category = LEGACY_CATEGORY_MAP[drawer]
-  if (category === undefined) fail(`Legacy tool "${slug}" has unknown drawer "${drawer}".`)
-  return category
-}
-
-const unique = <T>(values: ReadonlyArray<T>): ReadonlyArray<T> => [...new Set(values)]
-
-const MIME_TOKENS: ReadonlyArray<readonly [string, AcceptToken]> = [
-  ["*/*", "any"],
-  ["application/octet-stream", "any"],
-  ["application/pdf", "pdf"],
-  ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"],
-  ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "pptx"],
-  ["application/zip", "zip"],
-  ["application/x-zip-compressed", "zip"],
-  ["application/json", "json"],
-  ["application/ld+json", "json"],
-  ["text/csv", "csv"],
-  ["text/tab-separated-values", "csv"],
-  ["text/markdown", "markdown"],
-  ["image/svg+xml", "svg"],
-]
-
-const EXTENSION_TOKENS: Readonly<Record<string, AcceptToken>> = {
-  ".pdf": "pdf",
-  ".docx": "docx",
-  ".pptx": "pptx",
-  ".png": "image",
-  ".jpg": "image",
-  ".jpeg": "image",
-  ".webp": "image",
-  ".avif": "image",
-  ".bmp": "image",
-  ".tif": "image",
-  ".tiff": "image",
-  ".heic": "image",
-  ".svg": "svg",
-  ".mp4": "video",
-  ".webm": "video",
-  ".mov": "video",
-  ".mkv": "video",
-  ".avi": "video",
-  ".mp3": "audio",
-  ".wav": "audio",
-  ".m4a": "audio",
-  ".ogg": "audio",
-  ".flac": "audio",
-  ".aac": "audio",
-  ".zip": "zip",
-  ".csv": "csv",
-  ".json": "json",
-  ".md": "markdown",
-  ".markdown": "markdown",
-  ".txt": "text",
-  ".log": "text",
-  ".sql": "text",
-  ".html": "text",
-  ".htm": "text",
-  ".css": "text",
-  ".js": "text",
-  ".ts": "text",
-  ".xml": "text",
-  ".yaml": "text",
-  ".yml": "text",
-  ".ttf": "font",
-  ".otf": "font",
-  ".woff": "font",
-  ".woff2": "font",
-  ".enc": "any",
-}
-
-const tokenForMime = (mime: string): AcceptToken | undefined => {
-  const value = mime.trim().toLowerCase()
-  for (const [prefix, token] of MIME_TOKENS) {
-    if (value === prefix) return token
-  }
-  if (value.startsWith("image/")) return "image"
-  if (value.startsWith("video/")) return "video"
-  if (value.startsWith("audio/")) return "audio"
-  if (value.startsWith("font/")) return "font"
-  if (value.startsWith("text/")) return "text"
-  return undefined
-}
-
-const SAMPLE_TOKENS: Readonly<Record<string, AcceptToken>> = {
-  pdf: "pdf",
-  image: "image",
-  audio: "audio",
-  video: "video",
-  zip: "zip",
-  text: "text",
-  csv: "csv",
-  json: "json",
-  encrypted: "any",
-  qr: "image",
-}
-
-/**
- * The file kinds a legacy page accepts, derived from the frozen manifest's
- * input mode and accept lists. The old drawer defaults put a bare wildcard MIME
- * on text-only pages, so a text page with no concrete type accepts no files.
- */
-export const legacyAccepts = (manifest: ToolManifest): ReadonlyArray<AcceptToken> => {
-  if (manifest.inputMode === "none") return []
-
-  const tokens = new Set<AcceptToken>()
-  for (const mime of manifest.acceptMimes) {
-    const token = tokenForMime(mime)
-    if (token !== undefined) tokens.add(token)
-  }
-  const acceptsImages = manifest.acceptMimes.some((mime) => mime.startsWith("image/"))
-  const acceptsVideos = manifest.acceptMimes.some((mime) => mime.startsWith("video/"))
-  for (const extension of manifest.acceptExtensions) {
-    const normalized = extension.toLowerCase()
-    if (normalized === ".gif") {
-      // A GIF is an image in the image drawer and a clip in the media drawer.
-      if (acceptsImages) tokens.add("image")
-      if (acceptsVideos) tokens.add("video")
-      if (!acceptsImages && !acceptsVideos) tokens.add("image")
-      continue
-    }
-    const token = EXTENSION_TOKENS[normalized]
-    if (token !== undefined) tokens.add(token)
-  }
-  if (tokens.size === 0 && manifest.sample !== undefined) {
-    const token = SAMPLE_TOKENS[manifest.sample]
-    if (token !== undefined) tokens.add(token)
-  }
-
-  if (manifest.inputMode === "text" && tokens.size === 1 && tokens.has("any")) return []
-  return ACCEPT_TOKEN_ORDER.filter((token) => tokens.has(token))
-}
-
-/**
- * Derive the ports of a frozen legacy tool. Its `out` stays `unknown` until a
- * port supplies a typed replacement, so the planner lets old steps through and
- * the run checks them. File tools take every staged item at once, matching the
- * old recipe runner, so `arity` is `many`.
- */
-export const legacyIo = (manifest: ToolManifest): Io => {
-  const accepts = legacyAccepts(manifest)
-  const filesPort = (): Port => ({
-    type: "files",
-    tokens: accepts.length > 0 ? [...accepts] : ["any"],
-    arity: "many",
-  })
-  const textPort = (): Port => ({
-    type: "text",
-    formats: textFormatsForAccepts(accepts),
-  })
-  const out: Port = { type: "unknown" }
-  switch (manifest.inputMode) {
-    case "none":
-      return { in: { type: "none" }, out }
-    case "text":
-      return { in: textPort(), out }
-    case "files":
-      return { in: accepts.length > 0 ? filesPort() : { type: "none" }, out }
-    case "files+text":
-      return { in: accepts.length > 0 ? filesPort() : textPort(), out }
-    default:
-      return { in: { type: "none" }, out }
-  }
-}
-
 const claimSlug = (claims: Map<string, string>, slug: string, owner: string): void => {
   const existing = claims.get(slug)
   if (existing !== undefined) {
     fail(`slug "${slug}" from ${owner} collides with ${existing}.`)
   }
   claims.set(slug, owner)
-}
-
-const validateLegacyCatalog = (
-  catalog: LegacyCatalog,
-  legacyNames: Readonly<Record<string, string>>,
-): ReadonlyArray<ToolManifest> => {
-  if (!Array.isArray(catalog.tools)) fail("catalog.json must have a tools array.")
-  const tools = catalog.tools
-  const slugs = new Set<string>()
-  for (const [index, tool] of tools.entries()) {
-    const where = `catalog.json tools[${index}]`
-    if (!isRecord(tool)) fail(`${where} must be an object.`)
-    const slug = requireSlug(tool.slug, `${where}.slug`)
-    if (slugs.has(slug)) fail(`catalog.json has duplicate legacy slug "${slug}".`)
-    slugs.add(slug)
-    requireString(tool.name, `${where}.name`)
-    requireDescription(tool.description, `${where}.description`)
-    if (!isRecord(tool.faq)) fail(`${where}.faq must be an object.`)
-    requireString(tool.faq.question, `${where}.faq.question`)
-    requireString(tool.faq.answer, `${where}.faq.answer`)
-    if (!Array.isArray(tool.keywords)) fail(`${where}.keywords must be an array.`)
-    if (!Array.isArray(tool.categories) || tool.categories.length < 1) {
-      fail(`${where}.categories must have at least one drawer.`)
-    }
-    if (!tool.categories.includes(tool.primaryCategory)) {
-      fail(`${where}.primaryCategory must be in categories.`)
-    }
-    categoryForLegacyDrawer(tool.primaryCategory, slug)
-    if (tool.inputMode !== "none" && !Array.isArray(tool.acceptMimes)) {
-      fail(`${where}.acceptMimes must be an array.`)
-    }
-    if (tool.inputMode !== "none" && !Array.isArray(tool.acceptExtensions)) {
-      fail(`${where}.acceptExtensions must be an array.`)
-    }
-    const name = legacyNames[slug]
-    if (name === undefined) {
-      fail(`legacy-names.ts is missing "${slug}"; add its inventory name before generating.`)
-    }
-    requireString(name, `legacy-names.ts["${slug}"]`)
-  }
-  for (const slug of Object.keys(legacyNames)) {
-    if (!slugs.has(slug)) {
-      fail(`legacy-names.ts has "${slug}", which is not in the frozen catalog.json.`)
-    }
-  }
-  return tools
-}
-
-const legacyEntry = (tool: ToolManifest, name: string, category: CategoryId): IndexEntry => {
-  const alsoIn = unique(
-    tool.categories
-      .map((drawer) => categoryForLegacyDrawer(drawer, tool.slug))
-      .filter((mapped) => mapped !== category),
-  )
-  const loremTool = /lorem/iu.test(tool.slug)
-  if (!loremTool) {
-    const copy = [name, tool.description, tool.faq.question, tool.faq.answer, ...tool.keywords]
-    for (const text of copy) {
-      if (PLACEHOLDER_PATTERN.test(text)) {
-        fail(`legacy tool "${tool.slug}" contains placeholder copy: "${text}".`)
-      }
-    }
-  }
-  return {
-    slug: tool.slug,
-    name,
-    description: tool.description,
-    category,
-    alsoIn,
-    keywords: [...tool.keywords],
-    icon: iconForCategory(category),
-    kind: "legacy",
-    impl: "legacy",
-    accepts: [...legacyAccepts(tool)],
-    featured: tool.featured,
-    io: legacyIo(tool),
-  }
 }
 
 const RECIPE_DELIVER_VALUES: ReadonlySet<string> = new Set([
@@ -905,9 +644,6 @@ const validateNativeRecipeStep = (
   preset: Preset<Record<string, unknown>>,
   where: string,
 ): void => {
-  if (step.allowLegacy !== undefined) {
-    fail(`${where}.allowLegacy is only valid for a frozen legacy tool.`)
-  }
   if (entry.io === null) fail(`${where} uses “${step.tool}”, which is not chainable.`)
   const values = step.values ?? {}
   requireRecord(values, `${where}.values`)
@@ -933,81 +669,6 @@ const validateNativeRecipeStep = (
   validateAsk(step.ask, fields, locked, where)
 }
 
-const validateLegacyRecipeStep = (
-  step: BuiltinRecipeDefinition["steps"][number],
-  manifest: ToolManifest | undefined,
-  where: string,
-): void => {
-  if (step.allowLegacy !== true) {
-    fail(
-      `${where} uses legacy tool “${step.tool}”; only a built-in recipe with allowLegacy: true may do that.`,
-    )
-  }
-  if (manifest === undefined) fail(`${where} has no frozen legacy manifest for “${step.tool}”.`)
-  const values = step.values
-  if (!isRecord(values)) fail(`${where}.values must be a complete string record for a legacy step.`)
-  const fields = manifest.fields
-  const fieldIds = new Set(fields.map((field) => field.id))
-  for (const key of Object.keys(values)) {
-    if (!fieldIds.has(key)) {
-      fail(`${where}.values names "${key}", which is not a field of frozen tool “${step.tool}”.`)
-    }
-  }
-  const locked = new Set<string>()
-  for (const field of fields) {
-    if (!Object.hasOwn(values, field.id)) {
-      fail(`${where}.values must set every legacy field, including "${field.id}".`)
-    }
-    const value = values[field.id]
-    if (typeof value !== "string") {
-      fail(`${where}.values["${field.id}"] must be a string for a legacy step.`)
-    }
-    switch (field.type) {
-      case "checkbox":
-        if (value !== "true" && value !== "false") {
-          fail(`${where}.values["${field.id}"] must be "true" or "false".`)
-        }
-        break
-      case "number":
-      case "range": {
-        const number = Number.parseFloat(value)
-        if (!Number.isFinite(number)) {
-          fail(`${where}.values["${field.id}"] must be a number for a legacy step.`)
-        }
-        if (field.min !== undefined && number < field.min) {
-          fail(`${where}.values["${field.id}"] is below the legacy minimum ${field.min}.`)
-        }
-        if (field.max !== undefined && number > field.max) {
-          fail(`${where}.values["${field.id}"] is above the legacy maximum ${field.max}.`)
-        }
-        break
-      }
-      case "select":
-        if (!(field.options ?? []).some((option) => option.value === value)) {
-          fail(`${where}.values["${field.id}"] is not one of the legacy choices.`)
-        }
-        break
-      case "color":
-        if (!/^#[0-9a-f]{3,8}$/iu.test(value)) {
-          fail(`${where}.values["${field.id}"] must be a CSS hex colour.`)
-        }
-        break
-      default:
-        break
-    }
-  }
-  const fieldsByName = Object.fromEntries(
-    fields.map((field) => [
-      field.id,
-      { type: field.type === "textarea" ? "text" : field.type, label: field.label } as const,
-    ]),
-  ) as unknown as Fields
-  validateAsk(step.ask, fieldsByName, locked, where)
-  if (step.mode !== undefined && step.mode !== "each" && step.mode !== "all") {
-    fail(`${where}.mode must be "each" or "all".`)
-  }
-}
-
 const recipeInput = (port: Port, entry: IndexEntry): FlowInput => {
   switch (port.type) {
     case "none":
@@ -1031,12 +692,10 @@ const recipeEntry = (
     entryBySlug,
     implementationBySlug,
     presetBySlug,
-    manifestBySlug,
   }: {
     readonly entryBySlug: ReadonlyMap<string, IndexEntry>
     readonly implementationBySlug: ReadonlyMap<string, LoadedImplementation>
     readonly presetBySlug: ReadonlyMap<string, Preset<Record<string, unknown>>>
-    readonly manifestBySlug: ReadonlyMap<string, ToolManifest>
   },
 ): IndexEntry => {
   const where = `recipe "${recipe.slug}"`
@@ -1067,10 +726,6 @@ const recipeEntry = (
     const entry = entryBySlug.get(step.tool)
     if (entry === undefined) fail(`${stepWhere} names unknown tool “${step.tool}”.`)
     if (entry.kind === "recipe") fail(`${stepWhere} cannot use another recipe.`)
-    if (entry.kind === "legacy") {
-      validateLegacyRecipeStep(step, manifestBySlug.get(step.tool), stepWhere)
-      continue
-    }
     const implementation = implementationBySlug.get(entry.impl)
     const preset = presetBySlug.get(entry.slug)
     if (implementation === undefined || preset === undefined) {
@@ -1084,7 +739,7 @@ const recipeEntry = (
     return {
       id: `${recipe.slug}-${index + 1}`,
       tool: step.tool,
-      impl: entry?.kind === "legacy" ? "legacy" : (entry?.impl ?? step.tool),
+      impl: entry?.impl ?? step.tool,
       v: 1,
       values: { ...step.values },
       ...(step.mode === undefined ? {} : { mode: step.mode }),
@@ -1121,16 +776,10 @@ const recipeEntry = (
 }
 
 /**
- * Validate and combine one entry per new preset plus every legacy page that no
- * new preset replaces. Pure: the CLI supplies the loaded metas, the frozen
- * catalog and the plain-name map.
+ * Validate and combine one entry per preset plus the built-in recipes. Pure:
+ * the CLI supplies the loaded metas.
  */
-export const buildEntries = ({
-  implementations,
-  legacyCatalog,
-  legacyNames,
-  recipes = [],
-}: BuildInput): BuildResult => {
+export const buildEntries = ({ implementations, recipes = [] }: BuildInput): BuildResult => {
   const sortedImplementations = [...implementations].toSorted((left, right) =>
     left.directory < right.directory ? -1 : left.directory > right.directory ? 1 : 0,
   )
@@ -1225,23 +874,6 @@ export const buildEntries = ({
     io: deriveIo(meta, accepts, `preset "${preset.slug}"`),
   }))
 
-  const legacyTools = validateLegacyCatalog(legacyCatalog, legacyNames)
-  const manifestBySlug = new Map(legacyTools.map((tool) => [tool.slug, tool]))
-  let legacyCount = 0
-  for (const tool of legacyTools) {
-    if (claims.has(tool.slug)) continue
-    const name = legacyNames[tool.slug]
-    if (name === undefined) fail(`legacy-names.ts is missing "${tool.slug}".`)
-    const existingName = names.get(name)
-    if (existingName !== undefined) {
-      fail(`legacy tool "${tool.slug}" name "${name}" is also used by ${existingName}.`)
-    }
-    names.set(name, `legacy tool "${tool.slug}"`)
-    const category = categoryForLegacyDrawer(tool.primaryCategory, tool.slug)
-    entries.push(legacyEntry(tool, name, category))
-    legacyCount += 1
-  }
-
   const entryBySlug = new Map(entries.map((entry) => [entry.slug, entry]))
   const implementationBySlug = new Map(
     sortedImplementations.map((implementation) => [implementation.directory, implementation]),
@@ -1259,7 +891,6 @@ export const buildEntries = ({
       entryBySlug,
       implementationBySlug,
       presetBySlug,
-      manifestBySlug,
     })
     entries.push(entry)
     entryBySlug.set(entry.slug, entry)
@@ -1275,18 +906,20 @@ export const buildEntries = ({
     if (!slugs.has(to)) fail(`legacySlug redirect "${from}" points at missing slug "${to}".`)
   }
 
-  const legacyCompat: LegacyCompat = {
-    tools: legacyTools.map(
-      (tool) =>
-        [
-          tool.slug,
-          tool.faq.question,
-          tool.faq.answer,
-          tool.relatedSlugs.join(","),
-          tool.fields.map((field) => `${field.id}:${field.type}`).join("|"),
-          tool.primaryCategory,
-        ] as const,
-    ),
+  const details: ToolDetails = {
+    tools: presets.map(({ meta, preset }) => {
+      const faq = preset.copy.faq[0]
+      if (faq === undefined) fail(`preset "${preset.slug}" has no FAQ copy.`)
+      return [
+        preset.slug,
+        faq.q,
+        faq.a,
+        "",
+        Object.entries(meta.fields)
+          .map(([id, field]) => `${id}:${field.type}`)
+          .join("|"),
+      ] as const
+    }),
   }
 
   return {
@@ -1295,10 +928,10 @@ export const buildEntries = ({
     summary: {
       pages: entries.length,
       implementations: sortedImplementations.length,
-      legacy: legacyCount,
+      legacy: 0,
     },
     redirects,
-    legacyCompat,
+    details,
   }
 }
 
@@ -1334,26 +967,10 @@ const readImplementations = async (): Promise<ReadonlyArray<LoadedImplementation
   return implementations
 }
 
-const readLegacyCatalog = async (): Promise<LegacyCatalog> => {
-  let raw: unknown
-  try {
-    raw = JSON.parse(await readFile(legacyCatalogPath, "utf8"))
-  } catch (cause) {
-    const message = cause instanceof Error ? cause.message : String(cause)
-    return fail(`cannot read ${legacyCatalogPath}: ${message}`)
-  }
-  if (!isRecord(raw)) fail("catalog.json must be an object.")
-  if (!Array.isArray(raw.tools)) fail("catalog.json must have a tools array.")
-  return { tools: raw.tools as ReadonlyArray<ToolManifest> }
-}
-
 export const buildCatalog = async (): Promise<BuildResult> => {
   const implementations = await readImplementations()
-  const legacyCatalog = await readLegacyCatalog()
   const result = buildEntries({
     implementations,
-    legacyCatalog,
-    legacyNames: LEGACY_NAMES,
     recipes: BUILTIN_RECIPES,
   })
   const slugs = new Set(result.entries.map((entry) => entry.slug))
@@ -1365,7 +982,7 @@ export const buildCatalog = async (): Promise<BuildResult> => {
   return result
 }
 
-const GENERATED_FILES = ["index.json", "search.json", "legacy-compat.json", "registry.ts"] as const
+const GENERATED_FILES = ["index.json", "search.json", "details.json", "registry.ts"] as const
 
 const renderRegistry = async (implementations: ReadonlyArray<string>): Promise<string> => {
   const source = [
@@ -1512,8 +1129,8 @@ const renderIndex = async (entries: ReadonlyArray<IndexEntry>): Promise<string> 
   // @liteutils/tools-catalog.
   `[\n${entries.map((entry) => JSON.stringify(compactIndexRow(entry))).join(",\n")}\n]\n`
 
-const renderLegacyCompat = async (legacyCompat: LegacyCompat): Promise<string> =>
-  `[\n${legacyCompat.tools.map((row) => JSON.stringify(row)).join(",\n")}\n]\n`
+const renderDetails = async (details: ToolDetails): Promise<string> =>
+  `[\n${details.tools.map((row) => JSON.stringify(row)).join(",\n")}\n]\n`
 
 /**
  * The lazy search index. One `[slug, keywords]` row per catalog page, keyed by
@@ -1531,7 +1148,7 @@ const filesFor = async (result: BuildResult): Promise<ReadonlyMap<string, string
   new Map([
     ["index.json", await renderIndex(result.entries)],
     ["search.json", await renderSearch(result.entries)],
-    ["legacy-compat.json", await renderLegacyCompat(result.legacyCompat)],
+    ["details.json", await renderDetails(result.details)],
     ["registry.ts", await renderRegistry(result.registry)],
   ])
 

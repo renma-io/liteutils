@@ -7,11 +7,9 @@
     ".": "./src/index.ts",
     "./details": "./src/details.ts",
     "./search": "./src/search.ts",
-    "./legacy": "./src/legacy.ts",
-    "./loaders": "./src/loaders.ts",
     "./registry": "./src/registry.ts",
-    "./artifacts": "./src/impl/artifactStore.ts",
-    "./core": "./src/impl/core.ts"
+    "./artifacts": "./src/artifactStore.ts",
+    "./core": "./src/core.ts"
   },
   "scripts": {
     "typecheck": "effect-tsgo tsrs -p tsconfig.json --noEmit"
