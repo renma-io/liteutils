@@ -32,7 +32,6 @@ const DEFAULT_COMPUTE_IO: Io = {
 
 const decodePort = (value: string): Port => {
   if (value === "n") return { type: "none" }
-  if (value === "u") return { type: "unknown" }
   if (value.startsWith("t:")) {
     return {
       type: "text",
@@ -47,7 +46,7 @@ const decodePort = (value: string): Port => {
       arity: arity === "many" ? "many" : "one",
     }
   }
-  return { type: "unknown" }
+  return { type: "none" }
 }
 
 const decodeIo = (value: string): Io | null => {

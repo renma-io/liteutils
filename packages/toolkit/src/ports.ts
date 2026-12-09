@@ -44,7 +44,6 @@ export type Port =
       readonly tokens: ReadonlyArray<AcceptToken>
       readonly arity: "one" | "many"
     }
-  | { readonly type: "unknown" }
 
 export interface Io {
   readonly in: Port

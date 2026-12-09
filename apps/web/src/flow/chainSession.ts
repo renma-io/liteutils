@@ -47,8 +47,6 @@ const asFlowInput = (out: Port): FlowInput => {
       return { type: "files", tokens: out.tokens, count: out.arity === "many" ? 2 : 1 }
     case "none":
       return { type: "none" }
-    case "unknown":
-      return { type: "files", tokens: ["any"], count: 2 }
   }
 }
 
@@ -63,7 +61,6 @@ const probeStep = (entry: IndexEntry): RecipeStep => ({
 /** Whether the planner accepts the previous result port as this tool's input. */
 export const chainFits = (out: Port | null, target: IndexEntry): boolean => {
   if (out === null || !isSuggestable(target)) return false
-  if (out.type === "unknown") return target.io?.in.type !== "none"
   return plan([probeStep(target)], getTool, asFlowInput(out)).issues.length === 0
 }
 
@@ -215,11 +212,7 @@ export const chooseChainTarget = (
   const target = getTool(targetSlug)
   if (target === undefined) return { ok: false, message: `Unknown tool “${targetSlug}”.` }
   const fromEntry = getTool(from.tool)
-  if (
-    fromEntry?.io?.out !== undefined &&
-    fromEntry.io.out.type !== "unknown" &&
-    !chainFits(fromEntry.io.out, target)
-  ) {
+  if (fromEntry?.io?.out !== undefined && !chainFits(fromEntry.io.out, target)) {
     return { ok: false, message: `“${target.name}” does not fit after “${from.name}”.` }
   }
   pushChainStep(from, targetMeta(target), staged)

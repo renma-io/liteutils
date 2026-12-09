@@ -1038,8 +1038,6 @@ const encodePort = (port: Port): string => {
   switch (port.type) {
     case "none":
       return "n"
-    case "unknown":
-      return "u"
     case "text":
       return `t:${port.formats.join(",")}`
     case "files":

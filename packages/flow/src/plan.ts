@@ -116,7 +116,6 @@ const filesFit = (
  * rule. Shared by `plan` and the fix search.
  */
 const connect = (left: Port, right: Port): Connection => {
-  if (right.type === "unknown" || left.type === "unknown") return { adapt: "none" }
   if (left.type === "none") {
     if (right.type === "none" || right.type === "text") return { adapt: "none" }
     return {
@@ -175,7 +174,6 @@ const connect = (left: Port, right: Port): Connection => {
 }
 
 const fixesFor = (left: Port, right: Port, exclude: string): ReadonlyArray<string> => {
-  if (right.type === "unknown" || left.type === "unknown") return []
   const candidates: Array<FlowEntry> = []
   // The lookup is deliberately re-read for every connection, but the catalog
   // is tiny and eager; this stays a pure synchronous plan.
@@ -220,7 +218,6 @@ const defaultMode = (port: Port, override: "each" | "all" | undefined): "each" |
 
 const countAfter = (port: Port, mode: "each" | "all", before: number): number => {
   if (port.type === "none") return 0
-  if (port.type === "unknown") return before
   // An `each` step runs once per input, so the item count carries through.
   // Only an `all` step collapses the flow back to one invocation.
   if (mode === "each") return Math.max(1, before)
@@ -243,6 +240,7 @@ export const plan = (
   let count = inputCount(input)
   let leftName = "the input"
   let first = true
+  let leftUnknown = false
 
   for (const step of steps) {
     if (step.off === true) continue
@@ -255,7 +253,8 @@ export const plan = (
         message: `Unknown tool “${step.tool}”. Remove it or replace it with a tool that exists.`,
         fixes: [],
       })
-      left = { type: "unknown" }
+      left = { type: "none" }
+      leftUnknown = true
       leftName = step.tool
       first = false
       continue
@@ -267,7 +266,8 @@ export const plan = (
         message: `“${entry.name}” cannot be chained in a recipe.`,
         fixes: [],
       })
-      left = { type: "unknown" }
+      left = { type: "none" }
+      leftUnknown = true
       leftName = entry.name
       first = false
       continue
@@ -285,7 +285,7 @@ export const plan = (
         fixes: [],
       })
       compatible = false
-    } else {
+    } else if (!leftUnknown) {
       const connection = connect(left, entry.io.in)
       adapt = connection.adapt
       if (connection.issue !== undefined) {
@@ -319,6 +319,7 @@ export const plan = (
       adapt: compatible ? adapt : "none",
     })
     left = entry.io.out
+    leftUnknown = false
     leftName = entry.name
     count = countAfter(entry.io.out, mode, count)
     first = false
@@ -335,8 +336,6 @@ const describePort = (port: Port): string => {
       return port.formats.length === 0 ? "text" : `${port.formats.join(" or ")} text`
     case "files":
       return `${port.tokens.join(", ")} files`
-    case "unknown":
-      return "an unknown format"
   }
 }
 

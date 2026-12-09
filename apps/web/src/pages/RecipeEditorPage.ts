@@ -344,8 +344,6 @@ const describeFlow = (port: Port, count: number): string => {
       const names = port.tokens.map((token) => tokenLabel(token, count !== 1)).join(" or ")
       return count > 0 ? `${count} ${names}` : names
     }
-    case "unknown":
-      return "an unknown format"
     default:
       return "something"
   }

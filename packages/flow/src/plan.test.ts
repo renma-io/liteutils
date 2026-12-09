@@ -14,7 +14,6 @@ const files = (tokens: ReadonlyArray<string>, arity: "one" | "many" = "one"): Po
   arity,
 })
 const none: Port = { type: "none" }
-const unknown: Port = { type: "unknown" }
 
 const entry = (slug: string, io: Io | null, options: Partial<FlowEntry> = {}): FlowEntry => ({
   slug,
@@ -153,19 +152,16 @@ describe("planner connections", () => {
     expect(result.issues[0]?.fixes).toEqual(["images-to-pdf"])
   })
 
-  it("lets unknown ports through, and reports unknown tools", () => {
-    const legacy = entry("legacy", { in: text(["csv"]), out: unknown }, { kind: "legacy" })
+  it("reports unknown tools without cascading into the next step", () => {
     const newer = entry("newer", { in: files(["pdf"]), out: text(["text"]) })
-    const intoUnknown = plan(
-      [step("a", "legacy"), step("b", "newer")],
-      lookupOf([legacy, newer]),
+    const missing = plan(
+      [step("a", "missing"), step("b", "newer")],
+      lookupOf([newer]),
       input("text"),
     )
-    expect(intoUnknown.issues).toEqual([])
-    expect(intoUnknown.steps[1]?.adapt).toBe("none")
-
-    const missing = plan([step("a", "missing")], lookupOf([legacy]), input("text"))
-    expect(missing.issues[0]?.code).toBe("unknown-tool")
+    expect(missing.issues.map((issue) => issue.code)).toEqual(["unknown-tool"])
+    expect(missing.steps.map((planned) => planned.tool)).toEqual(["newer"])
+    expect(missing.steps[0]?.adapt).toBe("none")
   })
 
   it("reports first-only and not-chainable steps", () => {

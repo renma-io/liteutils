@@ -45,10 +45,6 @@ export const flowInputFor = (
         tokens: [...entry.io.in.tokens],
         count: ids.length,
       }
-    case "unknown":
-      return ids.length > 0
-        ? { type: "files", tokens: ["any"], count: ids.length }
-        : { type: "text" }
   }
 }
 
