@@ -11940,3 +11940,265 @@ category 24 · kind 34 · extra catalog tools 1 (word-count)`. The 26 assigned
   - `markdown-editor` is not a WYSIWYG editor: the source is the answer and the
     preview is sanitised read-only HTML.
   - The axe/Lighthouse baseline remains unavailable as noted above.
+
+## Phase 8.2 Batch 10: sign-off
+
+- **Date:** 2026-12-09. **Start:** `a9a5025` at **521 pages · 500 tools ·
+  229 implementations · 0 legacy · 21 recipes**, coverage **499 live · 64
+  uncovered**. **Finish:** `65540f9` at **543 pages · 521 tools · 245
+  implementations · 0 legacy · 22 recipes**, coverage **520 live · 43
+  uncovered**. The batch added exactly **21 tool pages and one built-in
+  recipe** (22 pages); the ledger balances at `563 = 520 live + 43 uncovered`
+  and `543 = 521 tools + 22 recipes`. The final commit is a formatting-only
+  change to eight source files; the final full e2e ran on `65540f9`.
+- **Rows shipped, grouped by commit:**
+  1. `base64-decode`: **Base64 Decoder**, a `base64` preset locked to decode
+     with the standard, URL-safe and data-URL forms. The encoder page keeps its
+     `base64` slug, field ids and defaults.
+  2. `hash-generator`: **Text Hash Generator**, a `hash-generate` preset that
+     defaults to typed text, with SHA-1, SHA-256, SHA-384, SHA-512 and the
+     optional HMAC secret. The file-first page keeps its `hash-generate` slug
+     and field ids.
+  3. `regex-library`: **Regex Patterns**, a `regex-tester` preset with a
+     ready-made library for emails, URLs, phone numbers, dates, UUIDs, IP
+     addresses, colours and slugs; the same text, match table and replacement
+     fields remain.
+  4. `sql-minifier`: **SQL Minifier**, a `sql-formatter` preset locked to
+     `minify`; it drops comments and collapses the query onto one line without
+     a database connection.
+  5. `nanoid-generator`: **Nano ID Generator**, a `uuid-generator` preset for
+     the Nano ID format with length 21, the URL-safe alphabet and five IDs by
+     default.
+  6. `browser-info`: **Browser Info**, a local compute page for the browser,
+     engine, system, screen, viewport, pixel ratio, language, time zone and
+     device hints this tab reports. It is `chain: false` so a device
+     fingerprint cannot enter a saved chain.
+  7. `chmod-calculator`: **chmod Calculator**, a compute page that converts
+     between octal and symbolic Unix permissions, including the special bits,
+     and writes the matching `chmod` command without touching any file.
+  8. `code-to-image`: **Code to Image**, a main-thread job that renders a
+     snippet or text file into a PNG with line numbers, a dark or light theme
+     and local syntax colouring. It uses the device monospace font and a small
+     built-in lexer; no font or highlighter is fetched.
+  9. `cron-helper`: **Cron Expression Helper**, a compute page that reads a
+     five-field expression, translates it to plain English and lists the next
+     runs in the chosen time zone.
+  10. `golden-ratio`: **Golden Ratio Calculator**, a compute page that finds
+      the short side, long side or the split of a golden rectangle from one
+      positive measurement.
+  11. `grid-calculator`: **8px Grid Calculator**, a compute page that snaps a
+      size to the nearest grid step, or rounds down or up, with an 8 px step by
+      default and a custom step available.
+  12. `http-status`: **HTTP Status Codes**, a compute page that looks up a
+      code, name or class, with its meaning and RFC reference.
+  13. `jwt-generator`: **JWT Generator / Signer**, a compute page for HS256,
+      HS384 and HS512 tokens with a JSON payload. The signing secret is a
+      masked `secret` field and is left out of share links; the page is
+      `chain: false` and nondeterministic.
+  14. `keyboard-tester`: **Keyboard Inspector**, a workspace that shows the
+      key, physical code, modifier state and the last eight events. It is
+      `chain: false` so a stream of keystrokes cannot be saved as a recipe.
+  15. `mime-lookup`: **MIME Type Lookup**, a compute page that maps an
+      extension to a media type, or a MIME type to its usual extensions,
+      charset and type.
+  16. `user-agent`: **User-Agent Inspector**, a local compute page that parses
+      a pasted string, or this tab's reported user agent, into browser, engine,
+      operating system and device.
+  17. `viewport-calculator`: **Viewport Unit Calculator**, a compute page that
+      converts between pixels, `vw`, `vh`, `vmin`, `vmax` and `rem` for a
+      viewport and root font size you choose.
+  18. `whitespace-visualizer`: **Whitespace Visualizer**, a compute page that
+      renders spaces, tabs, line endings and non-breaking spaces as visible
+      markers, with trailing whitespace marked separately. The marked copy is
+      the result and the notice explains each marker; it is not meant to be
+      pasted back as source.
+  19. `profile-picture-maker`: **Profile Picture Maker**, a job that crops one
+      photo into a circle, rounded square or square with a background, optional
+      border and PNG, JPEG or WebP output.
+  20. `social-image-resizer`: **Social Image Resizer**, a job that resizes one
+      image or a batch to common Instagram, X, LinkedIn and Facebook sizes, or
+      a custom size, with fill-the-frame or fit-inside fitting and PNG, JPEG or
+      WebP output.
+  21. `thread-splitter`: **Thread Splitter**, a compute page that packs a
+      draft into posts under a character limit, with `1/4` or `1.` numbering or
+      none, and an opt-in long-word break.
+- **Built-in recipe:** `code-screenshot` chains **Code to Image →
+  Social Image Resizer**. It renders the dropped source as a dark code PNG,
+  then fits it to a 1080 × 1080 square on a matching background and downloads
+  `{name}-social.png`. The built-ins count moved from 21 to 22, the public page
+  is in the sitemap, its unit test covers both steps and the output naming, and
+  the E2E drops `answer.ts` and runs the real chain to a visible 1080 × 1080
+  file. No second recipe was added: the other new jobs are single-file
+  transforms, and the social presets are already composable through Then →.
+- **Reclassifications and contract notes:**
+  - **code-to-image: compute → job.** The product is a PNG, not a text answer,
+    and `code` is a field with an optional text file input (`min: 0`). The job
+    runs on the main thread because it needs a canvas and the device's font
+    metrics.
+  - **profile-picture-maker: compute → job.** One image in, one image out, with
+    the crop controlled by fields rather than a drag box.
+  - **social-image-resizer: compute → job.** It accepts several images and
+    writes several files, so the stack entry point and ZIP path are the honest
+    home for it.
+  - **keyboard-tester: compute → workspace (`chain: false`).** Keystrokes are
+    a live event stream, not an editable field; saving the last eight events in
+    a recipe would be a privacy leak.
+  - **browser-info: compute (`chain: false`, nondeterministic).** It reports
+    the current tab and is never prerendered; `chain: false` keeps a fingerprint
+    out of saved chains.
+  - **jwt-generator: compute (`chain: false`, nondeterministic).** The secret
+    is a masked `secret` field and is left out of share links; `chain: false`
+    keeps it out of recipes and stacks, and the default token is kept out of
+    the static HTML. Only HS256, HS384 and HS512 are supported;
+    asymmetric signing would add code and a key-format surface that this page
+    does not need.
+  - **user-agent and viewport-calculator: local compute only.** Both read or
+    accept values in the tab and make no network request.
+  - **CSV mismatches reported rather than forced:** the `hash-generator` row
+    names the implementation `hash-generator`, but the live file-capable host is
+    `hash-generate`; the new preset is "Text Hash Generator" so no existing page
+    or name is renamed. `whitespace-visualizer` has `also_in=developer`, which
+    duplicates its category, so `alsoIn` is omitted. `code-to-image` has
+    `also_in="design social"`, read as `["design", "social"]`.
+- **Catalog and coverage:** `pnpm run catalog:check` printed **pages 543 ·
+  implementations 245 · legacy 0 · recipes 22** with no diff on a second run.
+  `pnpm run catalog:coverage --check` printed the balanced ledger
+  `563 = 520 live + 43 uncovered`, status
+  `preset 516 · compatibility 4 · host 3 · new 40 · missing 0`, impls
+  `shared 198 · catalog-only 47 · inventory-only 65`, and drift
+  `implementation 70 · category 24 · kind 38 · extra catalog tools 1
+  (word-count)`. Developer is **99/99 live** and Social is **16/16 live**; the
+  21 assigned rows moved from `new`/`host` to `preset`, and `missing 0`
+  remains. No inventory row was hand-edited; the coverage ledger is generated
+  from the CSV and the live catalog.
+- **Unit tests:** `TURBO_FORCE=true pnpm check` passed **20/20 tasks with 0
+  cached in 18.31 seconds**, running **2,429 tests in 313 files**:
+  tools 2,044 · web 194 · toolkit 85 · catalog 37 · flow 36 · machines 22 ·
+  recipes 11. That is 98 more tests than Batch 9 (97 tools, 1 recipes). Every
+  preset on the five extended hosts runs through `runPresetDefaults`; every new
+  compute page has default, known-value and edge/notice tests; the jobs and the
+  keyboard workspace are covered through metadata, pure helpers and their
+  representative E2E because their result needs a canvas or live events. The
+  final style commit also passed `pnpm check` after reformatting eight files.
+- **Build and audit:** `pnpm build` wrote 3 static files for **566 prerender
+  paths (521 tools, 22 recipes, 14 categories)** and finalized **561 nested
+  routes**. `pnpm audit:build` passed: **562 exported pages**, **1,448 JS
+  chunks** and **1,128 HTML pages** audited for local-only resources. The CSP
+  is identical on all 562 pages: `connect-src 'self'; wasm-unsafe-eval`. No
+  third-party origin and no new dependency entered the tree.
+- **§8.3 budgets against §7 limits:**
+
+  | Check                            | Result                                          | Limit   | Status |
+  | -------------------------------- | ----------------------------------------------- | ------- | ------ |
+  | Entry chunk                      | 18.0 KiB gzip                                   | 20 KiB  | pass   |
+  | Eager catalog chunk              | 31.2 KiB gzip                                   | 45 KiB  | pass   |
+  | Eager catalog, projected 578     | 33.1 KiB                                        | 45 KiB  | pass   |
+  | Eager catalog, projected 700     | 39.8 KiB                                        | 45 KiB  | pass   |
+  | Lazy search index                | 15.8 KiB for 543 pages                          | 45 KiB  | pass   |
+  | Lazy search, projected 700       | 20.4 KiB                                        | 45 KiB  | pass   |
+  | Home `index.html`                | 63.5 KB                                         | 120 KB  | pass   |
+  | Any tool `index.html`            | 58.8 KB max (`quote-generator`)                 | 60 KB   | pass   |
+  | Batch 10 implementation chunk    | 3.37 KiB max (`http-status`)                    | 60 KiB  | pass   |
+  | Keyboard workspace chunk         | 2.04 KiB gzip                                   | 60 KiB  | pass   |
+  | First compute block in HTML      | 11 of 16 compute pages; 5 nondeterministic     | present | pass   |
+  | 20-image main-thread long tasks  | full e2e stack test passed                      | <200 ms | pass   |
+
+  No budget was raised or redefined. The eager-catalog and search projections
+  are printed and enforced by `scripts/audit-build.mjs`; the largest shared
+  vendor chunk is `vendor-effect` at 175.3 KB gzip and is not an implementation
+  chunk. The five pages without a prerendered first block are the deliberate
+  nondeterministic ones (`browser-info`, `cron-helper`, `jwt-generator`,
+  `nanoid-generator`, `user-agent`), which read the tab, the clock or a random
+  source.
+- **Full e2e:** `pnpm e2e` passed **1,517 tests in 24.1 minutes**, exit
+  0, on `65540f9`. Ports 4173 and 4174 were free before the run; the Playwright
+  `webServer` rebuilt and served its own e2e-mode preview on :4173
+  (`reuseExistingServer: false`), so no stale preview was reused. The run
+  covered all **543 page contracts**, the **21 new tool E2Es**, the code
+  screenshot recipe E2E, the Batch 10 shell/accessibility sweep, shell,
+  recipes, stacks, offline, PWA and the dev renderer galleries. The first full
+  run on `6ba46ee` caught one pre-existing Batch 9 hydration flake (Extract
+  Emails showed its empty notice instead of the sample); the same test passed
+  on its own rerun, the source was not changed, and the final run was green.
+- **UI_SPEC §6 and accessibility:** the Batch 10 sweep covered **all 21 slugs
+  at 1440 px and 390 px** in one test, alongside the existing `shell.spec.ts`
+  suite. Every page had exactly one H1, exactly one “nothing uploaded” phrase,
+  named visible buttons and labelled visible controls, no horizontal overflow
+  and no legacy stamp. At 1440 px the workspace top was within 120 px; at
+  390 px every compute first block fitted inside the 844 px viewport, every job
+  exposed its choose-files control, and the keyboard workspace root was
+  visible. The sweep also asserts the JWT page body never contains the typed
+  secret and that Browser Info makes no external request.
+- **Formatting:** all **81 hand-written Batch 10 files** pass `prettier
+  --check`; the eight files that arrived unformatted were fixed in `65540f9`
+  without touching behaviour. The root `pnpm format:check` remains red on **84
+  pre-existing files**; two of them (`base64/index.ts` and
+  `hash-generate/index.ts`) are batch hosts that this batch did not modify.
+  No unrelated file was reformatted.
+- **Other-session commits:** none arrived after `a9a5025` during this batch;
+  every commit below has the previous local commit as its parent. The working
+  tree was clean before the sign-off and after the runs.
+- **Commits in this batch, with parents:**
+
+  | Commit    | Parent    | Subject                                                  |
+  | --------- | --------- | -------------------------------------------------------- |
+  | `8addd0b` | `a9a5025` | `feat(tools): add the Base64 Decoder preset`             |
+  | `e21766a` | `8addd0b` | `feat(tools): add the text Hash Generator preset`        |
+  | `01526ce` | `e21766a` | `feat(tools): add the Regex Patterns library preset`     |
+  | `96cc5c2` | `01526ce` | `feat(tools): add the SQL Minifier preset`               |
+  | `9abadd0` | `96cc5c2` | `feat(tools): add the Nano ID Generator preset`          |
+  | `f2eefc5` | `9abadd0` | `feat(tools): add Browser Info`                          |
+  | `654614a` | `f2eefc5` | `chore(catalog): register Browser Info`                  |
+  | `e2bf776` | `654614a` | `feat(tools): add the chmod Calculator`                  |
+  | `d9ec40c` | `e2bf776` | `feat(tools): add Code to Image`                         |
+  | `28f7a19` | `d9ec40c` | `feat(tools): add the Cron Expression Helper`            |
+  | `1fb2aa0` | `28f7a19` | `feat(tools): add the Golden Ratio Calculator`           |
+  | `51a24f0` | `1fb2aa0` | `feat(tools): add the 8px Grid Calculator`               |
+  | `e52a129` | `51a24f0` | `feat(tools): add HTTP Status Codes`                     |
+  | `561ee52` | `e52a129` | `feat(tools): add the JWT Generator`                     |
+  | `12ca2fa` | `561ee52` | `feat(tools): add the Keyboard Inspector workspace`      |
+  | `2e5c88f` | `12ca2fa` | `feat(tools): add MIME Type Lookup`                      |
+  | `39edfd5` | `2e5c88f` | `feat(tools): add the User-Agent Inspector`              |
+  | `1b1dab2` | `39edfd5` | `feat(tools): add the Viewport Unit Calculator`          |
+  | `ec71335` | `1b1dab2` | `feat(tools): add the Whitespace Visualizer`             |
+  | `1d9932d` | `ec71335` | `feat(tools): add the Profile Picture Maker`             |
+  | `05f656d` | `1d9932d` | `feat(tools): add the Social Image Resizer`              |
+  | `7ee5295` | `05f656d` | `feat(tools): add the Thread Splitter`                   |
+  | `dfa0a4b` | `7ee5295` | `feat(recipes): add the code screenshot recipe`          |
+  | `6ba46ee` | `dfa0a4b` | `test(e2e): cover the batch 10 tools and recipe`         |
+  | `65540f9` | `6ba46ee` | `style(tools): format the batch 10 source files`         |
+  | docs      | `65540f9` | `docs(plan): record the Batch 10 tools`                  |
+
+  `654614a` is the one catalog follow-up in the batch: `f2eefc5` registered
+  Browser Info everywhere except the generated `registry.ts`, and the next
+  commit staged the whole generated directory. Every other source commit
+  staged `index.json`, `registry.ts` and `search.json` together. No generated
+  file was hand-edited, and no commit was amended, rebased or reset.
+- **Residual risks and deferred work:**
+  - No assigned Batch 10 inventory row was deferred: all **21 rows** are live
+    pages and `missing 0` remains.
+  - `code-to-image` uses the monospace font already on the device and a small
+    built-in lexer, not a full parser; unknown words stay plain. It keeps the
+    first 300 lines and refuses an oversized canvas with a notice instead of a
+    blank file.
+  - `jwt-generator` supports HS256, HS384 and HS512 only. It signs what is
+    typed, does not verify a token, and its key is masked but still present in
+    the browser's memory while the page is open.
+  - `keyboard-tester` sees keys only while the page has focus, and keeps the
+    last eight events in memory; it cannot intercept system shortcuts.
+  - `browser-info` and `user-agent` report whatever the tab exposes. Privacy
+    browsers and extensions may generalise or spoof the user agent, so the
+    values are evidence, not proof.
+  - `profile-picture-maker` and `social-image-resizer` centre the source in the
+    frame; Fill the frame trims the overflow from the centre rather than
+    detecting a face. The social sizes are common recommendations that a
+    platform can change; Custom covers a different size.
+  - `thread-splitter` counts Unicode code points, not a platform's weighted
+    count for links or emoji; leave headroom near the limit. Paragraph breaks
+    collapse into single spaces, and a long word stays whole unless Split very
+    long words is enabled.
+  - `cron-helper` reads five-field expressions and lists runs in the chosen
+    zone; daylight-saving transitions can move a wall-clock run.
+  - `viewport-calculator` assumes linear viewport units and the size entered;
+    mobile browser toolbars can change the real viewport after load.
+  - The axe/Lighthouse baseline remains unavailable as noted above.
