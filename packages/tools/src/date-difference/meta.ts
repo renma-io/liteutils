@@ -17,6 +17,10 @@ export const meta = defineMeta({
   icon: "clock",
   output: "text",
   fields: {
+    mode: F.choice("Mode", "difference", [
+      ["difference", "Difference between dates"],
+      ["add", "Add or subtract days"],
+    ]),
     start: F.text("Start date", "2026-01-01", {
       placeholder: "YYYY-MM-DD",
       hint: "The first date. An earlier end date is handled as a reversed range.",
@@ -24,10 +28,39 @@ export const meta = defineMeta({
     end: F.text("End date", "2026-02-01", {
       placeholder: "YYYY-MM-DD",
       hint: "The second date.",
+      visibleWhen: { field: "mode", is: ["difference"] },
     }),
     businessDays: F.toggle("Count business days", true, {
       hint: "Weekdays only, excluding weekends.",
+      visibleWhen: { field: "mode", is: ["difference"] },
     }),
+    amount: F.number("Amount", 30, {
+      min: 0,
+      max: 100_000,
+      step: 1,
+      hint: "A whole number of the unit below.",
+      visibleWhen: { field: "mode", is: ["add"] },
+    }),
+    unit: F.choice(
+      "Unit",
+      "days",
+      [
+        ["days", "Days"],
+        ["weeks", "Weeks"],
+        ["months", "Months"],
+        ["years", "Years"],
+      ],
+      { visibleWhen: { field: "mode", is: ["add"] } },
+    ),
+    direction: F.choice(
+      "Direction",
+      "add",
+      [
+        ["add", "Add"],
+        ["subtract", "Subtract"],
+      ],
+      { control: "segmented", visibleWhen: { field: "mode", is: ["add"] } },
+    ),
   },
   presets: [
     {
@@ -60,6 +93,43 @@ export const meta = defineMeta({
           {
             q: "How are business days counted?",
             a: "Weekends are excluded from the total and the range is counted forward from the earlier date. Public holidays are not known to the browser and are not removed.",
+          },
+        ],
+      },
+    },
+    {
+      slug: "add-days",
+      name: "Add / Subtract Days",
+      description:
+        "Move a date forward or back by whole days, weeks, months or years and see the weekday it lands on.",
+      category: "utilities",
+      keywords: [
+        "add days to a date",
+        "subtract days",
+        "date offset calculator",
+        "add weeks",
+        "add months to date",
+      ],
+      locked: { mode: "add" },
+      copy: {
+        example: "2026-01-01 + 30 days → 2026-01-31, a Saturday",
+        howTo: [
+          "Enter the starting date as YYYY-MM-DD",
+          "Choose add or subtract, then the amount and unit",
+          "Read the resulting date, its weekday and the days moved",
+        ],
+        faq: [
+          {
+            q: "How do month and year offsets handle the end of the month?",
+            a: "The day is kept where the target month has it. 31 January plus one month lands on 28 February, or 29 February in a leap year, instead of rolling into March.",
+          },
+          {
+            q: "Are weekends skipped?",
+            a: "No. This page moves calendar days. The Date Difference preset counts business days when you need weekdays only.",
+          },
+          {
+            q: "Can I subtract instead of add?",
+            a: "Yes. Pick Subtract and the offset is removed from the starting date. The days moved value is then negative.",
           },
         ],
       },

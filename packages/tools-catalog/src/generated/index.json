@@ -1,5 +1,6 @@
 [
 ["add-caption","Add Caption to Image","Put a readable caption band on a photo, with the position, colour and size you choose.","images","","j","type","image-caption","social","","f:image:one>f:image:one","Add text"],
+["add-days","Add / Subtract Days","Move a date forward or back by whole days, weeks, months or years and see the weekday it lands on.","utilities","","","clock","date-difference"],
 ["add-text-to-image","Add Text to Image","Place custom text anywhere on a photo with a chosen colour, size and optional background band.","images","","j","type","image-caption","","","f:image:one>f:image:one","Add text"],
 ["age-calculator","Age Calculator","Find an exact age in years, months and days, with total days and a next-birthday countdown.","utilities","","","clock","","health","","","","","",1],
 ["amount-in-words","Amount in Words (Cheque Writer)","Write a cheque amount in words with a currency and a two-digit cents fraction.","utilities","","","hash","number-tools","business","","t:>t:text"],
