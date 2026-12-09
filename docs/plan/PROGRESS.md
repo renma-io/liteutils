@@ -12885,16 +12885,24 @@ Calculator`, `Credit Note`, `CTR Calculator`, `Timesheet to Invoice`,
     - the generator does not validate field-type names, the vertical-bar
       keyword check is preset-only and recipe `howTo` is required; the
       validation list now says so;
+    - `F.list` has a required fourth argument (`opts`, including
+      `itemLabel`), and compute `accepts` is the chain input format; the file
+      drop filter is the field's own `acceptFiles`;
     - the shell suite covers the layout, privacy, sidebar and keyboard checks;
       the axe/Lighthouse baseline is a recorded check, not part of that suite;
     - `pnpm e2e` serves the e2e-mode build on 4173 and a dev renderer server
       on 4174, not "production output";
-    - the implementation layout no longer lists `View.ts`.
+    - the implementation layout no longer lists `View.ts`, and the machines
+      row no longer implies a mounted workspace actor.
   - `docs/ARCHITECTURE.md`:
     - result rendering uses blocks and the `view` hook is not loaded;
+    - flow items carry `path` (and an id/source), not a `token`;
+    - `all` runs one step with every item, not one run per item;
     - share links omit the recipe id and timestamps (step ids remain);
     - background concurrency is 1 for a single-slot pool, with a foreground
-      run still first;
+      run still first; with more than one slot, one stays for the page;
+    - the stack queue is hosted beside the shared `WebLive` layer and PWA
+      actor, not a workspace actor;
     - CI runs the PWA/network/offline Playwright subset, not sharded suites.
   - ADRs 0007/0008: the Phase 8.2 CSP update now links to ARCHITECTURE §10.
   - UI_SPEC §6: field controls live in `apps/web/src/fields/`, not the deleted
@@ -12949,7 +12957,9 @@ Calculator`, `Credit Note`, `CTR Calculator`, `Timesheet to Invoice`,
   | `d63b33b` | `b983232` | `docs(architecture): correct the view, share and CI descriptions`     |
   | `3b7e5d5` | `d63b33b` | `docs(adr): point the CSP updates at the shipped policy`              |
   | `b1fa81c` | `3b7e5d5` | `docs(plan): note the removed legacy path and current field controls` |
-  | docs      | `b1fa81c` | `docs(plan): record the Phase 9.2 documentation pass`                 |
+  | `feb7142` | `b1fa81c` | `docs(plan): record the Phase 9.2 documentation pass`                 |
+  | `e6ba2de` | `feb7142` | `docs: correct the remaining field, flow and actor descriptions`      |
+  | docs      | `e6ba2de` | `docs(plan): complete the Phase 9.2 record`                           |
 
   Each commit was applied after re-reading `HEAD`, `git log` and `git status`,
   staged only its own files by explicit path, and was not amended, rebased or
