@@ -163,20 +163,37 @@ Paperwork, switch to Snapshots, and the file is still there. Files never leave
 the browser. The Desk is the difference between "a directory of tools" and "a
 place where work happens."
 
-### B. Recipes — chain tools and save the pipeline
+### B. Recipes — typed chains, recorded by doing
 
-A recipe is a saved chain of tools with mapped inputs and outputs:
-`Screenshot → Resize → Compress → Watermark`, `CSV → Dedupe → JSON → Validate`,
-`PDF → Redact → Flatten`. Recipes can be saved locally, rerun, duplicated, and
-shared as a URL fragment. The chain is the product, not a hidden automation
-feature.
+A recipe is a saved chain of presets: `Resize → Convert to WebP`, `CSV →
+Clean → JSON`, `PDF → Redact → Flatten`. Each step declares what it takes and
+what it gives, so the app can check a connection while you build it instead of
+failing at run time. Chain under any result with **Then →**, keep going, then
+**Save as recipe**. The recipe is a tool in its own right: it has a page, a
+dropzone, ask-on-run options, a favorite star, search and share links.
 
-### C. Stacks — batch mode
+One engine (`packages/flow`) runs the chain bar, the recipe page and every
+stack item on the same rules. Built-in recipes ship from `packages/recipes`,
+are validated by the catalog generator, and get public, prerendered pages
+under `/recipes/<slug>`; visitors' own recipes stay in the browser. Old saved
+recipes and share links keep opening because values are versioned and each
+implementation migrates its own old fields.
 
-A stack is a queue of files plus one recipe. Drop 50 images, choose a resize and
-compress recipe, review the per-file status, and download a ZIP. One bad file
-does not kill the stack. Progress, cancel, retry, and error isolation are part
-of the contract.
+### C. Stacks — batch as a mode of any tool
+
+A stack is one tool or recipe applied to a list of inputs: drop 50 images on
+Resize, pick Desk files, or choose a folder. It is not a separate form where
+you re-enter options. The run starts from the page you are already on, and a
+global queue keeps it going when you navigate away.
+
+Job steps run on a small worker pool, so the page stays responsive; compute
+steps run in the tab. Inputs and outputs are stored locally in OPFS with the
+stack record in IndexedDB, so finished outputs survive a reload and interrupted
+items come back with Retry. A tray in the shell shows progress on every page;
+`/stacks` is the inbox and `/stacks/:id` the detail view. Delivery is a ZIP
+that keeps folders, separate downloads, Save to Desk, or a folder pick where the
+browser supports one. One bad file does not kill the stack: progress, cancel,
+retry and per-file isolation are part of the contract.
 
 ### D. Proof — offline and zero-request
 
