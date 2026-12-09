@@ -41,6 +41,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/audio-waveform/meta"),
     load: () => import("@liteutils/tools/audio-waveform"),
   },
+  "average-calculator": {
+    meta: () => import("@liteutils/tools/average-calculator/meta"),
+    load: () => import("@liteutils/tools/average-calculator"),
+  },
   "baking-pan-converter": {
     meta: () => import("@liteutils/tools/baking-pan-converter/meta"),
     load: () => import("@liteutils/tools/baking-pan-converter"),
