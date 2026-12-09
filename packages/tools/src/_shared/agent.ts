@@ -52,7 +52,7 @@ interface NavigatorWithHints extends Navigator {
 }
 
 const BOT_PATTERN =
-  /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|headlesschrome|google-inspectiontool/iu
+  /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|google-inspectiontool/iu
 
 const versionAfter = (source: string, token: string): string => {
   const match = new RegExp(`${token}/([\\d.]+)`, "u").exec(source)
@@ -186,8 +186,7 @@ export const readBrowserSnapshot = (): BrowserSnapshot => {
   const view = typeof window === "undefined" ? undefined : window
   const screenLike = typeof screen === "undefined" ? undefined : screen
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const brands =
-    nav?.userAgentData?.brands?.map((brand) => `${brand.brand} ${brand.version}`) ?? []
+  const brands = nav?.userAgentData?.brands?.map((brand) => `${brand.brand} ${brand.version}`) ?? []
   let colorScheme: "dark" | "light" | undefined
   if (view !== undefined && typeof view.matchMedia === "function") {
     colorScheme = view.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"

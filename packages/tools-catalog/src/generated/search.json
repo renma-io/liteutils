@@ -488,6 +488,7 @@
 ["url-decoder","url decoder|percent decode|decode url|query parameters|url unescape"],
 ["url-encoder","url encoder|percent encoding|encode url|query string|url escape"],
 ["url-parser","url parser|parse url|url components|query parameters|url breakdown"],
+["user-agent","user agent|user-agent parser|what is my browser|browser detection|ua string"],
 ["utm-builder","utm builder|utm link|campaign url|tracking link|utm parameters"],
 ["utm-cleaner","utm cleaner|remove utm|strip campaign tags|clean utm link|untag url"],
 ["uuid-generator","uuid generator|guid generator|uuid v4|uuid v7|unique id"],

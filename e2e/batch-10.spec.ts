@@ -17,6 +17,21 @@ const runJob = async (page: Page): Promise<void> => {
   await expect(page.getByTestId("job-result")).toBeVisible({ timeout: 120_000 })
 }
 
+test("User-Agent Inspector parses the current browser and a pasted string", async ({ page }) => {
+  await page.goto("/tools/user-agent")
+  await computeReady(page)
+  await expect(metric(page)).toContainText("Chrome")
+  const agent = "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+  await page.getByRole("textbox", { name: "User agent" }).fill(agent)
+  await expect(metric(page)).toContainText("Firefox 128.0")
+  await expect(page.locator("[data-compute-result]")).toContainText("Gecko")
+  expect(page.url()).not.toContain("Firefox/128")
+  await page.getByRole("textbox", { name: "User agent" }).fill("hello")
+  await expect(page.locator('[data-compute-result] [data-block-kind="notice"]')).toContainText(
+    "does not look like a user-agent",
+  )
+})
+
 test("MIME Type Lookup finds an extension and a media type", async ({ page }) => {
   await page.goto("/tools/mime-lookup")
   await computeReady(page)

@@ -488,6 +488,7 @@
 ["url-decoder","URL Decoder","Decode percent-encoded URLs, path segments and query values, with a readable query parameter table.","developer","","","link","url-encoder","","","t:text,markdown>t:text"],
 ["url-encoder","URL Encoder","Percent-encode text, a path or a whole URL, with optional plus signs for spaces in query values.","developer","","","link","","","","t:text,markdown>t:text"],
 ["url-parser","URL Parser","Break an absolute URL into its scheme, host, port, path, query parameters and fragment without a network call.","developer","","","link","url-tools","","","t:text,markdown>t:text"],
+["user-agent","User-Agent Inspector","Parse a user-agent string into browser, engine, operating system and device, or inspect this browser.","developer","","","compass"],
 ["utm-builder","UTM Link Builder","Add a complete UTM campaign to any URL, replacing old UTM tags and keeping other parameters and the fragment.","developer","","","link","url-tools","business,social","","t:text,markdown>t:text"],
 ["utm-cleaner","UTM Cleaner","Strip utm_source, utm_medium and every other UTM parameter from a link, leaving all other parameters intact.","developer","","","link","url-tools","","","t:text,markdown>t:text"],
 ["uuid-generator","UUID Generator","Generate random v4 or time-ordered v7 UUIDs locally, ready to copy as a list or one per line.","developer","","","stamp","","security"],

@@ -889,6 +889,10 @@ export const TOOL_REGISTRY = {
     meta: () => import("@liteutils/tools/url-tools/meta"),
     load: () => import("@liteutils/tools/url-tools"),
   },
+  "user-agent": {
+    meta: () => import("@liteutils/tools/user-agent/meta"),
+    load: () => import("@liteutils/tools/user-agent"),
+  },
   "uuid-generator": {
     meta: () => import("@liteutils/tools/uuid-generator/meta"),
     load: () => import("@liteutils/tools/uuid-generator"),
