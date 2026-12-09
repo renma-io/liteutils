@@ -67,7 +67,6 @@ describe("catalog generator", () => {
     const registered = new Set(result.registry)
     expect(registered.size).toBe(result.registry.length)
     for (const entry of result.entries) {
-      if (entry.kind === "legacy") continue
       expect(registered.has(entry.impl)).toBe(true)
     }
   })

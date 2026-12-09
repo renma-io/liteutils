@@ -169,15 +169,11 @@ const RECIPE_BY_SLUG: ReadonlyMap<string, IndexEntry> = new Map(
 )
 
 /**
- * A catalog row that keeps the legacy manifest fields beside the generated
- * index fields while both hosts coexist (ADR 0009). New entries that have no
- * frozen manifest get a small compatibility shell so the old pages and recipe
- * editor keep compiling; `legacyManifest` tells a host which case it has.
+ * A catalog row that keeps the compatibility manifest fields beside the
+ * generated index fields. The small shell keeps old callers and v1 recipes
+ * compiling without a frozen per-tool manifest.
  */
-export type CatalogTool = IndexEntry &
-  ToolManifest & {
-    readonly legacyManifest?: ToolManifest
-  }
+export type CatalogTool = IndexEntry & ToolManifest
 
 const legacyDrawerFor = (category: CategoryId): LegacyDrawerId => {
   const definition = CATEGORIES.find((candidate) => candidate.id === category)
