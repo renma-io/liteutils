@@ -348,6 +348,7 @@
 ["pdf-watermark","Add Watermark","Stamp text across every page at the angle, size and opacity you choose.","pdf","","j","stamp","","","","f:pdf:one>f:pdf:one","Stamp"],
 ["pdf-word-counter","PDF Word Counter","Count words, characters, sentences and paragraphs in a PDF, with per-page detail.","pdf","","j","type","","text,data","","f:pdf:one>t:text","Count words"],
 ["percentage-calculator","Percentage Calculator","Find a percent of a number, what percent one value is, a reverse percentage or a percent change.","utilities","","","calculator","","business","","","","","",1],
+["percentage-change","Percentage Change","Find the percent increase or decrease between two values, with the direction, formula and difference.","utilities","","","calculator","percentage-calculator"],
 ["percentile-calculator","Percentile Calculator","Find the value at any percentile with linear interpolation, and see it beside the mean and median.","data","","","calculator","statistics-calculator","developer","","t:text,csv>t:text"],
 ["phone-mockup","Phone Mockup","Put a screenshot inside a phone with a dark bezel, a notch and a home indicator for store shots.","images","","w","","screenshot-studio","","","f:image,svg:one>f:image:one"],
 ["photo-album-pdf","Photo Album PDF","Turn a set of images into one PDF and add page numbers for a printable album.","pdf","","r","image","","","image,svg","f:image,svg:many>f:pdf:one","","","","","images-to-pdf,pdf-page-numbers"],

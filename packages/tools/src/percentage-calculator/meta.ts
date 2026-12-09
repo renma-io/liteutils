@@ -80,6 +80,44 @@ export const meta = defineMeta({
         ],
       },
     },
+    {
+      slug: "percentage-change",
+      name: "Percentage Change",
+      description:
+        "Find the percent increase or decrease between two values, with the direction, formula and difference.",
+      category: "utilities",
+      keywords: [
+        "percentage change",
+        "percent increase",
+        "percent decrease",
+        "percentage difference",
+        "change calculator",
+      ],
+      locked: { mode: "change" },
+      defaults: { from: 80, to: 100 },
+      copy: {
+        example: "80 → 100 is a 25% increase",
+        howTo: [
+          "Enter the old value as From and the new value as To",
+          "Read the percent change and whether it is an increase or a decrease",
+          "Check the difference and the formula used",
+        ],
+        faq: [
+          {
+            q: "What is the difference between percentage change and percentage points?",
+            a: "Percentage change divides the difference by the starting value. Percentage points describe a change between two percentages, such as 10% to 12% being two points.",
+          },
+          {
+            q: "How do I read a negative result?",
+            a: "A negative percentage is a decrease from the old value to the new one. A positive result is an increase, and zero means the values match.",
+          },
+          {
+            q: "Why can the starting value not be zero?",
+            a: "Percent change is relative to the starting value, so dividing by zero has no finite answer. The calculator returns a notice instead of infinity.",
+          },
+        ],
+      },
+    },
   ],
   legacyOptions: (options, _legacySlug) => ({
     mode: modeOf(options["mode"]),

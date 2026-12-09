@@ -19,7 +19,7 @@ const statsOf = (blocks: ReadonlyArray<{ readonly kind: string }>): StatsBlock =
 describe("percentage-calculator", () => {
   it("every preset produces an answer from its defaults", () => {
     const results = runPresetDefaults(definition)
-    expect(results).toHaveLength(1)
+    expect(results).toHaveLength(2)
     const result = results[0]
     if (result === undefined) throw new Error("the preset produced no result")
 
@@ -162,6 +162,27 @@ describe("percentage-calculator", () => {
       type: "number",
       default: 80,
       visibleWhen: { field: "mode", is: ["change"] },
+    })
+
+    expect(meta.presets[1]).toMatchObject({
+      slug: "percentage-change",
+      name: "Percentage Change",
+      category: "utilities",
+      locked: { mode: "change" },
+      defaults: { from: 80, to: 100 },
+    })
+    expect(meta.presets[1]?.copy.faq.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it("runs the Percentage Change preset from its locked change mode", () => {
+    const results = runPresetDefaults(definition)
+    const result = results[1]
+    if (result === undefined) throw new Error("the Percentage Change preset produced no result")
+    expect(result.primaryText).toBe("25%")
+    expect(metricOf(result.blocks)).toMatchObject({
+      label: "Change",
+      value: "25%",
+      caption: "From 80 to 100 · increase",
     })
   })
 })
