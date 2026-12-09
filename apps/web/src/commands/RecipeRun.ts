@@ -11,11 +11,11 @@ import {
   type Item,
   type Recipe,
 } from "@liteutils/flow"
-import { FileWorkspace, ToolExecutor, type ToolExecutorApi } from "@liteutils/services"
+import { FileWorkspace } from "@liteutils/services"
 import { getTool } from "@liteutils/tools-catalog"
 import type { JobStepOptions } from "../flow/stepRunner.ts"
 import { makeStepRunner } from "../flow/stepRunner.ts"
-import { flowInputFor } from "../flow/legacy.ts"
+import { flowInputFor } from "../flow/run.ts"
 import { JobPool } from "../workers/JobPool.ts"
 import { publishRecipeRunEvent, type RecipeRunLiveEvent } from "../recipes/runBus.ts"
 
@@ -153,7 +153,6 @@ const collect = (
 }
 
 const run = (
-  executor: ToolExecutorApi,
   jobs: JobStepOptions | undefined,
   recipe: Recipe,
   text: string,
@@ -207,7 +206,7 @@ const run = (
           events.push(event)
         }),
       ),
-      Effect.provideService(StepRunner, makeStepRunner(executor, jobs)),
+      Effect.provideService(StepRunner, makeStepRunner(jobs)),
     )
     return collect(events, withOverrides, text)
   })
@@ -223,7 +222,6 @@ export class RecipeRunOne extends Command.Service<RecipeRunOne>()("@liteutils/we
 }) {
   static readonly layer = RecipeRunOne.toLayer(
     Effect.gen(function* () {
-      const executor = yield* ToolExecutor
       const workspace = yield* Effect.serviceOption(FileWorkspace)
       const pool = yield* Effect.serviceOption(JobPool)
       const jobs: JobStepOptions | undefined = Option.isSome(pool)
@@ -235,7 +233,7 @@ export class RecipeRunOne extends Command.Service<RecipeRunOne>()("@liteutils/we
             ids.length === 0 || Option.isNone(workspace)
               ? []
               : yield* workspace.value.resolveFiles([...ids])
-          return yield* run(executor, jobs, recipe, text, files, overrides)
+          return yield* run(jobs, recipe, text, files, overrides)
         }).pipe(
           Effect.catchCause((cause) =>
             Effect.succeed({

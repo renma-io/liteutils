@@ -10,7 +10,6 @@ const tool = (
   slug,
   accepts,
   featured: false,
-  kind: "compute",
   ...extras,
 })
 
@@ -54,22 +53,14 @@ describe("home drop matching", () => {
     expect(accepted[0]?.accepts.includes("image")).toBe(true)
   })
 
-  it("prefers accepts, then a legacy MIME pattern, then the wildcard", () => {
+  it("prefers concrete accepts over the wildcard", () => {
     const tools = [
       tool("wildcard", ["any"], { featured: true }),
-      tool("legacy-pdf", ["any"], {
-        kind: "legacy",
-        acceptMimes: ["application/pdf", "*/*"],
-      }),
-      tool("modern-pdf", ["pdf"]),
+      tool("pdf-only", ["pdf"]),
       tool("image-only", ["image"]),
     ]
 
-    expect(suggestToolsForMimes(tools, ["application/pdf"])).toEqual([
-      "modern-pdf",
-      "legacy-pdf",
-      "wildcard",
-    ])
+    expect(suggestToolsForMimes(tools, ["application/pdf"])).toEqual(["pdf-only", "wildcard"])
   })
 
   it("ignores files without a MIME and tools that accept no file kind", () => {

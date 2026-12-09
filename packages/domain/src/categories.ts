@@ -26,9 +26,9 @@ export const CategoryId = Schema.Literals(CATEGORY_IDS)
 export type CategoryId = typeof CategoryId.Type
 
 /**
- * The twelve drawers of the pre-ADR-0005 catalog. They survive only to decode
- * the legacy `catalog.json`; new code uses `CategoryId` and redirects these
- * ids through `LEGACY_CATEGORY_MAP`.
+ * The twelve drawers of the pre-ADR-0005 catalog. They survive to decode v1
+ * recipe steps and redirect the old category URLs; new code uses `CategoryId`
+ * and maps these ids through `LEGACY_CATEGORY_MAP`.
  */
 export const LEGACY_DRAWER_IDS = [
   "paperwork",

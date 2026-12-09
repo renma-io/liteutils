@@ -1,4 +1,4 @@
-import { Cause, Effect, Layer, Option, Schema, Stream } from "effect"
+import { Cause, Effect, Option, Schema, Stream } from "effect"
 import {
   extensionForFormat,
   itemsFromResult,
@@ -10,18 +10,14 @@ import {
 import { StepFailure, StepRunner } from "@liteutils/flow"
 import {
   decodeValues,
-  type Block,
   type ComputeContext,
   type ComputeDefinition,
   type Fields,
   type JobDefinition,
   type Result,
-  type TextFormat,
 } from "@liteutils/toolkit"
-import { ToolError, errorMessage, type ToolRunInput } from "@liteutils/domain"
-import { getTool, loadToolDefinition } from "@liteutils/tools-catalog"
-import { artifactFile } from "@liteutils/tools-catalog/artifacts"
-import { ToolExecutor, type ToolExecutorApi } from "@liteutils/services"
+import { ToolError, errorMessage } from "@liteutils/domain"
+import { loadToolDefinition } from "@liteutils/tools-catalog"
 import type { JobWorkerEvent, WorkerJobRequest } from "@liteutils/services"
 import type { JobLane, JobPoolApi } from "../workers/JobPool.ts"
 import { loadRunnableDefinition, runJobOnMain } from "../workers/jobRunner.ts"
@@ -70,11 +66,6 @@ const textOf = (items: ReadonlyArray<Item>, fallback: string): string => {
 const filesOf = (items: ReadonlyArray<Item>): ReadonlyArray<File> =>
   items.flatMap((item) => (item.type === "file" ? [item.file] : []))
 
-const textFormatOf = (items: ReadonlyArray<Item>): TextFormat => {
-  const item = items.find((candidate) => candidate.type === "text")
-  return item?.type === "text" ? item.format : "text"
-}
-
 const asCompute = (value: unknown): ComputeDefinition<Fields> => {
   if (
     typeof value !== "object" ||
@@ -87,27 +78,6 @@ const asCompute = (value: unknown): ComputeDefinition<Fields> => {
   }
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- generated registry boundary
   return value as ComputeDefinition<Fields>
-}
-
-const resultFromLegacy = (
-  text: string,
-  artifacts: ReadonlyArray<import("@liteutils/domain").FileArtifact>,
-): Result => {
-  const blocks: Array<Block> = []
-  for (const artifact of artifacts) {
-    const file = artifactFile(artifact.id)
-    if (file === undefined) continue
-    blocks.push({
-      kind: "file",
-      name: artifact.name,
-      mime: artifact.mime,
-      data: new File([file], artifact.name, { type: artifact.mime }),
-    })
-  }
-  return {
-    blocks,
-    ...(text.length > 0 ? { primaryText: text } : {}),
-  }
 }
 
 const runCompute = async (
@@ -271,53 +241,7 @@ const runJob = (
     return { result, items: itemsOfJobResult(result, items, definition) }
   })
 
-const runLegacy = (
-  executor: ToolExecutorApi,
-  step: PlannedStep,
-  values: Readonly<Record<string, unknown>>,
-  items: ReadonlyArray<Item>,
-  fallbackText: string,
-): Effect.Effect<{ readonly result: Result; readonly items: ReadonlyArray<Item> }, StepFailure> =>
-  Effect.gen(function* () {
-    const tool = getTool(step.tool)
-    if (tool === undefined) {
-      return yield* new StepFailure({ message: `Unknown tool “${step.tool}”.` })
-    }
-    const text = textOf(items, fallbackText)
-    const input: ToolRunInput = {
-      toolSlug: step.tool,
-      engineId: tool.engineId,
-      files: filesOf(items),
-      text,
-      options: { text, ...values },
-    }
-    const events = yield* executor.run(input).pipe(
-      Stream.runCollect,
-      Effect.catchCause((cause) => Effect.fail(new StepFailure({ message: readableCause(cause) }))),
-    )
-    let output = text
-    let artifacts: ReadonlyArray<import("@liteutils/domain").FileArtifact> = []
-    for (const event of events) {
-      if (event.type !== "OUTPUTS") continue
-      output = event.text
-      artifacts = event.outputs
-    }
-    const result = resultFromLegacy(output, artifacts)
-    const textPath = items.find((item) => item.type === "text")?.path
-    return {
-      result,
-      items: itemsFromResult(result, {
-        source: items[0]?.source ?? "",
-        ...(textPath === undefined ? {} : { path: textPath }),
-        format: textFormatOf(items),
-      }),
-    }
-  })
-
-export const makeStepRunner = (
-  executor: ToolExecutorApi,
-  jobOptions: JobStepOptions = {},
-): StepRunnerApi =>
+export const makeStepRunner = (jobOptions: JobStepOptions = {}): StepRunnerApi =>
   StepRunner.of({
     run: (step, values, items, ctx) => {
       if (step.kind === "compute") {
@@ -335,7 +259,7 @@ export const makeStepRunner = (
       if (step.kind === "job" || step.kind === "workspace") {
         return runJob(step, values, items, ctx.signal, ctx.progress, jobOptions)
       }
-      return runLegacy(executor, step, values, items, ctx.text ?? "")
+      return Effect.fail(new StepFailure({ message: `“${step.tool}” is not a runnable step.` }))
     },
   })
 
@@ -347,11 +271,3 @@ export const makeJobStepRunner = (jobOptions: JobStepOptions): StepRunnerApi =>
         ? runJob(step, values, items, ctx.signal, ctx.progress, jobOptions)
         : Effect.fail(new StepFailure({ message: `“${step.tool}” is not a job step.` })),
   })
-
-export const stepRunnerLayer: Layer.Layer<StepRunner, never, ToolExecutor> = Layer.effect(
-  StepRunner,
-  Effect.map(ToolExecutor, (executor) => makeStepRunner(executor)),
-)
-
-/** Re-export helpers the command adapters share. */
-export { itemsFromResult, textOf, filesOf }

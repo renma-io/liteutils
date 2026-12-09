@@ -2,7 +2,7 @@ import { Cause, Effect, Layer, Stream } from "effect"
 import { createEffectActor, snapshots, type EffectActor } from "@xstate/effect"
 import { StepFailure, StepRunner, type StepRunnerApi } from "@liteutils/flow"
 import { getTool } from "@liteutils/tools-catalog"
-import { ToolExecutor } from "@liteutils/services"
+
 import type { StackLookup } from "@liteutils/machines"
 import { makeStepRunner } from "../flow/stepRunner.ts"
 import { JobPool } from "../workers/JobPool.ts"
@@ -69,7 +69,9 @@ const runningPrefix = (snapshot: {
  * CONTRACTS §11.7). They are installed once with the live actor and removed
  * with its scope.
  */
-const watchDocument = (actor: EffectActor<typeof import("@liteutils/machines").stackQueueMachine>) =>
+const watchDocument = (
+  actor: EffectActor<typeof import("@liteutils/machines").stackQueueMachine>,
+) =>
   Effect.gen(function* () {
     if (typeof document === "undefined" || typeof window === "undefined") return
     let latest = actor.getSnapshot()
@@ -108,9 +110,7 @@ const watchDocument = (actor: EffectActor<typeof import("@liteutils/machines").s
   })
 
 const loadModules = () =>
-  Effect.promise(() =>
-    Promise.all([import("@liteutils/machines"), import("./stackStore.ts")]),
-  )
+  Effect.promise(() => Promise.all([import("@liteutils/machines"), import("./stackStore.ts")]))
 
 /**
  * One long-lived stack queue for the document. The machine and store load in
@@ -121,10 +121,9 @@ export const StackQueueHost = Layer.effect(
   StackRuntime,
   Effect.gen(function* () {
     const pool = yield* JobPool
-    const executor = yield* ToolExecutor
     const [machines, storeModule] = yield* loadModules()
     const store = storeModule.makeStackStore()
-    const runner = makeStepRunner(executor, { pool, lane: "background" })
+    const runner = makeStepRunner({ pool, lane: "background" })
     const actor = yield* createEffectActor(machines.stackQueueMachine, {
       input: runtimeInput(backgroundConcurrency(pool.size), machines.STACK_RETENTION_MS),
     }).pipe(
@@ -140,9 +139,7 @@ export const StackQueueHost = Layer.effect(
   // and inbox, and hides no page behind an unavailable IndexedDB.
   Layer.catchCause((cause) =>
     Layer.effectDiscard(
-      Effect.sync(() =>
-        console.warn("[liteutils] stack queue did not start", Cause.pretty(cause)),
-      ),
+      Effect.sync(() => console.warn("[liteutils] stack queue did not start", Cause.pretty(cause))),
     ).pipe(Layer.provideMerge(StackRuntimeStatic)),
   ),
 )

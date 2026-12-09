@@ -60,10 +60,7 @@ const probeStep = (entry: IndexEntry): RecipeStep => ({
   values: {},
 })
 
-/**
- * Whether the planner accepts the previous result port as this tool's input.
- * Unknown (legacy) outputs fit anything except a first-only step.
- */
+/** Whether the planner accepts the previous result port as this tool's input. */
 export const chainFits = (out: Port | null, target: IndexEntry): boolean => {
   if (out === null || !isSuggestable(target)) return false
   if (out.type === "unknown") return target.io?.in.type !== "none"
@@ -98,8 +95,6 @@ export const chainSuggestions = (
         Number(category !== undefined && b.category === category) -
         Number(category !== undefined && a.category === category)
       if (sameCategory !== 0) return sameCategory
-      const legacy = Number(a.kind === "legacy") - Number(b.kind === "legacy")
-      if (legacy !== 0) return legacy
       return a.name.localeCompare(b.name)
     })
     .slice(0, limit)
@@ -207,14 +202,7 @@ const targetMeta = (
   tool: target.slug,
   name: target.name,
   impl: target.impl,
-  kind:
-    target.kind === "legacy"
-      ? "legacy"
-      : target.kind === "job"
-        ? "job"
-        : target.kind === "workspace"
-          ? "workspace"
-          : "compute",
+  kind: target.kind === "job" ? "job" : target.kind === "workspace" ? "workspace" : "compute",
   v: 1,
 })
 
@@ -246,14 +234,7 @@ export const chainStepInput = (
   tool: entry.slug,
   name: entry.name,
   impl: entry.impl,
-  kind:
-    entry.kind === "legacy"
-      ? "legacy"
-      : entry.kind === "job"
-        ? "job"
-        : entry.kind === "workspace"
-          ? "workspace"
-          : "compute",
+  kind: entry.kind === "job" ? "job" : entry.kind === "workspace" ? "workspace" : "compute",
   v: version,
   values,
 })

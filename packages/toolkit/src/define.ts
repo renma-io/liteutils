@@ -230,12 +230,6 @@ export interface RecipeStepDefinition {
   readonly mode?: "each" | "all"
   /** Field ids shown before every run. */
   readonly ask?: ReadonlyArray<string>
-  /**
-   * Built-in recipes only: run one frozen legacy page as a step until its
-   * replacement is ported. The generator checks the frozen manifest and every
-   * option; ordinary presets cannot opt in.
-   */
-  readonly allowLegacy?: true
 }
 
 export interface RecipeCopy extends PresetCopy {

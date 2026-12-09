@@ -123,14 +123,13 @@ export const ToolSampleKind = Schema.Literals(TOOL_SAMPLE_KINDS)
 export type ToolSampleKind = typeof ToolSampleKind.Type
 
 /**
- * The eager, serializable part of a tool. The implementation is loaded lazily
- * through `@liteutils/tools-catalog/loaders` so the home page and ⌘K palette
- * never import the whole catalog at once.
+ * The compatibility view of a tool. The generated registry loads the
+ * implementation lazily so the home page and ⌘K palette never import the whole
+ * catalog at once.
  *
- * `primaryCategory` controls breadcrumbs and the canonical drawer card;
- * `categories` controls every drawer page and search facet the tool appears
- * in. Both stay on `LegacyDrawerId` because this manifest decodes the frozen
- * pre-ADR-0005 `catalog.json`; new definitions use `CategoryId` in toolkit.
+ * `primaryCategory` and `categories` stay on `LegacyDrawerId` so v1 recipe
+ * steps and the old shared shape keep decoding; new definitions use
+ * `CategoryId` in toolkit.
  */
 export const ToolManifest = Schema.Struct({
   slug: Schema.String,

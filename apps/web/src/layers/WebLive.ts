@@ -138,7 +138,7 @@ const runCatalogJob = (
       const plan: Plan = {
         steps: [step],
         issues: [],
-        output: tool.io?.out ?? { type: "unknown" },
+        output: tool.io?.out ?? { type: "none" },
       }
       const items = input.files.map((file) => fileItem({ file, path: file.name }))
       const events = runFlow(plan, new Map([[step.stepId, { ...input.options }]]), items, {
@@ -148,34 +148,18 @@ const runCatalogJob = (
     }),
   )
 
-const runToolInput = (
-  pool: JobPoolApi,
-  input: Parameters<ToolExecutorApi["run"]>[0],
-): Stream.Stream<ToolStreamEvent, ToolError> => {
-  const tool = getTool(input.toolSlug)
-  if (tool === undefined) {
-    return Stream.fail(
-      new ToolExecutionError({ toolSlug: input.toolSlug, message: "Unknown tool." }),
-    )
-  }
-  return runCatalogJob(pool, tool.slug, tool.impl, input)
-}
-
 const executorLayer: Layer.Layer<ToolExecutor, never, JobPool> = Layer.effect(
   ToolExecutor,
   Effect.gen(function* () {
     const pool = yield* JobPool
     return ToolExecutor.of({
-      run: (input) => runToolInput(pool, input),
+      run: (input) =>
+        runCatalogJob(pool, input.toolSlug, getTool(input.toolSlug)?.impl ?? "", input),
     })
   }),
 )
 
-/**
- * Shell commands need the browser capabilities; the stack and recipe
- * commands additionally need the tool executor. Building them in that order
- * keeps the layer graph explicit: capabilities → executor → commands.
- */
+/** Shell commands need the browser capabilities. */
 const ShellCommands = Layer.mergeAll(
   StageFiles.layer,
   StageSample.layer,
@@ -205,14 +189,12 @@ const Jobs = jobPoolLayer().pipe(Layer.provideMerge(jobWorkerHostLayer))
 const ToolServices = executorLayer.pipe(Layer.provideMerge(Jobs))
 
 /**
- * Shell commands need the browser capabilities. Recipe and stack commands
- * live with the pages that use them, so the full catalog stays out of the
- * initial load on the home and tool pages.
+ * Shell commands and the job executor need the browser capabilities. Recipe
+ * and stack commands live with the pages that use them, so the full catalog
+ * stays out of the initial load on the home and tool pages.
  */
 export const WebLive = Layer.mergeAll(ShellCommands, ToolServices).pipe(
   Layer.provideMerge(BrowserLive),
 )
 
 export type WebLiveServices = Layer.Success<typeof WebLive>
-
-export { runToolInput }

@@ -39,18 +39,15 @@ const relatedHrefs = (
   const seen = new Set<string>([tool.slug])
   const links: Array<{ href: string; label: string; group: string }> = []
 
-  // Sibling presets share an implementation. Legacy workbench slugs all say
-  // `impl: "legacy"`, so they are not siblings of one another.
-  if (tool.kind !== "legacy") {
-    for (const candidate of toolsByCategory(tool.category)) {
-      if (candidate.impl !== tool.impl || seen.has(candidate.slug)) continue
-      seen.add(candidate.slug)
-      links.push({
-        href: toolHref(candidate.slug),
-        label: candidate.name,
-        group: "Same implementation",
-      })
-    }
+  // Sibling presets share an implementation.
+  for (const candidate of toolsByCategory(tool.category)) {
+    if (candidate.impl !== tool.impl || seen.has(candidate.slug)) continue
+    seen.add(candidate.slug)
+    links.push({
+      href: toolHref(candidate.slug),
+      label: candidate.name,
+      group: "Same implementation",
+    })
   }
 
   for (const candidate of relatedTools(tool.slug)) {

@@ -1,8 +1,7 @@
 import { Component } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { TOOL_TIMEOUT_MS, inputModeUsesFiles, inputModeUsesText } from "@liteutils/domain"
+import { inputModeUsesFiles, inputModeUsesText } from "@liteutils/domain"
 import { getCategory, getTool, type CatalogTool } from "@liteutils/tools-catalog"
-import { LegacyHost, preloadLegacyHost } from "../hosts/LegacyHost.ts"
 import { computeHostFor } from "../hosts/ComputeHostLoader.ts"
 import { jobHostFor } from "../hosts/JobHostLoader.ts"
 import { workspaceHostFor } from "../hosts/WorkspaceHostLoader.ts"
@@ -45,36 +44,11 @@ const hostFallback = <Msg>(h: Html.H<Msg>) =>
       h.p.class("m-0 text-sm text-ink-3").children("Opening this tool from the local shell."),
     )
 
-const hostFor = <Msg>(h: Html.H<Msg>, tool: CatalogTool, staged: ToolPageProps<Msg>["staged"]) => {
-  switch (tool.kind) {
-    case "compute":
-      return computeHostFor(tool.slug)(h, {
-        key: tool.slug,
-        fallback: () => hostFallback(h),
-      })
-    case "legacy":
-    case "job":
-      // The legacy workbench stays behind LegacyHost; job and workspace pages
-      // are handled before this switch.
-      return LegacyHost(h, {
-        slug: tool.slug,
-        engineId: tool.engineId,
-        archetype: tool.archetype,
-        inputMode: tool.inputMode,
-        timeoutMs: TOOL_TIMEOUT_MS,
-        staged,
-      })
-    default:
-      return LegacyHost(h, {
-        slug: tool.slug,
-        engineId: tool.engineId,
-        archetype: tool.archetype,
-        inputMode: tool.inputMode,
-        timeoutMs: TOOL_TIMEOUT_MS,
-        staged,
-      })
-  }
-}
+const hostFor = <Msg>(h: Html.H<Msg>, tool: CatalogTool) =>
+  computeHostFor(tool.slug)(h, {
+    key: tool.slug,
+    fallback: () => hostFallback(h),
+  })
 
 const statusFor = (
   tool: CatalogTool,
@@ -172,8 +146,8 @@ export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
   const status = statusFor(tool, props.staged)
   const category = getCategory(tool.category)
   const compute = tool.kind === "compute"
-  const job = tool.kind === "job" && tool.impl !== "legacy"
-  const workspace = tool.kind === "workspace" && tool.impl !== "legacy"
+  const job = tool.kind === "job"
+  const workspace = tool.kind === "workspace"
 
   if (job) {
     return h.div.class("tool-page").children(
@@ -213,15 +187,8 @@ export const ToolPage = <Msg>(h: Html.H<Msg>, props: ToolPageProps<Msg>) => {
       statusLabel: status.label,
       chain: props.chain,
     }),
-    compute
-      ? hostFor(h, tool, props.staged)
-      : h.div
-          .class("tool-workspace mx-auto w-full max-w-[1100px] px-4 py-4 sm:px-6")
-          .attr("data-testid", "tool-workspace")
-          .children(hostFor(h, tool, props.staged)),
+    hostFor(h, tool),
     compute ? null : StatusLine(h, { label: status.label, tone: status.tone }),
     belowFold(h, tool, category, props.recipes ?? []),
   )
 }
-
-export { preloadLegacyHost }

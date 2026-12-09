@@ -45,7 +45,7 @@ import {
   type StepPreview,
 } from "../flow/editor.ts"
 import { chainFits, chainSuggestions } from "../flow/chainSession.ts"
-import { flowInputFor } from "../flow/legacy.ts"
+import { flowInputFor } from "../flow/run.ts"
 import { Icon } from "../Icon.ts"
 import { Button, CopyIconButton, EmptyState } from "../ui/index.ts"
 
@@ -603,7 +603,7 @@ const stepCard = (
                     .children(name),
               h.span
                 .class("font-mono text-[10px] uppercase tracking-[0.08em] text-ink-4")
-                .children(step.off === true ? "Disabled" : (plannedKind ?? "legacy")),
+                .children(step.off === true ? "Disabled" : (plannedKind ?? "compute")),
             ),
           stepModeChip(h, step, index),
           h.button

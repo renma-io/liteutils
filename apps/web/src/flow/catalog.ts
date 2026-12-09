@@ -63,8 +63,8 @@ export const recipeCatalog: RecipeCatalog = {
 
 /**
  * Text and list fields are left out of share links by default. Native steps
- * expose them in implementation meta; a legacy step still gets its field list
- * from the frozen manifest. Unknown tools leave every value out.
+ * expose them in implementation meta; a v1 step gets its field list from the
+ * generated page details. Unknown tools leave every value out.
  */
 const fieldsOf = async (
   step: RecipeStep,

@@ -12,10 +12,10 @@
 export const CHAIN_STORAGE_KEY = "liteutils-chain-session-v1"
 /** Fired after every session write; the shell re-reads the breadcrumb. */
 export const CHAIN_CHANGED_EVENT = "liteutils:chain-changed"
-/** A legacy page asks the shell to add files to the existing staged list. */
+/** A tool host asks the shell to add files to the existing staged list. */
 export const CHAIN_FILES_EVENT = "liteutils:chain-files"
 
-export type ChainKind = "compute" | "job" | "workspace" | "legacy"
+export type ChainKind = "compute" | "job" | "workspace"
 
 export interface ChainFile {
   readonly id: string
@@ -39,7 +39,7 @@ export interface ChainStep {
   readonly values: Readonly<Record<string, unknown>>
   /** A step opened by a "Then →" click before its host consumed the input. */
   readonly staged?: ChainStaged
-  /** Legacy pages keep their separate text pane outside `values`. */
+  /** The pre-host text pane, kept outside `values`. */
   readonly text?: string
   /** Files the step is already working on, so a reload can restage them. */
   readonly files?: ReadonlyArray<ChainFile>
@@ -128,7 +128,7 @@ const stepOf = (value: unknown): ChainStep | undefined => {
     return undefined
   }
   const kind = value["kind"]
-  if (kind !== "compute" && kind !== "job" && kind !== "workspace" && kind !== "legacy") {
+  if (kind !== "compute" && kind !== "job" && kind !== "workspace") {
     return undefined
   }
   const staged = stagedOf(value["staged"])

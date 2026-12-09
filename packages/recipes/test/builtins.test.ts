@@ -23,7 +23,6 @@ describe("built-in recipes", () => {
       { tool: "normalize-audio", values: { targetPeak: -1 } },
       { tool: "audio-trimmer", values: { start: 0, end: 0 } },
     ])
-    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
     expect(recipe?.output).toEqual({ naming: "{name}.wav" })
     expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
     expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
@@ -56,7 +55,6 @@ describe("built-in recipes", () => {
         },
       },
     ])
-    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
     expect(recipe?.output).toEqual({ naming: "{name}-social.png" })
   })
 
@@ -69,17 +67,9 @@ describe("built-in recipes", () => {
       { tool: "image-effects", values: { effect: "sharpen", amount: 45 } },
       { tool: "image-convert", mode: "all", values: { format: "webp", quality: 82 } },
     ])
-    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
     expect(recipe?.output).toEqual({ naming: "{name}.webp" })
     expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
     expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
-  })
-
-  it("opts into a legacy page only where the generator can validate it", () => {
-    const legacySteps = BUILTIN_RECIPES.flatMap((recipe) =>
-      recipe.steps.filter((step) => step.allowLegacy === true).map((step) => step.tool),
-    )
-    expect(legacySteps).toEqual([])
   })
 
   it("chains the docs to JSON recipe through the native CSV and JSON steps", () => {
@@ -106,7 +96,6 @@ describe("built-in recipes", () => {
       { tool: "csv-to-json", values: { delimiter: ",", inferTypes: true } },
       { tool: "json-sort-keys", values: { indent: "2" } },
     ])
-    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
     expect(recipe?.output).toEqual({ naming: "{name}.json" })
     expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
     expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
@@ -139,7 +128,6 @@ describe("built-in recipes", () => {
         values: { format: "webp", quality: 82 },
       },
     ])
-    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
     expect(recipe?.output).toEqual({ naming: "{name}.webp" })
     expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
     expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
@@ -178,7 +166,6 @@ describe("built-in recipes", () => {
         values: { level: "balanced", outputName: "handout.pdf" },
       },
     ])
-    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
     expect(recipe?.output).toEqual({ naming: "{name}-handout.pdf" })
     expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
     expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
@@ -209,7 +196,6 @@ describe("built-in recipes", () => {
         },
       },
     ])
-    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
     expect(recipe?.output).toEqual({ naming: "{name}-contact-sheet.png" })
     expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
     expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
@@ -239,7 +225,6 @@ describe("built-in recipes", () => {
         },
       },
     ])
-    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
     expect(recipe?.output).toEqual({ naming: "{name}-emails.txt" })
     expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
     expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)
@@ -277,7 +262,6 @@ describe("built-in recipes", () => {
       },
       { tool: "pdf-compress", values: { level: "balanced", outputName: "print.pdf" } },
     ])
-    expect(recipe?.steps.some((step) => step.allowLegacy !== undefined)).toBe(false)
     expect(recipe?.output).toEqual({ naming: "{name}-print.pdf" })
     expect(recipe?.copy.howTo.length).toBeGreaterThanOrEqual(2)
     expect(recipe?.copy.faq.length).toBeGreaterThanOrEqual(1)

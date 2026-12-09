@@ -21,8 +21,6 @@ import {
   DeskSaveArtifacts,
   DeskStageFile,
 } from "./commands/Desk.ts"
-import { StackRun } from "./commands/Stack.ts"
-import { RecipeDelete, RecipeList, RecipeRun, RecipeSave } from "./commands/Recipe.ts"
 import {
   HistoryClear,
   HistoryList,
@@ -86,11 +84,6 @@ const Runtime = Layer.mergeAll(
   HistoryRecordFile.layer,
   HistoryRecordTool.layer,
   HistoryClear.layer,
-  StackRun.layer,
-  RecipeList.layer,
-  RecipeSave.layer,
-  RecipeDelete.layer,
-  RecipeRun.layer,
 ).pipe(Layer.provideMerge(Layer.mergeAll(PrerenderStatic, PwaLifecycleStatic, StackRuntimeStatic)))
 
 export default Pages.pipe(Layer.provide(Runtime))

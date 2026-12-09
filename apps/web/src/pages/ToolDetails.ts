@@ -25,9 +25,9 @@ const RelatedList = <Msg>(h: Html.H<Msg>, related: ReadonlyArray<CatalogTool>) =
         )
 
 /**
- * The page copy that needs the frozen FAQ slice. It is a lazy child of the
- * eager tool page, so the entry shell never carries `legacy-compat.json` and
- * the page state only grows by a slug. The prerenderer preloads it before
+ * The page copy that needs the generated FAQ slice. It is a lazy child of the
+ * eager tool page, so the entry shell never carries `details.json` and the
+ * page state only grows by a slug. The prerenderer preloads it before
  * rendering, so the static FAQ and related links stay exact.
  */
 export const ToolDetails = Html.component({

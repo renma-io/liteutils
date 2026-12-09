@@ -204,9 +204,8 @@ const inputModeFor = (entry: IndexEntry): ToolManifest["inputMode"] => {
 }
 
 /**
- * A legacy-compatible shell for a new definition that no frozen manifest
- * covers yet. It is only a bridge for old callers; the real host reads the
- * generated implementation from the registry.
+ * The compatibility fields old callers read on a catalog row. The real host
+ * reads the generated implementation from the registry.
  */
 const compatibilityManifest = (entry: IndexEntry): ToolManifest => {
   const drawer = legacyDrawerFor(entry.category)

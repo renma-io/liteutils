@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 import { Effect, Stream } from "effect"
-import { ToolExecutionError } from "@liteutils/domain"
 import { fileItem, textItem, type Item, type PlannedStep } from "@liteutils/flow"
 import {
   F,
@@ -60,23 +59,13 @@ const step = (kind: PlannedStep["kind"] = "job"): PlannedStep => ({
   adapt: "none",
 })
 
-const failingExecutor = {
-  run: (input: { readonly toolSlug: string }) =>
-    Stream.fail(
-      new ToolExecutionError({
-        toolSlug: input.toolSlug,
-        message: "The test must not use a legacy executor.",
-      }),
-    ),
-}
-
 const run = (
   jobs: JobStepOptions,
   items: ReadonlyArray<Item>,
   values: Readonly<Record<string, unknown>> = {},
 ) =>
   Effect.runPromise(
-    makeStepRunner(failingExecutor, jobs).run(step(), values, items, {
+    makeStepRunner(jobs).run(step(), values, items, {
       signal: new AbortController().signal,
       progress: () => undefined,
     }),
@@ -93,7 +82,7 @@ const runWithProgress = (
   const progress: Array<readonly [number, string]> = []
   return Effect.runPromise(
     Effect.map(
-      makeStepRunner(failingExecutor, jobs).run(step(), values, items, {
+      makeStepRunner(jobs).run(step(), values, items, {
         signal: new AbortController().signal,
         progress: (pct, stage) => progress.push([pct, stage]),
       }),
@@ -215,7 +204,7 @@ describe("job StepRunner", () => {
     })
     const failure = await Effect.runPromise(
       Effect.flip(
-        makeStepRunner(failingExecutor, { loadDefinition: async () => main }).run(step(), {}, [], {
+        makeStepRunner({ loadDefinition: async () => main }).run(step(), {}, [], {
           signal: new AbortController().signal,
           progress: () => undefined,
         }),
@@ -229,12 +218,10 @@ describe("job StepRunner", () => {
     const worker = definition("worker", async () => ({ blocks: [] }))
     const failure = await Effect.runPromise(
       Effect.flip(
-        makeStepRunner(failingExecutor, { loadDefinition: async () => worker }).run(
-          step(),
-          {},
-          [],
-          { signal: new AbortController().signal, progress: () => undefined },
-        ),
+        makeStepRunner({ loadDefinition: async () => worker }).run(step(), {}, [], {
+          signal: new AbortController().signal,
+          progress: () => undefined,
+        }),
       ),
     )
     expect(failure.message).toMatch(/worker pool is not available/)
@@ -268,7 +255,7 @@ describe("job StepRunner", () => {
       },
     }
     const value = await Effect.runPromise(
-      makeStepRunner(failingExecutor, {
+      makeStepRunner({
         pool,
         loadDefinition: async () => runnable,
       }).run(
@@ -286,33 +273,5 @@ describe("job StepRunner", () => {
     )
     expect(requests[0]?.implId).toBe("fake-job")
     expect(value.result.primaryText).toBe("organized 1")
-  })
-
-  it("leaves a legacy step on the frozen executor", async () => {
-    let called = 0
-    const executor = {
-      run: (input: { readonly toolSlug: string }) => {
-        called += 1
-        return Stream.make({
-          type: "OUTPUTS" as const,
-          outputs: [],
-          text: `legacy:${input.toolSlug}`,
-          result: null,
-        })
-      },
-    }
-    const legacyStep: PlannedStep = {
-      ...step("legacy"),
-      tool: "image-convert",
-      impl: "legacy",
-    }
-    const value = await Effect.runPromise(
-      makeStepRunner(executor).run(legacyStep, {}, [], {
-        signal: new AbortController().signal,
-        progress: () => undefined,
-      }),
-    )
-    expect(called).toBe(1)
-    expect(value.result.primaryText).toBe("legacy:image-convert")
   })
 })

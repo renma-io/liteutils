@@ -6,9 +6,7 @@ const stepId = (slug: string, index: number): string => `${slug}-${index + 1}`
 
 /**
  * A built-in definition is authored as data; the run page and the library use
- * the same v2 recipe shape as a saved recipe so one engine runs both. Legacy
- * steps keep the frozen `impl: "legacy"` route, which only `allowLegacy`
- * recipes can declare (checked by the generator).
+ * the same v2 recipe shape as a saved recipe so one engine runs both.
  */
 export const builtinToRecipe = (definition: BuiltinRecipeDefinition): Recipe => ({
   schema: 2,
@@ -18,7 +16,7 @@ export const builtinToRecipe = (definition: BuiltinRecipeDefinition): Recipe => 
   steps: definition.steps.map((step, index) => ({
     id: stepId(definition.slug, index),
     tool: step.tool,
-    impl: step.allowLegacy === true ? "legacy" : (getTool(step.tool)?.impl ?? step.tool),
+    impl: getTool(step.tool)?.impl ?? step.tool,
     v: 1,
     values: { ...step.values },
     ...(step.mode === undefined ? {} : { mode: step.mode }),

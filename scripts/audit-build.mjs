@@ -121,10 +121,10 @@ for (const file of javascript) {
 }
 
 // The eager catalog chunk is the one carrying the generated index plus the
-// compact frozen-manifest slice. `What does ${name} do?` is the compatibility
-// FAQ template and `glassmorphism-generator` is a generated-index slug; no
-// tool implementation chunk contains both. Keeping this check here means the
-// frozen `catalog.json` cannot creep back into the startup path unnoticed.
+// compatibility fields. `exampleInput:{}` is the compatibility shell and
+// `glassmorphism-generator` is a generated-index slug; no tool implementation
+// chunk contains both. Keeping this check here means catalog data cannot
+// creep back into the startup path unnoticed.
 const catalogChunks = []
 for (const file of javascript) {
   const text = await readFile(file, "utf8")

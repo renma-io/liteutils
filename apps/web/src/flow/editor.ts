@@ -125,7 +125,7 @@ const kindOf = (
 
 const loadInfo = async (step: RecipeStep): Promise<EditorStepInfo | undefined> => {
   const tool = getTool(step.tool)
-  const isLegacy = step.impl === "legacy" || tool?.kind === "legacy"
+  const isLegacy = step.impl === "legacy"
   if (isLegacy) {
     const fields = legacyFields(tool)
     return {

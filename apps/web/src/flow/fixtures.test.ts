@@ -15,9 +15,7 @@ import {
   type RecipeStep,
   StepRunner,
 } from "@liteutils/flow"
-import { ToolExecutionError } from "@liteutils/domain"
 import { getTool, TOOL_INDEX } from "@liteutils/tools-catalog"
-import type { ToolExecutorApi } from "@liteutils/services"
 import { recipeCatalog } from "./catalog.ts"
 import { makeStepRunner } from "./stepRunner.ts"
 import { STARTER_RECIPES, type RecipeStep as V1Step } from "../recipeStore.ts"
@@ -38,16 +36,6 @@ const asInput = (recipe: Recipe): FlowInput => {
 const valuesOf = (recipe: Recipe): ReadonlyMap<string, Readonly<Record<string, unknown>>> =>
   new Map(recipe.steps.map((step) => [step.id, step.values]))
 
-const unusedExecutor: ToolExecutorApi = {
-  run: (input) =>
-    Stream.fail(
-      new ToolExecutionError({
-        toolSlug: input.toolSlug,
-        message: "The fixture must not call the legacy executor.",
-      }),
-    ),
-}
-
 const runRecipe = async (
   recipe: Recipe,
   input: FlowInput,
@@ -59,7 +47,7 @@ const runRecipe = async (
   return Effect.runPromise(
     runFlow(plan, valuesOf(recipe), items, { fanIn: "stop" }).pipe(
       Stream.runCollect,
-      Effect.provideService(StepRunner, makeStepRunner(unusedExecutor)),
+      Effect.provideService(StepRunner, makeStepRunner()),
     ),
   )
 }
@@ -1878,7 +1866,7 @@ describe("v1 recipe fixtures", () => {
     const events = await Effect.runPromise(
       runFlow(plan, new Map([["compute", {}]]), [], { fanIn: "stop" }).pipe(
         Stream.runCollect,
-        Effect.provideService(StepRunner, makeStepRunner(unusedExecutor)),
+        Effect.provideService(StepRunner, makeStepRunner()),
       ),
     )
     const done = events.findLast((event) => event.type === "StepDone")

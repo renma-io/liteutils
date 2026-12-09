@@ -200,9 +200,9 @@ export class DeskStageFile extends Command.Service<DeskStageFile>()(
  * the serializable artifact, so this is a local registry lookup rather than a
  * fetch. Tools that only return text still get a useful receipt file.
  *
- * The public success shape stays `Array<DeskEntry>` because ToolPageFrame
- * consumes it; quota failure is reported as an empty list there. The Desk page
- * uses `DeskSave` directly to show the eviction/error detail.
+ * The public success shape is `Array<DeskEntry>`; quota failure is reported
+ * as an empty list. The Desk page uses `DeskSave` directly to show the
+ * eviction/error detail.
  */
 export class DeskSaveArtifacts extends Command.Service<DeskSaveArtifacts>()(
   "@liteutils/web/DeskSaveArtifacts",
@@ -265,7 +265,8 @@ export class DeskStageMany extends Command.Service<DeskStageMany>()(
             if (file === null) {
               return {
                 files: [],
-                error: "One of those Desk files is no longer on the shelf. Put it back and try again.",
+                error:
+                  "One of those Desk files is no longer on the shelf. Put it back and try again.",
               }
             }
             files.push(file)

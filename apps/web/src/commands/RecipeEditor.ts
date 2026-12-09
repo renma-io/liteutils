@@ -9,13 +9,13 @@ import {
   RecipeSchema,
   type Recipe,
 } from "@liteutils/flow"
-import { FileWorkspace, ToolExecutor, type ToolExecutorApi } from "@liteutils/services"
+import { FileWorkspace } from "@liteutils/services"
 import { getTool } from "@liteutils/tools-catalog"
 import { JobPool } from "../workers/JobPool.ts"
 import type { JobStepOptions } from "../flow/stepRunner.ts"
 import { recipeCatalog, privateFieldsFor, secretFieldsFor } from "../flow/catalog.ts"
 import { ensureEditorRecipe } from "../flow/editor.ts"
-import { firstFailure, flowInputFor, planRecipe, resultText, runPlan } from "../flow/legacy.ts"
+import { firstFailure, flowInputFor, planRecipe, resultText, runPlan } from "../flow/run.ts"
 import { fileItem, textItem, type Item } from "@liteutils/flow"
 import { readRecipesV2, writeRecipesV2 } from "../recipeStore.ts"
 
@@ -84,7 +84,6 @@ const failureMessage = (cause: Cause.Cause<unknown>, fallback: string): string =
 }
 
 const run = (
-  executor: ToolExecutorApi,
   jobs: JobStepOptions | undefined,
   recipe: Recipe,
   text: string,
@@ -131,14 +130,7 @@ const run = (
         ],
       }
     }
-    const events = yield* runPlan(
-      executor,
-      flowPlan,
-      prefix,
-      itemsFor(input, text, files),
-      text,
-      jobs,
-    )
+    const events = yield* runPlan(flowPlan, prefix, itemsFor(input, text, files), text, jobs)
     const done: Array<EditorRunStep> = []
     let output = text
     for (const event of events) {
@@ -171,7 +163,6 @@ export class RecipeEditorRun extends Command.Service<RecipeEditorRun>()(
 ) {
   static readonly layer = RecipeEditorRun.toLayer(
     Effect.gen(function* () {
-      const executor = yield* ToolExecutor
       const workspace = yield* Effect.serviceOption(FileWorkspace)
       const pool = yield* Effect.serviceOption(JobPool)
       const jobs: JobStepOptions | undefined = Option.isSome(pool)
@@ -184,7 +175,7 @@ export class RecipeEditorRun extends Command.Service<RecipeEditorRun>()(
             ids.length === 0 || Option.isNone(workspace)
               ? []
               : yield* workspace.value.resolveFiles([...ids])
-          return yield* run(executor, jobs, parse, text, files, through)
+          return yield* run(jobs, parse, text, files, through)
         }).pipe(
           Effect.catchCause((cause) =>
             Effect.succeed({

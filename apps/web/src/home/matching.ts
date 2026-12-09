@@ -1,16 +1,13 @@
 import type { AcceptToken } from "@liteutils/toolkit"
 
 /**
- * The subset of a catalog row the home drop needs. The generated index carries
- * `accepts`; legacy rows additionally keep their frozen MIME patterns so the
- * pre-ADR-0009 manifests still route correctly.
+ * The subset of a catalog row the home drop needs. The generated index's
+ * `accepts` tokens are the only file contract.
  */
 export interface MatchableTool {
   readonly slug: string
   readonly accepts: ReadonlyArray<AcceptToken>
   readonly featured: boolean
-  readonly kind: string
-  readonly acceptMimes?: ReadonlyArray<string> | undefined
 }
 
 export const HOME_SUGGESTION_LIMIT = 8
@@ -53,25 +50,6 @@ const toolAcceptsMimes = (tool: MatchableTool, mimes: ReadonlyArray<string>): bo
       tokensForMime(mime).some((token) => tool.accepts.includes(token)),
   )
 
-/** MIME patterns in the frozen manifests are exact, a type wildcard or any file. */
-const mimeMatches = (pattern: string, mime: string): boolean => {
-  const value = pattern.trim().toLowerCase()
-  const candidate = mime.trim().toLowerCase()
-  if (value === "*/*") return true
-  if (value.endsWith("/*")) return candidate.startsWith(value.slice(0, -1))
-  return value === candidate
-}
-
-const legacyMimeScore = (tool: MatchableTool, mimes: ReadonlyArray<string>): number => {
-  if (tool.kind !== "legacy" || tool.acceptMimes === undefined) return 0
-  let score = 0
-  for (const pattern of tool.acceptMimes) {
-    if (pattern.trim() === "*/*" || pattern.trim() === "") continue
-    if (mimes.some((mime) => mimeMatches(pattern, mime))) score += 1
-  }
-  return score
-}
-
 const scoreTool = (
   tool: MatchableTool,
   tokens: ReadonlySet<AcceptToken>,
@@ -85,17 +63,12 @@ const scoreTool = (
   }
   if (specific > 0) return specific * 100
 
-  // Legacy manifests predate `accepts`; keep their concrete MIME patterns as
-  // a fallback so a file still reaches the old tool that knows it.
-  const legacy = legacyMimeScore(tool, mimes)
-  if (legacy > 0) return 50 + legacy
-
   return tool.accepts.includes("any") ? 1 : 0
 }
 
 /**
  * Rank the tool pages that can open a dropped file. Matching never loads tool
- * code: it reads only the eager index fields and the legacy MIME fallback.
+ * code: it reads only the eager index fields.
  */
 export const suggestToolsForMimes = (
   tools: ReadonlyArray<MatchableTool>,

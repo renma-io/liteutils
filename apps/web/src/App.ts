@@ -14,9 +14,9 @@ import { StageFiles } from "./commands/StageFiles.ts"
 import { CHAIN_CHANGED_EVENT, CHAIN_FILES_EVENT, chainSummary } from "./flow/chainStorage.ts"
 import { FAVORITES_CHANGED_EVENT, listFavorites } from "./favoritesStore.ts"
 import { HISTORY_CHANGED_EVENT, listHistory, HistoryState } from "./historyStore.ts"
-import { preloadLegacyHost } from "./hosts/LegacyHost.ts"
 import { preloadComputeHost } from "./hosts/ComputeHostLoader.ts"
 import { preloadJobHost } from "./hosts/JobHostLoader.ts"
+import { preloadWorkspaceHost } from "./hosts/WorkspaceHostLoader.ts"
 import { JOB_FILES_EVENT, type JobFilesEventDetail } from "./hosts/jobEvents.ts"
 import { PwaLifecycle } from "./layers/PwaLifecycleActor.ts"
 import { AllToolsPage } from "./pages/AllToolsPage.ts"
@@ -144,7 +144,7 @@ const jobSlugFor = (route: typeof AppRoute.Type): string | undefined => {
   if (route._tag === "DevJob") return "dev-job"
   if (route._tag !== "Tool") return undefined
   const tool = getTool(route.params.slug)
-  return tool?.kind === "job" && tool.impl !== "legacy" ? tool.slug : undefined
+  return tool?.kind === "job" ? tool.slug : undefined
 }
 
 /** Load the ⌘K chunk before it is first opened (tests and idle warm-up). */
@@ -175,9 +175,11 @@ export const preloadRoute = (route: typeof AppRoute.Type): Promise<void> => {
       const host =
         tool?.kind === "compute"
           ? preloadComputeHost(tool.slug)
-          : tool?.kind === "job" && tool.impl !== "legacy"
+          : tool?.kind === "job"
             ? preloadJobHost(tool.slug)
-            : preloadLegacyHost()
+            : tool?.kind === "workspace"
+              ? preloadWorkspaceHost(tool.slug)
+              : Promise.resolve()
       return Promise.all([ToolDetailsLazy.preload(), host]).then(() => undefined)
     }
     case "Desk":
@@ -542,8 +544,7 @@ const routeForPaletteTarget = (target: PaletteTarget): typeof AppRoute.Type => {
 
 /**
  * The App keeps routing, the model and the layout composition. The shell and
- * pages below are pure views; the host for a tool page is chosen by kind and
- * currently always resolves to LegacyHost.
+ * pages below are pure views; the host for a tool page is chosen by kind.
  */
 export const App = Html.component({
   name: "App",

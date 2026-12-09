@@ -12,7 +12,7 @@ const circle = (cx: number, cy: number, r: number): string =>
   `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`
 
 const ICONS = {
-  // Drawer icons (names match the `icon` field in catalog.json).
+  // Category and tool icons (names match `IconName` in the generated index).
   folder: ["M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"],
   camera: ["M4 8h3l2-3h6l2 3h3v10H4z", circle(12, 13, 3.5)],
   waveform: ["M3 12h2l2-6 3 12 3-14 3 16 2-8h3"],
